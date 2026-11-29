@@ -1369,7 +1369,7 @@ function beginDay() {
   dayBar(); startLoop();
 }
 function dayBar() {
-  bar([{ t: "▶▶", fn: () => { speed = speed === 1 ? 4 : 1; dayBar(); }, cls: speed > 1 ? "on" : "" }, { t: "»»", fn: skipDay }]);
+  bar([{ t: "FF", fn: () => { speed = speed === 1 ? 4 : 1; dayBar(); }, cls: speed > 1 ? "on" : "" }, { t: "»»", fn: skipDay }]);
   $("#bHome").hidden = true; $(".cashb").insertAdjacentHTML("afterend", '<span id="clock"></span>');
 }
 function skipDay() { while (DAY && DAY.t < 600) simStep(2); while (DAY && DAY.queue.length && DAY.t < 660) simStep(2); if (DAY) finishDay(); }
@@ -1433,7 +1433,7 @@ function stopDayView() { cancelAnimationFrame(raf); const h = $("#hint"); if (h)
 let liveTick = 0;
 function loop(t) {
   if (!DAY) return; const dt = Math.min(.1, (t - lastT) / 1000); lastT = t;
-  let left = dt * 12 * speed; while (left > 0) { const s = Math.min(left, 1); simStep(s); left -= s; }
+  let left = dt * 8 * speed; while (left > 0) { const s = Math.min(left, 1); simStep(s); left -= s; }
   if (DAY.feed.length > (DAY.fedShown || 0)) { const f = DAY.feed[DAY.feed.length - 1]; DAY.fedShown = DAY.feed.length; showHint(f); }
   if ((liveTick += dt) > .15) { liveTick = 0; for (const k of ["lemons", "sugar", "ice", "cups"]) { const e = $("#q_" + k); if (e) e.textContent = k === "ice" && G.up.icemaker ? "∞" : qty(k); } const p = $("#q_pit"); if (p) p.textContent = DAY.mixing > 0 ? "…" : DAY.pitcher; const cb = $(".cashb"); if (cb) cb.textContent = dollars(G.cash); }
   drawDay(t);
