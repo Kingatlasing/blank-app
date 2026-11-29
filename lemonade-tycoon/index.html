@@ -1,0 +1,1131 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#1f6b35"><style>html,body{margin:0}</style></head><body><title>Lemonade Tycoon</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: phone column — pixel stage (3:2, crisp-scaled) on top, chips, tab bar, scrolling panel, sticky Start Day.
+   Single deliberate look: lawn-green ground, parchment panels with hard pixel borders, lemon yellow accents. */
+:root{
+  --bg:#1f6b35; --bg2:#185a2c; --paper:#fff6d8; --paper2:#f3e6b8; --ink:#2b1d2e; --ink2:#6a5a4a; --line:#2b1d2e;
+  --lemon:#ffd93a; --orange:#ff8a2a; --green:#3aa84a; --red:#d83a3a; --sky:#7ac8ff;
+  --font:"Pixelify Sans","Courier New",monospace;
+}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+button{font-family:var(--font);color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+.pix{image-rendering:pixelated;image-rendering:crisp-edges}
+.num{font-variant-numeric:tabular-nums}
+#app{position:relative;height:100%;max-width:560px;margin:0 auto;background:var(--bg);background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.06) 1px,transparent 0);background-size:6px 6px}
+#menu,#game{position:absolute;inset:0;display:flex;flex-direction:column}
+/* menu */
+#menu{overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px))}
+.mwrap{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:420px;margin:0 auto;width:100%}
+.logo{width:100%;max-width:400px;height:auto}
+.sub{margin:0;color:var(--lemon);font-size:18px;text-align:center;text-shadow:2px 2px 0 var(--ink)}
+.mbtns{display:flex;flex-direction:column;gap:10px;width:100%}
+.mscene{width:100%;border:3px solid var(--ink);box-shadow:4px 4px 0 rgba(0,0,0,.3)}
+.mscene canvas{width:100%;height:auto;display:block}
+/* buttons */
+.btn{background:var(--green);color:#fff;font-weight:700;font-size:17px;padding:10px 14px;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);text-shadow:1px 1px 0 rgba(0,0,0,.35);letter-spacing:.02em;position:relative;top:0}
+.btn:active{top:3px;box-shadow:0 1px 0 var(--ink)}
+.btn.big{font-size:21px;padding:13px}
+.btn.y{background:var(--lemon);color:var(--ink);text-shadow:none}
+.btn.red{background:var(--red)}
+.btn.ghost{background:var(--paper);color:var(--ink);text-shadow:none}
+.btn.sm{font-size:15px;padding:7px 10px;box-shadow:0 3px 0 var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn[aria-pressed="true"]{background:var(--lemon);color:var(--ink)}
+.row2{display:flex;gap:8px;width:100%}.row2 .btn{flex:1}
+/* game */
+#hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 6px) max(10px,env(safe-area-inset-right,0px)) 6px max(10px,env(safe-area-inset-left,0px));background:var(--ink);color:var(--paper)}
+#hdr div:first-child{min-width:0}
+#hdr b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--lemon)}
+#hdr small{font-size:13px;color:#d8c8a8}
+.cash{display:flex;align-items:center;gap:6px;background:#3a2a3e;padding:4px 10px 4px 6px;border:2px solid #5a4a5e}
+.cash b{font-size:20px;color:#fff}
+#hdrWrap{display:flex;align-items:stretch;background:var(--ink)}
+#hdrWrap #hdr{flex:1}
+#menuBtn{background:var(--ink);color:var(--paper);font-size:14px;padding:0 max(10px,env(safe-area-inset-right,0px)) 0 4px;padding-top:env(safe-area-inset-top,0px)}
+#stage{position:relative;border-bottom:3px solid var(--ink);background:#000;flex:none}
+#cv{width:100%;height:auto;aspect-ratio:3/2;display:block}
+.chip{position:absolute;top:6px;display:flex;align-items:center;gap:4px;background:rgba(255,246,216,.94);border:2px solid var(--ink);padding:2px 7px 2px 3px;font-size:15px;pointer-events:none}
+.chip small{font-size:11px;color:var(--ink2);margin-left:2px}
+#chipL{left:6px}#chipR{right:6px;flex-direction:column;align-items:flex-end;padding:2px 7px;line-height:1.05}
+#chipR b{font-size:14px}#chipR small{margin:0}
+#news{display:flex;align-items:center;gap:8px;background:var(--paper2);border-bottom:3px solid var(--ink);padding:5px max(10px,env(safe-area-inset-right,0px)) 5px max(10px,env(safe-area-inset-left,0px));font-size:15px;line-height:1.2;min-height:36px}
+#news b{color:var(--red)}
+#stat{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:6px max(10px,env(safe-area-inset-right,0px)) 6px max(10px,env(safe-area-inset-left,0px));background:var(--bg2);color:#fff;font-size:13px}
+.meter{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px}
+.meter i{height:9px;background:#0e3a1a;border:2px solid var(--ink);display:block;position:relative}
+.meter em{position:absolute;inset:0 auto 0 0}
+.inv{grid-column:1/-1;display:flex;justify-content:space-between;gap:6px}
+.inv span{display:flex;align-items:center;gap:4px;font-size:16px}
+.inv.big{font-size:15px;color:var(--ink2);display:block}
+#tabs{display:grid;grid-template-columns:repeat(8,1fr);background:var(--paper2);border-bottom:3px solid var(--ink);padding:0 max(2px,env(safe-area-inset-right,0px)) 0 max(2px,env(safe-area-inset-left,0px))}
+#tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 4px;font-size:11px;color:var(--ink2);border-bottom:4px solid transparent}
+#tabs button[aria-pressed="true"]{color:var(--ink);background:var(--paper);border-bottom-color:var(--orange)}
+#panel{flex:1;min-height:0;overflow-y:auto;background:var(--paper);padding:10px max(12px,env(safe-area-inset-right,0px)) 14px max(12px,env(safe-area-inset-left,0px));-webkit-overflow-scrolling:touch}
+#panel h2,.box h2{margin:2px 0 6px;font-size:24px;color:var(--ink);text-shadow:2px 2px 0 var(--lemon)}
+.msg{margin:0 0 10px;font-size:15px;line-height:1.35;color:var(--ink2)}
+#go{flex:none;margin:0;border-radius:0;border-left:0;border-right:0;border-bottom:0;box-shadow:none;font-size:22px;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 12px);background:var(--orange);display:flex;align-items:center;justify-content:center;gap:8px}
+.step{display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:center;gap:10px;padding:8px;border:3px solid var(--ink);background:#fff;margin-bottom:8px}
+.sl b{display:block;font-size:18px}.sl small{color:var(--ink2);font-size:13px}
+.pm{width:42px;height:42px;background:var(--lemon);border:3px solid var(--ink);font-size:24px;font-weight:700;box-shadow:0 3px 0 var(--ink)}
+.pm:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.sv{min-width:28px;text-align:center;font-size:24px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 2px;border-bottom:2px dashed #e0d0a0;font-size:16px}
+.kv b{text-align:right}.kv small{color:var(--ink2);font-weight:400}
+.kv.tot{border-bottom:3px solid var(--ink);font-size:18px}
+.bigprice{display:flex;align-items:center;justify-content:center;gap:16px;margin:6px 0}
+.bigprice b{font-size:44px;min-width:130px;text-align:center}
+.pm.big{width:56px;height:56px;font-size:32px}
+input[type=range]{width:100%;accent-color:var(--orange);height:28px}
+.good,.ad{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px;border:3px solid var(--ink);background:#fff;margin-bottom:8px}
+.good{grid-template-columns:auto 1fr}
+.good .packs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gm{min-width:0}.gm b{display:flex;justify-content:space-between;font-size:17px}.gm small{color:var(--ink2);font-size:13px}
+.cap{display:block;height:7px;border:2px solid var(--ink);background:#eee;margin:3px 0;position:relative}.cap em{position:absolute;inset:0 auto 0 0;background:var(--orange)}
+.pack{border:3px solid var(--ink);background:var(--lemon);padding:6px 4px;display:flex;flex-direction:column;align-items:center;box-shadow:0 3px 0 var(--ink)}
+.pack b{font-size:18px}.pack span{font-size:14px}
+.pack:disabled{background:#e8e0c8;opacity:.6}
+.pack:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.card,.loc{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:10px;border:3px solid var(--ink);background:#fff;margin-bottom:8px}
+.cm{min-width:0}.cm b{display:block;font-size:17px;line-height:1.15}.cm em{display:block;font-style:normal;color:var(--orange);font-size:14px}.cm small{display:block;color:var(--ink2);font-size:13px;line-height:1.3;margin-top:2px}
+.cb{grid-column:1/-1;display:flex;justify-content:flex-end}
+.own{background:var(--green);color:#fff;padding:5px 10px;border:2px solid var(--ink);font-size:14px}
+.lock{color:var(--ink2);font-size:14px}
+.loc.here{background:#fffbe8;border-color:var(--orange)}
+.th{width:120px;height:80px;border:2px solid var(--ink)}
+.lm{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;margin-top:4px}.lm span{background:var(--paper2);padding:1px 5px;border:1px solid #d8c8a0}
+@media (max-width:420px){.loc{grid-template-columns:1fr}.th{width:100%;height:auto;aspect-ratio:3/2}}
+.seg{display:flex;border:3px solid var(--ink)}.seg button{flex:1;padding:6px 8px;font-size:14px;background:#fff}.seg button+button{border-left:3px solid var(--ink)}.seg button[aria-pressed="true"]{background:var(--lemon)}
+.seg.wide{margin-bottom:10px;overflow-x:auto}
+.chart{margin-bottom:8px}.chart b{font-size:15px}.chart canvas{width:100%;height:auto;border:2px solid var(--ink);image-rendering:pixelated;display:block}
+.tb{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}.tb td,.tb th{padding:5px 4px;border-bottom:2px dashed #e0d0a0;text-align:right}.tb td:first-child,.tb th:first-child{text-align:left}.tb tr.tot td{border-bottom:3px solid var(--ink);font-weight:700}.tb th{font-size:13px;color:var(--ink2)}
+.res .big{font-size:20px;margin:6px 0;font-weight:700}.hl{display:flex;align-items:center;gap:8px;font-size:16px}
+.notes{margin:8px 0;padding-left:20px;font-size:15px;color:var(--red);line-height:1.35}
+.verdict{text-align:center;font-size:20px;margin:8px 0 4px;color:var(--orange);text-shadow:1px 1px 0 var(--ink)}
+.rec{background:var(--lemon);border:3px solid var(--ink);padding:6px;text-align:center;font-weight:700;margin:4px 0}
+#live .prog{height:12px;border:3px solid var(--ink);background:#fff;margin-bottom:8px;position:relative}#live .prog i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--lemon),var(--orange))}
+.lg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}.lg div{background:#fff;border:3px solid var(--ink);padding:4px 6px;text-align:center}.lg small{display:block;font-size:12px;color:var(--ink2)}.lg b{font-size:20px}
+.spd{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}
+.modal{position:absolute;inset:0;background:rgba(20,40,20,.72);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.box{width:100%;max-width:420px;max-height:88vh;overflow-y:auto;background:var(--paper);border:4px solid var(--ink);box-shadow:6px 6px 0 rgba(0,0,0,.35);padding:14px;display:flex;flex-direction:column;gap:6px}
+.box .btn{margin-top:6px}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:15px;color:var(--ink2)}
+.fld input{font:600 20px var(--font);padding:8px;border:3px solid var(--ink);background:#fff;color:var(--ink)}
+.slots{display:flex;flex-direction:column;gap:8px}.slot{text-align:left;border:3px solid var(--ink);background:#fff;padding:8px 10px}.slot b{display:block;font-size:17px}.slot span{font-size:14px;color:var(--ink2)}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;font-size:17px}
+.help h3{margin:10px 0 2px;font-size:18px;color:var(--orange)}.help p{margin:0;font-size:15px;line-height:1.4;color:var(--ink)}
+.toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 54px);transform:translateX(-50%);background:var(--paper);border:3px solid var(--ink);box-shadow:4px 4px 0 rgba(0,0,0,.35);padding:8px 12px;font-size:16px;z-index:70;max-width:92%;text-align:center}
+.icx{display:inline-block}
+@media (prefers-reduced-motion:reduce){.btn:active,.pm:active{top:0;transform:none}}
+</style>
+<div id="app">
+  <div id="menu" hidden></div>
+  <div id="game" hidden>
+    <div id="hdrWrap"><div id="hdr"></div><button id="menuBtn" aria-label="Main menu">MENU</button></div>
+    <div id="stage"><canvas id="cv" width="240" height="160" class="pix"></canvas><div class="chip" id="chipL"></div><div class="chip" id="chipR"></div></div>
+    <div id="news"></div>
+    <div id="stat"></div>
+    <nav id="tabs"></nav>
+    <div id="panel"></div>
+    <button class="btn" id="go">Start Day ▶</button>
+  </div>
+</div>
+<script>
+/* ================= PIXEL ART ENGINE — all art drawn here at native low resolution ================= */
+const ART = (() => {
+  const OL = "#2b1d2e";
+  const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const rng = seed => { let s = seed >>> 0 || 1; return () => (s = Math.imul(s ^ s >>> 15, 2246822507) ^ Math.imul(s ^ s >>> 13, 3266489909), ((s ^= s >>> 16) >>> 0) / 4294967296); };
+  function hex(c) { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
+  function mix(a, b, t) { const A = hex(a), B = hex(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
+  const dk = (c, t = .25) => mix(c, "#1a1020", t), lt = (c, t = .3) => mix(c, "#ffffff", t);
+
+  class PB {
+    constructor(w, h) { this.w = w; this.h = h; this.c = document.createElement("canvas"); this.c.width = w; this.c.height = h; this.x = this.c.getContext("2d"); this.x.imageSmoothingEnabled = false; }
+    r(x, y, w, h, c) { if (w <= 0 || h <= 0) return this; this.x.fillStyle = c; this.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); return this; }
+    p(x, y, c) { return this.r(x, y, 1, 1, c); }
+    hl(x, y, w, c) { return this.r(x, y, w, 1, c); } vl(x, y, h, c) { return this.r(x, y, 1, h, c); }
+    ell(cx, cy, rx, ry, c) { for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry + .01)))); this.r(cx - w, cy + y, w * 2 + 1, 1, c); } return this; }
+    circ(cx, cy, r, c) { return this.ell(cx, cy, r, r, c); }
+    ring(cx, cy, r, c) { let x = r, y = 0, e = 1 - r; while (x >= y) { for (const [a, b] of [[x, y], [y, x], [-y, x], [-x, y], [-x, -y], [-y, -x], [y, -x], [x, -y]]) this.p(cx + a, cy + b, c); y++; if (e < 0) e += 2 * y + 1; else { x--; e += 2 * (y - x) + 1; } } return this; }
+    line(x0, y0, x1, y1, c) { x0 |= 0; y0 |= 0; x1 |= 0; y1 |= 0; const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy; for (; ;) { this.p(x0, y0, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } return this; }
+    dith(x, y, w, h, c, k = 0) { this.x.fillStyle = c; for (let j = 0; j < h; j++) for (let i = (j + k) % 2; i < w; i += 2) this.x.fillRect(x + i, y + j, 1, 1); return this; }
+    dith4(x, y, w, h, c) { this.x.fillStyle = c; for (let j = 0; j < h; j += 2) for (let i = (j / 2) % 2 * 2; i < w; i += 4) this.x.fillRect(x + i, y + j, 1, 1); return this; }
+    tri(x0, y0, x1, y1, x2, y2, c) { const minY = Math.min(y0, y1, y2), maxY = Math.max(y0, y1, y2); for (let y = minY; y <= maxY; y++) { const xs = []; for (const [a, b] of [[[x0, y0], [x1, y1]], [[x1, y1], [x2, y2]], [[x2, y2], [x0, y0]]]) { if ((y >= a[1] && y < b[1]) || (y >= b[1] && y < a[1])) xs.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); } if (xs.length >= 2) { xs.sort((a, b) => a - b); this.r(Math.round(xs[0]), y, Math.round(xs[xs.length - 1] - xs[0]) + 1, 1, c); } } return this; }
+    outline(c = OL, diag = false) {
+      const d = this.x.getImageData(0, 0, this.w, this.h), a = d.data, w = this.w, h = this.h, o = hex(c), mark = new Uint8Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (a[(y * w + x) * 4 + 3] > 0) continue; const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].concat(diag ? [[1, 1], [-1, -1], [1, -1], [-1, 1]] : []); for (const [dx, dy] of n) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h && a[(Y * w + X) * 4 + 3] > 0) { mark[y * w + x] = 1; break; } } }
+      for (let i = 0; i < w * h; i++) if (mark[i]) { a[i * 4] = o[0]; a[i * 4 + 1] = o[1]; a[i * 4 + 2] = o[2]; a[i * 4 + 3] = 255; }
+      this.x.putImageData(d, 0, 0); return this;
+    }
+    text(s, x, y, c, sc = 1) { s = String(s).toUpperCase(); let cx = x; for (const ch of s) { const g = FONT[ch]; if (g) { for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (g[j] >> (2 - i) & 1) this.r(cx + i * sc, y + j * sc, sc, sc, c); } cx += (ch === " " ? 2 : 4) * sc; } return cx - x; }
+    blit(src, x, y, flip) { this.x.save(); if (flip) { this.x.translate(Math.round(x) + src.width, Math.round(y)); this.x.scale(-1, 1); this.x.drawImage(src, 0, 0); } else this.x.drawImage(src, Math.round(x), Math.round(y)); this.x.restore(); return this; }
+  }
+  // 3x5 pixel font
+  const FONT = {}; const F = "A:7,5,7,5,5 B:6,5,6,5,6 C:7,4,4,4,7 D:6,5,5,5,6 E:7,4,6,4,7 F:7,4,6,4,4 G:7,4,5,5,7 H:5,5,7,5,5 I:7,2,2,2,7 J:1,1,1,5,7 K:5,5,6,5,5 L:4,4,4,4,7 M:5,7,7,5,5 N:6,5,5,5,5 O:7,5,5,5,7 P:7,5,7,4,4 Q:7,5,5,7,1 R:6,5,6,5,5 S:7,4,7,1,7 T:7,2,2,2,2 U:5,5,5,5,7 V:5,5,5,5,2 W:5,5,7,7,5 X:5,5,2,5,5 Y:5,5,2,2,2 Z:7,1,2,4,7 0:7,5,5,5,7 1:2,6,2,2,7 2:7,1,7,4,7 3:7,1,3,1,7 4:5,5,7,1,1 5:7,4,7,1,7 6:7,4,7,5,7 7:7,1,1,2,2 8:7,5,7,5,7 9:7,5,7,1,7 $:3,6,2,3,6 .:0,0,0,0,2 !:2,2,2,0,2 ?:7,1,3,0,2 -:0,0,7,0,0 ':2,2,0,0,0 &:2,5,2,5,3 %:5,1,2,4,5 /:1,1,2,4,4 +:0,2,7,2,0 ::0,2,0,2,0";
+  for (const e of F.split(" ")) { const k = e[0]; FONT[k] = e.slice(2).split(",").map(Number); }
+
+  const cache = new Map();
+  const memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+
+  /* =============== PEOPLE =============== */
+  const SKINS = ["#f6d0b1", "#eebc94", "#d99b6c", "#b8784c", "#8d5634", "#5e3a22"];
+  const HAIRS = ["#2a1a12", "#4a2c18", "#7a4a22", "#b07a3a", "#e0c06a", "#c84a2a", "#1a1a1a", "#d8d4cc"];
+  const TYPES = {
+    kid: { kid: 1, tops: ["#ff5a5a", "#4aa8ff", "#ffcf3a", "#6fd36a", "#ff8ad0"], pants: ["#3a5aa8", "#7a4a2a", "#3a3a4a"], name: "Kid" },
+    teen: { tops: ["#7a3af0", "#1ac8b8", "#f04a8a", "#2a2a2a", "#ff9a2a"], pants: ["#2a3a6a", "#4a4a5a", "#1a1a2a"], name: "Teen" },
+    jogger: { tops: ["#ff3a3a", "#3ad0ff", "#a0ff3a", "#ffffff"], pants: ["#2a2a3a", "#3a3a8a"], name: "Jogger", shorts: 1, band: 1 },
+    business: { tops: ["#2a3346", "#3a3a42", "#4a3a2a", "#20283a"], pants: ["#2a3346", "#2a2a30"], name: "Businessperson", tie: 1, brief: 1 },
+    senior: { tops: ["#8aa07a", "#b08ac8", "#c8a87a", "#7a9ab8"], pants: ["#5a5a6a", "#7a6a5a"], name: "Senior", grey: 1, cane: 1, specs: 1 },
+    mom: { tops: ["#f0a0b0", "#a0d0f0", "#f0d070", "#c0e0a0"], pants: ["#3a5aa8", "#5a4a7a"], name: "Parent", long: 1 },
+    tourist: { tops: ["#ff6a3a", "#3ab8a8", "#ffd03a", "#ff4aa0"], pants: ["#d8c8a0", "#c8b088"], name: "Tourist", shorts: 1, hawaii: 1, cam: 1, hat: "straw" },
+    fan: { tops: ["#d83a3a", "#3a6ad8", "#1a8a4a"], pants: ["#3a3a4a", "#2a3a6a"], name: "Sports fan", cap: 1, foam: 1 }
+  };
+  function person(look, frame, opts = {}) {
+    const key = "p" + JSON.stringify(look) + frame + (opts.bubble || "");
+    return memo(key, () => {
+      const T = TYPES[look.t], kid = !!T.kid, pb = new PB(18, 30);
+      const sk = look.skin, hair = T.grey ? "#d8d8d8" : look.hair, top = look.top, pan = look.pants;
+      const hy = kid ? 9 : 2, ty = kid ? 15 : 10, th = kid ? 6 : 9, ly = ty + th, lh = 28 - ly;
+      const step = frame === "w1" ? 1 : frame === "w3" ? -1 : 0;
+      // back hair
+      if (T.long || look.f) pb.r(6, hy + 2, 7, 8 - (kid ? 2 : 0), hair);
+      // legs
+      const legC = T.shorts ? sk : pan;
+      pb.r(7 + Math.min(0, step), ly, 2, lh - 1, legC); pb.r(10 + Math.max(0, step), ly, 2, lh - 1, dk(legC, .15));
+      if (T.shorts) { pb.r(7, ly, 5, 3, pan); }
+      else pb.r(7, ly, 5, 2, pan);
+      if (look.f && !T.shorts && !kid && T.long) pb.r(6, ly, 7, 4, pan); // skirt
+      const shoe = T.band ? "#ffffff" : T.tie ? "#1a1a1a" : "#5a3a2a";
+      pb.r(6 + Math.min(0, step), 27, 3, 2, shoe); pb.r(10 + Math.max(0, step), 27, 3, 2, shoe);
+      // torso
+      pb.r(6, ty, 7, th, top); pb.r(11, ty, 2, th, dk(top, .18)); pb.r(6, ty, 7, 1, lt(top, .15));
+      if (T.hawaii) { pb.p(7, ty + 2, "#fff6a0"); pb.p(10, ty + 4, "#fff6a0"); pb.p(8, ty + 6, "#fff6a0"); pb.p(11, ty + 1, "#7af07a"); }
+      if (T.tie) { pb.r(9, ty, 1, 1, "#ffffff"); pb.r(9, ty + 1, 1, 5, look.tie || "#c83a3a"); pb.r(7, ty, 1, 3, "#e8e8f0"); pb.r(11, ty, 1, 3, "#e8e8f0"); }
+      if (look.t === "fan") { pb.r(8, ty + 3, 3, 3, "#ffffff"); pb.p(9, ty + 4, top); }
+      // arms
+      const drink = frame === "drink";
+      const armC = T.shorts || look.t === "kid" ? sk : top;
+      pb.r(5, ty + 1, 1, th - 2, armC); pb.p(5, ty + th - 1, sk);
+      if (drink) { pb.r(13, ty - 1, 1, 3, armC); pb.r(12, ty - 3, 2, 3, "#ffffff"); pb.p(12, ty - 3, "#ffe24a"); pb.p(13, ty - 2, "#ff5a5a"); }
+      else { pb.r(13, ty + 1, 1, th - 2, armC); pb.p(13, ty + th - 1, sk); }
+      // accessories in hand
+      if (T.brief && !drink) pb.r(13, ty + th - 1, 3, 3, "#5a3a22").p(14, ty + th - 2, "#2a1a12");
+      if (T.cane && !drink) pb.vl(14, ty + th - 1, lh + 1, "#7a5a3a");
+      if (T.cam) { pb.r(8, ty + 2, 3, 2, "#2a2a2a"); pb.p(9, ty + 2, "#8ac8ff"); }
+      if (T.foam && !drink) { pb.r(14, ty - 5, 2, 6, look.top); pb.r(13, ty - 6, 1, 2, look.top); }
+      // head
+      pb.r(6, hy, 7, 7, sk); pb.r(11, hy + 1, 2, 6, dk(sk, .1)); pb.p(13, hy + 3, sk);
+      // face (facing right)
+      pb.p(10, hy + 3, OL); pb.p(12, hy + 3, OL);
+      if (frame === "happy") { pb.p(10, hy + 5, OL); pb.p(11, hy + 6, OL); pb.p(12, hy + 5, OL); }
+      else if (frame === "sad") { pb.p(10, hy + 6, OL); pb.p(11, hy + 5, OL); pb.p(12, hy + 6, OL); }
+      else pb.r(10, hy + 5, 2, 1, dk(sk, .35));
+      if (T.specs) { pb.r(9, hy + 3, 4, 1, "#c8c8d0"); pb.p(10, hy + 3, OL); pb.p(12, hy + 3, OL); }
+      pb.p(7, hy + 3, dk(sk, .2)); // ear
+      // hair / hats
+      const hs = look.hs || 0;
+      pb.r(6, hy - 1, 7, 2, hair); pb.r(5, hy, 2, 3, hair);
+      if (hs === 1) pb.r(11, hy - 2, 2, 2, hair);
+      if (hs === 2 && !T.cap) { pb.r(6, hy - 2, 6, 1, hair); }
+      if (T.long || look.f) pb.r(5, hy, 2, 7, hair);
+      if (look.f && !T.long && !kid) { pb.r(4, hy + 1, 2, 4, hair); }
+      if (T.band) { pb.r(6, hy + 1, 7, 1, "#ffffff"); pb.p(5, hy + 1, "#ff3a3a"); }
+      if (T.cap) { pb.r(6, hy - 2, 7, 3, look.top); pb.r(12, hy, 4, 1, dk(look.top, .2)); pb.p(8, hy - 2, lt(look.top, .4)); }
+      if (T.hat === "straw") { pb.r(4, hy, 11, 1, "#e8c870"); pb.r(6, hy - 3, 7, 3, "#e8c870"); pb.r(6, hy - 1, 7, 1, "#c83a3a"); }
+      if (T.tie && !look.f) { pb.r(6, hy - 1, 7, 1, dk(hair, .1)); }
+      pb.outline();
+      if (opts.bubble) bubble(pb, opts.bubble);
+      return pb.c;
+    });
+  }
+  function bubble(pb, kind) { }
+  function randomLook(t, r = Math.random) {
+    const T = TYPES[t], pick = a => a[Math.floor(r() * a.length)];
+    return { t, skin: pick(SKINS), hair: pick(HAIRS), top: pick(T.tops), pants: pick(T.pants), hs: Math.floor(r() * 3), f: r() < .5 ? 1 : 0, tie: pick(["#c83a3a", "#3a6ad8", "#e0b03a", "#2a8a5a"]) };
+  }
+  // reaction bubble icons 11x11
+  function reaction(kind) {
+    return memo("rx" + kind, () => {
+      const pb = new PB(13, 14);
+      pb.r(1, 1, 11, 9, "#ffffff"); pb.r(0, 2, 13, 7, "#ffffff"); pb.r(4, 10, 3, 1, "#ffffff"); pb.p(4, 11, "#ffffff");
+      const c = { love: "#ff3a6a", price: "#2a9a3a", sour: "#ffd21a", sweet: "#ffffff", watery: "#4aa8ff", ice: "#7ad8ff", warm: "#ff7a2a", wait: "#7a5a3a", out: "#e02a2a", good: "#2a9a3a", strong: "#c89a1a" }[kind] || "#888";
+      switch (kind) {
+        case "love": pb.r(3, 3, 2, 2, c).r(7, 3, 2, 2, c).r(3, 4, 6, 2, c).r(4, 6, 4, 1, c).r(5, 7, 2, 1, c); break;
+        case "good": pb.p(3, 6, c).p(4, 7, c).p(5, 8, c).p(6, 7, c).p(7, 6, c).p(8, 5, c).p(9, 4, c); break;
+        case "price": pb.text("$", 5, 3, c); break;
+        case "sour": pb.ell(6, 5, 3, 2, c).p(9, 5, "#9a8a10").p(5, 4, "#fff6b0"); break;
+        case "sweet": pb.r(4, 3, 5, 5, "#e8e8f0").r(5, 4, 3, 3, "#ffffff").p(8, 7, "#c8c8d0"); break;
+        case "watery": pb.p(6, 2, c).r(5, 3, 3, 2, c).r(4, 5, 5, 3, c).p(5, 5, "#c8e8ff"); break;
+        case "ice": pb.r(4, 3, 5, 5, c).r(5, 3, 3, 1, "#e8faff").p(8, 7, "#3a8ac8"); break;
+        case "warm": pb.vl(6, 2, 6, c).r(5, 7, 3, 2, c).p(6, 2, "#ffd0b0"); break;
+        case "wait": pb.ring(6, 5, 3, c).p(6, 4, c).p(7, 5, c); break;
+        case "out": pb.line(3, 2, 9, 8, c).line(9, 2, 3, 8, c); break;
+        case "strong": pb.text("!", 5, 3, c); break;
+      }
+      pb.outline(); return pb.c;
+    });
+  }
+
+  /* =============== STAND =============== */
+  // returns canvas 72x64; anchor: bottom center of canvas = ground at stand position
+  function stand(level, up, st = {}) {
+    const key = ["s", level, Object.keys(up).filter(k => up[k]).sort().join(","), st.fill | 0, st.cashier | 0, st.f | 0, st.closed | 0, (st.price || "")].join("|");
+    return memo(key, () => {
+      const W = 72, H = 64, pb = new PB(W, H), cx = 36, g = H - 1;
+      const wood = "#b57a42", woodD = "#8a5530", woodL = "#d8a060", yel = "#ffd93a";
+      // back machines
+      if (up.icemaker) { pb.r(2, g - 30, 12, 30, "#8ab8d8"); pb.r(3, g - 29, 10, 4, "#c8e8f8"); pb.r(4, g - 22, 8, 10, "#3a6a9a"); pb.r(5, g - 21, 6, 8, "#6ad0ff"); pb.p(11, g - 27, "#4aff6a"); }
+      if (up.fridge) { pb.r(W - 14, g - 26, 12, 26, "#f0f0f4"); pb.r(W - 13, g - 25, 10, 11, "#e0e0e8"); pb.r(W - 13, g - 13, 10, 12, "#e0e0e8"); pb.vl(W - 5, g - 22, 5, "#9a9aa8"); pb.vl(W - 5, g - 10, 5, "#9a9aa8"); }
+      // owner / cashier behind counter
+      if (level === 0) {
+        // plain wooden table stand with hand-painted sign
+        pb.r(cx - 22, g - 22, 44, 4, woodL); pb.r(cx - 22, g - 18, 44, 2, woodD);
+        pb.r(cx - 20, g - 16, 3, 16, woodD); pb.r(cx + 17, g - 16, 3, 16, woodD);
+        pb.r(cx - 18, g - 14, 36, 12, wood); for (let x = cx - 18; x < cx + 18; x += 6) pb.vl(x, g - 14, 12, woodD);
+        pb.r(cx - 14, g - 12, 28, 8, "#fff6d8"); pb.text("LEMONADE", cx - 13, g - 10, "#e0a010");
+        pb.vl(cx - 20, g - 40, 18, woodD); pb.vl(cx + 19, g - 40, 18, woodD);
+        pb.r(cx - 22, g - 44, 44, 7, "#fff6d8"); pb.text("FRESH!", cx - 11, g - 43, "#e05a2a");
+      } else if (level === 1) {
+        // classic booth: gable roof, counter
+        pb.r(cx - 26, g - 26, 52, 26, wood); for (let x = cx - 26; x < cx + 26; x += 5) pb.vl(x, g - 26, 26, woodD);
+        pb.r(cx - 28, g - 28, 56, 4, woodL); pb.hl(cx - 28, g - 24, 56, woodD);
+        pb.r(cx - 20, g - 20, 40, 10, "#fff6d8"); pb.text("LEMONADE", cx - 15, g - 18, "#d89010");
+        pb.vl(cx - 26, g - 50, 22, woodD); pb.vl(cx + 25, g - 50, 22, woodD); pb.vl(cx - 25, g - 50, 22, woodL);
+        pb.tri(cx - 32, g - 48, cx + 32, g - 48, cx, g - 62, "#d84a3a"); pb.r(cx - 32, g - 49, 64, 3, "#a83a2a");
+        for (let i = 0; i < 6; i++) pb.line(cx - 28 + i * 2, g - 49, cx - 2 + i, g - 60, "#e86a5a");
+        pb.circ(cx, g - 54, 3, yel);
+      } else if (level === 2) {
+        // giant lemon kiosk
+        pb.ell(cx, g - 28, 30, 24, yel); pb.ell(cx - 4, g - 34, 20, 14, "#ffe86a"); pb.dith(cx + 12, g - 40, 16, 28, "#e8b820");
+        pb.ell(cx + 30, g - 28, 3, 4, "#f0c020"); pb.ell(cx - 30, g - 28, 3, 4, "#f0c020");
+        pb.r(cx - 20, g - 34, 40, 14, "#5a3a22"); pb.r(cx - 19, g - 33, 38, 12, "#2a1a12"); // window
+        pb.r(cx - 22, g - 21, 44, 4, woodL); pb.hl(cx - 22, g - 17, 44, woodD);
+        pb.r(cx - 18, g - 16, 36, 16, "#f0c020"); pb.text("LEMONADE", cx - 15, g - 12, "#7a4a10");
+        pb.ell(cx + 4, g - 54, 7, 3, "#3aa84a"); pb.ell(cx - 6, g - 55, 5, 3, "#5ac85a"); pb.vl(cx, g - 54, 3, "#5a3a22");
+      } else {
+        // castle stand
+        const st1 = "#a8a4b8", st2 = "#8a86a0", st3 = "#c8c4d8";
+        pb.r(cx - 24, g - 34, 48, 34, st1); for (let y = g - 34; y < g; y += 5) { pb.hl(cx - 24, y, 48, st2); for (let x = cx - 24 + (((y - g) / 5) % 2 ? 0 : 4); x < cx + 24; x += 8) pb.vl(x, y, 5, st2); }
+        for (const s of [-1, 1]) { const tx = cx + s * 26 - 6; pb.r(tx, g - 50, 12, 50, st3); for (let y = g - 50; y < g; y += 6) pb.hl(tx, y, 12, st2); pb.r(tx - 1, g - 54, 14, 4, st2); for (let i = 0; i < 3; i++) pb.r(tx - 1 + i * 5, g - 58, 3, 4, st2); pb.vl(tx + 6, g - 66, 8, "#5a3a22"); pb.r(tx + 7, g - 66, 6, 4, s < 0 ? "#e04a4a" : "#3a6ad8"); pb.r(tx + 4, g - 40, 3, 6, "#2a2040"); }
+        for (let i = 0; i < 5; i++) pb.r(cx - 22 + i * 10, g - 38, 6, 4, st1);
+        pb.r(cx - 18, g - 30, 36, 14, "#2a1a12"); pb.ell(cx, g - 30, 18, 5, "#2a1a12");
+        pb.r(cx - 20, g - 17, 40, 4, woodL); pb.r(cx - 16, g - 12, 32, 9, "#ffd93a"); pb.text("LEMONADE", cx - 15, g - 10, "#7a3a10");
+      }
+      // counter items
+      const cy = level === 0 ? g - 22 : level === 1 ? g - 28 : level === 2 ? g - 21 : g - 17;
+      const behind = (x, look) => { const p = person(look, "stand"); pb.x.drawImage(p, 0, 0, 18, 17, x - 9, cy - 17, 18, 17); };
+      behind(cx - 2, { t: "teen", skin: "#f6d0b1", hair: "#b07a3a", top: "#ffd93a", pants: "#3a5aa8", hs: 1, f: st.f | 0 });
+      if (st.cashier) behind(cx + 14, { t: "mom", skin: "#eebc94", hair: "#7a3a1a", top: "#e04a6a", pants: "#333", hs: 0, f: 1 });
+      let ix = cx - 18;
+      const pitcher = (x, f) => { pb.r(x, cy - 9, 7, 9, "#d8f0ff"); pb.r(x + 1, cy - 8 + Math.round((1 - f) * 7), 5, Math.round(f * 7), "#ffe24a"); pb.p(x + 7, cy - 7, "#d8f0ff"); pb.p(x + 7, cy - 4, "#d8f0ff"); pb.r(x, cy - 10, 7, 1, "#a8c8d8"); };
+      if (up.dispenser) { pb.r(ix, cy - 14, 9, 14, "#c8e8f8"); pb.r(ix + 1, cy - 12 + Math.round((1 - (st.fill ?? 1)) * 10), 7, Math.round((st.fill ?? 1) * 10), "#ffe24a"); pb.r(ix + 3, cy - 2, 3, 2, "#6a6a7a"); ix += 11; }
+      else { pitcher(ix, st.fill ?? 1); ix += 9; }
+      if (up.juicer) { pb.r(ix, cy - 8, 7, 8, "#d83a3a"); pb.r(ix + 1, cy - 11, 5, 3, "#c8c8d0"); pb.p(ix + 3, cy - 12, "#ffe24a"); ix += 8; }
+      if (up.press) { pb.r(ix, cy - 10, 8, 10, "#5a5a6a"); pb.r(ix + 1, cy - 13, 6, 3, "#8a8a9a"); pb.r(ix + 2, cy - 6, 4, 3, "#ffe24a"); ix += 9; }
+      // cup stack
+      pb.r(cx + 8, cy - 7, 4, 7, "#ffffff"); pb.hl(cx + 8, cy - 5, 4, "#ff5a5a"); pb.hl(cx + 8, cy - 2, 4, "#ff5a5a");
+      if (up.register) { pb.r(cx + 13, cy - 7, 8, 7, "#4a4a5a"); pb.r(cx + 14, cy - 10, 6, 3, "#2a2a3a"); pb.r(cx + 15, cy - 9, 4, 1, "#6aff8a"); }
+      if (up.icedisp) { pb.r(cx - 30, g - 14, 8, 14, "#3a8ac8"); pb.r(cx - 29, g - 12, 6, 4, "#c8eeff"); pb.p(cx - 26, g - 6, "#ffffff"); }
+      if (up.canopy) { const y0 = level === 2 ? g - 38 : level >= 1 ? g - 44 : g - 38; for (let i = 0; i < 12; i++) pb.r(cx - 30 + i * 5, y0, 5, 5, i % 2 ? "#ffffff" : "#e83a4a"); for (let i = 0; i < 12; i++) pb.ell(cx - 28 + i * 5, y0 + 5, 2, 1, i % 2 ? "#ffffff" : "#e83a4a"); }
+      if (up.speakers) { for (const s of [-1, 1]) { const x = cx + s * 30 - 3; pb.r(x, g - 12, 7, 12, "#2a2a32"); pb.circ(x + 3, g - 8, 2, "#5a5a6a"); pb.p(x + 3, g - 8, "#1a1a1a"); pb.circ(x + 3, g - 3, 1, "#5a5a6a"); } }
+      if (up.neon) { const y0 = level === 3 ? g - 64 : level === 2 ? g - 64 : level === 1 ? g - 64 : g - 54; pb.r(cx - 18, y0, 36, 9, "#2a1a3a"); pb.text("LEMONADE", cx - 16, y0 + 2, "#ff6ad8"); }
+      if (st.price) { pb.r(cx + 22, g - 10, 14, 9, "#fff6d8"); pb.text(st.price, cx + 23, g - 8, "#2a1a12"); pb.vl(cx + 28, g - 1, 1, "#5a3a22"); }
+      if (st.closed) { pb.r(cx - 16, g - 30, 32, 9, "#e02a2a"); pb.text("SOLD OUT", cx - 15, g - 28, "#ffffff"); }
+      pb.outline();
+      return pb.c;
+    });
+  }
+  function mascot(frame) {
+    return memo("sim" + frame, () => {
+      const pb = new PB(22, 30); const y = frame ? 1 : 0;
+      pb.ell(11, 14 + y, 8, 10, "#ffe03a"); pb.ell(9, 11 + y, 5, 5, "#fff07a"); pb.p(11, 3 + y, "#3aa84a"); pb.r(10, 2 + y, 3, 1, "#3aa84a");
+      pb.r(8, 11 + y, 2, 2, "#ffffff").p(9, 12 + y, OL); pb.r(12, 11 + y, 2, 2, "#ffffff").p(13, 12 + y, OL); pb.r(9, 16 + y, 4, 1, OL); pb.p(8, 15 + y, OL); pb.p(13, 15 + y, OL);
+      pb.r(8, 24, 2, 5, "#2a2a32"); pb.r(12, 24, 2, 5, "#2a2a32"); pb.r(7, 28, 3, 2, "#e04a3a"); pb.r(12, 28, 3, 2, "#e04a3a");
+      if (frame) { pb.line(3, 14, 0, 7, "#ffe03a"); pb.line(19, 14, 21, 18, "#ffe03a"); pb.r(0, 5, 2, 2, "#ffffff"); }
+      else { pb.line(3, 14, 1, 19, "#ffe03a"); pb.line(19, 14, 21, 8, "#ffe03a"); pb.r(20, 6, 2, 2, "#ffffff"); }
+      pb.outline(); return pb.c;
+    });
+  }
+
+  /* =============== ICONS (16x16) =============== */
+  function icon(name) {
+    return memo("i" + name, () => {
+      const pb = new PB(16, 16); const I = ICONS[name]; if (I) I(pb); pb.outline(); return pb.c;
+    });
+  }
+  const ICONS = {
+    lemon: p => { p.ell(8, 8, 6, 5, "#ffd93a"); p.ell(6, 6, 3, 2, "#fff27a"); p.p(14, 8, "#e8b820"); p.p(1, 8, "#e8b820"); p.r(9, 10, 3, 2, "#e8b820"); p.r(7, 2, 3, 1, "#3aa84a"); p.p(8, 3, "#5a3a22"); },
+    sugar: p => { p.r(3, 4, 10, 11, "#f0ead8"); p.r(4, 2, 8, 2, "#d8ccb0"); p.r(5, 7, 6, 5, "#4a8ad8"); p.r(6, 8, 4, 3, "#ffffff"); p.dith(3, 13, 10, 2, "#d8ccb0"); },
+    ice: p => { p.r(3, 5, 9, 9, "#9ad8ff"); p.tri(3, 5, 7, 2, 15, 2, "#d8f4ff"); p.r(7, 2, 8, 3, "#d8f4ff"); p.r(12, 3, 3, 9, "#5aa8e0"); p.r(4, 6, 2, 3, "#ffffff"); },
+    cups: p => { p.tri(3, 3, 13, 3, 11, 14, "#ffffff"); p.tri(3, 3, 5, 14, 11, 14, "#ffffff"); p.hl(4, 6, 8, "#ff5a5a"); p.hl(5, 10, 6, "#ff5a5a"); p.r(2, 2, 12, 1, "#e8e8f0"); },
+    coin: p => { p.circ(8, 8, 6, "#ffcf3a"); p.circ(8, 8, 4, "#f0b020"); p.text("$", 7, 6, "#fff6b0"); },
+    sun: p => { p.circ(8, 8, 4, "#ffd21a"); p.circ(7, 7, 2, "#fff27a"); for (const [a, b] of [[8, 1], [8, 14], [1, 8], [14, 8], [3, 3], [13, 3], [3, 13], [13, 13]]) p.p(a, b, "#ffb01a"); },
+    mostlysunny: p => { ICONS.sun(p); p.ell(10, 12, 5, 2, "#ffffff"); p.ell(8, 11, 3, 2, "#ffffff"); },
+    partlycloudy: p => { p.circ(6, 6, 4, "#ffd21a"); p.ell(9, 11, 6, 3, "#ffffff"); p.ell(7, 9, 4, 3, "#ffffff"); p.ell(11, 9, 3, 2, "#f0f0f8"); },
+    cloudy: p => { p.ell(8, 9, 7, 4, "#c8ccd8"); p.ell(6, 7, 4, 3, "#e0e4ec"); p.ell(10, 7, 3, 3, "#d8dce8"); },
+    lightrain: p => { ICONS.cloudy(p); p.p(5, 14, "#4a8ad8"); p.p(9, 15, "#4a8ad8"); p.p(12, 14, "#4a8ad8"); },
+    showers: p => { p.ell(8, 7, 7, 4, "#8a90a0"); p.ell(6, 5, 4, 3, "#a0a6b8"); for (const x of [3, 6, 9, 12]) p.vl(x, 11, 3, "#3a7ad8"); },
+    thermo: p => { p.r(7, 2, 3, 10, "#ffffff"); p.circ(8, 12, 3, "#ffffff"); p.vl(8, 5, 7, "#e03a3a"); p.circ(8, 12, 2, "#e03a3a"); },
+    people: p => { p.circ(5, 5, 2, "#eebc94"); p.r(3, 8, 5, 6, "#4a8ad8"); p.circ(11, 5, 2, "#d99b6c"); p.r(9, 8, 5, 6, "#ff5a5a"); },
+    star: p => { p.tri(8, 1, 3, 14, 13, 14, "#ffd21a"); p.tri(1, 6, 15, 6, 8, 11, "#ffd21a"); },
+    heart: p => { p.circ(5, 6, 3, "#ff3a6a"); p.circ(11, 6, 3, "#ff3a6a"); p.tri(2, 7, 14, 7, 8, 14, "#ff3a6a"); p.p(4, 5, "#ffa0b8"); },
+    clock: p => { p.circ(8, 8, 6, "#ffffff"); p.vl(8, 4, 5, OL); p.hl(8, 8, 3, OL); },
+    recipe: p => { p.r(3, 2, 10, 13, "#fff6d8"); for (let y = 5; y < 13; y += 3) p.hl(5, y, 6, "#c8a870"); p.ell(11, 12, 3, 2, "#ffd93a"); },
+    price: p => { p.tri(2, 8, 7, 3, 7, 13, "#ffcf3a"); p.r(7, 3, 7, 11, "#ffcf3a"); p.circ(5, 8, 1, "#ffffff"); p.text("$", 9, 6, "#7a4a10"); },
+    supplies: p => { p.r(2, 5, 12, 9, "#c89a5a"); p.r(2, 5, 12, 2, "#a87a3a"); p.vl(8, 5, 9, "#a87a3a"); p.ell(5, 3, 2, 2, "#ffd93a"); p.r(10, 1, 3, 4, "#ffffff"); },
+    upgrades: p => { p.r(6, 2, 4, 3, "#9a9aa8"); p.r(4, 5, 8, 9, "#5a5a6a"); p.r(5, 6, 6, 4, "#8ad0ff"); p.r(6, 11, 4, 2, "#ffd93a"); },
+    staff: p => { p.circ(8, 5, 3, "#eebc94"); p.r(7, 2, 3, 2, "#7a3a1a"); p.r(4, 9, 9, 6, "#e04a6a"); p.r(6, 10, 5, 5, "#ffffff"); },
+    marketing: p => { p.tri(2, 6, 12, 1, 12, 14, "#ff5a3a"); p.r(1, 6, 4, 4, "#ff5a3a"); p.r(12, 1, 2, 13, "#c83a2a"); p.r(4, 10, 2, 4, "#5a5a6a"); },
+    locations: p => { p.circ(8, 6, 5, "#e04a4a"); p.tri(3, 7, 13, 7, 8, 15, "#e04a4a"); p.circ(8, 6, 2, "#ffffff"); },
+    stats: p => { p.r(2, 10, 3, 5, "#4aa84a"); p.r(6, 6, 3, 9, "#ffd21a"); p.r(10, 2, 3, 13, "#4a8ad8"); },
+    flyers: p => { p.r(2, 3, 9, 11, "#fff6d8"); p.r(5, 1, 9, 11, "#ffe27a"); p.ell(9, 5, 2, 2, "#ff5a3a"); p.hl(6, 9, 6, "#c8a050"); },
+    newspaper: p => { p.r(2, 2, 12, 12, "#e8e8e0"); p.r(3, 3, 10, 2, "#2a2a2a"); p.r(3, 6, 5, 4, "#9a9aa8"); for (let y = 6; y < 13; y += 2) p.hl(9, y, 4, "#5a5a5a"); p.hl(3, 12, 5, "#5a5a5a"); },
+    tv: p => { p.r(1, 3, 14, 10, "#5a4a3a"); p.r(2, 4, 10, 8, "#6ad0ff"); p.circ(13, 6, 1, "#c8c8c8"); p.line(5, 0, 8, 3, OL); p.line(11, 0, 8, 3, OL); p.r(5, 6, 3, 3, "#ffd93a"); },
+    cashier: p => ICONS.staff(p),
+    mascot: p => { p.ell(8, 8, 6, 7, "#ffe03a"); p.r(5, 6, 2, 2, "#ffffff"); p.r(9, 6, 2, 2, "#ffffff"); p.p(6, 7, OL); p.p(10, 7, OL); p.hl(6, 11, 4, OL); p.r(7, 0, 3, 1, "#3aa84a"); },
+    juicer: p => { p.r(3, 7, 10, 8, "#d83a3a"); p.r(4, 3, 8, 4, "#c8c8d0"); p.ell(8, 3, 3, 2, "#ffe24a"); p.r(6, 12, 4, 2, "#ffffff"); },
+    press: p => { p.r(3, 5, 10, 10, "#5a5a6a"); p.r(4, 1, 8, 4, "#8a8a9a"); p.r(5, 9, 6, 4, "#ffe24a"); p.r(11, 2, 4, 2, "#c83a3a"); },
+    icedisp: p => { p.r(3, 2, 10, 13, "#3a8ac8"); p.r(4, 4, 8, 5, "#c8eeff"); p.r(6, 11, 4, 2, "#ffffff"); },
+    icemaker: p => { p.r(2, 1, 12, 14, "#8ab8d8"); p.r(3, 2, 10, 3, "#c8e8f8"); p.r(4, 7, 8, 6, "#3a6a9a"); p.r(5, 8, 6, 4, "#6ad0ff"); p.p(12, 3, "#4aff6a"); },
+    register: p => { p.r(2, 7, 12, 8, "#4a4a5a"); p.r(4, 3, 8, 4, "#2a2a3a"); p.r(5, 4, 6, 2, "#6aff8a"); p.r(4, 9, 2, 2, "#c8c8d0"); p.r(7, 9, 2, 2, "#c8c8d0"); p.r(10, 9, 2, 2, "#c8c8d0"); },
+    fridge: p => { p.r(3, 1, 10, 14, "#f0f0f4"); p.hl(3, 6, 10, "#9a9aa8"); p.vl(11, 2, 3, "#7a7a88"); p.vl(11, 8, 4, "#7a7a88"); },
+    dispenser: p => { p.r(4, 1, 8, 11, "#c8e8f8"); p.r(5, 4, 6, 7, "#ffe24a"); p.r(6, 12, 4, 2, "#6a6a7a"); p.r(3, 14, 10, 1, "#6a6a7a"); },
+    canopy: p => { for (let i = 0; i < 4; i++) p.r(1 + i * 3.5, 3, 4, 5, i % 2 ? "#ffffff" : "#e83a4a"); p.vl(2, 8, 7, "#5a3a22"); p.vl(13, 8, 7, "#5a3a22"); },
+    speakers: p => { p.r(2, 3, 7, 12, "#2a2a32"); p.circ(5, 7, 2, "#5a5a6a"); p.circ(5, 12, 1, "#5a5a6a"); p.r(11, 3, 2, 6, "#ff5ad8"); p.r(13, 2, 2, 2, "#ff5ad8"); p.circ(10, 10, 1, "#ff5ad8"); },
+    neon: p => { p.r(1, 4, 14, 8, "#2a1a3a"); p.text("LEM", 2, 6, "#ff6ad8"); },
+    stand1: p => { p.tri(1, 6, 15, 6, 8, 1, "#d84a3a"); p.r(2, 6, 12, 9, "#b57a42"); p.r(3, 9, 10, 3, "#fff6d8"); },
+    stand2: p => { p.ell(8, 9, 7, 6, "#ffd93a"); p.r(4, 7, 8, 4, "#2a1a12"); p.ell(9, 2, 2, 1, "#3aa84a"); },
+    stand3: p => { p.r(3, 5, 10, 10, "#a8a4b8"); for (let i = 0; i < 3; i++) p.r(3 + i * 4, 3, 2, 2, "#a8a4b8"); p.r(6, 9, 4, 6, "#2a1a12"); p.r(8, 0, 3, 2, "#e04a4a"); },
+    calendar: p => { p.r(2, 3, 12, 12, "#ffffff"); p.r(2, 3, 12, 3, "#e04a4a"); p.r(4, 1, 1, 3, OL); p.r(11, 1, 1, 3, OL); for (let y = 8; y < 14; y += 3) for (let x = 4; x < 13; x += 3) p.p(x, y, "#9a9aa8"); },
+    chart: p => ICONS.stats(p), trophy: p => { p.r(4, 2, 8, 6, "#ffcf3a"); p.r(2, 3, 2, 3, "#ffcf3a"); p.r(12, 3, 2, 3, "#ffcf3a"); p.r(7, 8, 2, 3, "#e0a010"); p.r(5, 11, 6, 3, "#a87a3a"); },
+    news: p => ICONS.newspaper(p), save: p => { p.r(2, 2, 12, 12, "#4a6ad8"); p.r(4, 2, 8, 5, "#e8e8f0"); p.r(4, 9, 8, 5, "#ffffff"); },
+    play: p => { p.tri(4, 2, 4, 14, 13, 8, "#4ac84a"); }, ff: p => { p.tri(2, 3, 2, 13, 8, 8, "#ffffff"); p.tri(8, 3, 8, 13, 14, 8, "#ffffff"); }
+  };
+
+  /* =============== SKIES & LOCATIONS (240x160) =============== */
+  const SW = 240, SH = 160, GROUND = 124;
+  const SKY = {
+    sun: ["#3a9ae8", "#7ac8ff", "#c8ecff"], mostlysunny: ["#4aa0e0", "#8acaf8", "#d0ecff"], partlycloudy: ["#6aa0d0", "#9ac4e8", "#d8e8f4"],
+    cloudy: ["#8a98a8", "#a8b4c0", "#c8d0d8"], lightrain: ["#6a7888", "#8a96a4", "#a8b2bc"], showers: ["#4a5868", "#6a7686", "#8a94a0"]
+  };
+  function sky(pb, w, h, kind, r) {
+    const c = SKY[kind] || SKY.sun, b1 = h * .45, b2 = h * .8;
+    pb.r(0, 0, w, h, c[0]); pb.r(0, b1, w, h - b1, c[1]); pb.dith(0, b1 - 4, w, 4, c[1]); pb.r(0, b2, w, h - b2, c[2]); pb.dith(0, b2 - 4, w, 4, c[2]);
+    if (kind === "sun" || kind === "mostlysunny" || kind === "partlycloudy") { pb.circ(200, 22, 10, "#fff27a"); pb.circ(200, 22, 8, "#ffffd8"); pb.dith(186, 8, 28, 28, "rgba(255,255,200,.0)"); }
+    const nc = { sun: 1, mostlysunny: 3, partlycloudy: 5, cloudy: 9, lightrain: 9, showers: 10 }[kind] || 2;
+    const cc = kind === "showers" ? ["#7a8494", "#5a6474"] : kind === "lightrain" || kind === "cloudy" ? ["#c8ccd4", "#a8aeb8"] : ["#ffffff", "#dfe9f2"];
+    for (let i = 0; i < nc; i++) { const x = r() * w, y = 6 + r() * 34, s = 8 + r() * 14; pb.ell(x, y + 3, s, 4, cc[1]); pb.ell(x - s * .3, y, s * .55, 5, cc[0]); pb.ell(x + s * .35, y + 1, s * .5, 4, cc[0]); pb.ell(x, y + 2, s * .8, 3, cc[0]); }
+  }
+  function sidewalk(pb, top = GROUND, c1 = "#c8c0b4", c2 = "#aaa296", curb = "#8a8478") {
+    pb.r(0, top, SW, SH - top, c1); for (let x = 0; x < SW; x += 16) pb.vl(x, top, SH - top, c2); pb.hl(0, top, SW, curb); pb.hl(0, top + 1, SW, lt(c1, .2));
+  }
+  function tree(pb, x, y, s, c = "#3a9a3a") { pb.r(x - 1, y - s * .6, 3, s * .6 + 1, "#6a4a2a"); pb.circ(x, y - s, s * .55, dk(c, .15)); pb.circ(x - 1, y - s - 1, s * .45, c); pb.circ(x - 2, y - s - 3, s * .25, lt(c, .25)); pb.dith(x - s * .5, y - s * 1.4, s, s * .8, dk(c, .3)); }
+  function bush(pb, x, y, s, c = "#3a8a3a") { pb.ell(x, y, s, s * .6, c); pb.ell(x - 2, y - 2, s * .5, s * .35, lt(c, .2)); }
+  function window_(pb, x, y, w, h, lit) { pb.r(x, y, w, h, lit ? "#ffe9a0" : "#5a7a9a"); pb.r(x, y, w, 1, lt(lit ? "#ffe9a0" : "#8ab0d0", .3)); pb.vl(x + (w >> 1), y, h, "#3a3a4a"); }
+  const LOC = {
+    suburbs(pb, r) {
+      pb.r(0, 86, SW, 40, "#6ac85a"); pb.dith(0, 86, SW, 6, "#8ad87a");
+      const cols = ["#f0d8b0", "#b8d0e8", "#f0c0c0", "#d0e8c0", "#e8e0f0"];
+      for (let i = 0; i < 5; i++) { const x = 4 + i * 48, c = cols[i], rf = ["#a84a3a", "#5a5a7a", "#7a4a2a", "#3a5a8a", "#8a3a4a"][i]; pb.r(x, 70, 40, 34, c); pb.dith(x + 30, 70, 10, 34, dk(c, .15)); pb.tri(x - 4, 71, x + 44, 71, x + 20, 50, rf); pb.r(x + 26, 52, 5, 10, "#8a5a4a"); window_(pb, x + 5, 78, 9, 8, i % 2); window_(pb, x + 26, 78, 9, 8, !(i % 2)); pb.r(x + 16, 88, 8, 16, dk(rf, .1)); pb.p(x + 22, 96, "#ffd93a"); }
+      for (let x = 0; x < SW; x += 4) { pb.r(x, 106, 2, 10, "#ffffff"); pb.p(x, 105, "#ffffff"); } pb.hl(0, 109, SW, "#e8e8e8"); pb.hl(0, 113, SW, "#e8e8e8");
+      tree(pb, 30, 112, 18); tree(pb, 120, 110, 16, "#4aa84a"); tree(pb, 218, 112, 20); bush(pb, 70, 116, 6); bush(pb, 170, 116, 7);
+      pb.r(96, 104, 2, 12, "#5a5a6a"); pb.r(92, 100, 9, 6, "#3a6ad8");
+      sidewalk(pb);
+    },
+    park(pb, r) {
+      pb.ell(60, 100, 90, 22, "#5ab84a"); pb.ell(190, 102, 90, 20, "#4aa83a"); pb.r(0, 96, SW, 30, "#6ac85a"); pb.dith(0, 96, SW, 30, "#5ab84a");
+      for (let i = 0; i < 9; i++) tree(pb, 8 + i * 28 + r() * 8, 100 + r() * 6, 14 + r() * 8, ["#3a9a3a", "#2a8a3a", "#4aa84a"][i % 3]);
+      pb.ell(120, 112, 20, 5, "#a8a0a0"); pb.ell(120, 111, 17, 4, "#6ac8f0"); pb.r(118, 98, 4, 12, "#a8a0a0"); pb.ell(120, 98, 6, 2, "#a8a0a0"); pb.p(120, 94, "#a8e8ff"); pb.p(117, 96, "#a8e8ff"); pb.p(123, 96, "#a8e8ff");
+      for (const x of [40, 190]) { pb.r(x, 110, 22, 2, "#8a5a3a"); pb.r(x, 106, 22, 2, "#8a5a3a"); pb.vl(x + 2, 110, 6, "#3a3a3a"); pb.vl(x + 19, 110, 6, "#3a3a3a"); }
+      for (let i = 0; i < 20; i++) pb.p(r() * SW, 100 + r() * 22, ["#ff5a8a", "#ffd93a", "#ffffff", "#c85aff"][i % 4]);
+      sidewalk(pb, GROUND, "#d8c8a0", "#c8b890", "#a89870");
+    },
+    beach(pb, r) {
+      pb.r(0, 70, SW, 30, "#2a8ad8"); pb.dith(0, 70, SW, 4, "#5ab0f0"); for (let i = 0; i < 26; i++) pb.hl(r() * SW, 74 + r() * 24, 6 + r() * 10, "#8ad0ff");
+      pb.r(0, 96, SW, 30, "#f0d890"); pb.dith(0, 96, SW, 3, "#ffffff"); pb.dith(0, 99, SW, 27, "#e0c878");
+      for (const [x, c] of [[30, "#ff5a5a"], [90, "#3ac8ff"], [200, "#ffd93a"]]) { pb.vl(x, 92, 22, "#8a6a4a"); pb.tri(x - 14, 94, x + 14, 94, x, 84, c); for (let i = -12; i < 14; i += 6) pb.tri(x + i, 94, x + i + 3, 94, x, 85, "#ffffff"); }
+      pb.r(150, 80, 18, 3, "#e04a4a"); pb.r(152, 83, 2, 30, "#8a6a4a"); pb.r(164, 83, 2, 30, "#8a6a4a"); pb.r(150, 74, 18, 6, "#ffffff"); pb.r(149, 72, 20, 2, "#e04a4a");
+      pb.r(226, 70, 3, 44, "#9a6a3a"); for (let a = 0; a < 5; a++) pb.line(227, 70, 227 + Math.cos(a * 1.25 + .3) * 16, 70 + Math.sin(a * 1.25 + .3) * 8 - 2, "#2a9a3a"); pb.circ(227, 72, 2, "#7a4a2a");
+      pb.ell(60, 108, 10, 3, "#e04ab0"); pb.ell(120, 112, 9, 3, "#3a8ad8");
+      for (let x = 0; x < SW; x += 6) pb.r(x, GROUND, 6, SH - GROUND, x % 12 ? "#b8885a" : "#a87a4a"); pb.hl(0, GROUND, SW, "#7a5a3a");
+    },
+    downtown(pb, r) {
+      const B = [["#5a6a8a", 54], ["#7a7a8a", 70], ["#4a5a7a", 84], ["#8a7a6a", 62], ["#5a5a6a", 92], ["#6a7a9a", 74], ["#4a4a5a", 60]];
+      let x = -6; for (const [c, h] of B) { const w = 30 + (h % 7); pb.r(x, 120 - h - 10, w, h + 10, c); pb.dith(x + w - 6, 120 - h - 10, 6, h + 10, dk(c, .2)); for (let yy = 120 - h - 4; yy < 108; yy += 6) for (let xx = x + 3; xx < x + w - 4; xx += 5) pb.r(xx, yy, 3, 3, r() < .3 ? "#ffe9a0" : "#9ac0e0"); x += w + 2; }
+      pb.r(0, 108, SW, 16, "#4a4a52"); for (let i = 0; i < SW; i += 20) pb.r(i, 115, 10, 2, "#e8d86a");
+      for (const lx of [40, 160]) { pb.vl(lx, 86, 38, "#2a2a32"); pb.r(lx - 3, 84, 7, 3, "#2a2a32"); pb.p(lx, 87, "#ffe9a0"); }
+      pb.r(214, 116, 5, 8, "#e04a4a"); pb.r(213, 115, 7, 2, "#e04a4a");
+      sidewalk(pb, GROUND, "#b8b8bc", "#9a9aa0", "#7a7a80");
+    },
+    mall(pb, r, kind) {
+      pb.r(0, 0, SW, 40, "#e8e4f0"); for (let x = 10; x < SW; x += 50) { pb.r(x, 4, 40, 24, (SKY[kind] || SKY.sun)[1]); pb.r(x, 4, 40, 1, "#ffffff"); pb.vl(x + 20, 4, 24, "#c8c4d8"); }
+      pb.r(0, 40, SW, 4, "#b8b4c8");
+      const st = [["#e04a6a", "SHOES"], ["#3a8ad8", "TOYS"], ["#3aa86a", "BOOKS"], ["#e8a03a", "CAFE"], ["#8a4ad8", "MUSIC"]];
+      st.forEach(([c, n], i) => { const x = 2 + i * 48; pb.r(x, 46, 44, 66, "#f4f0f8"); pb.r(x, 46, 44, 9, c); pb.text(n, x + 22 - n.length * 2, 48, "#ffffff"); pb.r(x + 3, 58, 38, 36, "#bcd8f0"); pb.dith(x + 3, 58, 38, 36, "#d8ecff"); pb.r(x + 16, 96, 12, 16, "#9ab8d0"); for (let k = 0; k < 3; k++) pb.r(x + 6 + k * 12, 84, 6, 10, ["#ff8a8a", "#8ad0ff", "#ffe27a"][k]); });
+      for (let y = 112; y < SH; y += 6) for (let x = ((y / 6) % 2) * 6; x < SW; x += 12) pb.r(x, y, 6, 6, "#e8e4dc");
+      pb.r(0, 112, SW, 1, "#a8a4b0"); pb.r(0, 113, SW, SH - 113, "#d8d4cc"); for (let y = 113; y < SH; y += 8) for (let x = ((y / 8) % 2) * 8; x < SW; x += 16) pb.r(x, y, 8, 8, "#f0ece4");
+      for (const px of [70, 180]) { pb.r(px - 8, 104, 16, 10, "#a87a4a"); bush(pb, px, 102, 9, "#3aa84a"); }
+    },
+    marina(pb, r) {
+      pb.r(0, 74, SW, 40, "#1a6ac8"); for (let i = 0; i < 30; i++) pb.hl(r() * SW, 76 + r() * 36, 5 + r() * 8, "#5ab0f0");
+      pb.r(196, 46, 10, 34, "#ffffff"); for (let y = 50; y < 80; y += 8) pb.r(196, y, 10, 4, "#e04a4a"); pb.r(194, 40, 14, 6, "#3a3a4a"); pb.r(197, 42, 8, 3, "#ffe96a"); pb.tri(194, 40, 208, 40, 201, 34, "#e04a4a");
+      for (const [x, s, c] of [[30, 1, "#ffffff"], [92, 1.4, "#f0f0f8"], [150, .9, "#ffffff"]]) { pb.tri(x - 16 * s, 96, x + 22 * s, 96, x + 16 * s, 104, c); pb.r(x - 12 * s, 96, 30 * s, 2, "#3a6ad8"); pb.r(x - 4 * s, 90, 14 * s, 6, "#e8e8f0"); pb.r(x - 2 * s, 91, 3, 2, "#5a8ab0"); pb.vl(x + 2 * s, 60 - 10 * s, 30 + 10 * s, "#8a8a8a"); pb.tri(x + 3 * s, 62 - 10 * s, x + 3 * s, 88, x + 18 * s, 88, "#fff6e8"); }
+      pb.r(0, 112, SW, 12, "#9a6a3a"); for (let x = 0; x < SW; x += 8) pb.vl(x, 112, 12, "#7a4a2a"); for (let x = 10; x < SW; x += 40) pb.r(x, 106, 4, 18, "#6a4a2a");
+      for (let i = 0; i < 3; i++) { const gx = 40 + i * 60, gy = 30 + i * 8; pb.p(gx, gy, "#ffffff"); pb.p(gx - 1, gy - 1, "#ffffff"); pb.p(gx + 1, gy - 1, "#ffffff"); }
+      sidewalk(pb, GROUND, "#c8bca8", "#b0a490", "#8a7e6a");
+    },
+    stadium(pb, r) {
+      pb.r(0, 100, SW, 24, "#5a5a62"); for (let x = 4; x < SW; x += 18) { pb.r(x, 104, 12, 7, ["#e04a4a", "#3a6ad8", "#e8e8e8", "#3aa84a"][x % 4]); pb.r(x + 1, 105, 10, 3, "#9ad0ff"); }
+      pb.ell(120, 70, 116, 34, "#8a8a9a"); pb.r(4, 70, 232, 34, "#8a8a9a"); pb.ell(120, 60, 110, 22, "#a8a8b8"); for (let x = 10; x < 230; x += 8) pb.vl(x, 66, 34, "#6a6a7a"); pb.r(4, 82, 232, 3, "#e04a4a"); pb.r(4, 90, 232, 2, "#3a6ad8");
+      pb.text("HOME TEAM", 86, 72, "#ffffff");
+      for (const tx of [16, 224]) { pb.vl(tx, 10, 60, "#4a4a52"); pb.r(tx - 8, 6, 17, 8, "#3a3a42"); for (let i = 0; i < 4; i++) pb.r(tx - 7 + i * 4, 7, 3, 3, "#fffde0"); }
+      for (let x = 30; x < 210; x += 30) { pb.vl(x, 34, 12, "#5a5a5a"); pb.r(x + 1, 34, 8, 5, ["#e04a4a", "#3a6ad8", "#ffd93a"][x % 3]); }
+      sidewalk(pb, GROUND, "#b8b8bc", "#9a9aa0", "#7a7a80");
+    },
+    terminal(pb, r) {
+      pb.r(20, 44, 200, 66, "#c8a87a"); pb.dith(180, 44, 40, 66, "#a8885a"); pb.r(16, 40, 208, 6, "#8a5a3a"); pb.tri(80, 40, 160, 40, 120, 18, "#8a5a3a"); pb.circ(120, 32, 7, "#ffffff"); pb.ring(120, 32, 7, "#3a3a3a"); pb.line(120, 32, 120, 27, OL); pb.line(120, 32, 123, 33, OL);
+      for (let x = 30; x < 210; x += 22) { pb.r(x, 54, 14, 22, "#5a7a9a"); pb.ell(x + 7, 54, 7, 4, "#5a7a9a"); pb.vl(x + 7, 50, 26, "#3a4a5a"); }
+      pb.r(96, 82, 48, 28, "#5a3a2a"); pb.r(100, 86, 18, 24, "#8ab0d0"); pb.r(122, 86, 18, 24, "#8ab0d0"); pb.r(70, 46, 100, 7, "#2a3a6a"); pb.text("CENTRAL STATION", 78, 47, "#ffffff");
+      pb.r(0, 110, SW, 14, "#8a8a92"); pb.hl(0, 113, SW, "#5a5a62"); pb.hl(0, 119, SW, "#5a5a62"); for (let x = 0; x < SW; x += 6) pb.r(x, 112, 2, 9, "#6a4a3a");
+      pb.r(160, 96, 78, 14, "#3a6a3a"); pb.r(162, 98, 74, 5, "#9ad0e0"); for (let x = 166; x < 236; x += 12) pb.vl(x, 98, 5, "#3a6a3a"); pb.circ(170, 111, 2, "#2a2a2a"); pb.circ(228, 111, 2, "#2a2a2a");
+      sidewalk(pb, GROUND, "#c8c0b4", "#aaa296", "#8a8478");
+    },
+    tourist(pb, r) {
+      pb.r(80, 26, 80, 86, "#d8c8a8"); pb.dith(140, 26, 20, 86, "#c0b090"); pb.r(108, 6, 24, 30, "#d8c8a8"); pb.tri(104, 8, 136, 8, 120, -14, "#7a5a8a"); pb.circ(120, 20, 5, "#ffffff"); pb.ring(120, 20, 5, "#5a4a3a"); pb.ell(120, 68, 12, 18, "#5a3a2a"); pb.r(108, 68, 24, 44, "#5a3a2a"); pb.circ(120, 46, 8, "#c84a8a"); pb.circ(120, 46, 6, "#4a8ad8");
+      for (const [x, c] of [[0, "#e8b07a"], [40, "#c8d0a8"], [160, "#e8c0a8"], [200, "#b8c8d8"]]) { pb.r(x, 52, 40, 60, c); pb.tri(x - 2, 53, x + 42, 53, x + 20, 40, "#a84a3a"); for (let yy = 60; yy < 100; yy += 14) for (let xx = x + 5; xx < x + 36; xx += 11) { pb.r(xx, yy, 6, 9, "#5a7a9a"); pb.r(xx - 1, yy + 9, 8, 1, "#7a4a2a"); } }
+      pb.r(0, 112, SW, 12, "#b8a890"); for (let y = 112; y < 124; y += 3) for (let x = (y % 2) * 3; x < SW; x += 6) pb.r(x, y, 4, 2, "#a89878");
+      for (const ux of [24, 210]) { pb.vl(ux, 98, 16, "#5a5a5a"); pb.ell(ux, 98, 12, 3, ux < 100 ? "#e04a4a" : "#3aa86a"); pb.r(ux - 6, 108, 12, 2, "#8a5a3a"); }
+      sidewalk(pb, GROUND, "#c8b89c", "#b0a084", "#8a7a60");
+      for (let y = GROUND + 2; y < SH; y += 4) for (let x = ((y >> 2) % 2) * 4; x < SW; x += 8) pb.r(x, y, 6, 3, "#b8a88c");
+    },
+    amusement(pb, r) {
+      pb.r(0, 96, SW, 28, "#6ac85a");
+      const fx = 60, fy = 52; for (let a = 0; a < 12; a++) { const ang = a * Math.PI / 6; pb.line(fx, fy, fx + Math.cos(ang) * 34, fy + Math.sin(ang) * 34, "#e8e8f0"); } pb.ring(fx, fy, 34, "#ff5a8a"); pb.ring(fx, fy, 33, "#ff5a8a");
+      for (let a = 0; a < 8; a++) { const ang = a * Math.PI / 4; pb.r(fx + Math.cos(ang) * 34 - 3, fy + Math.sin(ang) * 34, 7, 6, ["#ffd93a", "#3a8ad8", "#3aa84a", "#e04a4a"][a % 4]); }
+      pb.line(fx, fy, fx - 18, 110, "#8a8a9a"); pb.line(fx, fy, fx + 18, 110, "#8a8a9a"); pb.circ(fx, fy, 3, "#ffd93a");
+      for (let x = 110; x < 236; x++) { const y = 60 + Math.sin((x - 110) / 18) * 22 + (x - 110) * .1; pb.r(x, y, 1, 3, "#e04a4a"); if (x % 10 === 0) pb.vl(x, y + 3, 110 - y, "#c8c8d0"); }
+      pb.r(150, 84, 50, 26, "#ffe0f0"); for (let i = 0; i < 10; i++) pb.r(150 + i * 5, 84, 5, 26, i % 2 ? "#ffffff" : "#ff7ab0"); pb.tri(146, 85, 204, 85, 175, 66, "#e04a8a"); pb.r(174, 60, 2, 8, "#5a5a5a"); pb.r(176, 60, 6, 4, "#ffd93a");
+      for (let i = 0; i < 6; i++) { const bx = 110 + i * 7, by = 30 + (i % 3) * 6; pb.ell(bx, by, 3, 4, ["#ff3a3a", "#3ac8ff", "#ffd93a", "#ff8ad0"][i % 4]); pb.line(bx, by + 4, 118, 76, "#ffffff"); }
+      sidewalk(pb, GROUND, "#e0c8a8", "#c8b090", "#a89070");
+    }
+  };
+  const LOC_KEYS = Object.keys(LOC);
+  function scene(loc, kind) {
+    return memo("bg" + loc + kind, () => {
+      const pb = new PB(SW, SH), r = rng(hash(loc));
+      if (loc !== "mall") sky(pb, SW, 100, kind, rng(hash(loc + kind)));
+      LOC[loc](pb, r, kind);
+      if ((kind === "cloudy" || kind === "lightrain" || kind === "showers") && loc !== "mall") { pb.x.fillStyle = kind === "showers" ? "rgba(20,30,60,.28)" : "rgba(40,50,70,.14)"; pb.x.fillRect(0, 0, SW, SH); }
+      return pb.c;
+    });
+  }
+  function thumb(loc) { return memo("th" + loc, () => { const c = document.createElement("canvas"); c.width = 120; c.height = 80; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(scene(loc, "sun"), 60, 40, 120, 80, 0, 0, 120, 80); return c; }); }
+  // big detailed upgrade portrait (48x48) scaled from icon with frame
+  function portrait(name, size = 48) {
+    return memo("po" + name + size, () => { const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(icon(name), 0, 0, size, size); return c; });
+  }
+  return { PB, person, randomLook, TYPES, reaction, stand, mascot, icon, portrait, scene, thumb, SW, SH, GROUND, rng, hash, mix, dk, lt, LOC_KEYS };
+})();
+
+/* ================= DATA ================= */
+const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[Math.floor(Math.random() * a.length)];
+const money = v => (v < 0 ? "-" : "") + "$" + Math.abs(v).toFixed(2);
+const LOCS = {
+  suburbs: { name: "The Suburbs", tag: "Start your empire close to home.", rent: 0, traffic: 95, wealth: .9, wsens: 1, mix: { kid: .3, mom: .25, senior: .2, teen: .15, jogger: .1 }, pat: 1.1, pop0: .35, desc: "Free rent and neighbors who already know you. Not many customers, but it's the safe place to learn the trade." },
+  park: { name: "The Park", tag: "Kids love lemonade.", rent: 15, traffic: 120, wealth: .9, wsens: 1.2, mix: { kid: .3, mom: .2, jogger: .25, teen: .15, senior: .1 }, pat: 1, desc: "Cheap rent and a steady stream of families and joggers. Keep your prices friendly for the little ones." },
+  beach: { name: "The Beach", tag: "Hot sand, thirsty crowds.", rent: 35, traffic: 190, wealth: 1, wsens: 1.7, mix: { teen: .3, tourist: .2, kid: .2, jogger: .15, mom: .15 }, pat: 1, desc: "Packed on hot sunny days and a ghost town when it rains. Pack plenty of ice." },
+  downtown: { name: "Downtown", tag: "Big bucks, short tempers.", rent: 60, traffic: 230, wealth: 1.35, wsens: .9, mix: { business: .55, tourist: .15, senior: .1, teen: .1, jogger: .1 }, pat: .7, desc: "Office workers with money to burn and zero patience for a slow line. Bring equipment that serves fast." },
+  mall: { name: "The Mall", tag: "Rain or shine, mostly rain.", rent: 85, traffic: 260, wealth: 1.2, wsens: -1, mix: { teen: .3, mom: .25, kid: .15, senior: .15, business: .15 }, pat: 1, desc: "Indoors, so bad weather fills it up and heat waves empty it. Pricey rent, steady crowds." },
+  marina: { name: "The Marina", tag: "Sell to the rich and famous.", rent: 110, traffic: 170, wealth: 1.6, wsens: 1.3, mix: { tourist: .35, business: .3, senior: .2, jogger: .15 }, pat: .9, desc: "Yachts, sunglasses and wallets that don't flinch. Fewer people, but they pay top dollar on a nice day." },
+  stadium: { name: "The Stadium", tag: "Meet them at the ballgame.", rent: 130, traffic: 90, game: 440, wealth: 1.15, wsens: 1, mix: { fan: .7, teen: .2, kid: .1 }, pat: .85, desc: "Huge crowds on game days (Tuesday, Friday and Sunday) and tumbleweeds the rest of the week." },
+  terminal: { name: "The Train Station", tag: "Catch the commuters.", rent: 75, traffic: 250, wealth: 1.2, wsens: .5, mix: { business: .4, tourist: .25, senior: .2, teen: .15 }, pat: .6, desc: "Commuters rushing for the next train. Lots of them, and every one in a hurry." },
+  tourist: { name: "The Old Square", tag: "Show the tourists some hospitality.", rent: 95, traffic: 210, wealth: 1.5, wsens: 1.1, mix: { tourist: .6, senior: .2, mom: .2 }, pat: 1.1, desc: "Vacationers wandering between painters and souvenir shops, happy to pay a premium if they notice you." },
+  amusement: { name: "The Magic Gardens", tag: "Are you big enough?", rent: 160, traffic: 340, wealth: 1.25, wsens: 1.2, mix: { kid: .35, teen: .25, mom: .25, tourist: .15 }, pat: .9, wild: 1, desc: "The dream spot: enormous, unpredictable crowds and plenty of competition. Only for well-equipped stands." }
+};
+const TYPE = {
+  kid: { wtp: .4, str: .58, sour: .4, ice: 0, pat: 1.1, thirst: 1.1 }, teen: { wtp: .55, str: .62, sour: .45, ice: .4, pat: .9, thirst: 1 },
+  jogger: { wtp: .65, str: .55, sour: .56, ice: .6, pat: .75, thirst: 1.35 }, business: { wtp: 1, str: .7, sour: .55, ice: 0, pat: .6, thirst: .9 },
+  senior: { wtp: .6, str: .6, sour: .46, ice: -.8, pat: 1.35, thirst: .85 }, mom: { wtp: .7, str: .62, sour: .48, ice: 0, pat: 1, thirst: 1 },
+  tourist: { wtp: .95, str: .64, sour: .5, ice: .2, pat: 1.05, thirst: 1.1 }, fan: { wtp: .85, str: .64, sour: .5, ice: .3, pat: .8, thirst: 1.2 }
+};
+const UPG = {
+  stand1: { name: "Classic Stand", tag: "More room, more eyes.", price: 150, desc: "A proper wooden booth with a roof. Doubles your storage space and makes you easier to spot.", icon: "stand1" },
+  stand2: { name: "Lemon Stand", tag: "Visible from miles away.", price: 650, req: "stand1", desc: "A giant lemon you can stand inside. Three and a half times the storage, and nobody walks past it without looking.", icon: "stand2" },
+  stand3: { name: "Castle Stand", tag: "More than just lemonade.", price: 2200, req: "stand2", desc: "Turrets, flags and a royal serving window. Six times the storage and a reputation boost every day.", icon: "stand3" },
+  juicer: { name: "Miracle 9000 Power Juicer", tag: "Refill pitchers in no time.", price: 75, desc: "Mixes a fresh pitcher about 40% faster.", icon: "juicer" },
+  press: { name: "High Output Citrus Juicer", tag: "Industrial strength squeezing.", price: 420, req: "juicer", desc: "Mixes a fresh pitcher about 60% faster than by hand.", icon: "press" },
+  register: { name: "EZserve Cash Register", tag: "Faster checkout.", price: 120, desc: "Serves each customer about 30% faster.", icon: "register" },
+  dispenser: { name: "Take2 Lemonade Dispenser", tag: "Lowers serving time.", price: 260, desc: "A chilled glass dispenser: faster pours and quicker pitcher refills.", icon: "dispenser" },
+  icedisp: { name: "Ice-O-Matic Ice Dispenser", tag: "Free ice every morning.", price: 210, desc: "Makes 150 free ice cubes each day.", icon: "icedisp" },
+  icemaker: { name: "High Output Automatic Ice Maker", tag: "Never run out of ice again!", price: 950, req: "icedisp", desc: "All the ice you can use, every day, for free.", icon: "icemaker" },
+  fridge: { name: "Mr. Fridge", tag: "Keep lemons fresh.", price: 180, desc: "Lemons stay fresh for 7 days instead of 3.", icon: "fridge" },
+  canopy: { name: "ShadeMaker 3000 Canopy", tag: "Keep your customers cool.", price: 90, desc: "Shade for the line: people wait longer on hot days, and the stripes catch the eye.", icon: "canopy" },
+  speakers: { name: "High-Five Sound System", tag: "Have the grooviest music around.", price: 160, desc: "Upbeat tunes make your stand the place to be. Boosts visibility and popularity.", icon: "speakers" },
+  neon: { name: "Bright Lights Neon System", tag: "Grab their attention.", price: 360, desc: "A glowing sign that pulls customers from across the street.", icon: "neon" }
+};
+const STAFF = {
+  cashier: { name: "Martine the Cashier", tag: "Too many people to serve? Call for help!", wage: 60, desc: "Polite, chatty and quick. Serves customers about 35% faster. Paid daily.", icon: "cashier" },
+  mascot: { name: "Simon The Lemon", tag: "Keep your clients happy in line.", wage: 45, desc: "A dancing lemon who keeps the line entertained. Customers wait about 60% longer. Paid daily.", icon: "mascot" }
+};
+const ADS = { flyers: { name: "Flyers", icon: "flyers", max: 60, k: .006 }, newspaper: { name: "Newspaper", icon: "newspaper", max: 180, k: .0075 }, tv: { name: "TV Spot", icon: "tv", max: 600, k: .009 } };
+const GOODS = {
+  lemons: { name: "Lemons", icon: "lemon", unit: "lemons", packs: [[12, 2.4], [48, 8.5], [144, 22]], cap: 60, life: 3 },
+  sugar: { name: "Sugar", icon: "sugar", unit: "cups of sugar", packs: [[8, 1.2], [20, 2.6], [48, 5.6]], cap: 40, life: 14 },
+  ice: { name: "Ice", icon: "ice", unit: "cubes", packs: [[100, .6], [250, 1.3], [500, 2.3]], cap: 500, life: 1 },
+  cups: { name: "Cups", icon: "cups", unit: "cups", packs: [[75, 1], [225, 2.6], [400, 4.2]], cap: 400, life: 9999 }
+};
+const RANKS = [["Nobody", 0], ["Lazy", 25], ["Work-shy", 75], ["Under-achiever", 150], ["Green", 300], ["Young Blood", 500], ["Hardworking", 800], ["Qualified", 1200], ["Serious", 1800], ["Career-minded", 2600], ["Workaholic", 3600], ["Gifted", 5000], ["Manager", 7000], ["Capitalist", 9500], ["Big Boss", 13000], ["Top Dog", 18000], ["C.E.O.", 25000], ["Tycoon", 35000], ["Guru", 50000]];
+const CH_RANKS = [["Nobody", -1e9], ["Lazy", 0], ["Work-shy", 20], ["Under-achiever", 50], ["Green", 90], ["Young Blood", 140], ["Hardworking", 200], ["Qualified", 270], ["Serious", 350], ["Career-minded", 450], ["Workaholic", 570], ["Gifted", 700], ["Manager", 850], ["Capitalist", 1000], ["Big Boss", 1200], ["Top Dog", 1450], ["C.E.O.", 1750], ["Tycoon", 2100], ["Guru", 2600]];
+const rankOf = (v, T = RANKS) => { let r = T[0][0]; for (const [n, t] of T) if (v >= t) r = n; return r; };
+const WEATHER = { sun: "Sunny", mostlysunny: "Mostly sunny", partlycloudy: "Partly cloudy", cloudy: "Cloudy", lightrain: "Light rain", showers: "Showers" };
+const WKEYS = Object.keys(WEATHER);
+const MONTH_T = [3, 5, 10, 15, 20, 25, 29, 28, 23, 16, 10, 5];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+/* news flashes (original headlines) */
+const NEWS = [
+  // [text, effect]
+  ["Block Party Brings Whole Neighborhood Outside!", { loc: "suburbs", traffic: 1.6 }], ["Road Repairs Keep Suburb Residents Indoors", { loc: "suburbs", traffic: .6 }],
+  ["Little League Final at the Park Today!", { loc: "park", traffic: 1.7 }], ["Swarm of Wasps Closes Park Picnic Area", { loc: "park", traffic: .5 }],
+  ["Sandcastle Contest Packs the Beach!", { loc: "beach", traffic: 1.7 }], ["Jellyfish Warning: Swimmers Told to Stay Out", { loc: "beach", traffic: .5 }],
+  ["Street Fair Takes Over Downtown!", { loc: "downtown", traffic: 1.6 }], ["Downtown Offices Close for Holiday", { loc: "downtown", traffic: .55 }],
+  ["Mega Sale Weekend at the Mall!", { loc: "mall", traffic: 1.7 }], ["Power Outage Darkens the Mall Until Noon", { loc: "mall", traffic: .55 }],
+  ["Yacht Regatta Draws Crowds to the Marina!", { loc: "marina", traffic: 1.8 }], ["Storm Swells Keep Boats Docked", { loc: "marina", traffic: .55 }],
+  ["Rivalry Game Tonight: Tickets Sold Out!", { loc: "stadium", traffic: 1.6 }], ["Home Team Slump: Empty Seats Expected", { loc: "stadium", traffic: .6 }],
+  ["Bridge Closure Sends Drivers to the Train", { loc: "terminal", traffic: 1.6 }], ["Rail Workers Walk Off the Job", { loc: "terminal", traffic: .45 }],
+  ["Cruise Ship in Port: Tourists Flood the Old Square!", { loc: "tourist", traffic: 1.7 }], ["Old Square Fountain Under Repair, Tours Rerouted", { loc: "tourist", traffic: .6 }],
+  ["New Coaster Opens at the Magic Gardens!", { loc: "amusement", traffic: 1.7 }], ["Ride Breakdown: Magic Gardens Half Empty", { loc: "amusement", traffic: .55 }],
+  ["Tax Refunds Arrive: Wallets Are Fat Today!", { wtp: 1.18 }], ["Markets Tumble: Shoppers Pinch Pennies", { wtp: .82 }],
+  ["Heat Wave Rolls In Without Warning!", { temp: 5 }], ["Cold Snap Surprises Forecasters", { temp: -5 }],
+  ["Survey: Nobody Likes Waiting in Line", { pat: .7 }], ["Long Weekend Puts Everyone in a Patient Mood", { pat: 1.4 }],
+  ["Doctors Agree: Lemonade Is Good for You!", { thirst: 1.25 }], ["Report Blames Sugary Drinks for Everything", { thirst: .8 }],
+  ["Local Kid's Lemonade Called Best in Town!", { pop: .05 }], ["Lemon Prices Spike After Orchard Frost", { lemonPrice: 1.5 }], ["Bumper Lemon Harvest: Prices Drop!", { lemonPrice: .7 }]
+];
+
+/* ================= STATE ================= */
+let G = null; // current game
+function newGame(name, mode) {
+  return {
+    v: 1, name, mode, day: 0, month: 4, year: 1, cash: 40, share: 40, loc: "suburbs",
+    recipe: { lemons: 4, sugar: 4, ice: 12 }, price: .35,
+    stock: { lemons: [], sugar: [], ice: [], cups: [] }, up: {}, staff: {}, ads: { flyers: 0, newspaper: 0, tv: 0 },
+    locState: Object.fromEntries(Object.keys(LOCS).map(k => [k, { pop: LOCS[k].pop0 || 0, sat: .5 }])),
+    equipValue: 0, totalEarn: 0, totalCups: 0, totalRev: 0, bestDay: 0, days: [], months: [], cur: newMonth(), forecast: null, news: null, prices: null, lastResult: null, over: false
+  };
+}
+function newMonth() { return { rev: 0, supplies: 0, spoil: 0, rent: 0, staff: 0, ads: 0, cups: 0, visitors: 0, days: [] }; }
+const qty = k => G.stock[k].reduce((a, l) => a + l.q, 0);
+function capOf(k) { const m = G.up.stand3 ? 6 : G.up.stand2 ? 3.5 : G.up.stand1 ? 2 : 1; return Math.round(GOODS[k].cap * m); }
+function lifeOf(k) { return k === "lemons" && G.up.fridge ? 7 : GOODS[k].life; }
+function take(k, n) { let need = n; for (const l of G.stock[k]) { const t = Math.min(l.q, need); l.q -= t; need -= t; if (!need) break; } G.stock[k] = G.stock[k].filter(l => l.q > 0); return n - need; }
+function invValue() { let v = 0; for (const k in GOODS) for (const l of G.stock[k]) v += l.q * l.c; return v; }
+function cupsPerPitcher(r = G.recipe) { return 8 + Math.floor(r.ice / 4); }
+function costPerCup() {
+  const r = G.recipe, n = cupsPerPitcher(), P = k => (G.prices ? G.prices[k][0][1] / G.prices[k][0][0] : GOODS[k].packs[0][1] / GOODS[k].packs[0][0]);
+  const ice = G.up.icemaker ? 0 : P("ice");
+  return (r.lemons * P("lemons") + r.sugar * P("sugar") + r.ice * ice) / n + P("cups");
+}
+function weekday() { return WEEKDAYS[(G.day) % 7]; }
+function dateStr() { return `Year ${Math.floor(G.day / 360) + 1} - Month ${Math.floor(G.day / 30) % 12 + 1} - Day ${G.day % 30 + 1}`; }
+
+/* ---------- morning ---------- */
+function rollForecast() {
+  const m = G.month, base = MONTH_T[m] + rand(-4, 4);
+  const wet = m >= 5 && m <= 8 ? .22 : .38;
+  const r = Math.random(); let w;
+  if (r < (1 - wet) * .45) w = "sun"; else if (r < (1 - wet) * .75) w = "mostlysunny"; else if (r < 1 - wet) w = "partlycloudy"; else if (r < 1 - wet * .45) w = "cloudy"; else if (r < 1 - wet * .18) w = "lightrain"; else w = "showers";
+  let t = base - (w === "showers" ? 4 : w === "lightrain" ? 3 : w === "cloudy" ? 1.5 : 0);
+  G.forecast = { w, t: Math.round(t) };
+  G.news = Math.random() < .45 ? pick(NEWS) : null;
+  const lp = G.news && G.news[1].lemonPrice || 1;
+  G.prices = {}; for (const k in GOODS) { const f = rand(.9, 1.12) * (k === "lemons" ? lp : 1); G.prices[k] = GOODS[k].packs.map(([n, p]) => [n, Math.round(p * f * 100) / 100]); }
+  if (G.up.icedisp && !G.up.icemaker) G.stock.ice.push({ q: Math.min(150, capOf("ice") - qty("ice")), a: 0, c: 0 });
+}
+function buy(k, i) {
+  const [n, p] = G.prices[k][i]; if (G.cash < p) return "Not enough cash.";
+  if (qty(k) + n > capOf(k)) return `Your stand can only store ${capOf(k)} ${GOODS[k].unit}.`;
+  G.cash -= p; G.stock[k].push({ q: n, a: 0, c: p / n }); G.cur.supplies += p; return null;
+}
+
+/* ---------- taste ---------- */
+function taste(type, T) {
+  const r = G.recipe, n = cupsPerPitcher(), tp = TYPE[type];
+  const str = (r.lemons + r.sugar * .7) / n, sour = r.lemons / Math.max(1, r.lemons + r.sugar), icePer = r.ice / n;
+  const iceIdeal = clamp((T - 10) / 5, 0, 4) + tp.ice;
+  const eS = (str - tp.str) / tp.str * .9, eR = (sour - tp.sour) * 2.4, eI = (icePer - iceIdeal) * .12;
+  let score = 1 - (Math.abs(eS) + Math.abs(eR) + Math.abs(eI));
+  if (r.lemons === 0) score -= .6; if (r.sugar === 0) score -= .3;
+  const terms = [[Math.abs(eS), eS < 0 ? "watery" : "strong"], [Math.abs(eR), eR > 0 ? "sour" : "sweet"], [Math.abs(eI), eI < 0 ? (T > 22 ? "warm" : "ice") : "watery"]].sort((a, b) => b[0] - a[0]);
+  return { score: clamp(score, 0, 1), why: terms[0][1] };
+}
+
+/* ---------- live day simulation ---------- */
+let DAY = null;
+function startDay() {
+  const L = LOCS[G.loc], f = G.forecast, ev = G.news ? G.news[1] : {};
+  // costs
+  const rent = L.rent, wages = Object.keys(G.staff).filter(k => G.staff[k]).reduce((a, k) => a + STAFF[k].wage, 0), ads = Object.values(G.ads).reduce((a, b) => a + b, 0);
+  if (G.cash < rent + wages + ads) return G.cash < rent ? "You don't have enough money to pay your rent. Move somewhere cheaper or go back to the Suburbs." : G.cash < rent + wages ? "You don't have enough money to pay your staff. Try letting someone go for the day." : "You don't have enough money for that advertising. Lower your budget.";
+  const r = G.recipe; if (qty("cups") < 1 || qty("lemons") < r.lemons || qty("sugar") < r.sugar || (!G.up.icemaker && qty("ice") < r.ice)) return "Not enough supplies to start the day. Change your recipe or buy more supplies.";
+  G.cash -= rent + wages + ads; G.cur.rent += rent; G.cur.staff += wages; G.cur.ads += ads;
+  // actual weather
+  let w = f.w; if (Math.random() < .3) { const i = WKEYS.indexOf(w) + (Math.random() < .5 ? -1 : 1); w = WKEYS[clamp(i, 0, 5)]; }
+  const T = Math.round(f.t + rand(-3, 3) + (ev.temp || 0));
+  const ls = G.locState[G.loc];
+  // ad visibility today
+  let adVis = 0; for (const k in ADS) adVis += Math.sqrt(G.ads[k]) * ADS[k].k * 2.2;
+  const vis = (G.up.stand1 ? .04 : 0) + (G.up.stand2 ? .05 : 0) + (G.up.stand3 ? .06 : 0) + (G.up.canopy ? .03 : 0) + (G.up.speakers ? .05 : 0) + (G.up.neon ? .08 : 0) + adVis;
+  const wet = w === "showers" ? 1 : w === "lightrain" ? .6 : w === "cloudy" ? .25 : 0, warm = clamp((T - 12) / 18, 0, 1.2);
+  let wMul = L.wsens < 0 ? 1 + wet * .6 - warm * .35 : 1 + (warm - .5) * .5 * L.wsens - wet * .45 * L.wsens;
+  wMul = Math.max(.15, wMul);
+  let traffic = (L.game && [1, 4, 6].includes(G.day % 7) ? L.game : L.traffic) * wMul * (ev.loc === G.loc ? ev.traffic : 1) * (L.wild ? rand(.65, 1.35) : rand(.9, 1.1));
+  const thirst = clamp(.3 + (T - 8) * .028, .12, 1.05) * (1 - wet * .3) * (ev.thirst || 1);
+  const service = .9 * (G.up.register ? .7 : 1) * (G.staff.cashier ? .65 : 1) * (G.up.dispenser ? .85 : 1);
+  const mix = 5 * (G.up.press ? .4 : G.up.juicer ? .6 : 1) * (G.up.dispenser ? .8 : 1);
+  const pat = 7 * L.pat * (G.staff.mascot ? 1.6 : 1) * (G.up.canopy && T > 22 ? 1.25 : 1) * (ev.pat || 1);
+  DAY = {
+    t: 0, T, w, traffic, thirst, vis, service, mix, pat, wtpMul: L.wealth * (ev.wtp || 1) * (1 - wet * .15) * (.7 + clamp((T - 10) / 20, 0, 1) * .6),
+    walkers: [], queue: [], pitcher: 0, mixing: 0, serveT: 0, closed: false, sold: 0, rev: 0, visitors: 0, missed: 0, complaints: { price: 0, wait: 0, out: 0, recipe: 0 }, tastes: [], why: {}, spawnAcc: 0, rain: [], log: [], used: { lemons: 0, sugar: 0, ice: 0, cups: 0 }, cost: 0
+  };
+  for (let i = 0; i < (wet ? 140 : 0); i++) DAY.rain.push({ x: Math.random() * 240, y: Math.random() * 160, s: rand(2, 4) });
+  return null;
+}
+function hourCurve(t) { const h = t / 60; return .6 + .5 * Math.exp(-((h - 4.5) ** 2) / 2) + .55 * Math.exp(-((h - 7.5) ** 2) / 3); } // peaks ~12:30 and ~15:30
+function makePitcher() {
+  const r = G.recipe;
+  if (qty("lemons") < r.lemons || qty("sugar") < r.sugar || (!G.up.icemaker && qty("ice") < r.ice)) return false;
+  const c0 = invValue();
+  take("lemons", r.lemons); take("sugar", r.sugar); if (!G.up.icemaker) take("ice", r.ice);
+  DAY.cost += c0 - invValue(); DAY.used.lemons += r.lemons; DAY.used.sugar += r.sugar; DAY.used.ice += r.ice;
+  DAY.pitcher = cupsPerPitcher(); return true;
+}
+const QX = 118, QY = 146;
+function simStep(dm) { // dm = game minutes
+  const D = DAY, L = LOCS[G.loc], ls = G.locState[G.loc];
+  D.t += dm;
+  // spawn
+  D.spawnAcc += D.traffic / 600 * hourCurve(D.t) * dm;
+  while (D.spawnAcc >= 1 && D.t < 600) {
+    D.spawnAcc--; D.visitors++;
+    const r = Math.random(); let acc = 0, type = "teen"; for (const k in L.mix) { acc += L.mix[k]; if (r <= acc) { type = k; break; } }
+    const dir = Math.random() < .5 ? 1 : -1, interest = clamp(.16 + ls.pop * .5 + ls.sat * .22 + D.vis, 0, .95) * D.thirst * TYPE[type].thirst;
+    D.walkers.push({ look: ART.randomLook(type), type, x: dir > 0 ? -14 : 254, y: 150 + Math.random() * 7, dir, sp: rand(.9, 1.4) * (type === "jogger" ? 2 : type === "senior" ? .7 : 1), want: Math.random() < interest && !D.closed, st: "walk", ph: Math.random() * 4, wait: 0, bub: null, bt: 0 });
+  }
+  // walkers move (12 px / game minute baseline)
+  for (const p of D.walkers) {
+    p.ph += dm * p.sp * .9;
+    if (p.bt > 0) p.bt -= dm;
+    if (p.st === "walk") {
+      p.x += p.dir * p.sp * 6 * dm;
+      if (p.want && Math.abs(p.x - QX) < 6) {
+        if (D.closed) { p.want = false; p.bub = "out"; p.bt = 8; D.missed++; D.complaints.out++; }
+        else if (D.queue.length >= 9) { p.want = false; p.bub = "wait"; p.bt = 8; D.missed++; D.complaints.wait++; }
+        else { p.st = "queue"; D.queue.push(p); }
+      }
+      if (p.x < -20 || p.x > 260) p.gone = true;
+    } else if (p.st === "queue") {
+      p.wait += dm; const i = D.queue.indexOf(p), tx = QX + 16 - i * 10, ty = QY;
+      p.x += clamp(tx - p.x, -dm * 8, dm * 8); p.y += clamp(ty - p.y, -dm * 4, dm * 4);
+      if (p.wait > D.pat * TYPE[p.type].pat && i > 0) { D.queue.splice(i, 1); p.st = "walk"; p.want = false; p.bub = "wait"; p.bt = 8; D.missed++; D.complaints.wait++; p.dir = -1; p.y = 152; }
+    } else if (p.st === "drink") { p.x += p.dir * p.sp * 5 * dm; if (p.x < -20 || p.x > 260) p.gone = true; }
+  }
+  // service
+  if (D.mixing > 0) { D.mixing -= dm; if (D.mixing <= 0) { if (!makePitcher()) { D.closed = true; flagOut(); } } }
+  if (D.queue.length && D.mixing <= 0 && !D.closed) {
+    const p = D.queue[0];
+    if (Math.abs(p.x - (QX + 16)) < 2) {
+      D.serveT += dm;
+      if (D.serveT >= D.service) {
+        D.serveT = 0; D.queue.shift(); p.st = "drink"; p.dir = 1; p.y = 152;
+        const wtp = TYPE[p.type].wtp * D.wtpMul * (.9 + ls.sat * .25) * rand(.85, 1.15);
+        if (G.price > wtp) { p.bub = "price"; p.bt = 8; p.st = "walk"; p.want = false; D.missed++; D.complaints.price++; }
+        else if (D.pitcher <= 0 || qty("cups") < 1) { D.queue.unshift(p); p.st = "queue"; }
+        else {
+          D.pitcher--; take("cups", 1); D.used.cups++; D.cost += GOODS.cups.packs[0][1] / GOODS.cups.packs[0][0];
+          D.sold++; D.rev += G.price; G.cash += G.price;
+          const ts = taste(p.type, D.T); const waitPen = clamp((p.wait - D.pat * .5) / D.pat, 0, .4); const s = clamp(ts.score - waitPen, 0, 1);
+          D.tastes.push(s); if (s < .5) { D.complaints.recipe++; D.why[ts.why] = (D.why[ts.why] || 0) + 1; }
+          p.bub = s > .85 ? "love" : s > .62 ? "good" : waitPen > .2 ? "wait" : ts.why; p.bt = 9; p.happy = s > .62;
+          sfx("cash");
+        }
+        if (D.pitcher <= 0 && !D.closed) { if (qty("cups") < 1) { D.closed = true; flagOut(); } else D.mixing = D.mix; }
+      }
+    }
+  }
+  if (D.pitcher <= 0 && D.mixing <= 0 && !D.closed && D.t < 600) { if (qty("cups") < 1) { D.closed = true; flagOut(); } else D.mixing = D.mix; }
+  D.walkers = D.walkers.filter(p => !p.gone);
+  for (const d of D.rain) { d.y += d.s * dm * 6; d.x -= dm * 2; if (d.y > 160) { d.y = -4; d.x = Math.random() * 260; } }
+}
+function flagOut() { DAY.log.push("You went out of stock !!"); for (const p of DAY.queue) { p.st = "walk"; p.want = false; p.bub = "out"; p.bt = 8; DAY.missed++; DAY.complaints.out++; } DAY.queue = []; }
+function endDay() {
+  const D = DAY, ls = G.locState[G.loc];
+  // leftovers in pitcher are lost
+  const avg = D.tastes.length ? D.tastes.reduce((a, b) => a + b, 0) / D.tastes.length : ls.sat;
+  ls.sat = clamp(ls.sat * .55 + avg * .45 - (D.complaints.wait > D.sold * .3 ? .05 : 0), 0, 1);
+  let adPop = 0; for (const k in ADS) adPop += Math.sqrt(G.ads[k]) * ADS[k].k;
+  ls.pop = clamp(ls.pop + D.sold * .0018 * (.5 + ls.sat) + adPop + (G.up.speakers ? .01 : 0) + (G.up.stand3 ? .01 : 0) + (G.news && G.news[1].pop || 0) + .004, 0, 1);
+  // spoilage
+  const spoil = {}; const sv0 = invValue();
+  for (const k of ["lemons", "sugar", "ice"]) { let lost = 0; for (const l of G.stock[k]) { l.a++; if (l.a >= lifeOf(k)) { lost += l.q; l.q = 0; } } G.stock[k] = G.stock[k].filter(l => l.q > 0); if (lost) spoil[k] = lost; }
+  const spoilCost = sv0 - invValue();
+  const expenses = LOCS[G.loc].rent + Object.keys(G.staff).filter(k => G.staff[k]).reduce((a, k) => a + STAFF[k].wage, 0) + Object.values(G.ads).reduce((a, b) => a + b, 0);
+  const profit = D.rev - D.cost - spoilCost - expenses;
+  G.cur.rev += D.rev; G.cur.spoil += spoilCost; G.cur.cups += D.sold; G.cur.visitors += D.visitors;
+  G.cur.days.push({ T: D.T, vis: D.visitors, cups: D.sold, rev: D.rev, profit, w: D.w });
+  G.totalCups += D.sold; G.totalRev += D.rev; G.totalEarn += profit; if (D.rev > G.bestDay) G.bestDay = D.rev;
+  const res = { sold: D.sold, rev: D.rev, profit, sat: Math.round(ls.sat * 100), missed: D.missed, complaints: D.complaints, why: D.why, spoil, T: D.T, w: D.w, visitors: D.visitors, cost: D.cost, spoilCost, expenses, record: false };
+  G.lastResult = res;
+  // advance calendar
+  G.day++; if (G.day % 30 === 0) { G.months.push(G.cur); G.cur = newMonth(); G.month = (G.month + 1) % 12; if (G.month === 4) G.year++; }
+  hs(); DAY = null;
+  if (G.mode === "challenge" && G.day >= 30) G.over = "challenge";
+  else if (bankrupt()) G.over = "bankrupt";
+  return res;
+}
+function bankrupt() {
+  const r = G.recipe; const cheapest = GOODS.lemons.packs[0][1] + GOODS.sugar.packs[0][1] + GOODS.cups.packs[0][1] + (G.up.icemaker ? 0 : GOODS.ice.packs[0][1]);
+  const canMake = qty("cups") > 0 && qty("lemons") >= Math.min(1, r.lemons) && qty("sugar") >= Math.min(1, r.sugar);
+  return G.cash < cheapest * .5 && !canMake;
+}
+function monthEarn(m) { return m.rev - m.supplies - m.rent - m.staff - m.ads; }
+
+/* ---------- highlights ---------- */
+const HS_KEY = "lemonade.hs";
+function loadHS() { try { return JSON.parse(localStorage.getItem(HS_KEY) || "{}"); } catch (e) { return {}; } }
+function hs() {
+  const H = loadHS(); const set = (k, v, ok = v > (H[k] ? H[k].v : -1e9)) => { if (ok) H[k] = { v, name: G.name, when: dateStr() }; };
+  const all = G.months.concat([G.cur]);
+  for (const m of all) { if (G.mode === "career") { set("monthEarn", monthEarn(m)); set("monthRev", m.rev); if (m.rev > 0) set("gpm", (m.rev - m.supplies) / m.rev * 100); } }
+  set("bestDay", G.bestDay); set("lifespan", G.day); set("totalCups", G.totalCups);
+  if (G.mode === "challenge" && G.day >= 30) set("challenge", G.totalEarn);
+  try { localStorage.setItem(HS_KEY, JSON.stringify(H)); } catch (e) { }
+}
+
+/* ================= UI ================= */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let OPT = { f: false, sound: true, amb: true };
+try { OPT = Object.assign(OPT, JSON.parse(localStorage.getItem("lemonade.opt") || "{}")); } catch (e) { }
+const saveOpt = () => { try { localStorage.setItem("lemonade.opt", JSON.stringify(OPT)); } catch (e) { } };
+const deg = c => OPT.f ? Math.round(c * 9 / 5 + 32) + "°F" : c + "°C";
+let slot = 0, tab = "recipe", statTab = "day", speed = 1, raf = 0, lastT = 0;
+
+/* ---------- audio ---------- */
+let AC = null;
+function audioOn() { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } if (AC && AC.state === "suspended") AC.resume(); }
+function tone(f, d, v = .1, type = "square", delay = 0, slide = 0) { if (!AC || !OPT.sound) return; const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02); }
+let lastCash = 0;
+function sfx(n) {
+  if (n === "cash") { if (performance.now() - lastCash < 90) return; lastCash = performance.now(); tone(1568, .06, .05); tone(2093, .12, .05, "square", .06); }
+  if (n === "click") tone(880, .04, .05); if (n === "buy") { tone(660, .06, .06); tone(990, .1, .06, "square", .07); }
+  if (n === "bad") tone(220, .2, .08, "sawtooth", 0, 120); if (n === "start") { [523, 659, 784, 1046].forEach((f, i) => tone(f, .12, .06, "square", i * .1)); }
+  if (n === "end") { [784, 659, 523].forEach((f, i) => tone(f, .15, .06, "triangle", i * .12)); }
+}
+
+/* ---------- helpers ---------- */
+function ic(name, px = 32) { const c = ART.icon(name); const im = document.createElement("canvas"); im.width = px; im.height = px; const x = im.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, px, px); im.className = "pix"; return im; }
+function icHTML(name, px = 28) { return `<span class="icx" data-ic="${name}" data-px="${px}"></span>`; }
+function hydrate(root) { $$("[data-ic]", root).forEach(e => e.replaceWith(ic(e.dataset.ic, +e.dataset.px || 28))); }
+function toast(t, ms = 2200) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; $("#app").appendChild(d); setTimeout(() => d.remove(), ms); }
+function modal(html, opts = {}) {
+  closeModal(); const d = document.createElement("div"); d.className = "modal"; d.id = "modal";
+  d.innerHTML = `<div class="box">${html}</div>`; $("#app").appendChild(d); hydrate(d);
+  d.addEventListener("click", e => { if (e.target.closest("[data-x]")) closeModal(); if (e.target === d && !opts.stay) closeModal(); }); return d;
+}
+function closeModal() { const m = $("#modal"); if (m) m.remove(); }
+function confirmBox(text, yes, no = "Cancel") { return new Promise(res => { const d = modal(`<p class="msg">${esc(text)}</p><div class="row2"><button class="btn" id="cy">${esc(yes)}</button><button class="btn ghost" id="cn">${esc(no)}</button></div>`, { stay: true }); $("#cy", d).onclick = () => { closeModal(); res(true); }; $("#cn", d).onclick = () => { closeModal(); res(false); }; }); }
+function store() { try { localStorage.setItem("lemonade.slot" + slot, JSON.stringify(G)); } catch (e) { } }
+function readSlot(i) { try { return JSON.parse(localStorage.getItem("lemonade.slot" + i) || "null"); } catch (e) { return null; } }
+
+/* ---------- menu ---------- */
+function logo() {
+  const pb = new ART.PB(150, 52);
+  pb.ell(22, 26, 18, 15, "#ffd93a"); pb.ell(17, 21, 9, 6, "#fff27a"); pb.ell(40, 26, 2, 3, "#e8b820"); pb.ell(4, 26, 2, 3, "#e8b820"); pb.r(20, 8, 6, 3, "#3aa84a"); pb.p(22, 11, "#5a3a22");
+  pb.r(15, 22, 2, 2, "#2b1d2e"); pb.r(27, 22, 2, 2, "#2b1d2e"); pb.r(18, 30, 8, 1, "#2b1d2e"); pb.p(17, 29, "#2b1d2e"); pb.p(26, 29, "#2b1d2e");
+  pb.text("LEMONADE", 48, 8, "#ffd93a", 2); pb.text("TYCOON", 52, 26, "#ffffff", 2);
+  pb.outline("#2b1d2e");
+  const c = document.createElement("canvas"); c.width = 450; c.height = 156; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(pb.c, 0, 0, 450, 156); c.className = "pix logo"; return c;
+}
+function menu() {
+  stopLoop(); $("#game").hidden = true; const m = $("#menu"); m.hidden = false;
+  m.innerHTML = `<div class="mwrap"><span id="lg"></span><p class="sub">Squeeze. Stir. Sell. Build a lemonade empire.</p>
+  <div class="mbtns"><button class="btn big" id="mNew">New Career</button><button class="btn big y" id="mCh">New Challenge</button><button class="btn big ghost" id="mLoad">Load Game</button>
+  <div class="row2"><button class="btn ghost" id="mHi">Highlights</button><button class="btn ghost" id="mHelp">Help</button><button class="btn ghost" id="mOpt">Options</button></div></div>
+  <div class="mscene"><canvas id="mcv" width="240" height="160" class="pix"></canvas></div></div>`;
+  $("#lg").replaceWith(logo());
+  const x = $("#mcv").getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(ART.scene("park", "sun"), 0, 0); x.drawImage(ART.stand(1, { canopy: 1 }, { fill: .8, price: ".25" }), 120 - 36, 134 - 63);
+  [["kid", 70], ["mom", 88], ["jogger", 180]].forEach(([t, px], i) => x.drawImage(ART.person(ART.randomLook(t), i === 2 ? "w1" : "drink"), px, 124));
+  m.onclick = e => {
+    audioOn(); const id = (e.target.closest("button") || {}).id;
+    if (id === "mNew") newCompany("career"); if (id === "mCh") newCompany("challenge"); if (id === "mLoad") slots("load");
+    if (id === "mHi") highlights(); if (id === "mHelp") help(); if (id === "mOpt") options();
+  };
+}
+function newCompany(mode) {
+  const d = modal(`<h2>${mode === "career" ? "New Career" : "30-Day Challenge"}</h2><p class="msg">${mode === "career" ? "An open-ended game: grow from a sidewalk table to a lemonade empire over the years." : "You have 30 days to prove yourself. Earn as much as you can."}</p>
+  <label class="fld">Choose a name for your business.<input id="cn" maxlength="20" value="${pick(["Sunny Squeeze", "Lemon Drop Co.", "Sour Power", "Pucker Up Inc.", "Zest Fest"])}"></label>
+  <div class="row2"><button class="btn" id="cgo">Open for business</button><button class="btn ghost" data-x>Back</button></div>`, { stay: true });
+  $("#cgo", d).onclick = () => { const n = ($("#cn").value || "Lemonade Co.").trim().slice(0, 20); closeModal(); slots("save", () => { G = newGame(n, mode); rollForecast(); store(); play(); }); };
+}
+function slots(kind, then) {
+  const rows = [0, 1, 2].map(i => { const s = readSlot(i); return `<button class="slot" data-s="${i}"><b>Slot ${i + 1}</b><span>${s ? `${esc(s.name)} · ${s.mode === "challenge" ? "Challenge" : "Career"} · Day ${s.day + 1} · ${money(s.cash)}` : "Empty"}</span></button>`; }).join("");
+  const d = modal(`<h2>${kind === "load" ? "Load Game" : "Save Slot"}</h2><p class="msg">${kind === "load" ? "Select the game you want to load." : "Select a game slot to save your progress."}</p><div class="slots">${rows}</div><button class="btn ghost" data-x>Back</button>`, { stay: true });
+  d.onclick = async e => {
+    if (e.target.closest("[data-x]")) return closeModal();
+    const b = e.target.closest("[data-s]"); if (!b) return; const i = +b.dataset.s, s = readSlot(i);
+    if (kind === "load") { if (!s) return toast("That slot is empty."); slot = i; G = s; closeModal(); play(); }
+    else { if (s && !(await confirmBox(`Use slot ${i + 1} and delete ${s.name}?`, "Overwrite"))) return; slot = i; closeModal(); then(); }
+  };
+}
+function options() {
+  const d = modal(`<h2>Options</h2><div class="tog"><span>Temperature</span><div class="seg"><button data-o="c" aria-pressed="${!OPT.f}">Celsius</button><button data-o="f" aria-pressed="${OPT.f}">Fahrenheit</button></div></div>
+  <div class="tog"><span>Sound</span><div class="seg"><button data-o="s1" aria-pressed="${OPT.sound}">On</button><button data-o="s0" aria-pressed="${!OPT.sound}">Off</button></div></div>
+  <div class="tog"><span>Street ambience</span><div class="seg"><button data-o="a1" aria-pressed="${OPT.amb}">On</button><button data-o="a0" aria-pressed="${!OPT.amb}">Off</button></div></div><button class="btn" data-x>Done</button>`);
+  d.onclick = e => { const b = e.target.closest("[data-o]"); if (!b) return; const o = b.dataset.o; if (o === "c") OPT.f = false; if (o === "f") OPT.f = true; if (o === "s1") OPT.sound = true; if (o === "s0") OPT.sound = false; if (o === "a1") OPT.amb = true; if (o === "a0") OPT.amb = false; saveOpt(); closeModal(); options(); if (G && !$("#game").hidden) render(); };
+}
+function highlights() {
+  const H = loadHS(); const row = (k, n, f = money) => `<div class="kv"><span>${n}</span><b>${H[k] ? f(H[k].v) + ` <small>${esc(H[k].name)}</small>` : "—"}</b></div>`;
+  modal(`<h2>Highlights</h2>${row("monthEarn", "Career: Highest Earnings in a Month")}${row("monthRev", "Career: Highest Revenues in a Month")}${row("gpm", "Career: Highest GPM in a Month", v => v.toFixed(1) + "%")}${row("challenge", "Challenge: Highest Earnings")}${row("lifespan", "Overall: Longest Lifespan", v => v + " days")}${row("bestDay", "Overall: Best Day")}${row("totalCups", "Overall: Total Cups Sold", v => v + " cups")}<button class="btn" data-x>Close</button>`);
+}
+const HELP = [
+  ["The goal", "You run every part of a lemonade business: the recipe, the price, the supplies, where you set up and how you grow. Career Mode goes on for years. Challenge Mode gives you 30 days to earn as much as you can."],
+  ["Weather", "Each morning you get a forecast. Hot sunny days bring thirsty crowds; cold and rain keep people away (except at the Mall, which fills up when it's nasty out). The forecast is a guess, and the real day can turn out differently."],
+  ["Your recipe", "Set the lemons, sugar and ice in each pitcher. Keep lemons and sugar balanced so it's neither too sour nor too sweet. Ice stretches a pitcher into more cups and cools the drink, so add more on hot days, but too much makes it watery."],
+  ["Supplies", "Buy enough to last the whole day. Running out in the middle of a busy day hurts. Ice melts overnight, lemons go bad after a few days, sugar keeps for two weeks, and cups last forever. Your stand limits how much you can store."],
+  ["Price", "People pay more when it's hot and sunny and less when it's cold. Kids are on a budget; businesspeople and tourists hardly look at the price when they're thirsty."],
+  ["Locations", "You start in the Suburbs for free. Busier spots cost rent and bring more people, but they need faster equipment. Every location keeps its own popularity and satisfaction, and a different mix of customers."],
+  ["Popularity and satisfaction", "Popularity is how many locals know about you; it only goes up. Satisfaction is how much your customers liked the last few days of lemonade. Both bring more people to your stand."],
+  ["Advertising, upgrades and staff", "Flyers, newspapers and TV raise your popularity fast. Upgrades speed up mixing and serving, keep stock fresh and catch more eyes. Martine serves faster; Simon the Lemon keeps the line patient."],
+  ["During the day", "Watch your line. Tap a customer's speech bubble to see what they thought. Use fast forward, or skip to the end of the day."],
+  ["News flashes", "Headlines hint at what's happening around town: festivals, strikes, heat waves and sales. Use them to pick the day's location and stock."]
+];
+function help() { modal(`<h2>Help</h2><div class="help">${HELP.map(([h, p]) => `<h3>${h}</h3><p>${p}</p>`).join("")}</div><button class="btn" data-x>Close</button>`); }
+
+/* ---------- main game screen ---------- */
+const TABS = [["recipe", "Recipe", "recipe"], ["price", "Price", "price"], ["supplies", "Supplies", "supplies"], ["upgrades", "Upgrades", "upgrades"], ["staff", "Staff", "staff"], ["marketing", "Ads", "marketing"], ["locations", "Locations", "locations"], ["stats", "Results", "stats"]];
+function play() {
+  $("#menu").hidden = true; $("#game").hidden = false; closeModal();
+  if (!G.forecast) rollForecast();
+  $("#tabs").innerHTML = TABS.map(([k, n, i]) => `<button data-t="${k}">${icHTML(i, 26)}<span>${n}</span></button>`).join(""); hydrate($("#tabs"));
+  $("#tabs").onclick = e => { const b = e.target.closest("[data-t]"); if (b) { sfx("click"); tab = b.dataset.t; render(); } };
+  $("#menuBtn").onclick = async () => { if (DAY) return; store(); menu(); };
+  $("#go").onclick = () => beginDay();
+  $("#stage").onclick = e => stageTap(e);
+  render(); drawStage(); startLoop();
+}
+function render() {
+  if (!G) return; const L = LOCS[G.loc], ls = G.locState[G.loc], f = G.forecast;
+  $("#hdr").innerHTML = `<div><b>${esc(G.name)}</b><small>${rankOf(G.mode === "challenge" ? G.totalEarn : G.totalEarn, G.mode === "challenge" ? CH_RANKS : RANKS)} · ${G.mode === "challenge" ? `Challenge - Day ${G.day + 1}/30` : `Year ${Math.floor(G.day / 360) + 1} · Month ${Math.floor(G.day / 30) % 12 + 1} · Day ${G.day % 30 + 1}`}</small></div><div class="cash">${icHTML("coin", 22)}<b class="num">${money(G.cash)}</b></div>`;
+  $("#chipL").innerHTML = DAY ? `${icHTML(DAY.w, 22)}<b>${deg(DAY.T)}</b>` : `${icHTML(f.w, 22)}<b>${deg(f.t)}</b><small>Forecast</small>`;
+  $("#chipR").innerHTML = `<b>${L.name}</b><small>${WEEKDAYS[G.day % 7]}</small>`;
+  $("#news").innerHTML = G.news && !DAY ? `${icHTML("news", 22)}<span><b>NEWS FLASH</b> ${esc(G.news[0])}</span>` : DAY ? `${icHTML("clock", 22)}<span id="clk"></span>` : `${icHTML("news", 22)}<span>A quiet day in town. ${WEATHER[f.w]} and ${deg(f.t)} in the forecast.</span>`;
+  $("#stat").innerHTML = `<div class="meter"><span>Popularity</span><i><em style="width:${ls.pop * 100}%;background:#ff8a2a"></em></i><b>${Math.round(ls.pop * 100)}%</b></div><div class="meter"><span>Satisfaction</span><i><em style="width:${ls.sat * 100}%;background:#3ac85a"></em></i><b>${Math.round(ls.sat * 100)}%</b></div>
+   <div class="inv">${["lemons", "sugar", "ice", "cups"].map(k => `<span>${icHTML(GOODS[k].icon, 20)}<b class="num">${k === "ice" && G.up.icemaker ? "∞" : qty(k)}</b></span>`).join("")}</div>`;
+  hydrate($("#game"));
+  $("#tabs").hidden = !!DAY; $("#go").hidden = !!DAY; $("#menuBtn").disabled = !!DAY;
+  $$("#tabs [data-t]").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === tab));
+  if (DAY) return livePanel();
+  ({ recipe: pRecipe, price: pPrice, supplies: pSupplies, upgrades: pUpgrades, staff: pStaff, marketing: pAds, locations: pLocs, stats: pStats })[tab]();
+  hydrate($("#panel"));
+}
+function stepper(id, label, icon, val, sub) { return `<div class="step">${icHTML(icon, 32)}<div class="sl"><b>${label}</b><small>${sub || ""}</small></div><button class="pm" data-d="${id}:-1" aria-label="Less ${label}">−</button><b class="sv num">${val}</b><button class="pm" data-d="${id}:1" aria-label="More ${label}">+</button></div>`; }
+function pRecipe() {
+  const r = G.recipe, n = cupsPerPitcher(), c = costPerCup();
+  $("#panel").innerHTML = `<h2>Recipe</h2><p class="msg">Tweak your recipe to the temperature, and add more ice when it's hot. Keep lemons and sugar in balance.</p>
+  ${stepper("lemons", "Lemons", "lemon", r.lemons, "per pitcher")}${stepper("sugar", "Sugar", "sugar", r.sugar, "cups per pitcher")}${stepper("ice", "Ice", "ice", r.ice, "cubes per pitcher")}
+  <div class="kv"><span>Cups per pitcher</span><b>${n}</b></div><div class="kv"><span>Cost per cup</span><b>${money(c)}</b></div><div class="kv"><span>Profit per cup at ${money(G.price)}</span><b style="color:${G.price - c >= 0 ? "#1a7a2a" : "#c82a2a"}">${money(G.price - c)}</b></div>`;
+  $("#panel").onclick = e => { const b = e.target.closest("[data-d]"); if (!b) return; const [k, d] = b.dataset.d.split(":"); G.recipe[k] = clamp(G.recipe[k] + +d, 0, k === "ice" ? 20 : 12); sfx("click"); render(); };
+}
+function pPrice() {
+  const c = costPerCup();
+  $("#panel").innerHTML = `<h2>Price</h2><p class="msg">Skills, instinct, judgment, luck: what will people pay today? Hot, sunny days and well-off neighborhoods can take a higher price.</p>
+  <div class="bigprice"><button class="pm big" data-p="-0.05">−</button><b class="num">${money(G.price)}</b><button class="pm big" data-p="0.05">+</button></div>
+  <input type="range" id="pr" min="0.05" max="3" step="0.05" value="${G.price}" aria-label="Price per cup">
+  <div class="kv"><span>Cost per cup</span><b>${money(c)}</b></div><div class="kv"><span>Profit per cup</span><b style="color:${G.price - c >= 0 ? "#1a7a2a" : "#c82a2a"}">${money(G.price - c)}</b></div>
+  <p class="msg">Who's around ${esc(LOCS[G.loc].name)}: ${Object.entries(LOCS[G.loc].mix).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${ART.TYPES[k].name.toLowerCase()}s ${Math.round(v * 100)}%`).join(", ")}.</p>`;
+  $("#pr").oninput = e => { G.price = Math.round(+e.target.value * 100) / 100; render(); };
+  $("#panel").onclick = e => { const b = e.target.closest("[data-p]"); if (!b) return; G.price = clamp(Math.round((G.price + +b.dataset.p) * 100) / 100, .05, 3); sfx("click"); render(); };
+}
+function pSupplies() {
+  const total = k => qty(k), oldest = k => G.stock[k].reduce((a, l) => Math.max(a, l.a), 0);
+  $("#panel").innerHTML = `<h2>Supplies</h2><p class="msg">Buy enough to last the day. Ice melts overnight, lemons spoil in ${lifeOf("lemons")} days, sugar in 14. Prices change every morning.</p>
+  ${Object.entries(GOODS).map(([k, g]) => { if (k === "ice" && G.up.icemaker) return `<div class="good">${icHTML(g.icon, 32)}<div class="gm"><b>Ice</b><small>Your ice maker covers every pitcher.</small></div></div>`; const q = total(k), cap = capOf(k); return `<div class="good">${icHTML(g.icon, 32)}<div class="gm"><b>${g.name} <span class="num">${q}/${cap}</span></b><i class="cap"><em style="width:${q / cap * 100}%"></em></i><small>${q && k !== "cups" ? `Oldest: day ${oldest(k) + 1} of ${lifeOf(k)}` : k === "cups" ? "Never spoil" : "None in stock"}</small></div><div class="packs">${G.prices[k].map(([n, p], i) => `<button class="pack" data-b="${k}:${i}" ${q + n > cap ? "disabled" : ""}><b>${n}</b><span>${money(p)}</span></button>`).join("")}</div></div>`; }).join("")}`;
+  $("#panel").onclick = e => { const b = e.target.closest("[data-b]"); if (!b) return; const [k, i] = b.dataset.b.split(":"); const err = buy(k, +i); if (err) { toast(err); sfx("bad"); } else sfx("buy"); render(); };
+}
+function upCard(k, u, owned, locked, price, btn) { return `<div class="card">${icHTML(u.icon, 40)}<div class="cm"><b>${u.name}</b><em>${u.tag}</em><small>${u.desc}</small></div><div class="cb">${btn}</div></div>`; }
+function pUpgrades() {
+  $("#panel").innerHTML = `<h2>Upgrades</h2><p class="msg">Improve your stand to send your sales through the roof!</p>${Object.entries(UPG).map(([k, u]) => {
+    const own = !!G.up[k], lock = u.req && !G.up[u.req];
+    return upCard(k, u, own, lock, u.price, own ? `<span class="own">Owned</span>` : lock ? `<span class="lock">Needs ${UPG[u.req].name}</span>` : `<button class="btn sm" data-u="${k}">${money(u.price)}</button>`);
+  }).join("")}`;
+  $("#panel").onclick = async e => { const b = e.target.closest("[data-u]"); if (!b) return; const k = b.dataset.u, u = UPG[k]; if (G.cash < u.price) { sfx("bad"); return toast("Not enough cash yet."); } if (!(await confirmBox(`Are you sure you want to buy the ${u.name} for ${money(u.price)}?`, "Buy it"))) return; G.cash -= u.price; G.up[k] = 1; G.equipValue += u.price; sfx("buy"); store(); render(); drawStage(); };
+}
+function pStaff() {
+  $("#panel").innerHTML = `<h2>Staff</h2><p class="msg">Hire the right person at the right time. Wages are paid each morning you open.</p>${Object.entries(STAFF).map(([k, s]) => upCard(k, s, G.staff[k], false, s.wage, G.staff[k] ? `<button class="btn sm red" data-s="${k}">Fire</button>` : `<button class="btn sm" data-s="${k}">Hire · ${money(s.wage)}/day</button>`)).join("")}`;
+  $("#panel").onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; const k = b.dataset.s; G.staff[k] = !G.staff[k]; sfx("click"); toast(G.staff[k] ? `${STAFF[k].name} is on the team.` : `${STAFF[k].name} has been let go.`); store(); render(); drawStage(); };
+}
+function pAds() {
+  const tot = Object.values(G.ads).reduce((a, b) => a + b, 0);
+  $("#panel").innerHTML = `<h2>Advertising</h2><p class="msg">When your reputation needs a boost, a few dollars here can make the difference. Ads raise popularity today and for the days to come. Charged each morning you open.</p>
+  ${Object.entries(ADS).map(([k, a]) => `<div class="ad">${icHTML(a.icon, 32)}<div class="gm"><b>${a.name}</b><input type="range" min="0" max="${a.max}" step="${k === "tv" ? 20 : 5}" value="${G.ads[k]}" data-a="${k}" aria-label="${a.name} budget"></div><b class="num">${money(G.ads[k])}</b></div>`).join("")}
+  <div class="kv"><span>Daily advertising total</span><b>${money(tot)}</b></div><button class="btn ghost sm" id="clr">Clear all</button>`;
+  $$("[data-a]").forEach(r => r.oninput = e => { G.ads[e.target.dataset.a] = +e.target.value; render(); });
+  $("#clr").onclick = () => { for (const k in G.ads) G.ads[k] = 0; render(); };
+}
+function pLocs() {
+  $("#panel").innerHTML = `<h2>Locations</h2><p class="msg">Choose a location. Each one keeps its own popularity and satisfaction.</p><div class="locs">${Object.entries(LOCS).map(([k, l]) => { const s = G.locState[k], here = k === G.loc; return `<div class="loc ${here ? "here" : ""}"><span data-th="${k}"></span><div class="cm"><b>${l.name}</b><em>${l.tag}</em><small>${l.desc}</small><div class="lm"><span>Rent ${l.rent ? money(l.rent) + "/day" : "free"}</span><span>Pop. ${Math.round(s.pop * 100)}%</span><span>Sat. ${Math.round(s.sat * 100)}%</span></div></div><div class="cb">${here ? `<span class="own">You are here</span>` : `<button class="btn sm" data-l="${k}">Move</button>`}</div></div>`; }).join("")}</div>`;
+  $$("[data-th]").forEach(e => { const c = ART.thumb(e.dataset.th); const im = document.createElement("canvas"); im.width = 120; im.height = 80; im.getContext("2d").drawImage(c, 0, 0); im.className = "pix th"; e.replaceWith(im); });
+  $("#panel").onclick = async e => { const b = e.target.closest("[data-l]"); if (!b) return; const k = b.dataset.l, l = LOCS[k]; if (l.rent && !(await confirmBox(`Are you sure you want to move to ${l.name} for ${money(l.rent)} per day?`, "Move"))) return; G.loc = k; sfx("click"); store(); render(); drawStage(); };
+}
+function pStats() {
+  const R = G.lastResult; const sub = [["day", "Yesterday"], ["charts", "Charts"], ["pl", "Profit & Loss"], ["bs", "Balance Sheet"]];
+  let body = "";
+  if (statTab === "day") body = R ? resultHTML(R) : `<p class="msg">Open your stand for a day and the results show up here.</p>`;
+  if (statTab === "charts") body = `<p class="msg">This month, day by day.</p>${["T|Temperature|#e05a3a", "vis|Visitors|#3a8ad8", "cups|Cups Sold|#e8a810", "profit|Earnings|#2a9a3a"].map(s => { const [k, n, c] = s.split("|"); return `<div class="chart"><b>${n}</b><canvas data-ch="${k}" data-c="${c}" width="300" height="70"></canvas></div>`; }).join("")}`;
+  if (statTab === "pl") {
+    const cur = G.cur, last = G.months[G.months.length - 1], best = G.months.concat([cur]).reduce((a, m) => !a || monthEarn(m) > monthEarn(a) ? m : a, null);
+    const col = m => m ? [m.rev, m.supplies, m.spoil, m.rent, m.staff, m.ads, monthEarn(m) - m.spoil] : null;
+    const rows = ["Revenues", "Supplies bought", "Spoiled goods", "Rent", "Staff", "Advertising", "Earnings"];
+    const C = [col(cur), col(last), col(best)];
+    body = `<table class="tb"><tr><th></th><th>Current</th><th>Last</th><th>Best</th></tr>${rows.map((r, i) => `<tr class="${i === 6 ? "tot" : ""}"><td>${r}</td>${C.map(c => `<td class="num">${c ? money(c[i]) : "—"}</td>`).join("")}</tr>`).join("")}</table><p class="msg">Supplies are counted when you buy them; spoiled goods show what went bad.</p>`;
+  }
+  if (statTab === "bs") { const inv = invValue(), assets = G.cash + inv + G.equipValue; body = `<table class="tb"><tr><th colspan="2">Assets</th></tr><tr><td>Cash</td><td class="num">${money(G.cash)}</td></tr><tr><td>Inventories</td><td class="num">${money(inv)}</td></tr><tr><td>Equipment (at cost)</td><td class="num">${money(G.equipValue)}</td></tr><tr class="tot"><td>Total assets</td><td class="num">${money(assets)}</td></tr><tr><th colspan="2">Equity</th></tr><tr><td>Share capital</td><td class="num">${money(G.share)}</td></tr><tr><td>Retained earnings</td><td class="num">${money(assets - G.share)}</td></tr><tr class="tot"><td>Total equity</td><td class="num">${money(assets)}</td></tr></table><div class="kv"><span>Total cups sold</span><b>${G.totalCups}</b></div><div class="kv"><span>Best day ever</span><b>${money(G.bestDay)}</b></div>`; }
+  $("#panel").innerHTML = `<h2>Results</h2><div class="seg wide">${sub.map(([k, n]) => `<button data-st="${k}" aria-pressed="${k === statTab}">${n}</button>`).join("")}</div>${body}`;
+  $$("[data-ch]").forEach(drawChart);
+  $("#panel").onclick = e => { const b = e.target.closest("[data-st]"); if (b) { statTab = b.dataset.st; render(); } };
+}
+function drawChart(cv) {
+  const x = cv.getContext("2d"), k = cv.dataset.ch, col = cv.dataset.c, d = G.cur.days.map(v => v[k]); x.imageSmoothingEnabled = false;
+  x.fillStyle = "#fff6d8"; x.fillRect(0, 0, 300, 70); x.fillStyle = "#e8dcb8"; for (let i = 0; i < 30; i++) x.fillRect(10 + i * 9.6, 4, 1, 60);
+  if (!d.length) { x.fillStyle = "#8a7a5a"; x.font = "12px 'Pixelify Sans',monospace"; x.fillText("No days yet this month", 90, 40); return; }
+  const mx = Math.max(...d, 1), mn = Math.min(...d, 0), sy = v => 62 - (v - mn) / (mx - mn || 1) * 56;
+  if (mn < 0) { x.fillStyle = "#c8a870"; x.fillRect(10, sy(0), 288, 1); }
+  x.fillStyle = col; d.forEach((v, i) => { const X = 10 + i * 9.6; x.fillRect(X, Math.min(sy(v), sy(Math.max(mn, 0))), 6, Math.max(2, Math.abs(sy(v) - sy(Math.max(mn, 0))))); });
+  x.fillStyle = "#2b1d2e"; x.font = "11px 'Pixelify Sans',monospace"; x.fillText(k === "T" ? deg(Math.round(d[d.length - 1])) : k === "profit" ? money(d[d.length - 1]) : String(d[d.length - 1]), 230, 14);
+}
+function resultHTML(R) {
+  const lines = [];
+  if (R.complaints.wait > Math.max(2, R.sold * .15)) lines.push("Customers complained about long serving times.");
+  if (R.complaints.price > Math.max(2, R.sold * .2)) lines.push("Customers complained about your pricing.");
+  if (R.complaints.out) lines.push("You went out of stock !!");
+  if (R.complaints.recipe) { const w = Object.entries(R.why).sort((a, b) => b[1] - a[1])[0]; lines.push(`The taste was not good enough for ${R.complaints.recipe} clients${w ? ` (mostly ${{ sour: "too sour", sweet: "too sweet", watery: "too watery", strong: "too strong", ice: "needed more ice", warm: "too warm" }[w[0]]})` : ""}.`); }
+  if (R.spoil.lemons) lines.push(`${R.spoil.lemons} lemons spoiled.`); if (R.spoil.sugar) lines.push(`${R.spoil.sugar} cups of sugar wasted.`); if (R.spoil.ice && !G.up.icemaker) lines.push(`${R.spoil.ice} ice cubes melted.`);
+  if (R.sold === 0 && !R.complaints.out) lines.push("Find a way to attract more customers to your stand.");
+  const verdict = R.profit > 40 ? "A day to remember!" : R.profit > 10 ? "Keep up the good work!" : R.profit > 0 ? "You made good choices!" : "Is that the best you can do?";
+  return `<div class="res"><div class="hl">${icHTML(R.w, 28)}<b>${WEATHER[R.w]}, ${deg(R.T)}</b></div><p class="big">You sold ${R.sold} cups today! (${money(R.rev)})</p>
+   <div class="kv"><span>Customer satisfaction</span><b>${R.sat}%</b></div><div class="kv"><span>Visitors</span><b>${R.visitors}</b></div><div class="kv"><span>You missed</span><b>${R.missed} sale(s)</b></div>
+   <div class="kv"><span>Ingredients used</span><b>${money(R.cost)}</b></div><div class="kv"><span>Rent, staff and ads</span><b>${money(R.expenses)}</b></div>${R.spoilCost ? `<div class="kv"><span>Spoiled goods</span><b>${money(R.spoilCost)}</b></div>` : ""}
+   <div class="kv tot"><span>Earnings</span><b style="color:${R.profit >= 0 ? "#1a7a2a" : "#c82a2a"}">${money(R.profit)}</b></div>
+   ${lines.length ? `<ul class="notes">${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}<p class="verdict">${verdict}</p></div>`;
+}
+
+/* ---------- day flow ---------- */
+async function beginDay() {
+  audioOn();
+  const r = G.recipe, need = { lemons: r.lemons, sugar: r.sugar, ice: G.up.icemaker ? 0 : r.ice, cups: 1 };
+  const err = startDay(); if (err) { sfx("bad"); return modal(`<h2>Hold on!</h2><p class="msg">${esc(err)}</p><button class="btn" data-x>OK</button>`); }
+  sfx("start"); speed = 1; render(); drawStage();
+}
+function livePanel() {
+  const D = DAY; const h = 8 + Math.floor(D.t / 60), mi = Math.floor(D.t % 60), ap = h >= 12 ? "PM" : "AM", hh = h > 12 ? h - 12 : h;
+  const clk = $("#clk"); if (clk) clk.textContent = `${hh}:${String(mi).padStart(2, "0")} ${ap} · ${D.closed ? "SOLD OUT" : D.mixing > 0 ? "Mixing a pitcher…" : "Open"}`;
+  if (!$("#live")) {
+    $("#panel").innerHTML = `<div id="live"><div class="prog"><i id="pg"></i></div><div class="lg"><div><small>Cups sold</small><b id="lSold" class="num">0</b></div><div><small>Revenue</small><b id="lRev" class="num">$0.00</b></div><div><small>Visitors</small><b id="lVis" class="num">0</b></div><div><small>Missed</small><b id="lMis" class="num">0</b></div></div>
+    <div class="kv"><span>Pitcher</span><b id="lPit"></b></div><div class="inv big" id="lInv"></div>
+    <div class="spd"><button class="btn ghost" data-sp="1">▶ Normal</button><button class="btn ghost" data-sp="4">▶▶ Fast</button><button class="btn y" data-sp="skip">Skip day</button></div><p class="msg">Tap a speech bubble to hear what a customer thought.</p></div>`;
+    $("#panel").onclick = e => { const b = e.target.closest("[data-sp]"); if (!b) return; sfx("click"); if (b.dataset.sp === "skip") skipDay(); else speed = +b.dataset.sp; $$("[data-sp]").forEach(x => x.setAttribute("aria-pressed", x.dataset.sp === String(speed))); };
+  }
+  $("#pg").style.width = Math.min(100, D.t / 6) + "%"; $("#lSold").textContent = D.sold; $("#lRev").textContent = money(D.rev); $("#lVis").textContent = D.visitors; $("#lMis").textContent = D.missed;
+  $("#lPit").textContent = D.closed ? "Out of stock" : D.mixing > 0 ? "Mixing…" : `${D.pitcher} of ${cupsPerPitcher()} cups left`;
+  const inv = ["lemons", "sugar", "ice", "cups"].map(k => `${k === "ice" && G.up.icemaker ? "∞" : qty(k)} ${k}`).join(" · "); if ($("#lInv").textContent !== inv) $("#lInv").textContent = inv;
+}
+function skipDay() { while (DAY && DAY.t < 600) simStep(2); if (DAY) finishDay(); }
+function finishDay() {
+  const leftover = DAY.queue.length; const R = endDay(); sfx("end"); store(); tab = "stats"; statTab = "day";
+  if (!G.over) rollForecast();
+  render(); drawStage();
+  if (G.over === "challenge") return challengeEnd();
+  if (G.over === "bankrupt") return bankruptEnd();
+  const d = modal(`<h2>End of Day ${G.day}</h2>${resultHTML(R)}<button class="btn" data-x>Next morning</button>`);
+  const best = G.cur.days.length > 1 && R.profit >= Math.max(...G.cur.days.slice(0, -1).map(x => x.profit)) && R.profit > 0;
+  if (best) { const p = document.createElement("p"); p.className = "rec"; p.textContent = "Congratulations! A new profit record!"; $(".box", d).insertBefore(p, $(".box", d).children[1]); }
+  if (G.day % 30 === 0) { setTimeout(() => toast(`Month ${G.day / 30} closed: ${money(monthEarn(G.months[G.months.length - 1]))} earned. Check Results.`, 3500), 400); }
+}
+function challengeEnd() {
+  const r = rankOf(G.totalEarn, CH_RANKS);
+  modal(`<h2>Challenge Finished!</h2><div class="res"><div class="kv"><span>Company name</span><b>${esc(G.name)}</b></div><div class="kv"><span>Earnings</span><b>${money(G.totalEarn)}</b></div><div class="kv"><span>Cups sold</span><b>${G.totalCups}</b></div><div class="kv tot"><span>Your ranking</span><b>${r}</b></div></div><div class="row2"><button class="btn" id="again">New challenge</button><button class="btn ghost" id="tomenu">Main menu</button></div>`, { stay: true });
+  $("#again").onclick = () => { closeModal(); G = newGame(G.name, "challenge"); rollForecast(); store(); play(); };
+  $("#tomenu").onclick = () => { closeModal(); menu(); };
+}
+function bankruptEnd() {
+  modal(`<h2>Bankruptcy!</h2><p class="msg">You're out of cash and out of lemons. Don't worry, we're not gonna tell anybody...</p><div class="kv"><span>Lasted</span><b>${G.day} days</b></div><div class="kv"><span>Total cups sold</span><b>${G.totalCups}</b></div><div class="row2"><button class="btn" id="tomenu">Main menu</button></div>`, { stay: true });
+  $("#tomenu").onclick = () => { closeModal(); try { localStorage.removeItem("lemonade.slot" + slot); } catch (e) { } menu(); };
+}
+
+/* ---------- stage rendering ---------- */
+let stageCv, sx;
+function drawStage(t = performance.now()) {
+  if (!stageCv) { stageCv = $("#cv"); sx = stageCv.getContext("2d"); sx.imageSmoothingEnabled = false; }
+  const w = DAY ? DAY.w : G.forecast.w;
+  sx.drawImage(ART.scene(G.loc, w), 0, 0);
+  const lvl = G.up.stand3 ? 3 : G.up.stand2 ? 2 : G.up.stand1 ? 1 : 0;
+  const fill = DAY ? (DAY.closed ? 0 : DAY.pitcher / cupsPerPitcher()) : 1;
+  const ps = G.price >= 1 ? G.price.toFixed(2) : "." + String(Math.round(G.price * 100)).padStart(2, "0");
+  const st = ART.stand(lvl, G.up, { fill: Math.round(fill * 4) / 4, cashier: !!G.staff.cashier, price: ps, closed: DAY && DAY.closed });
+  const SX = 150 - 36, SY = 138 - 64;
+  sx.drawImage(st, SX, SY);
+  if (G.staff.mascot) sx.drawImage(ART.mascot(Math.floor(t / 350) % 2), SX - 22, 112);
+  if (G.up.speakers && DAY && Math.floor(t / 300) % 2) { sx.fillStyle = "#ff5ad8"; sx.fillRect(SX + 2, SY + 40 - (Math.floor(t / 150) % 6), 2, 2); sx.fillRect(SX + 68, SY + 38 - (Math.floor(t / 170) % 6), 2, 2); }
+  if (G.up.neon && Math.floor(t / 900) % 7 === 0) { sx.fillStyle = "rgba(255,106,216,.18)"; sx.fillRect(SX + 14, SY - 4, 44, 14); }
+  if (DAY) {
+    const ppl = DAY.walkers.slice().sort((a, b) => a.y - b.y);
+    for (const p of ppl) {
+      const fr = p.st === "drink" ? (p.happy ? "drink" : "sad") : p.st === "queue" ? "stand" : ["stand", "w1", "stand", "w3"][Math.floor(p.ph) % 4];
+      const im = ART.person(p.look, fr === "sad" ? "stand" : fr);
+      const flip = p.dir < 0 && p.st !== "queue";
+      sx.save(); if (flip) { sx.translate(Math.round(p.x) + 9, 0); sx.scale(-1, 1); sx.drawImage(im, 0, Math.round(p.y) - 30); } else sx.drawImage(im, Math.round(p.x) - 9, Math.round(p.y) - 30); sx.restore();
+      if (p.bub && p.bt > 0) sx.drawImage(ART.reaction(p.bub), Math.round(p.x) - 4, Math.round(p.y) - 44);
+    }
+    if (DAY.rain.length) { sx.fillStyle = DAY.w === "showers" ? "rgba(200,220,255,.75)" : "rgba(200,220,255,.5)"; for (const d of DAY.rain) sx.fillRect(Math.round(d.x), Math.round(d.y), 1, 3); }
+    if (DAY.mixing > 0) { sx.drawImage(ART.icon("lemon"), SX + 30, SY + 2 - (Math.floor(t / 200) % 3)); }
+  }
+}
+function stageTap(e) {
+  if (!DAY) return; const r = $("#cv").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 240, y = (e.clientY - r.top) / r.height * 160;
+  let best = null, bd = 18; for (const p of DAY.walkers) if (p.bub && p.bt > 0) { const d = Math.hypot(p.x - x, p.y - 38 - y); if (d < bd) { bd = d; best = p; } }
+  if (!best) return;
+  const T = ART.TYPES[best.type].name;
+  const msg = { love: "Best lemonade in town!", good: "Hits the spot. Thanks!", price: "Too expensive for me today.", sour: "Way too sour! More sugar, please.", sweet: "Too sweet! It needs more lemon.", watery: "Tastes watery. Use more lemons and sugar or less ice.", strong: "Whoa, that's strong! Ease up a little.", ice: "Could use more ice.", warm: "It's warm! Add more ice on a day like this.", wait: "The line is too slow. I'm out of here.", out: "Sold out? Aw, man." }[best.bub];
+  toast(`${T}: "${msg}"`, 2600);
+}
+function startLoop() { cancelAnimationFrame(raf); lastT = performance.now(); raf = requestAnimationFrame(loop); }
+function stopLoop() { cancelAnimationFrame(raf); }
+let liveTick = 0;
+function loop(t) {
+  const dt = Math.min(.1, (t - lastT) / 1000); lastT = t;
+  if (DAY) {
+    const dm = dt * 12 * speed; let left = dm; while (left > 0) { const s = Math.min(left, 1); simStep(s); left -= s; }
+    if ((liveTick += dt) > .2) { liveTick = 0; livePanel(); const c = $("#cash"); if ($(".cash .num")) $(".cash .num").textContent = money(G.cash); }
+    if (DAY.t >= 600 && !DAY.walkers.some(p => p.st === "queue")) { finishDay(); }
+    else if (DAY && DAY.t >= 660) finishDay();
+  }
+  if (G && !$("#game").hidden) drawStage(t);
+  raf = requestAnimationFrame(loop);
+}
+
+/* boot */
+(function () {
+  try { const last = JSON.parse(localStorage.getItem("lemonade.last") || "null"); } catch (e) { }
+  menu();
+  window.addEventListener("pointerdown", () => audioOn(), { once: true });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && G) store(); });
+})();
+
+</script>
+</body></html>
