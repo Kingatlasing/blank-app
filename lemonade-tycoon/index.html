@@ -107,6 +107,9 @@ p{margin:0;line-height:1.3}
 .help{font-size:12px;color:var(--soft)}.help h3{margin:6px 0 1px;font-size:13px;color:var(--lemon)}.help p{line-height:1.35}
 .toast{position:absolute;left:50%;top:32px;transform:translateX(-50%);background:#eaffd8;color:var(--ink);text-shadow:none;border:2px solid var(--dark);border-radius:4px;padding:4px 10px;font-size:12px;z-index:20;max-width:90%;text-align:center}
 .icx{display:inline-block}
+.card.staff{gap:12px;height:160px;align-items:flex-start;padding-top:10px}.card.staff .cm{gap:2px}.ptr{width:54px;height:90px;flex:none}
+.skl{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;line-height:1.15;max-width:230px;color:var(--soft)}.skl i{display:flex;gap:2px}.skl em{width:9px;height:7px;background:var(--dark);border:1px solid var(--pan2)}.skl em.on{background:var(--lemon);border-color:var(--dark)}
+.trait{color:var(--lemon)!important}.slots{font-size:11px;color:var(--lemon);font-weight:600;margin-left:6px;text-shadow:none}
 #hint{position:absolute;left:8px;top:30px;max-width:300px;display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.95);color:var(--ink);text-shadow:none;border:2px solid var(--dark);border-radius:6px;padding:4px 8px 4px 4px;z-index:6;pointer-events:none}
 #hint b{display:block;font-size:12px}#hint small{display:block;font-size:11px;color:#2a6a1a}
 .rxi{width:22px;height:24px;flex:none}
@@ -273,7 +276,7 @@ const ART = (() => {
   /* =============== STAND =============== */
   // returns canvas 72x64; anchor: bottom center of canvas = ground at stand position
   function stand(level, up, st = {}) {
-    const key = ["s", level, Object.keys(up).filter(k => up[k]).sort().join(","), st.fill | 0, st.cashier | 0, st.f | 0, st.closed | 0, (st.price || "")].join("|");
+    const key = ["s", level, Object.keys(up).filter(k => up[k]).sort().join(","), st.fill | 0, JSON.stringify(st.crew || []), st.f | 0, st.closed | 0, (st.price || "")].join("|");
     return memo(key, () => {
       const W = 72, H = 64, pb = new PB(W, H), cx = 36, g = H - 1;
       const wood = "#b57a42", woodD = "#8a5530", woodL = "#d8a060", yel = "#ffd93a";
@@ -319,7 +322,7 @@ const ART = (() => {
       const cy = level === 0 ? g - 22 : level === 1 ? g - 28 : level === 2 ? g - 21 : g - 17;
       const behind = (x, look) => { const p = person(look, "stand"); pb.x.drawImage(p, 0, 0, 18, 17, x - 9, cy - 17, 18, 17); };
       behind(cx - 2, { t: "teen", skin: "#f6d0b1", hair: "#b07a3a", top: "#ffd93a", pants: "#3a5aa8", hs: 1, f: st.f | 0 });
-      if (st.cashier) behind(cx + 14, { t: "mom", skin: "#eebc94", hair: "#7a3a1a", top: "#e04a6a", pants: "#333", hs: 0, f: 1 });
+      (st.crew || []).slice(0, 2).forEach((lk, i) => behind(i ? cx - 18 : cx + 14, lk));
       let ix = cx - 18;
       const pitcher = (x, f) => { pb.r(x, cy - 9, 7, 9, "#d8f0ff"); pb.r(x + 1, cy - 8 + Math.round((1 - f) * 7), 5, Math.round(f * 7), "#ffe24a"); pb.p(x + 7, cy - 7, "#d8f0ff"); pb.p(x + 7, cy - 4, "#d8f0ff"); pb.r(x, cy - 10, 7, 1, "#a8c8d8"); };
       if (up.dispenser) { pb.r(ix, cy - 14, 9, 14, "#c8e8f8"); pb.r(ix + 1, cy - 12 + Math.round((1 - (st.fill ?? 1)) * 10), 7, Math.round((st.fill ?? 1) * 10), "#ffe24a"); pb.r(ix + 3, cy - 2, 3, 2, "#6a6a7a"); ix += 11; }
@@ -832,10 +835,21 @@ const UPG = {
   speakers: { name: "High-Five Sound System", tag: "Have the grooviest music around.", price: 160, desc: "Upbeat tunes make your stand the place to be. Boosts visibility and popularity.", icon: "speakers" },
   neon: { name: "Bright Lights Neon System", tag: "Grab their attention.", price: 360, desc: "A glowing sign that pulls customers from across the street.", icon: "neon" }
 };
+// skills 0-5: speed (serving), mix (pitchers), charm (patience in line), show (draws customers). Pay = $6 per skill point + $6 + any trait premium.
 const STAFF = {
-  cashier: { name: "Martine the Cashier", tag: "Too many people to serve? Call for help!", wage: 60, desc: "Polite, chatty and quick. Serves customers about 35% faster. Paid daily.", icon: "cashier" },
-  mascot: { name: "Simon The Lemon", tag: "Keep your clients happy in line.", wage: 45, desc: "A dancing lemon who keeps the line entertained. Customers wait about 60% longer. Paid daily.", icon: "mascot" }
+  cashier: { name: "Martine the Cashier", tag: "Polite, chatty and quick at the till.", sk: { speed: 4, mix: 1, charm: 3, show: 1 }, look: { t: "mom", skin: "#eebc94", hair: "#7a3a1a", top: "#e04a6a", pants: "#333", hs: 0, f: 1 }, spot: "counter" },
+  mascot: { name: "Simon The Lemon", tag: "Dances for the line so nobody notices the wait.", sk: { speed: 0, mix: 0, charm: 5, show: 3 }, spot: "mascot" },
+  jake: { name: "Jake the Juicer Kid", tag: "Cheap, eager, and squeezes lemons like a machine.", sk: { speed: 2, mix: 3, charm: 1, show: 0 }, look: { t: "teen", skin: "#f6d0b1", hair: "#e0c06a", top: "#3a8ad8", pants: "#2a3a6a", hs: 1, f: 0 }, spot: "counter" },
+  rose: { name: "Grandma Rose", tag: "Slow hands, secret family recipe.", sk: { speed: 1, mix: 3, charm: 4, show: 0 }, trait: "Secret recipe: every cup tastes 8% better.", taste: .08, premium: 10, look: { t: "senior", skin: "#eebc94", hair: "#d8d8d8", top: "#b08ac8", pants: "#5a5a6a", hs: 0, f: 1 }, spot: "counter" },
+  tony: { name: "Tony \"Two Hands\" Russo", tag: "Serves two customers at once. Not a people person.", sk: { speed: 5, mix: 4, charm: 1, show: 1 }, look: { t: "business", skin: "#d99b6c", hair: "#1a1a1a", top: "#ffffff", pants: "#2a2a30", hs: 2, f: 0, tie: "#c83a3a" }, spot: "counter" },
+  lola: { name: "Lola the Street Singer", tag: "Sings on the corner and pulls in a crowd.", sk: { speed: 1, mix: 0, charm: 3, show: 5 }, look: { t: "teen", skin: "#b8784c", hair: "#2a1a12", top: "#ff4aa0", pants: "#1a1a2a", hs: 0, f: 1 }, spot: "street" },
+  priya: { name: "Priya the Manager", tag: "Runs a tight ship. Good at everything.", sk: { speed: 3, mix: 3, charm: 3, show: 2 }, trait: "Organized: lemons stay fresh one extra day.", premium: 12, look: { t: "business", skin: "#a8704a", hair: "#1a1a1a", top: "#2a8a6a", pants: "#2a2a30", hs: 0, f: 1, tie: "#e0b03a" }, spot: "counter" }
 };
+const staffPay = k => { const s = STAFF[k]; return 6 + 6 * Object.values(s.sk).reduce((a, b) => a + b, 0) + (s.premium || 0); };
+for (const k in STAFF) STAFF[k].wage = staffPay(k);
+const hired = () => Object.keys(G.staff).filter(k => G.staff[k] && STAFF[k]);
+const staffSlots = () => G.up.stand3 ? 5 : G.up.stand2 ? 4 : G.up.stand1 ? 3 : 2;
+function staffSum(sk) { return hired().reduce((a, k) => a + STAFF[k].sk[sk], 0); }
 const ADS = { flyers: { name: "Flyers", icon: "flyers", max: 60, k: .006 }, newspaper: { name: "Newspaper", icon: "newspaper", max: 180, k: .0075 }, tv: { name: "TV Spot", icon: "tv", max: 600, k: .009 } };
 const GOODS = {
   lemons: { name: "Lemons", icon: "lemon", unit: "lemons", packs: [[12, 2.4], [48, 8.5], [144, 22]], cap: 60, life: 3 },
@@ -886,7 +900,7 @@ function newGame(name, mode) {
 function newMonth() { return { rev: 0, supplies: 0, spoil: 0, rent: 0, staff: 0, ads: 0, cups: 0, visitors: 0, days: [] }; }
 const qty = k => G.stock[k].reduce((a, l) => a + l.q, 0);
 function capOf(k) { const m = G.up.stand3 ? 6 : G.up.stand2 ? 3.5 : G.up.stand1 ? 2 : 1; return Math.round(GOODS[k].cap * m); }
-function lifeOf(k) { return k === "lemons" && G.up.fridge ? 7 : GOODS[k].life; }
+function lifeOf(k) { return (k === "lemons" && G.up.fridge ? 7 : GOODS[k].life) + (k === "lemons" && G.staff && G.staff.priya ? 1 : 0); }
 function take(k, n) { let need = n; for (const l of G.stock[k]) { const t = Math.min(l.q, need); l.q -= t; need -= t; if (!need) break; } G.stock[k] = G.stock[k].filter(l => l.q > 0); return n - need; }
 function invValue() { let v = 0; for (const k in GOODS) for (const l of G.stock[k]) v += l.q * l.c; return v; }
 function cupsPerPitcher(r = G.recipe) { return 8 + Math.floor(r.ice / 4); }
@@ -934,7 +948,7 @@ let DAY = null;
 function startDay() {
   const L = LOCS[G.loc], f = G.forecast, ev = G.news ? G.news[1] : {};
   // costs
-  const rent = L.rent, wages = Object.keys(G.staff).filter(k => G.staff[k]).reduce((a, k) => a + STAFF[k].wage, 0), ads = Object.values(G.ads).reduce((a, b) => a + b, 0);
+  const rent = L.rent, wages = hired().reduce((a, k) => a + STAFF[k].wage, 0), ads = Object.values(G.ads).reduce((a, b) => a + b, 0);
   if (G.cash < rent + wages + ads) return G.cash < rent ? "You don't have enough money to pay your rent. Move somewhere cheaper or go back to the Suburbs." : G.cash < rent + wages ? "You don't have enough money to pay your staff. Try letting someone go for the day." : "You don't have enough money for that advertising. Lower your budget.";
   const r = G.recipe; if (qty("cups") < 1 || qty("lemons") < r.lemons || qty("sugar") < r.sugar || (!G.up.icemaker && qty("ice") < r.ice)) return "Not enough supplies to start the day. Change your recipe or buy more supplies.";
   G.cash -= rent + wages + ads; G.cur.rent += rent; G.cur.staff += wages; G.cur.ads += ads;
@@ -944,17 +958,17 @@ function startDay() {
   const ls = G.locState[G.loc];
   // ad visibility today
   let adVis = 0; for (const k in ADS) adVis += Math.sqrt(G.ads[k]) * ADS[k].k * 2.2;
-  const vis = (G.up.stand1 ? .04 : 0) + (G.up.stand2 ? .05 : 0) + (G.up.stand3 ? .06 : 0) + (G.up.canopy ? .03 : 0) + (G.up.speakers ? .05 : 0) + (G.up.neon ? .08 : 0) + adVis;
+  const vis = staffSum("show") * .022 + (G.up.stand1 ? .04 : 0) + (G.up.stand2 ? .05 : 0) + (G.up.stand3 ? .06 : 0) + (G.up.canopy ? .03 : 0) + (G.up.speakers ? .05 : 0) + (G.up.neon ? .08 : 0) + adVis;
   const wet = w === "showers" ? 1 : w === "lightrain" ? .6 : w === "cloudy" ? .25 : 0, warm = clamp((T - 12) / 18, 0, 1.2);
   let wMul = L.wsens < 0 ? 1 + wet * .6 - warm * .35 : 1 + (warm - .5) * .5 * L.wsens - wet * .45 * L.wsens;
   wMul = Math.max(.15, wMul);
   let traffic = (L.game && [1, 4, 6].includes(G.day % 7) ? L.game : L.traffic) * wMul * (ev.loc === G.loc ? ev.traffic : 1) * (L.wild ? rand(.65, 1.35) : rand(.9, 1.1));
   const thirst = clamp(.3 + (T - 8) * .028, .12, 1.05) * (1 - wet * .3) * (ev.thirst || 1);
-  const service = .9 * (G.up.register ? .7 : 1) * (G.staff.cashier ? .65 : 1) * (G.up.dispenser ? .85 : 1);
-  const mix = 5 * (G.up.press ? .4 : G.up.juicer ? .6 : 1) * (G.up.dispenser ? .8 : 1);
-  const pat = 7 * L.pat * (G.staff.mascot ? 1.6 : 1) * (G.up.canopy && T > 22 ? 1.25 : 1) * (ev.pat || 1);
+  const service = .9 * (G.up.register ? .7 : 1) / (1 + staffSum("speed") * .11) * (G.up.dispenser ? .85 : 1);
+  const mix = 5 * (G.up.press ? .4 : G.up.juicer ? .6 : 1) * (G.up.dispenser ? .8 : 1) / (1 + staffSum("mix") * .12);
+  const pat = 7 * L.pat * (1 + staffSum("charm") * .1) * (G.up.canopy && T > 22 ? 1.25 : 1) * (ev.pat || 1);
   DAY = {
-    t: 0, T, w, traffic, thirst, vis, service, mix, pat, wtpMul: L.wealth * (ev.wtp || 1) * (1 - wet * .15) * (.7 + clamp((T - 10) / 20, 0, 1) * .6),
+    t: 0, T, w, traffic, thirst, vis, service, mix, pat, tasteB: hired().reduce((a, k) => a + (STAFF[k].taste || 0), 0), tony: !!G.staff.tony, wtpMul: L.wealth * (ev.wtp || 1) * (1 - wet * .15) * (.7 + clamp((T - 10) / 20, 0, 1) * .6),
     walkers: [], queue: [], pitcher: 0, mixing: 0, serveT: 0, closed: false, sold: 0, rev: 0, visitors: 0, missed: 0, complaints: { price: 0, wait: 0, out: 0, recipe: 0 }, tastes: [], why: {}, spawnAcc: 0, rain: [], feed: [], bub: {}, log: [], used: { lemons: 0, sugar: 0, ice: 0, cups: 0 }, cost: 0
   };
   for (let i = 0; i < (wet ? 140 : 0); i++) DAY.rain.push({ x: Math.random() * 240, y: Math.random() * 160, s: rand(2, 4) });
@@ -989,14 +1003,16 @@ function simStep(dm) { // dm = game minutes
       p.x += p.dir * p.sp * 6 * dm;
       if (p.want && Math.abs(p.x - QX) < 6) {
         if (D.closed) { p.want = false; p.bub = "out"; p.bt = 8; D.missed++; D.complaints.out++; note(p); }
-        else if (D.queue.length >= 9) { p.want = false; p.bub = "wait"; p.bt = 8; D.missed++; D.complaints.wait++; note(p); }
+        else if (D.queue.length >= 12) { p.want = false; p.bub = "wait"; p.bt = 8; D.missed++; D.complaints.wait++; note(p); }
         else { p.st = "queue"; D.queue.push(p); }
       }
       if (p.x < -20 || p.x > 260) p.gone = true;
     } else if (p.st === "queue") {
-      p.wait += dm; const i = D.queue.indexOf(p), tx = QX + 16 - i * 10, ty = QY;
+      p.wait += dm; const i = D.queue.indexOf(p), tx = QX + 16 - i * 11, ty = QY;
+      const lim = D.pat * TYPE[p.type].pat;
+      if (!p.tapped && p.wait > lim * .6 && i > 0) { p.tapped = true; p.bub = "wait"; p.bt = 5; }
       p.x += clamp(tx - p.x, -dm * 8, dm * 8); p.y += clamp(ty - p.y, -dm * 4, dm * 4);
-      if (p.wait > D.pat * TYPE[p.type].pat && i > 0) { D.queue.splice(i, 1); p.st = "walk"; p.want = false; p.bub = "wait"; p.bt = 8; D.missed++; D.complaints.wait++; p.dir = -1; p.y = 152; note(p); }
+      if (p.wait > lim && i > 0) { D.queue.splice(i, 1); p.st = "walk"; p.want = false; p.bub = "wait"; p.bt = 8; D.missed++; D.complaints.wait++; p.dir = -1; p.y = 152; note(p); }
     } else if (p.st === "drink") { p.x += p.dir * p.sp * 5 * dm; if (p.x < -20 || p.x > 260) p.gone = true; }
   }
   // service
@@ -1005,7 +1021,7 @@ function simStep(dm) { // dm = game minutes
     const p = D.queue[0];
     if (Math.abs(p.x - (QX + 16)) < 2) {
       D.serveT += dm;
-      if (D.serveT >= D.service) {
+      if (D.serveT >= D.service * (D.tony && D.queue.length > 1 ? .55 : 1)) {
         D.serveT = 0; D.queue.shift(); p.st = "drink"; p.dir = 1; p.y = 152;
         const wtp = TYPE[p.type].wtp * D.wtpMul * (.9 + ls.sat * .25) * rand(.85, 1.15);
         if (G.price > wtp) { p.bub = "price"; p.bt = 8; p.st = "walk"; p.want = false; D.missed++; D.complaints.price++; note(p); }
@@ -1013,7 +1029,7 @@ function simStep(dm) { // dm = game minutes
         else {
           D.pitcher--; take("cups", 1); D.used.cups++; D.cost += GOODS.cups.packs[0][1] / GOODS.cups.packs[0][0];
           D.sold++; D.rev += G.price; G.cash += G.price;
-          const ts = taste(p.type, D.T); const waitPen = clamp((p.wait - D.pat * .5) / D.pat, 0, .4); const s = clamp(ts.score - waitPen, 0, 1);
+          const ts = taste(p.type, D.T); ts.score = Math.min(1, ts.score + D.tasteB); const waitPen = clamp((p.wait - D.pat * .5) / D.pat, 0, .4); const s = clamp(ts.score - waitPen, 0, 1);
           D.tastes.push(s); if (s < .5) { D.complaints.recipe++; D.why[ts.why] = (D.why[ts.why] || 0) + 1; }
           p.bub = s > .85 ? "love" : s > .62 ? "good" : waitPen > .2 ? "wait" : ts.why; p.bt = 9; p.happy = s > .62; note(p);
           sfx("cash");
@@ -1048,7 +1064,7 @@ function endDay() {
   const spoil = {}; const sv0 = invValue();
   for (const k of ["lemons", "sugar", "ice"]) { let lost = 0; for (const l of G.stock[k]) { l.a++; if (l.a >= lifeOf(k)) { lost += l.q; l.q = 0; } } G.stock[k] = G.stock[k].filter(l => l.q > 0); if (lost) spoil[k] = lost; }
   const spoilCost = sv0 - invValue();
-  const expenses = LOCS[G.loc].rent + Object.keys(G.staff).filter(k => G.staff[k]).reduce((a, k) => a + STAFF[k].wage, 0) + Object.values(G.ads).reduce((a, b) => a + b, 0);
+  const expenses = LOCS[G.loc].rent + hired().reduce((a, k) => a + STAFF[k].wage, 0) + Object.values(G.ads).reduce((a, b) => a + b, 0);
   const profit = D.rev - D.cost - spoilCost - expenses;
   G.cur.rev += D.rev; G.cur.spoil += spoilCost; G.cur.cups += D.sold; G.cur.visitors += D.visitors;
   G.cur.days.push({ T: D.T, vis: D.visitors, cups: D.sold, rev: D.rev, profit, w: D.w });
@@ -1307,15 +1323,27 @@ function carousel(kind) {
   view = kind; const list = kind === "up" ? Object.keys(UPG) : Object.keys(STAFF); let i = 0, info = false;
   const draw = () => {
     const k = list[i], u = kind === "up" ? UPG[k] : STAFF[k], own = kind === "up" ? !!G.up[k] : !!G.staff[k], lock = kind === "up" && u.req && !G.up[u.req];
+    if (kind === "staff") return staffCard(k, info);
     mid(`<div class="pane one"><div class="lt"><h2>${kind === "up" ? "Upgrades" : "Staff"}</h2><p>${kind === "up" ? "Improve your stand to send your sales through the roof!" : "Hire the right person at the right time to send your sales through the roof."}</p></div></div>
     <div class="car"><button class="ar big l" data-c="-1" aria-label="Previous">◀</button><div class="card">${info ? `<p class="desc">${u.desc}</p>` : `${I(u.icon, 64)}<div class="cm"><b>${u.name}</b><small>${u.tag}</small>${lock ? `<small class="lock">Requires the ${UPG[u.req].name}</small>` : ""}</div>`}
     <button class="q" data-q aria-label="Info">?</button><div class="price num">${own ? (kind === "up" ? "OWNED" : "HIRED") : kind === "up" ? u.price.toFixed(2) + " $" : u.wage.toFixed(2) + " $/day"}</div></div><button class="ar big r" data-c="1" aria-label="Next">▶</button></div>`);
-    $("#mid").onclick = e => { const c = e.target.closest("[data-c]"); if (c) { i = (i + +c.dataset.c + list.length) % list.length; info = false; sfx("click"); draw(); setBar(); } if (e.target.closest("[data-q]")) { info = !info; draw(); } };
+    wire();
+  };
+  const wire = () => { $("#mid").onclick = e => { const c = e.target.closest("[data-c]"); if (c) { i = (i + +c.dataset.c + list.length) % list.length; info = false; sfx("click"); draw(); setBar(); } if (e.target.closest("[data-q]")) { info = !info; draw(); } }; };
+  const staffCard = (k, info) => {
+    const s = STAFF[k], on = !!G.staff[k], n = hired().length, SK = [["speed", "Serving speed"], ["mix", "Pitcher mixing"], ["charm", "Charm (line patience)"], ["show", "Showmanship (draws crowds)"]];
+    mid(`<div class="pane one"><div class="lt"><h2>Staff <small class="slots">On duty ${n}/${staffSlots()}</small></h2><p>Pay is based on skill: $6 a day for every skill point, plus $6. Bigger stands fit more staff.</p></div></div>
+    <div class="car"><button class="ar big l" data-c="-1" aria-label="Previous">◀</button><div class="card staff"><span id="pt"></span><div class="cm"><b>${esc(s.name)}</b><small>${esc(s.tag)}</small>
+    ${SK.map(([key, lab]) => `<div class="skl"><span>${lab}</span><i>${[1, 2, 3, 4, 5].map(v => `<em class="${v <= s.sk[key] ? "on" : ""}"></em>`).join("")}</i></div>`).join("")}${s.trait ? `<small class="trait">★ ${esc(s.trait)}</small>` : ""}</div>
+    <div class="price num">${on ? "HIRED" : s.wage.toFixed(2) + " $/day"}</div></div><button class="ar big r" data-c="1" aria-label="Next">▶</button></div>`);
+    const c = document.createElement("canvas"); c.width = 54; c.height = 90; c.className = "pix ptr"; const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
+    x.drawImage(s.look ? ART.person(s.look, "happy") : ART.mascot(0), 0, 0, s.look ? 18 : 22, 30, 0, 0, s.look ? 54 : 66, 90); $("#pt").replaceWith(c);
+    wire();
   };
   const setBar = () => {
     const k = list[i];
     if (kind === "up") { const own = !!G.up[k], u = UPG[k], lock = u.req && !G.up[u.req]; bar([{ t: "BACK", fn: hub }, { t: "BUY", dis: own || lock, fn: () => { if (G.cash < u.price) { sfx("bad"); return toast("You don't have enough money yet."); } G.cash -= u.price; G.up[k] = 1; G.equipValue += u.price; sfx("buy"); toast(`SWEET! You bought the ${u.name}.`); store(); draw(); setBar(); } }]); }
-    else bar([{ t: "BACK", fn: hub }, { t: G.staff[k] ? "FIRE" : "HIRE", fn: () => { G.staff[k] = !G.staff[k]; toast(G.staff[k] ? `${STAFF[k].name} joins the team.` : `${STAFF[k].name} has been let go.`); store(); draw(); setBar(); } }]);
+    else bar([{ t: "BACK", fn: hub }, { t: G.staff[k] ? "FIRE" : "HIRE", fn: () => { if (!G.staff[k] && hired().length >= staffSlots()) { sfx("bad"); return toast(`Your stand only fits ${staffSlots()} staff. Upgrade your stand to hire more.`); } G.staff[k] = !G.staff[k]; toast(G.staff[k] ? `${STAFF[k].name} joins the team.` : `${STAFF[k].name} has been let go.`); store(); draw(); setBar(); } }]);
   };
   draw(); setBar();
 }
@@ -1390,14 +1418,16 @@ function drawDay(t) {
   cx.drawImage(L.back, 0, 0);
   const lvl = G.up.stand3 ? 3 : G.up.stand2 ? 2 : G.up.stand1 ? 1 : 0, fill = DAY.closed ? 0 : DAY.pitcher / cupsPerPitcher();
   const ps = G.price >= 1 ? G.price.toFixed(2) : "." + String(Math.round(G.price * 100)).padStart(2, "0");
-  cx.drawImage(ART.stand(lvl, G.up, { fill: Math.round(fill * 4) / 4, cashier: !!G.staff.cashier, price: ps, closed: DAY.closed }), Math.round(sp[0] - 36), Math.round(sp[1] - 64));
+  const crew = hired().filter(k => STAFF[k].spot === "counter").map(k => STAFF[k].look);
+  cx.drawImage(ART.stand(lvl, G.up, { fill: Math.round(fill * 4) / 4, crew, price: ps, closed: DAY.closed }), Math.round(sp[0] - 36), Math.round(sp[1] - 64));
   if (G.staff.mascot) cx.drawImage(ART.mascot(Math.floor(t / 350) % 2), Math.round(sp[0] - 62), Math.round(sp[1] - 30));
+  if (G.staff.lola) { const lp = ISO.pathPoint(196, -.5), fr = Math.floor(t / 400) % 2; cx.drawImage(ART.person(STAFF.lola.look, fr ? "happy" : "stand"), Math.round(lp[0] - 9), Math.round(lp[1] - 30)); cx.fillStyle = "#ff5ad8"; const ny = (t / 25) % 18; cx.fillRect(Math.round(lp[0] + 6), Math.round(lp[1] - 34 - ny), 2, 3); cx.fillRect(Math.round(lp[0] + 8), Math.round(lp[1] - 36 - ny), 2, 1); }
   if (G.up.speakers && Math.floor(t / 300) % 2) { cx.fillStyle = "#ff5ad8"; cx.fillRect(sp[0] - 34, sp[1] - 26 - (Math.floor(t / 150) % 8), 2, 2); cx.fillRect(sp[0] + 32, sp[1] - 28 - (Math.floor(t / 170) % 8), 2, 2); }
   if (DAY.mixing > 0) cx.drawImage(ART.icon("lemon"), Math.round(sp[0] - 8), Math.round(sp[1] - 82 - (Math.floor(t / 200) % 3)), 16, 16);
-  const ppl = DAY.walkers.slice().sort((a, b) => a.x - b.x + (a.y - b.y) * 3);
+  const ppl = DAY.walkers.slice().sort((a, b) => ((a.st === "queue") - (b.st === "queue")) * -1e4 + a.x - b.x + (a.y - b.y) * 3);
   for (const p of ppl) {
-    const lane = p.st === "queue" ? 0 : (p.y - 152) / 12, pt = ISO.pathPoint(p.x, lane);
-    const fr = p.st === "drink" ? "drink" : p.st === "queue" ? "stand" : ["stand", "w1", "stand", "w3"][Math.floor(p.ph) % 4];
+    const lane = p.st === "queue" ? -.34 : (p.y - 152) / 12 + .18, pt = ISO.pathPoint(p.x, lane);
+    const fr = p.st === "drink" ? "drink" : p.st === "queue" ? (p.tapped ? (Math.floor(t / 180) % 2 ? "w1" : "stand") : "stand") : ["stand", "w1", "stand", "w3"][Math.floor(p.ph) % 4];
     const im = ART.person(p.look, fr), flip = p.dir < 0 && p.st !== "queue", X = Math.round(pt[0]), Y = Math.round(pt[1]);
     cx.save(); if (flip) { cx.translate(X + 9, 0); cx.scale(-1, 1); cx.drawImage(im, 0, Y - 30); } else cx.drawImage(im, X - 9, Y - 30); cx.restore();
     if (p.bub && p.bt > 0) cx.drawImage(ART.reaction(p.bub), X - 11, Y - 56);
