@@ -3,137 +3,117 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: phone column — pixel stage (3:2, crisp-scaled) on top, chips, tab bar, scrolling panel, sticky Start Day.
-   Single deliberate look: lawn-green ground, parchment panels with hard pixel borders, lemon yellow accents. */
+/* Layout: one fixed 480x320 landscape frame (the original's screen), scaled to fit and turned sideways on portrait phones.
+   Single deliberate look: lime-green striped field, deep-green inset panels, lemon-yellow controls, chunky pixel type. */
 :root{
-  --bg:#1f6b35; --bg2:#185a2c; --paper:#fff6d8; --paper2:#f3e6b8; --ink:#2b1d2e; --ink2:#6a5a4a; --line:#2b1d2e;
-  --lemon:#ffd93a; --orange:#ff8a2a; --green:#3aa84a; --red:#d83a3a; --sky:#7ac8ff;
-  --font:"Pixelify Sans","Courier New",monospace;
+  --f1:#5cc23c; --f2:#4fb432; --pan:#2f8a24; --pan2:#246e1c; --edge:#9be86e; --dark:#123a10;
+  --lemon:#ffe23a; --lemon2:#e8b820; --ink:#0e2a0c; --white:#ffffff; --soft:#d8f5c8; --red:#ff5a4a;
+  --font:"Pixelify Sans","Courier New",monospace; color-scheme:dark;
 }
-html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;background:#000;margin:0;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 [hidden]{display:none!important}
 button{font-family:var(--font);color:inherit;cursor:pointer;border:0;background:none;padding:0}
-button:focus-visible,input:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+button:focus-visible{outline:2px solid var(--lemon);outline-offset:1px}
 .pix{image-rendering:pixelated;image-rendering:crisp-edges}
 .num{font-variant-numeric:tabular-nums}
-#app{position:relative;height:100%;max-width:560px;margin:0 auto;background:var(--bg);background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.06) 1px,transparent 0);background-size:6px 6px}
-#menu,#game{position:absolute;inset:0;display:flex;flex-direction:column}
+#app{position:relative;width:100%;height:100%;background:#000;overflow:hidden}
+#frame{position:absolute;left:50%;top:50%;width:480px;height:320px;transform-origin:50% 50%;overflow:hidden;font-family:var(--font);color:var(--white);font-size:11px;
+  background:repeating-linear-gradient(135deg,var(--f1) 0 7px,var(--f2) 7px 14px);text-shadow:1px 1px 0 var(--dark)}
+#cv{position:absolute;inset:0;width:480px;height:320px;display:block}
+#top{position:absolute;left:0;right:0;top:0;height:24px;display:flex;align-items:center;gap:14px;padding:0 10px;background:linear-gradient(var(--pan),var(--pan2));border-bottom:2px solid var(--dark);z-index:5}
+#top span{display:flex;align-items:center;gap:3px;font-size:13px;font-weight:700}
+#top .pit{margin-left:auto}
+#frame.day #top{background:rgba(36,110,28,.82)}
+#mid{position:absolute;left:0;right:0;top:24px;bottom:30px;padding:6px 10px;overflow:hidden}
+#frame.day #mid{pointer-events:none}
+#bot{position:absolute;left:0;right:0;bottom:0;height:30px;display:flex;align-items:center;gap:4px;padding:3px 6px;background:linear-gradient(#6ad04a,#3e9a2c);border-top:2px solid var(--dark);z-index:5}
+#frame.day #bot{background:rgba(62,154,44,.88)}
+.home{width:24px;height:24px;display:grid;place-items:center;background:var(--pan2);border:2px solid var(--dark);border-radius:4px}
+.cashb{flex:1;font-size:15px;font-weight:700;text-align:center;background:linear-gradient(#7ee058,#58c03c);border:2px solid var(--dark);border-radius:4px;height:22px;line-height:20px;max-width:150px}
+#clock{font-size:13px;font-weight:700;margin-left:6px;min-width:70px}
+.bb{height:24px;padding:0 12px;font-size:14px;font-weight:700;letter-spacing:.04em;background:linear-gradient(var(--pan),var(--pan2));border:2px solid var(--dark);border-radius:4px;color:var(--white);text-shadow:1px 1px 0 var(--dark)}
+.bb:first-of-type{margin-left:auto}
+.bb.go{background:linear-gradient(#ffe23a,#e8a810);color:var(--ink);text-shadow:none}
+.bb.on{background:var(--lemon);color:var(--ink);text-shadow:none}
+.bb:disabled{opacity:.4}
+.bb.big{height:28px;font-size:16px;padding:0 20px;align-self:center}
+.bb:active,.ib:active,.ar:active{transform:translateY(1px)}
+h2{margin:0 0 3px;font-size:17px;font-weight:700;color:var(--white);text-shadow:1px 1px 0 var(--dark),2px 2px 0 var(--dark)}
+p{margin:0;line-height:1.3}
+.note{font-size:12px;color:var(--soft)}.note.big{font-size:14px;color:var(--white);margin:8px 0}
 /* menu */
-#menu{overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px))}
-.mwrap{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:420px;margin:0 auto;width:100%}
-.logo{width:100%;max-width:400px;height:auto}
-.sub{margin:0;color:var(--lemon);font-size:18px;text-align:center;text-shadow:2px 2px 0 var(--ink)}
-.mbtns{display:flex;flex-direction:column;gap:10px;width:100%}
-.mscene{width:100%;border:3px solid var(--ink);box-shadow:4px 4px 0 rgba(0,0,0,.3)}
-.mscene canvas{width:100%;height:auto;display:block}
-/* buttons */
-.btn{background:var(--green);color:#fff;font-weight:700;font-size:17px;padding:10px 14px;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);text-shadow:1px 1px 0 rgba(0,0,0,.35);letter-spacing:.02em;position:relative;top:0}
-.btn:active{top:3px;box-shadow:0 1px 0 var(--ink)}
-.btn.big{font-size:21px;padding:13px}
-.btn.y{background:var(--lemon);color:var(--ink);text-shadow:none}
-.btn.red{background:var(--red)}
-.btn.ghost{background:var(--paper);color:var(--ink);text-shadow:none}
-.btn.sm{font-size:15px;padding:7px 10px;box-shadow:0 3px 0 var(--ink)}
-.btn:disabled{opacity:.45;cursor:default}
-.btn[aria-pressed="true"]{background:var(--lemon);color:var(--ink)}
-.row2{display:flex;gap:8px;width:100%}.row2 .btn{flex:1}
-/* game */
-#hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 6px) max(10px,env(safe-area-inset-right,0px)) 6px max(10px,env(safe-area-inset-left,0px));background:var(--ink);color:var(--paper)}
-#hdr div:first-child{min-width:0}
-#hdr b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--lemon)}
-#hdr small{font-size:13px;color:#d8c8a8}
-.cash{display:flex;align-items:center;gap:6px;background:#3a2a3e;padding:4px 10px 4px 6px;border:2px solid #5a4a5e}
-.cash b{font-size:20px;color:#fff}
-#hdrWrap{display:flex;align-items:stretch;background:var(--ink)}
-#hdrWrap #hdr{flex:1}
-#menuBtn{background:var(--ink);color:var(--paper);font-size:14px;padding:0 max(10px,env(safe-area-inset-right,0px)) 0 4px;padding-top:env(safe-area-inset-top,0px)}
-#stage{position:relative;border-bottom:3px solid var(--ink);background:#000;flex:none}
-#cv{width:100%;height:auto;aspect-ratio:3/2;display:block}
-.chip{position:absolute;top:6px;display:flex;align-items:center;gap:4px;background:rgba(255,246,216,.94);border:2px solid var(--ink);padding:2px 7px 2px 3px;font-size:15px;pointer-events:none}
-.chip small{font-size:11px;color:var(--ink2);margin-left:2px}
-#chipL{left:6px}#chipR{right:6px;flex-direction:column;align-items:flex-end;padding:2px 7px;line-height:1.05}
-#chipR b{font-size:14px}#chipR small{margin:0}
-#news{display:flex;align-items:center;gap:8px;background:var(--paper2);border-bottom:3px solid var(--ink);padding:5px max(10px,env(safe-area-inset-right,0px)) 5px max(10px,env(safe-area-inset-left,0px));font-size:15px;line-height:1.2;min-height:36px}
-#news b{color:var(--red)}
-#stat{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:6px max(10px,env(safe-area-inset-right,0px)) 6px max(10px,env(safe-area-inset-left,0px));background:var(--bg2);color:#fff;font-size:13px}
-.meter{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px}
-.meter i{height:9px;background:#0e3a1a;border:2px solid var(--ink);display:block;position:relative}
-.meter em{position:absolute;inset:0 auto 0 0}
-.inv{grid-column:1/-1;display:flex;justify-content:space-between;gap:6px}
-.inv span{display:flex;align-items:center;gap:4px;font-size:16px}
-.inv.big{font-size:15px;color:var(--ink2);display:block}
-#tabs{display:grid;grid-template-columns:repeat(8,1fr);background:var(--paper2);border-bottom:3px solid var(--ink);padding:0 max(2px,env(safe-area-inset-right,0px)) 0 max(2px,env(safe-area-inset-left,0px))}
-#tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 4px;font-size:11px;color:var(--ink2);border-bottom:4px solid transparent}
-#tabs button[aria-pressed="true"]{color:var(--ink);background:var(--paper);border-bottom-color:var(--orange)}
-#panel{flex:1;min-height:0;overflow-y:auto;background:var(--paper);padding:10px max(12px,env(safe-area-inset-right,0px)) 14px max(12px,env(safe-area-inset-left,0px));-webkit-overflow-scrolling:touch}
-#panel h2,.box h2{margin:2px 0 6px;font-size:24px;color:var(--ink);text-shadow:2px 2px 0 var(--lemon)}
-.msg{margin:0 0 10px;font-size:15px;line-height:1.35;color:var(--ink2)}
-#go{flex:none;margin:0;border-radius:0;border-left:0;border-right:0;border-bottom:0;box-shadow:none;font-size:22px;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 12px);background:var(--orange);display:flex;align-items:center;justify-content:center;gap:8px}
-.step{display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:center;gap:10px;padding:8px;border:3px solid var(--ink);background:#fff;margin-bottom:8px}
-.sl b{display:block;font-size:18px}.sl small{color:var(--ink2);font-size:13px}
-.pm{width:42px;height:42px;background:var(--lemon);border:3px solid var(--ink);font-size:24px;font-weight:700;box-shadow:0 3px 0 var(--ink)}
-.pm:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
-.sv{min-width:28px;text-align:center;font-size:24px}
-.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 2px;border-bottom:2px dashed #e0d0a0;font-size:16px}
-.kv b{text-align:right}.kv small{color:var(--ink2);font-weight:400}
-.kv.tot{border-bottom:3px solid var(--ink);font-size:18px}
-.bigprice{display:flex;align-items:center;justify-content:center;gap:16px;margin:6px 0}
-.bigprice b{font-size:44px;min-width:130px;text-align:center}
-.pm.big{width:56px;height:56px;font-size:32px}
-input[type=range]{width:100%;accent-color:var(--orange);height:28px}
-.good,.ad{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px;border:3px solid var(--ink);background:#fff;margin-bottom:8px}
-.good{grid-template-columns:auto 1fr}
-.good .packs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.gm{min-width:0}.gm b{display:flex;justify-content:space-between;font-size:17px}.gm small{color:var(--ink2);font-size:13px}
-.cap{display:block;height:7px;border:2px solid var(--ink);background:#eee;margin:3px 0;position:relative}.cap em{position:absolute;inset:0 auto 0 0;background:var(--orange)}
-.pack{border:3px solid var(--ink);background:var(--lemon);padding:6px 4px;display:flex;flex-direction:column;align-items:center;box-shadow:0 3px 0 var(--ink)}
-.pack b{font-size:18px}.pack span{font-size:14px}
-.pack:disabled{background:#e8e0c8;opacity:.6}
-.pack:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
-.card,.loc{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:10px;border:3px solid var(--ink);background:#fff;margin-bottom:8px}
-.cm{min-width:0}.cm b{display:block;font-size:17px;line-height:1.15}.cm em{display:block;font-style:normal;color:var(--orange);font-size:14px}.cm small{display:block;color:var(--ink2);font-size:13px;line-height:1.3;margin-top:2px}
-.cb{grid-column:1/-1;display:flex;justify-content:flex-end}
-.own{background:var(--green);color:#fff;padding:5px 10px;border:2px solid var(--ink);font-size:14px}
-.lock{color:var(--ink2);font-size:14px}
-.loc.here{background:#fffbe8;border-color:var(--orange)}
-.th{width:120px;height:80px;border:2px solid var(--ink)}
-.lm{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;margin-top:4px}.lm span{background:var(--paper2);padding:1px 5px;border:1px solid #d8c8a0}
-@media (max-width:420px){.loc{grid-template-columns:1fr}.th{width:100%;height:auto;aspect-ratio:3/2}}
-.seg{display:flex;border:3px solid var(--ink)}.seg button{flex:1;padding:6px 8px;font-size:14px;background:#fff}.seg button+button{border-left:3px solid var(--ink)}.seg button[aria-pressed="true"]{background:var(--lemon)}
-.seg.wide{margin-bottom:10px;overflow-x:auto}
-.chart{margin-bottom:8px}.chart b{font-size:15px}.chart canvas{width:100%;height:auto;border:2px solid var(--ink);image-rendering:pixelated;display:block}
-.tb{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}.tb td,.tb th{padding:5px 4px;border-bottom:2px dashed #e0d0a0;text-align:right}.tb td:first-child,.tb th:first-child{text-align:left}.tb tr.tot td{border-bottom:3px solid var(--ink);font-weight:700}.tb th{font-size:13px;color:var(--ink2)}
-.res .big{font-size:20px;margin:6px 0;font-weight:700}.hl{display:flex;align-items:center;gap:8px;font-size:16px}
-.notes{margin:8px 0;padding-left:20px;font-size:15px;color:var(--red);line-height:1.35}
-.verdict{text-align:center;font-size:20px;margin:8px 0 4px;color:var(--orange);text-shadow:1px 1px 0 var(--ink)}
-.rec{background:var(--lemon);border:3px solid var(--ink);padding:6px;text-align:center;font-weight:700;margin:4px 0}
-#live .prog{height:12px;border:3px solid var(--ink);background:#fff;margin-bottom:8px;position:relative}#live .prog i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--lemon),var(--orange))}
-.lg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}.lg div{background:#fff;border:3px solid var(--ink);padding:4px 6px;text-align:center}.lg small{display:block;font-size:12px;color:var(--ink2)}.lg b{font-size:20px}
-.spd{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}
-.modal{position:absolute;inset:0;background:rgba(20,40,20,.72);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
-.box{width:100%;max-width:420px;max-height:88vh;overflow-y:auto;background:var(--paper);border:4px solid var(--ink);box-shadow:6px 6px 0 rgba(0,0,0,.35);padding:14px;display:flex;flex-direction:column;gap:6px}
-.box .btn{margin-top:6px}
-.fld{display:flex;flex-direction:column;gap:6px;font-size:15px;color:var(--ink2)}
-.fld input{font:600 20px var(--font);padding:8px;border:3px solid var(--ink);background:#fff;color:var(--ink)}
-.slots{display:flex;flex-direction:column;gap:8px}.slot{text-align:left;border:3px solid var(--ink);background:#fff;padding:8px 10px}.slot b{display:block;font-size:17px}.slot span{font-size:14px;color:var(--ink2)}
-.tog{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;font-size:17px}
-.help h3{margin:10px 0 2px;font-size:18px;color:var(--orange)}.help p{margin:0;font-size:15px;line-height:1.4;color:var(--ink)}
-.toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 54px);transform:translateX(-50%);background:var(--paper);border:3px solid var(--ink);box-shadow:4px 4px 0 rgba(0,0,0,.35);padding:8px 12px;font-size:16px;z-index:70;max-width:92%;text-align:center}
+.menu{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
+.logo{width:280px;height:auto;margin-top:-2px}
+.quote{width:100%;flex:1;min-height:0;background:var(--pan);border:2px solid var(--edge);box-shadow:inset 0 0 0 2px var(--dark);border-radius:4px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:13px;line-height:1.35;color:var(--soft)}
+.quote .hdr{font-size:12px;color:var(--white);margin-bottom:6px}
+.icons{display:flex;gap:5px;justify-content:center;width:100%}
+.ib{flex:1;max-width:70px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:linear-gradient(#58c03c,#3e9a2c);border:2px solid var(--dark);box-shadow:inset 0 0 0 1px var(--edge);border-radius:4px;font-size:11px;font-weight:600;color:var(--white)}
+.ib.wide{max-width:120px;height:50px}
+.modes{display:flex;gap:8px;justify-content:center;width:100%}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:100%}
+.slotb{display:grid;grid-template-columns:16px 1fr auto;gap:6px;align-items:center;background:var(--pan2);border:2px solid var(--dark);border-radius:3px;padding:4px 8px;font-size:12px;text-align:left}
+.slotb b{color:var(--lemon)}.slotb em{font-style:normal;color:var(--soft)}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;width:80%;margin-bottom:6px}
+.fld input{font:600 15px var(--font);padding:5px;border:2px solid var(--dark);background:#eaffd8;color:var(--ink);border-radius:3px}
+/* hub */
+.hub{display:grid;grid-template-columns:1fr 132px;gap:6px;height:178px;background:var(--pan);border:2px solid var(--edge);box-shadow:inset 0 0 0 2px var(--dark);border-radius:4px;padding:6px 8px}
+.info{display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:0}
+.info>b{font-size:13px}
+.fc{display:flex;gap:10px;margin:2px 0 4px}.fc span{display:flex;align-items:center;gap:2px}.fc small{font-size:9px;color:var(--soft);margin-right:1px}
+.nf{color:var(--lemon);font-size:13px}.news{color:var(--white);font-size:12px;line-height:1.25}
+.loc{display:flex;flex-direction:column;gap:2px;font-size:10px}
+.th{width:120px;height:80px;border:2px solid var(--dark);border-radius:2px}
+.bar{display:block;height:6px;background:var(--dark);border:1px solid var(--edge);position:relative}.bar em{position:absolute;inset:0 auto 0 0;background:#7ee058}
+.hubi{margin-top:6px}.hubi .ib{height:56px;max-width:64px}
+/* panes */
+.pane{display:grid;grid-template-columns:150px 1fr;gap:10px;height:100%}
+.pane.one{display:block;height:auto}
+.lt{font-size:11px;color:var(--soft)}.lt b{color:var(--white)}
+.rt{display:flex;flex-direction:column;gap:6px;align-items:flex-end;justify-content:center;background:var(--pan);border:2px solid var(--edge);box-shadow:inset 0 0 0 2px var(--dark);border-radius:4px;padding:6px 8px;min-width:0}
+.st{display:flex;align-items:center;gap:0;height:32px}
+.st .ar{width:34px;height:28px;font-size:20px;font-weight:700;color:var(--ink);text-shadow:none;background:linear-gradient(#ffe23a,#e8b820);border:2px solid var(--dark)}
+.st .ar.l{border-radius:14px 3px 3px 14px}.st .ar.r{border-radius:3px 14px 14px 3px}
+.st .sv{min-width:78px;height:28px;display:flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(#7ee058,#58c03c);border-top:2px solid var(--dark);border-bottom:2px solid var(--dark);font-size:15px;font-weight:700}
+.st.wide .sv{min-width:110px}.st.sm .sv{min-width:36px}.st.sm .ar{width:26px;height:24px;font-size:16px}.st.sm .sv{height:24px}
+.profit{font-size:12px;color:var(--white);align-self:center}
+.tabs{display:flex;gap:4px;align-self:stretch;justify-content:flex-end}
+.tabs button{width:38px;height:28px;display:grid;place-items:center;background:var(--pan2);border:2px solid var(--dark);border-radius:4px 4px 0 0}
+.tabs button[aria-pressed="true"]{background:#7ee058}
+.sup{display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:8px;width:100%;background:var(--pan2);border:1px solid var(--dark);border-radius:3px;padding:2px 6px}
+.sl b{display:block;font-size:12px}.sl small{font-size:11px;color:var(--soft)}
+/* carousel */
+.car{display:flex;align-items:center;gap:6px;margin-top:6px}
+.ar.big{width:34px;height:60px;font-size:20px;color:var(--ink);text-shadow:none;background:linear-gradient(#ffe23a,#e8b820);border:2px solid var(--dark);border-radius:6px}
+.card{flex:1;position:relative;height:162px;display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--pan);border:3px solid var(--lemon);box-shadow:inset 0 0 0 2px var(--dark);border-radius:4px}
+.card .cm{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1;font-size:11px}
+.card .cm b{font-size:15px;color:var(--white)}.card .cm small{color:var(--soft)}
+.card .lock{color:var(--red)!important}
+.card .price{position:absolute;right:8px;bottom:8px;min-width:90px;text-align:center;background:var(--pan2);border:2px solid var(--lemon);padding:3px 8px;font-size:15px;font-weight:700}
+.card .q{position:absolute;right:8px;top:8px;width:20px;height:20px;background:var(--lemon2);color:var(--ink);text-shadow:none;font-weight:700;border:2px solid var(--dark);border-radius:3px}
+.card .here{position:absolute;left:10px;bottom:8px;color:var(--lemon);font-size:11px}
+.card .desc{font-size:13px;line-height:1.35;padding-right:24px}
+/* sheets & results */
+.sheet{height:100%;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+.rh{display:flex;align-items:center;justify-content:space-between}
+.seg{display:flex;border:2px solid var(--dark);border-radius:3px;overflow:hidden}.seg button{padding:3px 8px;font-size:11px;background:var(--pan2)}.seg button[aria-pressed="true"]{background:var(--lemon);color:var(--ink);text-shadow:none}
+.optrow{display:flex;justify-content:space-between;align-items:center;padding:8px 4px;font-size:14px;border-bottom:1px solid var(--pan2)}
+.res{display:grid;grid-template-columns:238px 1fr;gap:8px}.tb td small{color:var(--soft);font-size:10px}.rs td{white-space:nowrap}
+.tb{width:100%;border-collapse:collapse;font-size:11px;background:var(--pan);border:2px solid var(--edge);box-shadow:inset 0 0 0 2px var(--dark)}
+.tb td,.tb th{padding:2px 6px;text-align:right}.tb td:first-child,.tb th:first-child{text-align:left}
+.tb th{color:var(--lemon);font-weight:600}.tb tr.g td{color:var(--lemon);font-weight:700}
+.cm2{background:var(--pan);border:2px solid var(--edge);box-shadow:inset 0 0 0 2px var(--dark);border-radius:4px;padding:6px 8px;font-size:11px;display:flex;flex-direction:column;gap:3px}
+.vd{display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:3px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:6px}.charts b{font-size:11px}.charts canvas{width:100%;height:auto;border:2px solid var(--dark);display:block;image-rendering:pixelated}
+.help{font-size:12px;color:var(--soft)}.help h3{margin:6px 0 1px;font-size:13px;color:var(--lemon)}.help p{line-height:1.35}
+.toast{position:absolute;left:50%;top:32px;transform:translateX(-50%);background:#eaffd8;color:var(--ink);text-shadow:none;border:2px solid var(--dark);border-radius:4px;padding:4px 10px;font-size:12px;z-index:20;max-width:90%;text-align:center}
 .icx{display:inline-block}
-@media (prefers-reduced-motion:reduce){.btn:active,.pm:active{top:0;transform:none}}
 </style>
-<div id="app">
-  <div id="menu" hidden></div>
-  <div id="game" hidden>
-    <div id="hdrWrap"><div id="hdr"></div><button id="menuBtn" aria-label="Main menu">MENU</button></div>
-    <div id="stage"><canvas id="cv" width="240" height="160" class="pix"></canvas><div class="chip" id="chipL"></div><div class="chip" id="chipR"></div></div>
-    <div id="news"></div>
-    <div id="stat"></div>
-    <nav id="tabs"></nav>
-    <div id="panel"></div>
-    <button class="btn" id="go">Start Day ▶</button>
-  </div>
-</div>
+<div id="app"><div id="frame">
+  <canvas id="cv" width="480" height="320" class="pix" hidden></canvas>
+  <div id="top" hidden></div>
+  <div id="mid"></div>
+  <div id="bot"></div>
+</div></div>
 <script>
 /* ================= PIXEL ART ENGINE — all art drawn here at native low resolution ================= */
 const ART = (() => {
@@ -532,6 +512,172 @@ const ART = (() => {
   return { PB, person, randomLook, TYPES, reaction, stand, mascot, icon, portrait, scene, thumb, SW, SH, GROUND, rng, hash, mix, dk, lt, LOC_KEYS };
 })();
 
+/* ================= ISOMETRIC LOCATIONS (480x320, native pixels) ================= */
+const ISO = (() => {
+  const SW = 480, SH = 320, TW = 48, TH = 24, P = 6; // P = sidewalk row customers walk along
+  const OL = "#2b1d2e";
+  const { PB, dk, lt, mix, rng, hash } = ART;
+  const OX = 240 - (7 - (P + .5)) * TW / 2, OY = 212 - (7 + P + .5) * TH / 2;
+  const pr = (x, y) => [OX + (x - y) * TW / 2, OY + (x + y) * TH / 2];
+  const quad = (pb, a, b, c, d, col) => { pb.tri(a[0], a[1], b[0], b[1], c[0], c[1], col); pb.tri(a[0], a[1], c[0], c[1], d[0], d[1], col); };
+  const up = (p, h) => [p[0], p[1] - h];
+  const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+  /* ---------- ground tiles ---------- */
+  const GC = {
+    grass: ["#5cb84a", "#4ea83e", "#6cc85a"], road: ["#4a4a54", "#40404a", "#5a5a64"], walk: ["#c8c4bc", "#b4b0a8", "#d8d4cc"], sand: ["#f0d890", "#e0c478", "#fae8a8"],
+    water: ["#2a8ad8", "#2478c4", "#5ab0f0"], wood: ["#b8864e", "#9a6c3a", "#c89a62"], cobble: ["#b8a88c", "#a49478", "#ccbca0"], floor: ["#ece6dc", "#dcd4c8", "#f8f4ec"],
+    dirt: ["#d8b880", "#c8a468", "#e8c890"], asphalt: ["#5a5a62", "#4e4e56", "#6a6a72"], rail: ["#8a8478", "#6a5a4a", "#a09888"], brick: ["#d8846a", "#c4705a", "#e89880"], flower: ["#5cb84a", "#ff6a9a", "#ffd93a"]
+  };
+  function tile(pb, x, y, t, r) {
+    const c = GC[t] || GC.grass, a = pr(x, y), b = pr(x + 1, y), cc = pr(x + 1, y + 1), d = pr(x, y + 1);
+    quad(pb, a, b, cc, d, c[0]);
+    const cx = (a[0] + cc[0]) / 2, cy = (a[1] + cc[1]) / 2;
+    if (t === "grass" || t === "flower") { for (let i = 0; i < 5; i++) { const u = r(), v = r(); const p = lerp(lerp(a, b, u), lerp(d, cc, u), v); pb.p(p[0] | 0, p[1] | 0, i % 2 ? c[1] : c[2]); } if (t === "flower") for (let i = 0; i < 3; i++) { const u = r(), v = r(); const p = lerp(lerp(a, b, u), lerp(d, cc, u), v); pb.r(p[0] | 0, p[1] | 0, 2, 2, ["#ff6a9a", "#ffd93a", "#ffffff"][i]); } }
+    if (t === "walk" || t === "floor") { pb.line(a[0], a[1], b[0], b[1], c[1]); pb.line(a[0], a[1], d[0], d[1], c[2]); }
+    if (t === "floor" && (x + y) % 2) quad(pb, a, b, cc, d, c[1]);
+    if (t === "road" && y === P + 1.5) { }
+    if (t === "sand") for (let i = 0; i < 6; i++) { const u = r(), v = r(); const p = lerp(lerp(a, b, u), lerp(d, cc, u), v); pb.p(p[0] | 0, p[1] | 0, i % 2 ? c[1] : c[2]); }
+    if (t === "water") { for (let i = 0; i < 2; i++) { const u = r(), v = r(); const p = lerp(lerp(a, b, u), lerp(d, cc, u), v); pb.hl(p[0] | 0, p[1] | 0, 6, c[2]); } }
+    if (t === "wood") { for (let k = 1; k < 4; k++) { const p = lerp(a, d, k / 4), q = lerp(b, cc, k / 4); pb.line(p[0], p[1], q[0], q[1], c[1]); } }
+    if (t === "cobble" || t === "brick") { for (let i = 0; i < 6; i++) { const u = r(), v = r(); const p = lerp(lerp(a, b, u), lerp(d, cc, u), v); pb.r(p[0] | 0, p[1] | 0, 3, 2, i % 2 ? c[1] : c[2]); } }
+    if (t === "rail") { const p = lerp(a, d, .3), q = lerp(b, cc, .3), p2 = lerp(a, d, .7), q2 = lerp(b, cc, .7); for (let k = 0; k < 4; k++) { const s = lerp(a, b, k / 4 + .1), e = lerp(d, cc, k / 4 + .1); pb.line(s[0], s[1], e[0], e[1], "#6a4a3a"); } pb.line(p[0], p[1], q[0], q[1], "#c8c8d0"); pb.line(p2[0], p2[1], q2[0], q2[1], "#c8c8d0"); }
+    if (t === "asphalt" && x % 3 === 0) { const p = lerp(a, d, .1), q = lerp(a, d, .9); pb.line(p[0] + 4, p[1] + 2, q[0] + 4, q[1] + 2, "#e8e8e8"); }
+  }
+  function roadMarks(pb, y0) { for (let x = -6; x < 22; x += 1) { const p = pr(x + .2, y0), q = pr(x + .6, y0); pb.line(p[0], p[1], q[0], q[1], "#f0d84a"); pb.line(p[0], p[1] + 1, q[0], q[1] + 1, "#f0d84a"); } }
+
+  /* ---------- objects ---------- */
+  function box(pb, o) {
+    const { x, y, w, d, h } = o, wall = o.wall || "#e8d8b8", wl = dk(wall, .22), roof = o.roof || "#c84a3a";
+    const A = pr(x, y), B = pr(x + w, y), C = pr(x + w, y + d), D = pr(x, y + d);
+    quad(pb, D, C, up(C, h), up(D, h), wall); quad(pb, C, B, up(B, h), up(C, h), wl);
+    pb.line(D[0], D[1], C[0], C[1], OL); pb.line(C[0], C[1], B[0], B[1], OL); pb.line(D[0], D[1] - h, D[0], D[1], OL); pb.line(C[0], C[1] - h, C[0], C[1], OL); pb.line(B[0], B[1] - h, B[0], B[1], OL);
+    // windows
+    const win = o.win || "#8ad0f0", rows = Math.max(1, Math.floor((h - 10) / (o.floor || 18))), lit = o.lit;
+    const face = (P0, P1, n, cw) => {
+      for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) {
+        const u0 = (i + .3) / n, u1 = (i + .7) / n, v0 = 8 + r * (o.floor || 18), v1 = v0 + (o.floor || 18) * .55;
+        const a = up(lerp(P0, P1, u0), v1), b = up(lerp(P0, P1, u1), v1), c = up(lerp(P0, P1, u1), v0), e = up(lerp(P0, P1, u0), v0);
+        quad(pb, a, b, c, e, (r * 7 + i * 3) % 5 === 0 && lit ? "#ffe9a0" : cw);
+      }
+    };
+    face(D, C, Math.max(1, Math.round(w * 1.6)), win); face(C, B, Math.max(1, Math.round(d * 1.6)), dk(win, .15));
+    if (o.door) { const a = lerp(D, C, .45), b = lerp(D, C, .62); quad(pb, a, b, up(b, 14), up(a, 14), o.door); }
+    if (o.sign) { const a = up(lerp(D, C, .15), h - 4), b = up(lerp(D, C, .85), h - 4); quad(pb, a, b, up(b, 9), up(a, 9), o.signC || "#2b1d2e"); const m = lerp(a, b, .5); pb.text(o.sign, Math.round(m[0] - o.sign.length * 2), Math.round(m[1] - 9), o.signT || "#ffffff"); }
+    // roof
+    const A2 = up(A, h), B2 = up(B, h), C2 = up(C, h), D2 = up(D, h);
+    if (o.rt === "gable") {
+      const rh = o.rh || 22, R1 = up(lerp(A2, D2, .5), rh), R2 = up(lerp(B2, C2, .5), rh);
+      quad(pb, A2, B2, R2, R1, dk(roof, .15)); quad(pb, D2, C2, R2, R1, roof); pb.tri(C2[0], C2[1], B2[0], B2[1], R2[0], R2[1], dk(wall, .1));
+      pb.line(R1[0], R1[1], R2[0], R2[1], lt(roof, .3)); pb.line(D2[0], D2[1], C2[0], C2[1], OL); pb.line(C2[0], C2[1], R2[0], R2[1], OL); pb.line(B2[0], B2[1], R2[0], R2[1], OL);
+      for (let k = 1; k < 4; k++) { const p = lerp(D2, R1, k / 4), q = lerp(C2, R2, k / 4); pb.line(p[0], p[1], q[0], q[1], dk(roof, .1)); }
+      if (o.chim) { const p = lerp(R1, R2, .7); pb.r(p[0] - 3, p[1] - 10, 6, 12, "#9a5a4a"); }
+    } else {
+      quad(pb, A2, B2, C2, D2, o.top || dk(roof, .05)); pb.line(D2[0], D2[1], C2[0], C2[1], lt(wall, .3)); pb.line(C2[0], C2[1], B2[0], B2[1], lt(wall, .2));
+      if (o.ac) { const p = lerp(lerp(A2, C2, .5), B2, .2); pb.r(p[0] - 5, p[1] - 6, 10, 6, "#a8a8b0"); }
+    }
+  }
+  function tree(pb, x, y, s = 1, c = "#3a9a3a") { const [X, Y] = pr(x, y); pb.r(X - 2, Y - 14 * s, 4, 14 * s, "#6a4a2a"); pb.circ(X, Y - 22 * s, 11 * s, dk(c, .2)); pb.circ(X - 2, Y - 24 * s, 9 * s, c); pb.circ(X - 4, Y - 27 * s, 4 * s, lt(c, .25)); pb.dith(X - 9 * s, Y - 30 * s, 18 * s, 14 * s, dk(c, .3)); }
+  function pine(pb, x, y) { const [X, Y] = pr(x, y); pb.r(X - 1, Y - 6, 3, 6, "#6a4a2a"); for (let i = 0; i < 3; i++) pb.tri(X - 9 + i * 2, Y - 4 - i * 7, X + 9 - i * 2, Y - 4 - i * 7, X, Y - 16 - i * 7, i % 2 ? "#2a7a3a" : "#3a8a4a"); }
+  function palm(pb, x, y) { const [X, Y] = pr(x, y); for (let i = 0; i < 30; i++) pb.r(X + Math.sin(i / 8) * 3, Y - i * 1.3, 3, 2, i % 3 ? "#9a6a3a" : "#7a4a2a"); const tx = X + 2, ty = Y - 40; for (let a = 0; a < 6; a++) { const ang = a * 1.05; pb.line(tx, ty, tx + Math.cos(ang) * 18, ty + Math.sin(ang) * 7 + 3, "#2a9a3a"); pb.line(tx, ty + 1, tx + Math.cos(ang) * 16, ty + Math.sin(ang) * 7 + 4, "#4ab84a"); } pb.circ(tx, ty + 2, 2, "#7a4a2a"); }
+  function lamp(pb, x, y) { const [X, Y] = pr(x, y); pb.vl(X, Y - 30, 30, "#2a2a32"); pb.r(X - 3, Y - 33, 7, 4, "#2a2a32"); pb.r(X - 2, Y - 30, 5, 2, "#ffe9a0"); }
+  function bench(pb, x, y) { const [X, Y] = pr(x, y); pb.line(X - 10, Y - 2, X + 6, Y + 6, "#8a5a3a"); pb.line(X - 10, Y - 5, X + 6, Y + 3, "#8a5a3a"); pb.line(X - 10, Y - 9, X + 6, Y - 1, "#a86a42"); pb.vl(X - 8, Y - 3, 5, OL); pb.vl(X + 4, Y + 3, 4, OL); }
+  function umbrella(pb, x, y, c) { const [X, Y] = pr(x, y); pb.vl(X, Y - 22, 22, "#8a6a4a"); pb.ell(X, Y - 22, 16, 6, c); for (let i = -12; i < 14; i += 8) pb.tri(X + i, Y - 22, X + i + 4, Y - 22, X, Y - 28, "#ffffff"); pb.ell(X, Y - 26, 6, 2, lt(c, .2)); }
+  function towel(pb, x, y, c) { const a = pr(x, y), b = pr(x + .5, y), cc = pr(x + .5, y + .9), d = pr(x, y + .9); quad(pb, a, b, cc, d, c); const m = lerp(a, d, .5), n = lerp(b, cc, .5); pb.line(m[0], m[1], n[0], n[1], "#ffffff"); }
+  function car(pb, x, y, c) { const o = { x, y, w: 1.2, d: .6, h: 7, wall: c, top: dk(c, .1), win: "#2a3a4a" }; box(pb, o); const A = up(pr(x + .3, y + .1), 7), B = up(pr(x + .9, y + .1), 7), C = up(pr(x + .9, y + .5), 7), D = up(pr(x + .3, y + .5), 7); quad(pb, D, C, up(C, 5), up(D, 5), "#8ab8d8"); quad(pb, up(A, 5), up(B, 5), up(C, 5), up(D, 5), lt(c, .1)); }
+  function fountain(pb, x, y) { const [X, Y] = pr(x, y); pb.ell(X, Y, 22, 10, "#a8a0a0"); pb.ell(X, Y - 2, 19, 8, "#5ab8e8"); pb.r(X - 3, Y - 18, 6, 16, "#a8a0a0"); pb.ell(X, Y - 18, 8, 3, "#a8a0a0"); for (const [a, b] of [[-6, -26], [6, -26], [0, -30], [-10, -20], [10, -20]]) pb.r(X + a, Y + b, 2, 2, "#c8f0ff"); }
+  function mailbox(pb, x, y) { const [X, Y] = pr(x, y); pb.vl(X, Y - 10, 10, "#5a5a5a"); pb.r(X - 3, Y - 15, 7, 5, "#3a6ad8"); pb.r(X + 3, Y - 18, 1, 4, "#e04a4a"); }
+  function hydrant(pb, x, y) { const [X, Y] = pr(x, y); pb.r(X - 3, Y - 9, 6, 9, "#e04a4a"); pb.r(X - 4, Y - 10, 8, 2, "#c03a3a"); pb.r(X - 5, Y - 6, 10, 2, "#c03a3a"); }
+  function fence(pb, x0, x1, y) { for (let x = x0; x <= x1; x += .25) { const [X, Y] = pr(x, y); pb.vl(X, Y - 8, 8, "#ffffff"); pb.p(X, Y - 9, "#ffffff"); } const a = pr(x0, y), b = pr(x1, y); pb.line(a[0], a[1] - 5, b[0], b[1] - 5, "#e8e8e8"); }
+  function boat(pb, x, y, c, sail) { const [X, Y] = pr(x, y); pb.tri(X - 26, Y - 6, X + 22, Y - 6, X + 14, Y + 6, c); pb.tri(X - 26, Y - 6, X - 14, Y + 6, X + 14, Y + 6, c); pb.hl(X - 24, Y - 6, 46, "#2a4a8a"); pb.r(X - 8, Y - 14, 16, 8, "#f0f0f8"); pb.r(X - 5, Y - 12, 3, 3, "#5a8ab0"); pb.r(X + 1, Y - 12, 3, 3, "#5a8ab0"); if (sail) { pb.vl(X + 2, Y - 54, 48, "#8a8a8a"); pb.tri(X + 3, Y - 52, X + 3, Y - 10, X + 22, Y - 10, "#fffaf0"); pb.tri(X + 1, Y - 46, X + 1, Y - 12, X - 14, Y - 12, "#f0ece0"); } }
+  function ferris(pb, x, y) { const [X, Y] = pr(x, y), cx = X, cy = Y - 70, R = 56; for (let a = 0; a < 12; a++) { const t = a * Math.PI / 6; pb.line(cx, cy, cx + Math.cos(t) * R, cy + Math.sin(t) * R, "#e8e8f0"); } pb.ring(cx, cy, R, "#ff5a8a"); pb.ring(cx, cy, R - 1, "#ff5a8a"); pb.ring(cx, cy, R - 12, "#ffd0e0"); for (let a = 0; a < 8; a++) { const t = a * Math.PI / 4; pb.r(cx + Math.cos(t) * R - 4, cy + Math.sin(t) * R, 9, 7, ["#ffd93a", "#3a8ad8", "#3aa84a", "#e04a4a"][a % 4]); } pb.line(cx, cy, cx - 22, Y, "#9a9aa8"); pb.line(cx, cy, cx + 22, Y, "#9a9aa8"); pb.line(cx + 1, cy, cx - 21, Y, "#9a9aa8"); pb.circ(cx, cy, 4, "#ffd93a"); }
+  function carousel(pb, x, y) { const [X, Y] = pr(x, y); pb.ell(X, Y, 30, 12, "#c84a8a"); pb.ell(X, Y - 3, 28, 10, "#ffe0f0"); for (let i = 0; i < 8; i++) { const ax = X - 24 + i * 7; pb.vl(ax, Y - 32, 28, "#e8c060"); pb.r(ax - 3, Y - 16 + (i % 2) * 4, 7, 5, ["#ffffff", "#8a5a3a", "#3a3a3a", "#e8c8a0"][i % 4]); } pb.tri(X - 34, Y - 30, X + 34, Y - 30, X, Y - 52, "#e04a8a"); for (let i = -30; i < 32; i += 10) pb.tri(X + i, Y - 30, X + i + 5, Y - 30, X, Y - 51, "#ffffff"); pb.vl(X, Y - 60, 8, "#5a5a5a"); pb.r(X + 1, Y - 60, 7, 4, "#ffd93a"); }
+  function coaster(pb) { let prev = null; for (let i = 0; i <= 40; i++) { const tx = -1 + i * .4, ty = 1.2 - Math.sin(i / 6) * .6, [X, Y] = pr(tx, ty), hY = Y - 40 - Math.sin(i / 3.5) * 24 - (i < 10 ? i * 2 : 20); if (i % 3 === 0) pb.vl(X, hY, Y - hY, "#c8c8d0"); if (prev) { pb.line(prev[0], prev[1], X, hY, "#e04a4a"); pb.line(prev[0], prev[1] + 2, X, hY + 2, "#a83a3a"); } prev = [X, hY]; } }
+  function balloons(pb, x, y) { const [X, Y] = pr(x, y); for (let i = 0; i < 6; i++) { const bx = X - 8 + i * 4, by = Y - 34 - (i % 3) * 6; pb.ell(bx, by, 3, 4, ["#ff3a3a", "#3ac8ff", "#ffd93a", "#ff8ad0", "#7aff7a", "#c87aff"][i]); pb.line(bx, by + 4, X, Y - 12, "#ffffff"); } }
+  function train(pb, x0, y) { for (let i = 0; i < 3; i++) box(pb, { x: x0 + i * 3.2, y, w: 3, d: .9, h: 22, wall: i ? "#3a7a4a" : "#c84a3a", top: "#2a2a32", win: "#9ad0e0", floor: 12 }); }
+  function flag(pb, x, y, c) { const [X, Y] = pr(x, y); pb.vl(X, Y - 26, 26, "#5a5a5a"); pb.r(X + 1, Y - 26, 10, 6, c); }
+  function lightTower(pb, x, y) { const [X, Y] = pr(x, y); pb.vl(X, Y - 110, 110, "#4a4a52"); pb.vl(X + 1, Y - 110, 110, "#5a5a62"); pb.r(X - 10, Y - 120, 22, 12, "#3a3a42"); for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) pb.r(X - 8 + i * 4, Y - 118 + j * 5, 3, 3, "#fffde0"); }
+
+  /* ---------- the 10 locations ---------- */
+  const L = {
+    suburbs: {
+      g: (x, y) => (y === 7 || y === 8) || (x === 13 || x === 14) && y > 8 ? "road" : (y === 6 || y === 9 || ((x === 12 || x === 15) && y > 9)) ? "walk" : "grass",
+      marks: [8], back: pb => { box(pb, { x: -1, y: 1, w: 3, d: 3, h: 34, wall: "#9a8ac8", roof: "#5a4a7a", rt: "gable", door: "#5a3a2a", chim: 1 }); box(pb, { x: 3.5, y: 1.5, w: 3, d: 2.5, h: 30, wall: "#f0d8b0", roof: "#c84a3a", rt: "gable", door: "#7a4a2a" }); box(pb, { x: 9, y: 1, w: 3, d: 3, h: 36, wall: "#b8e0d0", roof: "#3a8a7a", rt: "gable", door: "#3a5a8a", chim: 1 }); box(pb, { x: 13, y: 0, w: 3, d: 3, h: 30, wall: "#f0c0c0", roof: "#8a3a4a", rt: "gable" }); fence(pb, -2, 2.8, 4.6); fence(pb, 9, 12.6, 4.6); tree(pb, 3, 5); tree(pb, 8, 4.6, 1.1, "#4aa84a"); mailbox(pb, 2.6, 5.7); mailbox(pb, 11.6, 5.7); pine(pb, 12.5, 4.2); },
+      front: pb => { box(pb, { x: 2, y: 11, w: 3, d: 3, h: 32, wall: "#c8d8a0", roof: "#6a7a3a", rt: "gable" }); box(pb, { x: 6.5, y: 10.5, w: 3, d: 3, h: 34, wall: "#a8c8f0", roof: "#3a5a9a", rt: "gable", chim: 1 }); tree(pb, 1, 10.4); tree(pb, 10.5, 10.4, 1.1); car(pb, 4, 7.2, "#e04a4a"); }
+    },
+    park: {
+      g: (x, y) => y === 6 ? "dirt" : (x >= 9 && x <= 12 && y >= 9 && y <= 12) ? "water" : (x + y * 3) % 11 === 0 ? "flower" : "grass",
+      back: pb => { for (const [x, y, s] of [[-1, 2, 1.2], [1, 0, 1.1], [3, 3, 1], [6, 1, 1.3], [9, 3, 1], [11, 0, 1.2], [13, 3, 1.1], [15, 1, 1]]) tree(pb, x, y, s, ["#3a9a3a", "#2a8a3a", "#4aa84a"][(x + y) & 3 % 3]); bench(pb, 3.5, 5.4); bench(pb, 11.5, 5.4); lamp(pb, 6, 5.5); lamp(pb, 14, 5.5); },
+      front: pb => { fountain(pb, 4.5, 9.5); tree(pb, 1, 10, 1.2); tree(pb, 13.5, 8.5, 1.1, "#4aa84a"); bench(pb, 7.5, 8.2); }
+    },
+    beach: {
+      g: (x, y) => y <= 3 ? "walk" : y <= 6 ? "wood" : y >= 11 ? "water" : "sand",
+      back: pb => { box(pb, { x: 0, y: -1, w: 2.5, d: 2.5, h: 28, wall: "#f8e8c8", roof: "#3ab8c8", rt: "flat", sign: "SURF", signC: "#e04a4a" }); box(pb, { x: 4, y: -1, w: 2.5, d: 2.5, h: 24, wall: "#ffd0a0", top: "#e86a3a", sign: "TACOS", signC: "#3a8a4a" }); box(pb, { x: 10, y: -1, w: 3, d: 2.5, h: 30, wall: "#d0e8ff", top: "#3a6ad8", sign: "ICE CREAM", signC: "#ff6a9a" }); palm(pb, 8, 3.5); palm(pb, 14, 3.5); lamp(pb, 3, 3.6); },
+      front: pb => { umbrella(pb, 2, 8.5, "#ff5a5a"); towel(pb, 2.5, 9, "#3a8ad8"); umbrella(pb, 6, 9, "#3ac8ff"); towel(pb, 6.5, 9.5, "#ff8ad0"); umbrella(pb, 11, 8, "#ffd93a"); towel(pb, 11.5, 8.5, "#7ae07a"); const [X, Y] = pr(14, 9); pb.r(X - 9, Y - 34, 18, 3, "#e04a4a"); pb.r(X - 8, Y - 31, 2, 31, "#8a6a4a"); pb.r(X + 6, Y - 31, 2, 31, "#8a6a4a"); pb.r(X - 9, Y - 42, 18, 8, "#ffffff"); pb.r(X - 10, Y - 44, 20, 2, "#e04a4a"); boat(pb, 8, 12.5, "#ffffff", 1); }
+    },
+    downtown: {
+      g: (x, y) => (y === 7 || y === 8) ? "road" : (y === 6 || y === 9) ? "walk" : y < 6 ? "walk" : "walk",
+      marks: [8], back: pb => { box(pb, { x: -2, y: -2, w: 3, d: 3, h: 120, wall: "#7a8aaa", top: "#4a5a7a", win: "#a8d0f0", lit: 1, floor: 14, ac: 1 }); box(pb, { x: 2, y: -1, w: 3, d: 3, h: 86, wall: "#b8a890", top: "#8a7a6a", win: "#5a7a9a", lit: 1, floor: 13 }); box(pb, { x: 6, y: -2, w: 3, d: 3, h: 150, wall: "#5a6a8a", top: "#3a4a6a", win: "#8ac0e8", lit: 1, floor: 12, ac: 1 }); box(pb, { x: 10, y: -1, w: 3, d: 3, h: 96, wall: "#a8a8b0", top: "#7a7a88", win: "#6a8aaa", lit: 1, floor: 14, door: "#3a3a4a" }); box(pb, { x: 14, y: -2, w: 3, d: 3, h: 130, wall: "#8a7a9a", top: "#5a4a6a", lit: 1, floor: 13 }); lamp(pb, 4, 5.6); lamp(pb, 12, 5.6); hydrant(pb, 9.5, 5.8); },
+      front: pb => { car(pb, 2, 7.2, "#ffd93a"); car(pb, 9, 8.2, "#3a6ad8"); car(pb, 13, 7.2, "#e04a4a"); box(pb, { x: 3, y: 11, w: 3, d: 3, h: 100, wall: "#6a7a9a", top: "#4a5a7a", lit: 1, floor: 13 }); lamp(pb, 8, 9.6); }
+    },
+    mall: {
+      indoor: 1, g: (x, y) => "floor",
+      back: pb => { const st = [["#e04a6a", "SHOES"], ["#3a8ad8", "TOYS"], ["#3aa86a", "BOOKS"], ["#e8a03a", "CAFE"], ["#8a4ad8", "MUSIC"]]; st.forEach(([c, n], i) => box(pb, { x: -3 + i * 3.6, y: -1, w: 3.3, d: 3, h: 50, wall: "#f4f0f8", top: "#d8d4e0", win: "#bcd8f0", floor: 30, sign: n, signC: c, door: "#9ab8d0" })); for (const x of [1.5, 8, 14]) { const [X, Y] = pr(x, 4.6); pb.r(X - 10, Y - 8, 20, 9, "#a87a4a"); pb.circ(X, Y - 14, 9, "#3aa84a"); pb.circ(X - 2, Y - 16, 5, "#5ac85a"); } },
+      front: pb => { fountain(pb, 7, 10); box(pb, { x: 12, y: 9, w: 2, d: 3, h: 24, wall: "#c8c8d0", top: "#8a8a98", win: "#c8c8d0" }); for (const x of [2, 11]) { const [X, Y] = pr(x, 8.6); pb.r(X - 8, Y - 6, 16, 7, "#a87a4a"); pb.circ(X, Y - 11, 7, "#3aa84a"); } }
+    },
+    marina: {
+      g: (x, y) => y <= 3 ? "walk" : y <= 6 ? "wood" : "water",
+      back: pb => { box(pb, { x: 0, y: -1, w: 3, d: 2.5, h: 30, wall: "#f8f0e0", top: "#3a6ad8", sign: "YACHT CLUB", signC: "#1a3a6a" }); box(pb, { x: 5, y: -1, w: 2.5, d: 2.5, h: 26, wall: "#ffe0c8", top: "#e86a3a", sign: "SEAFOOD", signC: "#3a6ad8" }); const [X, Y] = pr(12, 1); pb.r(X - 6, Y - 70, 12, 70, "#ffffff"); for (let y = Y - 64; y < Y; y += 14) pb.r(X - 6, y, 12, 7, "#e04a4a"); pb.r(X - 9, Y - 80, 18, 10, "#3a3a4a"); pb.r(X - 5, Y - 78, 10, 6, "#ffe96a"); pb.tri(X - 10, Y - 80, X + 10, Y - 80, X, Y - 90, "#e04a4a"); lamp(pb, 3.5, 3.6); lamp(pb, 9, 3.6); for (let x = -2; x < 16; x += 2.5) { const [a, b] = pr(x, 6.9); pb.r(a - 2, b - 10, 4, 12, "#6a4a2a"); } },
+      front: pb => { boat(pb, 3, 9, "#ffffff", 1); boat(pb, 8, 10.5, "#f0f0f8", 1); boat(pb, 12.5, 8.5, "#fff8e8", 0); for (let i = 0; i < 3; i++) { const [X, Y] = pr(5 + i * 3, 3 - i); pb.p(X, Y - 120, "#ffffff"); pb.p(X - 1, Y - 121, "#ffffff"); pb.p(X + 1, Y - 121, "#ffffff"); } }
+    },
+    stadium: {
+      g: (x, y) => y >= 7 ? "asphalt" : y >= 5 ? "walk" : "walk",
+      back: pb => { box(pb, { x: -4, y: -6, w: 18, d: 9, h: 70, wall: "#9a9aa8", top: "#3aa84a", win: "#6a6a7a", floor: 22 }); const a = up(pr(-4, 3), 50), b = up(pr(14, 3), 50); pb.line(a[0], a[1], b[0], b[1], "#e04a4a"); pb.line(a[0], a[1] + 1, b[0], b[1] + 1, "#e04a4a"); const m = lerp(a, b, .5); pb.r(m[0] - 34, m[1] - 4, 68, 11, "#1a2a4a"); pb.text("HOME TEAM", Math.round(m[0] - 17), Math.round(m[1] - 1), "#ffd93a"); lightTower(pb, -2, 4); lightTower(pb, 15, 4); for (let x = 0; x < 14; x += 3) flag(pb, x, 4.6, ["#e04a4a", "#3a6ad8", "#ffd93a"][x % 3]); },
+      front: pb => { const c = ["#e04a4a", "#3a6ad8", "#ffd93a", "#ffffff", "#3aa84a"]; for (let x = 0; x < 15; x += 1.6) car(pb, x, 8.2 + (x % 3 > 1.5 ? 1.5 : 0), c[Math.round(x) % 5]); }
+    },
+    terminal: {
+      g: (x, y) => (y === 8 || y === 9) ? "rail" : y >= 4 && y <= 7 ? "walk" : y < 4 ? "walk" : "grass",
+      back: pb => { box(pb, { x: 1, y: -2, w: 10, d: 4, h: 56, wall: "#d8b888", top: "#8a5a3a", win: "#5a7a9a", floor: 26, sign: "CENTRAL STATION", signC: "#2a3a6a", door: "#5a3a2a" }); box(pb, { x: 5, y: -2.5, w: 2, d: 2, h: 90, wall: "#c8a878", top: "#7a4a2a", win: "#5a7a9a", floor: 30 }); const c = up(pr(6, 0), 78); pb.circ(c[0] + 6, c[1], 6, "#ffffff"); pb.ring(c[0] + 6, c[1], 6, OL); pb.line(c[0] + 6, c[1], c[0] + 6, c[1] - 4, OL); lamp(pb, 3, 5.5); lamp(pb, 12, 5.5); bench(pb, 9.5, 5.2); },
+      front: pb => { train(pb, -1, 8.05); const [X, Y] = pr(12.5, 7.5); pb.vl(X, Y - 26, 26, "#4a4a52"); pb.r(X - 12, Y - 34, 24, 9, "#1a2a4a"); pb.text("TRACK 2", X - 12, Y - 32, "#ffd93a"); }
+    },
+    tourist: {
+      g: (x, y) => "cobble",
+      back: pb => { box(pb, { x: 4, y: -4, w: 5, d: 5, h: 64, wall: "#e0d0b0", roof: "#7a5a8a", rt: "gable", rh: 26, win: "#c84a8a", floor: 40, door: "#5a3a2a" }); box(pb, { x: 9.2, y: -3, w: 2, d: 2, h: 120, wall: "#d8c8a8", top: "#7a5a8a", win: "#5a4a3a", floor: 30 }); const t = up(pr(10.2, -2), 120); pb.tri(t[0] - 22, t[1] + 6, t[0] + 22, t[1] + 6, t[0], t[1] - 30, "#7a5a8a"); box(pb, { x: -2, y: 0, w: 3, d: 3, h: 46, wall: "#e8b07a", roof: "#a84a3a", rt: "gable", floor: 15 }); box(pb, { x: 13, y: 0, w: 3, d: 3, h: 50, wall: "#b8c8d8", roof: "#a84a3a", rt: "gable", floor: 16 }); umbrella(pb, 1.5, 4.5, "#e04a4a"); umbrella(pb, 3.5, 5, "#3aa86a"); },
+      front: pb => { fountain(pb, 7, 10); umbrella(pb, 12, 9, "#e04a4a"); lamp(pb, 3, 8.5); box(pb, { x: 0, y: 12, w: 3, d: 3, h: 44, wall: "#c8d0a8", roof: "#a84a3a", rt: "gable" }); }
+    },
+    amusement: {
+      g: (x, y) => y === 5 || y === 6 ? "brick" : (x + y) % 9 === 0 ? "flower" : "grass",
+      back: pb => { coaster(pb); ferris(pb, 2, 2); carousel(pb, 10, 3); balloons(pb, 6, 4.6); flag(pb, 13.5, 4.6, "#ff5a8a"); flag(pb, 0, 4.6, "#ffd93a"); },
+      front: pb => { box(pb, { x: 10, y: 9, w: 2.5, d: 2.5, h: 28, wall: "#ffe0f0", top: "#e04a8a", sign: "PRIZES", signC: "#e04a8a" }); tree(pb, 3, 9.5, 1.1, "#4aa84a"); tree(pb, 6, 10.2); balloons(pb, 14, 8); }
+    }
+  };
+  const KEYS = Object.keys(L);
+
+  const cache = new Map();
+  function layers(loc) {
+    if (cache.has(loc)) return cache.get(loc);
+    const def = L[loc], r = rng(hash(loc));
+    const back = new PB(SW, SH), front = new PB(SW, SH);
+    back.r(0, 0, SW, SH, def.indoor ? "#d8d4cc" : "#4a9a3a");
+    for (let s = -8; s < 40; s++) for (let x = -8; x < 24; x++) { const y = s - x; if (y < -8 || y > 22) continue; const p = pr(x + .5, y + .5); if (p[0] < -40 || p[0] > SW + 40 || p[1] < -20 || p[1] > SH + 20) continue; tile(back, x, y, def.g(x, y), r); }
+    (def.marks || []).forEach(y => roadMarks(back, y - .05));
+    def.back(back);
+    def.front(front);
+    const o = { back: back.c, front: front.c }; cache.set(loc, o); return o;
+  }
+  // path: walker coordinate x∈[-14,254] maps along row P from tile -3 to 17
+  function pathPoint(x, lane = 0) { const t = (x + 14) / 268, tx = -3 + 20 * t; return pr(tx, P + .5 + lane); }
+  const STAND = pr(7.2 + 20 * ((134 + 14) / 268) - 20 * ((134 + 14) / 268), P - .35);
+  function standPos() { const t = (134 + 14) / 268, tx = -3 + 20 * t; return pr(tx + .55, P - .25); }
+  function thumb(loc) {
+    const k = "th" + loc; if (cache.has(k)) return cache.get(k);
+    const c = document.createElement("canvas"); c.width = 120; c.height = 80; const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
+    const l = layers(loc), sp = standPos(); x.drawImage(l.back, sp[0] - 120, sp[1] - 110, 240, 160, 0, 0, 120, 80); x.drawImage(l.front, sp[0] - 120, sp[1] - 110, 240, 160, 0, 0, 120, 80);
+    cache.set(k, c); return c;
+  }
+  return { layers, pathPoint, standPos, thumb, KEYS, SW, SH, pr, P };
+})();
+
 /* ================= DATA ================= */
 const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[Math.floor(Math.random() * a.length)];
 const money = v => (v < 0 ? "-" : "") + "$" + Math.abs(v).toFixed(2);
@@ -807,14 +953,23 @@ function hs() {
   try { localStorage.setItem(HS_KEY, JSON.stringify(H)); } catch (e) { }
 }
 
-/* ================= UI ================= */
+/* ================= UI — landscape 480x320 frame, original screen flow ================= */
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let OPT = { f: false, sound: true, amb: true };
+let OPT = { f: true, sound: true };
 try { OPT = Object.assign(OPT, JSON.parse(localStorage.getItem("lemonade.opt") || "{}")); } catch (e) { }
 const saveOpt = () => { try { localStorage.setItem("lemonade.opt", JSON.stringify(OPT)); } catch (e) { } };
-const deg = c => OPT.f ? Math.round(c * 9 / 5 + 32) + "°F" : c + "°C";
-let slot = 0, tab = "recipe", statTab = "day", speed = 1, raf = 0, lastT = 0;
+const deg = c => OPT.f ? Math.round(c * 9 / 5 + 32) + "F" : c + "C";
+const dollars = v => (v < 0 ? "-" : "") + Math.abs(v).toFixed(2) + " $";
+let slot = 0, speed = 1, raf = 0, lastT = 0, view = "menu";
+
+/* ---------- fit the 480x320 frame to any screen, rotating on portrait phones ---------- */
+function fit() {
+  const f = $("#frame"), app = $("#app"), W = app.clientWidth, H = app.clientHeight, port = H > W * 1.05;
+  const s = port ? Math.min(H / 480, W / 320) : Math.min(W / 480, H / 320);
+  f.style.transform = `translate(-50%,-50%) ${port ? "rotate(90deg) " : ""}scale(${s})`;
+}
+window.addEventListener("resize", fit); window.addEventListener("orientationchange", () => setTimeout(fit, 200));
 
 /* ---------- audio ---------- */
 let AC = null;
@@ -824,305 +979,312 @@ let lastCash = 0;
 function sfx(n) {
   if (n === "cash") { if (performance.now() - lastCash < 90) return; lastCash = performance.now(); tone(1568, .06, .05); tone(2093, .12, .05, "square", .06); }
   if (n === "click") tone(880, .04, .05); if (n === "buy") { tone(660, .06, .06); tone(990, .1, .06, "square", .07); }
-  if (n === "bad") tone(220, .2, .08, "sawtooth", 0, 120); if (n === "start") { [523, 659, 784, 1046].forEach((f, i) => tone(f, .12, .06, "square", i * .1)); }
-  if (n === "end") { [784, 659, 523].forEach((f, i) => tone(f, .15, .06, "triangle", i * .12)); }
+  if (n === "bad") tone(220, .2, .08, "sawtooth", 0, 120); if (n === "start") [523, 659, 784, 1046].forEach((f, i) => tone(f, .12, .06, "square", i * .1));
+  if (n === "end") [784, 659, 523].forEach((f, i) => tone(f, .15, .06, "triangle", i * .12));
 }
 
 /* ---------- helpers ---------- */
 function ic(name, px = 32) { const c = ART.icon(name); const im = document.createElement("canvas"); im.width = px; im.height = px; const x = im.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, px, px); im.className = "pix"; return im; }
-function icHTML(name, px = 28) { return `<span class="icx" data-ic="${name}" data-px="${px}"></span>`; }
-function hydrate(root) { $$("[data-ic]", root).forEach(e => e.replaceWith(ic(e.dataset.ic, +e.dataset.px || 28))); }
-function toast(t, ms = 2200) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; $("#app").appendChild(d); setTimeout(() => d.remove(), ms); }
-function modal(html, opts = {}) {
-  closeModal(); const d = document.createElement("div"); d.className = "modal"; d.id = "modal";
-  d.innerHTML = `<div class="box">${html}</div>`; $("#app").appendChild(d); hydrate(d);
-  d.addEventListener("click", e => { if (e.target.closest("[data-x]")) closeModal(); if (e.target === d && !opts.stay) closeModal(); }); return d;
-}
-function closeModal() { const m = $("#modal"); if (m) m.remove(); }
-function confirmBox(text, yes, no = "Cancel") { return new Promise(res => { const d = modal(`<p class="msg">${esc(text)}</p><div class="row2"><button class="btn" id="cy">${esc(yes)}</button><button class="btn ghost" id="cn">${esc(no)}</button></div>`, { stay: true }); $("#cy", d).onclick = () => { closeModal(); res(true); }; $("#cn", d).onclick = () => { closeModal(); res(false); }; }); }
+const I = (name, px = 24) => `<span class="icx" data-ic="${name}" data-px="${px}"></span>`;
+function hydrate(root) { $$("[data-ic]", root).forEach(e => e.replaceWith(ic(e.dataset.ic, +e.dataset.px || 24))); $$("[data-th]", root).forEach(e => { const c = ISO.thumb(e.dataset.th), im = document.createElement("canvas"); im.width = 120; im.height = 80; im.getContext("2d").drawImage(c, 0, 0); im.className = "pix th"; e.replaceWith(im); }); }
+function toast(t, ms = 2200) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; $("#frame").appendChild(d); setTimeout(() => d.remove(), ms); }
 function store() { try { localStorage.setItem("lemonade.slot" + slot, JSON.stringify(G)); } catch (e) { } }
 function readSlot(i) { try { return JSON.parse(localStorage.getItem("lemonade.slot" + i) || "null"); } catch (e) { return null; } }
+function mid(html) { const m = $("#mid"); m.innerHTML = html; hydrate(m); m.onclick = null; return m; }
+function bar(btns) { // bottom bar: home + cash + buttons
+  $("#bot").innerHTML = `<button class="home" id="bHome" aria-label="Main menu">${I("save", 16)}</button><div class="cashb num">${G ? dollars(G.cash) : ""}</div>${btns.map((b, i) => `<button class="bb ${b.cls || ""}" data-b="${i}" ${b.dis ? "disabled" : ""}>${b.t}</button>`).join("")}`;
+  hydrate($("#bot"));
+  $("#bot").onclick = e => { const b = e.target.closest("[data-b]"); if (b && !b.disabled) { sfx("click"); btns[+b.dataset.b].fn(); } if (e.target.closest("#bHome")) { if (DAY) return; if (G) store(); menu(); } };
+  $("#bHome").hidden = !G || view === "menu";
+  if (!G || view === "menu") $(".cashb").style.visibility = "hidden";
+}
+function top_(on) {
+  const t = $("#top"); t.hidden = !on; if (!on) return;
+  t.innerHTML = ["lemons", "sugar", "ice", "cups"].map(k => `<span>${I(GOODS[k].icon, 18)}<b class="num" id="q_${k}">${k === "ice" && G.up.icemaker ? "∞" : qty(k)}</b></span>`).join("") + (DAY ? `<span class="pit">${I("dispenser", 18)}<b class="num" id="q_pit">${DAY.pitcher}</b></span>` : "");
+  hydrate(t);
+}
+function stepHTML(id, icon, val, w = "") { return `<div class="st ${w}"><button class="ar l" data-s="${id}:-1" aria-label="Less">−</button><div class="sv">${icon ? I(icon, 20) : ""}<b class="num">${val}</b></div><button class="ar r" data-s="${id}:1" aria-label="More">+</button></div>`; }
+let HR_iv = 0, HR_to = 0; const hrStop = () => { clearTimeout(HR_to); clearInterval(HR_iv); };
+window.addEventListener("pointerup", () => hrStop()); window.addEventListener("pointercancel", () => hrStop());
+function holdRepeat(root, fn) { // press-and-hold steppers
+  const stop = hrStop;
+  root.onpointerdown = e => { const b = e.target.closest("[data-s]"); if (!b) return; e.preventDefault(); const [k, d] = b.dataset.s.split(":"); fn(k, +d); sfx("click"); stop(); HR_to = setTimeout(() => HR_iv = setInterval(() => fn(k, +d), 70), 380); };
+  root.onpointerup = root.onpointerleave = root.onpointercancel = stop;
+}
+function panel(title, text, right) { return `<div class="pane"><div class="lt"><h2>${title}</h2><p>${text}</p></div><div class="rt">${right}</div></div>`; }
 
-/* ---------- menu ---------- */
+/* ---------- MENU ---------- */
+const TIPS = ["Hot days sell, cold days don't. Read the forecast before you buy ice.", "A happy customer comes back tomorrow. A cheap one might not.", "Lemons go bad. Buy for tomorrow, not for next week.", "Kids count their coins. Businesspeople count their minutes.", "Popularity only grows. Satisfaction has to be earned every day.", "The fastest stand in town wins the busiest corners.", "When it rains, everybody goes to the Mall."];
 function logo() {
-  const pb = new ART.PB(150, 52);
-  pb.ell(22, 26, 18, 15, "#ffd93a"); pb.ell(17, 21, 9, 6, "#fff27a"); pb.ell(40, 26, 2, 3, "#e8b820"); pb.ell(4, 26, 2, 3, "#e8b820"); pb.r(20, 8, 6, 3, "#3aa84a"); pb.p(22, 11, "#5a3a22");
-  pb.r(15, 22, 2, 2, "#2b1d2e"); pb.r(27, 22, 2, 2, "#2b1d2e"); pb.r(18, 30, 8, 1, "#2b1d2e"); pb.p(17, 29, "#2b1d2e"); pb.p(26, 29, "#2b1d2e");
-  pb.text("LEMONADE", 48, 8, "#ffd93a", 2); pb.text("TYCOON", 52, 26, "#ffffff", 2);
-  pb.outline("#2b1d2e");
-  const c = document.createElement("canvas"); c.width = 450; c.height = 156; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(pb.c, 0, 0, 450, 156); c.className = "pix logo"; return c;
+  const pb = new ART.PB(200, 46);
+  pb.ell(20, 24, 17, 14, "#ffd93a"); pb.ell(15, 19, 8, 5, "#fff27a"); pb.ell(37, 24, 2, 3, "#e8b820"); pb.ell(3, 24, 2, 3, "#e8b820"); pb.r(18, 7, 6, 3, "#3aa84a"); pb.circ(30, 10, 7, "#d8d8e0"); pb.circ(30, 10, 5, "#b8b8c8"); pb.text("$", 29, 8, "#7a7a88");
+  pb.r(13, 21, 2, 2, "#2b1d2e"); pb.r(25, 21, 2, 2, "#2b1d2e"); pb.r(16, 28, 8, 1, "#2b1d2e");
+  pb.text("LEMONADE", 46, 6, "#ffffff", 2); pb.text("TYCOON", 46, 24, "#ffd93a", 2); pb.outline("#1a3a12");
+  const c = document.createElement("canvas"); c.width = 400; c.height = 92; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(pb.c, 0, 0, 400, 92); c.className = "pix logo"; return c;
 }
 function menu() {
-  stopLoop(); $("#game").hidden = true; const m = $("#menu"); m.hidden = false;
-  m.innerHTML = `<div class="mwrap"><span id="lg"></span><p class="sub">Squeeze. Stir. Sell. Build a lemonade empire.</p>
-  <div class="mbtns"><button class="btn big" id="mNew">New Career</button><button class="btn big y" id="mCh">New Challenge</button><button class="btn big ghost" id="mLoad">Load Game</button>
-  <div class="row2"><button class="btn ghost" id="mHi">Highlights</button><button class="btn ghost" id="mHelp">Help</button><button class="btn ghost" id="mOpt">Options</button></div></div>
-  <div class="mscene"><canvas id="mcv" width="240" height="160" class="pix"></canvas></div></div>`;
+  stopDayView(); view = "menu"; top_(false); $("#cv").hidden = true; $("#frame").classList.remove("day");
+  const m = mid(`<div class="menu"><span id="lg"></span><div class="quote" id="qt">${esc(TIPS[Math.floor(Math.random() * TIPS.length)])}</div><div id="msub"></div>
+   <div class="icons">${[["play", "stand1", "play!"], ["hi", "trophy", "highlights"], ["opt", "upgrades", "options"], ["help", "recipe", "help"], ["about", "people", "about"]].map(([k, i, n]) => `<button class="ib" data-m="${k}">${I(i, 30)}<span>${n}</span></button>`).join("")}</div></div>`);
   $("#lg").replaceWith(logo());
-  const x = $("#mcv").getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(ART.scene("park", "sun"), 0, 0); x.drawImage(ART.stand(1, { canopy: 1 }, { fill: .8, price: ".25" }), 120 - 36, 134 - 63);
-  [["kid", 70], ["mom", 88], ["jogger", 180]].forEach(([t, px], i) => x.drawImage(ART.person(ART.randomLook(t), i === 2 ? "w1" : "drink"), px, 124));
-  m.onclick = e => {
-    audioOn(); const id = (e.target.closest("button") || {}).id;
-    if (id === "mNew") newCompany("career"); if (id === "mCh") newCompany("challenge"); if (id === "mLoad") slots("load");
-    if (id === "mHi") highlights(); if (id === "mHelp") help(); if (id === "mOpt") options();
+  m.onclick = e => { audioOn(); const b = e.target.closest("[data-m]"); if (!b) return; sfx("click"); ({ play: modeSelect, hi: highlights, opt: options, help, about })[b.dataset.m](); };
+  bar([]); $("#bHome").hidden = true;
+}
+function modeSelect() {
+  $("#qt").innerHTML = `<p class="hdr">Select a game mode or load a game in progress.</p><div class="modes"><button class="ib wide" data-g="career">${I("people", 26)}<span>new career</span></button><button class="ib wide" data-g="challenge">${I("clock", 26)}<span>new challenge</span></button><button class="ib wide" data-g="load">${I("save", 26)}<span>load game</span></button></div>`;
+  hydrate($("#qt"));
+  $("#qt").onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; sfx("click"); const g = b.dataset.g; if (g === "load") loadList("load"); else nameEntry(g); };
+}
+function loadList(kind, then) {
+  const rows = [0, 1, 2, 3].map(i => { const s = readSlot(i); return `<button class="slotb" data-sl="${i}"><b>${i + 1}</b><span>${s ? esc(s.name) : "Empty"}</span><em>${s ? (s.mode === "challenge" ? `D${s.day + 1}/30` : `D${s.day + 1}`) : ""}</em></button>`; }).join("");
+  $("#qt").innerHTML = `<p class="hdr">${kind === "load" ? "Select the game you want to load." : "Select a game slot to save your progress."}</p><div class="slots">${rows}</div>`;
+  $("#qt").onclick = e => {
+    const b = e.target.closest("[data-sl]"); if (!b) return; const i = +b.dataset.sl, s = readSlot(i); sfx("click");
+    if (kind === "load") { if (!s) return toast("That slot is empty."); slot = i; G = s; hub(); }
+    else { if (s && b.dataset.arm !== "1") { b.dataset.arm = "1"; b.querySelector("span").textContent = "Tap again to overwrite"; return; } slot = i; then(); }
   };
 }
-function newCompany(mode) {
-  const d = modal(`<h2>${mode === "career" ? "New Career" : "30-Day Challenge"}</h2><p class="msg">${mode === "career" ? "An open-ended game: grow from a sidewalk table to a lemonade empire over the years." : "You have 30 days to prove yourself. Earn as much as you can."}</p>
-  <label class="fld">Choose a name for your business.<input id="cn" maxlength="20" value="${pick(["Sunny Squeeze", "Lemon Drop Co.", "Sour Power", "Pucker Up Inc.", "Zest Fest"])}"></label>
-  <div class="row2"><button class="btn" id="cgo">Open for business</button><button class="btn ghost" data-x>Back</button></div>`, { stay: true });
-  $("#cgo", d).onclick = () => { const n = ($("#cn").value || "Lemonade Co.").trim().slice(0, 20); closeModal(); slots("save", () => { G = newGame(n, mode); rollForecast(); store(); play(); }); };
+function nameEntry(mode) {
+  $("#qt").innerHTML = `<p class="hdr">${mode === "career" ? "Career: build your lemonade empire over the years." : "Challenge: 30 days to show what you're worth."}</p><label class="fld">Choose a name for your business<input id="cn" maxlength="18" value="${pick(["Sunny Squeeze", "Lemon Drop Co.", "Sour Power", "Pucker Up Inc.", "Zest Fest"])}"></label><button class="bb big" id="cgo">OK</button>`;
+  $("#cgo").onclick = () => { const n = ($("#cn").value || "Lemonade Co.").trim().slice(0, 18); loadList("save", () => { G = newGame(n, mode); rollForecast(); store(); hub(); }); };
 }
-function slots(kind, then) {
-  const rows = [0, 1, 2].map(i => { const s = readSlot(i); return `<button class="slot" data-s="${i}"><b>Slot ${i + 1}</b><span>${s ? `${esc(s.name)} · ${s.mode === "challenge" ? "Challenge" : "Career"} · Day ${s.day + 1} · ${money(s.cash)}` : "Empty"}</span></button>`; }).join("");
-  const d = modal(`<h2>${kind === "load" ? "Load Game" : "Save Slot"}</h2><p class="msg">${kind === "load" ? "Select the game you want to load." : "Select a game slot to save your progress."}</p><div class="slots">${rows}</div><button class="btn ghost" data-x>Back</button>`, { stay: true });
-  d.onclick = async e => {
-    if (e.target.closest("[data-x]")) return closeModal();
-    const b = e.target.closest("[data-s]"); if (!b) return; const i = +b.dataset.s, s = readSlot(i);
-    if (kind === "load") { if (!s) return toast("That slot is empty."); slot = i; G = s; closeModal(); play(); }
-    else { if (s && !(await confirmBox(`Use slot ${i + 1} and delete ${s.name}?`, "Overwrite"))) return; slot = i; closeModal(); then(); }
-  };
+function sheet(title, html, btns) { view = "sheet"; mid(`<div class="sheet"><h2>${title}</h2>${html}</div>`); bar(btns || [{ t: "BACK", fn: () => G && view !== "menu" && $("#top").hidden === false ? hub() : menu() }]); }
+function highlights() {
+  const H = loadHS(); const row = (k, n, f = v => dollars(v)) => `<tr><td>${n}</td><td class="num">${H[k] ? f(H[k].v) : "No high score yet in this category."}</td><td>${H[k] ? esc(H[k].name) : ""}</td></tr>`;
+  sheet("Highlights", `<table class="tb">${row("monthEarn", "Career: Highest Earnings in a Month")}${row("monthRev", "Career: Highest Revenues in a Month")}${row("gpm", "Career: Highest GPM in a Month", v => v.toFixed(1) + " %")}${row("challenge", "Challenge: Highest Earnings")}${row("lifespan", "Overall: Longest Lifespan", v => v + " days")}${row("bestDay", "Overall: Best Day")}${row("totalCups", "Overall: Total Cups Sold", v => v + " cups")}</table>`, [{ t: "BACK", fn: menu }]);
 }
 function options() {
-  const d = modal(`<h2>Options</h2><div class="tog"><span>Temperature</span><div class="seg"><button data-o="c" aria-pressed="${!OPT.f}">Celsius</button><button data-o="f" aria-pressed="${OPT.f}">Fahrenheit</button></div></div>
-  <div class="tog"><span>Sound</span><div class="seg"><button data-o="s1" aria-pressed="${OPT.sound}">On</button><button data-o="s0" aria-pressed="${!OPT.sound}">Off</button></div></div>
-  <div class="tog"><span>Street ambience</span><div class="seg"><button data-o="a1" aria-pressed="${OPT.amb}">On</button><button data-o="a0" aria-pressed="${!OPT.amb}">Off</button></div></div><button class="btn" data-x>Done</button>`);
-  d.onclick = e => { const b = e.target.closest("[data-o]"); if (!b) return; const o = b.dataset.o; if (o === "c") OPT.f = false; if (o === "f") OPT.f = true; if (o === "s1") OPT.sound = true; if (o === "s0") OPT.sound = false; if (o === "a1") OPT.amb = true; if (o === "a0") OPT.amb = false; saveOpt(); closeModal(); options(); if (G && !$("#game").hidden) render(); };
-}
-function highlights() {
-  const H = loadHS(); const row = (k, n, f = money) => `<div class="kv"><span>${n}</span><b>${H[k] ? f(H[k].v) + ` <small>${esc(H[k].name)}</small>` : "—"}</b></div>`;
-  modal(`<h2>Highlights</h2>${row("monthEarn", "Career: Highest Earnings in a Month")}${row("monthRev", "Career: Highest Revenues in a Month")}${row("gpm", "Career: Highest GPM in a Month", v => v.toFixed(1) + "%")}${row("challenge", "Challenge: Highest Earnings")}${row("lifespan", "Overall: Longest Lifespan", v => v + " days")}${row("bestDay", "Overall: Best Day")}${row("totalCups", "Overall: Total Cups Sold", v => v + " cups")}<button class="btn" data-x>Close</button>`);
+  sheet("Options", `<div class="optrow"><span>Temperature</span><div class="seg"><button data-o="f" aria-pressed="${OPT.f}">Fahrenheit</button><button data-o="c" aria-pressed="${!OPT.f}">Celsius</button></div></div><div class="optrow"><span>Sound effects</span><div class="seg"><button data-o="s1" aria-pressed="${OPT.sound}">On</button><button data-o="s0" aria-pressed="${!OPT.sound}">Off</button></div></div>`, [{ t: "BACK", fn: menu }]);
+  $("#mid").onclick = e => { const b = e.target.closest("[data-o]"); if (!b) return; const o = b.dataset.o; OPT.f = o === "f" ? true : o === "c" ? false : OPT.f; OPT.sound = o === "s1" ? true : o === "s0" ? false : OPT.sound; saveOpt(); options(); };
 }
 const HELP = [
-  ["The goal", "You run every part of a lemonade business: the recipe, the price, the supplies, where you set up and how you grow. Career Mode goes on for years. Challenge Mode gives you 30 days to earn as much as you can."],
-  ["Weather", "Each morning you get a forecast. Hot sunny days bring thirsty crowds; cold and rain keep people away (except at the Mall, which fills up when it's nasty out). The forecast is a guess, and the real day can turn out differently."],
-  ["Your recipe", "Set the lemons, sugar and ice in each pitcher. Keep lemons and sugar balanced so it's neither too sour nor too sweet. Ice stretches a pitcher into more cups and cools the drink, so add more on hot days, but too much makes it watery."],
-  ["Supplies", "Buy enough to last the whole day. Running out in the middle of a busy day hurts. Ice melts overnight, lemons go bad after a few days, sugar keeps for two weeks, and cups last forever. Your stand limits how much you can store."],
-  ["Price", "People pay more when it's hot and sunny and less when it's cold. Kids are on a budget; businesspeople and tourists hardly look at the price when they're thirsty."],
-  ["Locations", "You start in the Suburbs for free. Busier spots cost rent and bring more people, but they need faster equipment. Every location keeps its own popularity and satisfaction, and a different mix of customers."],
-  ["Popularity and satisfaction", "Popularity is how many locals know about you; it only goes up. Satisfaction is how much your customers liked the last few days of lemonade. Both bring more people to your stand."],
-  ["Advertising, upgrades and staff", "Flyers, newspapers and TV raise your popularity fast. Upgrades speed up mixing and serving, keep stock fresh and catch more eyes. Martine serves faster; Simon the Lemon keeps the line patient."],
-  ["During the day", "Watch your line. Tap a customer's speech bubble to see what they thought. Use fast forward, or skip to the end of the day."],
-  ["News flashes", "Headlines hint at what's happening around town: festivals, strikes, heat waves and sales. Use them to pick the day's location and stock."]
+  ["Introduction", "You run every part of a lemonade business: recipe, price, supplies, location, staff and equipment. Career goes on for years. Challenge gives you 30 days to earn as much as you can."],
+  ["Weather and Temperature", "Each morning shows a forecast for the morning, noon and afternoon. Hot sunny days bring thirsty crowds; cold and rain keep people home, except at the Mall. Forecasts can be wrong."],
+  ["Choosing your Recipe", "Balance lemons and sugar so it's neither sour nor sweet. Ice stretches each pitcher into more cups and cools the drink, so add more on hot days, but too much tastes watery."],
+  ["Buying Supplies", "Buy enough for the whole day. Ice melts overnight, lemons spoil in a few days, sugar keeps two weeks and cups last forever. Your stand limits how much you can store."],
+  ["Setting Your Price", "People pay more when it's hot. Kids are on a budget; businesspeople and tourists hardly check the price when they're thirsty."],
+  ["Rent", "The Suburbs are free. Busier places cost rent and need faster equipment. Each place keeps its own popularity and satisfaction, and its own mix of customers."],
+  ["Popularity and Satisfaction", "Popularity is how many people know your stand; it only grows. Satisfaction is how much they liked your lemonade lately. Both bring people to your stand."],
+  ["Marketing, Upgrades and Staff", "Ads raise popularity fast. Upgrades speed up mixing and serving, keep stock fresh and draw the eye. Martine serves faster; Simon the Lemon keeps the line patient."],
+  ["During the day", "Tap a customer's bubble to see what they thought. Use fast forward, or skip to the end of the day."]
 ];
-function help() { modal(`<h2>Help</h2><div class="help">${HELP.map(([h, p]) => `<h3>${h}</h3><p>${p}</p>`).join("")}</div><button class="btn" data-x>Close</button>`); }
+function help() { sheet("Help", `<div class="help">${HELP.map(([h, p]) => `<h3>${h}</h3><p>${p}</p>`).join("")}</div>`, [{ t: "BACK", fn: () => G && view === "sheet" && !$("#top").hidden ? hub() : menu() }]); }
+function about() { sheet("About Lemonade Tycoon", `<div class="help"><p>A fan-made web remake built from the 2009 iPhone game's rules and screen flow. Every picture, sprite, sound and line of help text here is new, drawn and written from scratch.</p><p>Not affiliated with or endorsed by Electronic Arts or the original developers.</p></div>`, [{ t: "BACK", fn: menu }]); }
 
-/* ---------- main game screen ---------- */
-const TABS = [["recipe", "Recipe", "recipe"], ["price", "Price", "price"], ["supplies", "Supplies", "supplies"], ["upgrades", "Upgrades", "upgrades"], ["staff", "Staff", "staff"], ["marketing", "Ads", "marketing"], ["locations", "Locations", "locations"], ["stats", "Results", "stats"]];
-function play() {
-  $("#menu").hidden = true; $("#game").hidden = false; closeModal();
-  if (!G.forecast) rollForecast();
-  $("#tabs").innerHTML = TABS.map(([k, n, i]) => `<button data-t="${k}">${icHTML(i, 26)}<span>${n}</span></button>`).join(""); hydrate($("#tabs"));
-  $("#tabs").onclick = e => { const b = e.target.closest("[data-t]"); if (b) { sfx("click"); tab = b.dataset.t; render(); } };
-  $("#menuBtn").onclick = async () => { if (DAY) return; store(); menu(); };
-  $("#go").onclick = () => beginDay();
-  $("#stage").onclick = e => stageTap(e);
-  render(); drawStage(); startLoop();
+/* ---------- MORNING HUB ---------- */
+function slotsForecast() {
+  const f = G.forecast, r = ART.rng(G.day * 7919 + 13), near = w => { const i = WKEYS.indexOf(w) + Math.round((r() - .5) * 1.6); return WKEYS[clamp(i, 0, 5)]; };
+  return [[f.t - 4, near(f.w)], [f.t, f.w], [f.t - 1, near(f.w)]];
 }
-function render() {
-  if (!G) return; const L = LOCS[G.loc], ls = G.locState[G.loc], f = G.forecast;
-  $("#hdr").innerHTML = `<div><b>${esc(G.name)}</b><small>${rankOf(G.mode === "challenge" ? G.totalEarn : G.totalEarn, G.mode === "challenge" ? CH_RANKS : RANKS)} · ${G.mode === "challenge" ? `Challenge - Day ${G.day + 1}/30` : `Year ${Math.floor(G.day / 360) + 1} · Month ${Math.floor(G.day / 30) % 12 + 1} · Day ${G.day % 30 + 1}`}</small></div><div class="cash">${icHTML("coin", 22)}<b class="num">${money(G.cash)}</b></div>`;
-  $("#chipL").innerHTML = DAY ? `${icHTML(DAY.w, 22)}<b>${deg(DAY.T)}</b>` : `${icHTML(f.w, 22)}<b>${deg(f.t)}</b><small>Forecast</small>`;
-  $("#chipR").innerHTML = `<b>${L.name}</b><small>${WEEKDAYS[G.day % 7]}</small>`;
-  $("#news").innerHTML = G.news && !DAY ? `${icHTML("news", 22)}<span><b>NEWS FLASH</b> ${esc(G.news[0])}</span>` : DAY ? `${icHTML("clock", 22)}<span id="clk"></span>` : `${icHTML("news", 22)}<span>A quiet day in town. ${WEATHER[f.w]} and ${deg(f.t)} in the forecast.</span>`;
-  $("#stat").innerHTML = `<div class="meter"><span>Popularity</span><i><em style="width:${ls.pop * 100}%;background:#ff8a2a"></em></i><b>${Math.round(ls.pop * 100)}%</b></div><div class="meter"><span>Satisfaction</span><i><em style="width:${ls.sat * 100}%;background:#3ac85a"></em></i><b>${Math.round(ls.sat * 100)}%</b></div>
-   <div class="inv">${["lemons", "sugar", "ice", "cups"].map(k => `<span>${icHTML(GOODS[k].icon, 20)}<b class="num">${k === "ice" && G.up.icemaker ? "∞" : qty(k)}</b></span>`).join("")}</div>`;
-  hydrate($("#game"));
-  $("#tabs").hidden = !!DAY; $("#go").hidden = !!DAY; $("#menuBtn").disabled = !!DAY;
-  $$("#tabs [data-t]").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === tab));
-  if (DAY) return livePanel();
-  ({ recipe: pRecipe, price: pPrice, supplies: pSupplies, upgrades: pUpgrades, staff: pStaff, marketing: pAds, locations: pLocs, stats: pStats })[tab]();
-  hydrate($("#panel"));
+function hub() {
+  stopDayView(); view = "hub"; $("#cv").hidden = true; $("#frame").classList.remove("day"); top_(true);
+  if (G.over) return G.over === "challenge" ? challengeEnd() : bankruptEnd();
+  const ls = G.locState[G.loc], f = G.forecast, fs = slotsForecast(), lo = Math.min(...fs.map(x => x[0])), hi = Math.max(...fs.map(x => x[0]));
+  const date = G.mode === "challenge" ? `Challenge - Day ${G.day + 1}` : `Year ${Math.floor(G.day / 360) + 1} - Month ${Math.floor(G.day / 30) % 12 + 1} - Day ${G.day % 30 + 1}`;
+  const m = mid(`<div class="hub"><div class="info"><b>${date}</b><div>weather forecast : ${deg(lo)} - ${deg(hi)}</div>
+   <div class="fc">${fs.map(([t, w], i) => `<span>${I("clock", 14)}<small>${["8am", "noon", "4pm"][i]}</small>${I(w, 22)}</span>`).join("")}</div>
+   <b class="nf">newsflash!</b><div class="news">${G.news ? esc(G.news[0]) : "Nothing new in town today. A fine day to sell some lemonade!"}</div></div>
+   <div class="loc"><span data-th="${G.loc}"></span><small>popularity</small><i class="bar"><em style="width:${ls.pop * 100}%"></em></i><small>satisfaction</small><i class="bar"><em style="width:${ls.sat * 100}%;background:#ffd93a"></em></i></div></div>
+   <div class="icons hubi">${[["results", "stats"], ["rent", "locations"], ["upgrades", "upgrades"], ["staff", "staff"], ["marketing", "marketing"], ["recipe", "recipe"], ["supplies", "supplies"]].map(([k, i]) => `<button class="ib" data-h="${k}">${I(i, 28)}<span>${k}</span></button>`).join("")}</div>`);
+  m.onclick = e => { const b = e.target.closest("[data-h]"); if (!b) return; sfx("click"); ({ results: () => results(G.lastResult, false), rent, upgrades: () => carousel("up"), staff: () => carousel("staff"), marketing, recipe, supplies })[b.dataset.h](); };
+  bar([{ t: "MAIN MENU", fn: () => { store(); menu(); } }, { t: "START DAY", fn: beginDay, cls: "go" }]);
 }
-function stepper(id, label, icon, val, sub) { return `<div class="step">${icHTML(icon, 32)}<div class="sl"><b>${label}</b><small>${sub || ""}</small></div><button class="pm" data-d="${id}:-1" aria-label="Less ${label}">−</button><b class="sv num">${val}</b><button class="pm" data-d="${id}:1" aria-label="More ${label}">+</button></div>`; }
-function pRecipe() {
-  const r = G.recipe, n = cupsPerPitcher(), c = costPerCup();
-  $("#panel").innerHTML = `<h2>Recipe</h2><p class="msg">Tweak your recipe to the temperature, and add more ice when it's hot. Keep lemons and sugar in balance.</p>
-  ${stepper("lemons", "Lemons", "lemon", r.lemons, "per pitcher")}${stepper("sugar", "Sugar", "sugar", r.sugar, "cups per pitcher")}${stepper("ice", "Ice", "ice", r.ice, "cubes per pitcher")}
-  <div class="kv"><span>Cups per pitcher</span><b>${n}</b></div><div class="kv"><span>Cost per cup</span><b>${money(c)}</b></div><div class="kv"><span>Profit per cup at ${money(G.price)}</span><b style="color:${G.price - c >= 0 ? "#1a7a2a" : "#c82a2a"}">${money(G.price - c)}</b></div>`;
-  $("#panel").onclick = e => { const b = e.target.closest("[data-d]"); if (!b) return; const [k, d] = b.dataset.d.split(":"); G.recipe[k] = clamp(G.recipe[k] + +d, 0, k === "ice" ? 20 : 12); sfx("click"); render(); };
+
+/* ---------- RECIPE ---------- */
+function recipe() {
+  view = "recipe"; const R = Object.assign({}, G.recipe);
+  const draw = () => {
+    const old = G.recipe; G.recipe = R; const n = cupsPerPitcher(), c = costPerCup(); G.recipe = old;
+    mid(panel("Recipe", "Tweak your recipe according to the temperature, and add more ice as needed. Always keep a good balance between all ingredients.<br><br><b>Cups per pitcher: " + n + "<br>Cost per cup: " + c.toFixed(2) + " $</b>",
+      `${I("dispenser", 22)}${stepHTML("lemons", "lemon", R.lemons)}${stepHTML("sugar", "sugar", R.sugar)}${stepHTML("ice", "ice", R.ice)}`));
+    holdRepeat($("#mid"), (k, d) => { R[k] = clamp(R[k] + d, 0, k === "ice" ? 20 : 12); draw(); });
+  };
+  draw();
+  bar([{ t: "CANCEL", fn: hub }, { t: "OK", fn: () => { G.recipe = R; store(); hub(); } }]);
 }
-function pPrice() {
-  const c = costPerCup();
-  $("#panel").innerHTML = `<h2>Price</h2><p class="msg">Skills, instinct, judgment, luck: what will people pay today? Hot, sunny days and well-off neighborhoods can take a higher price.</p>
-  <div class="bigprice"><button class="pm big" data-p="-0.05">−</button><b class="num">${money(G.price)}</b><button class="pm big" data-p="0.05">+</button></div>
-  <input type="range" id="pr" min="0.05" max="3" step="0.05" value="${G.price}" aria-label="Price per cup">
-  <div class="kv"><span>Cost per cup</span><b>${money(c)}</b></div><div class="kv"><span>Profit per cup</span><b style="color:${G.price - c >= 0 ? "#1a7a2a" : "#c82a2a"}">${money(G.price - c)}</b></div>
-  <p class="msg">Who's around ${esc(LOCS[G.loc].name)}: ${Object.entries(LOCS[G.loc].mix).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${ART.TYPES[k].name.toLowerCase()}s ${Math.round(v * 100)}%`).join(", ")}.</p>`;
-  $("#pr").oninput = e => { G.price = Math.round(+e.target.value * 100) / 100; render(); };
-  $("#panel").onclick = e => { const b = e.target.closest("[data-p]"); if (!b) return; G.price = clamp(Math.round((G.price + +b.dataset.p) * 100) / 100, .05, 3); sfx("click"); render(); };
+
+/* ---------- SUPPLIES (cart) ---------- */
+let supTab = "lemons";
+function supplies() {
+  view = "supplies"; const cart = { lemons: [0, 0, 0], sugar: [0, 0, 0], ice: [0, 0, 0], cups: [0, 0, 0] };
+  const total = () => Object.keys(cart).reduce((a, k) => a + cart[k].reduce((b, n, i) => b + n * G.prices[k][i][1], 0), 0);
+  const units = k => cart[k].reduce((a, n, i) => a + n * G.prices[k][i][0], 0);
+  const draw = () => {
+    const k = supTab, g = GOODS[k];
+    const rows = k === "ice" && G.up.icemaker ? `<p class="note">Your ice maker covers every pitcher. No need to buy ice.</p>` : G.prices[k].map(([n, p], i) => `<div class="sup">${I(g.icon, 18)}<div class="sl"><b>${n} ${k === "sugar" ? "cups" : k === "ice" ? "cubes" : k}</b><small>${p.toFixed(2)} $</small></div>${stepHTML(k + "." + i, null, cart[k][i], "sm")}</div>`).join("");
+    mid(panel("Supplies", `Running out of stock in the middle of a promising day hurts. Make sure you have enough of everything.<br><br>In stock: <b>${qty(k)}</b> / ${capOf(k)}<br>${k === "lemons" ? `Lemons keep ${lifeOf("lemons")} days.` : k === "sugar" ? "Sugar keeps 14 days." : k === "ice" ? "Ice melts overnight." : "Cups never spoil."}<br><br>Cart: <b>${total().toFixed(2)} $</b>`,
+      `<div class="tabs">${Object.keys(GOODS).map(x => `<button data-t="${x}" aria-pressed="${x === k}">${I(GOODS[x].icon, 22)}</button>`).join("")}</div>${rows}`));
+    holdRepeat($("#mid"), (id, d) => { const [kk, i] = id.split("."); const n = clamp(cart[kk][+i] + d, 0, 99); const before = cart[kk][+i]; cart[kk][+i] = n; if (qty(kk) + units(kk) > capOf(kk) || total() > G.cash) { cart[kk][+i] = before; toast(total() > G.cash ? "Not enough cash." : `Your stand only holds ${capOf(kk)} ${GOODS[kk].unit}.`); } draw(); });
+    $("#mid").onclick = e => { const b = e.target.closest("[data-t]"); if (b) { supTab = b.dataset.t; draw(); } };
+    const cb = $(".cashb"); if (cb) cb.textContent = dollars(G.cash - total());
+  };
+  bar([{ t: "BACK", fn: hub }, { t: "BUY", fn: () => { let n = 0; for (const k in cart) cart[k].forEach((c, i) => { for (let j = 0; j < c; j++) if (!buy(k, i)) n++; }); sfx("buy"); store(); hub(); } }]);
+  draw();
 }
-function pSupplies() {
-  const total = k => qty(k), oldest = k => G.stock[k].reduce((a, l) => Math.max(a, l.a), 0);
-  $("#panel").innerHTML = `<h2>Supplies</h2><p class="msg">Buy enough to last the day. Ice melts overnight, lemons spoil in ${lifeOf("lemons")} days, sugar in 14. Prices change every morning.</p>
-  ${Object.entries(GOODS).map(([k, g]) => { if (k === "ice" && G.up.icemaker) return `<div class="good">${icHTML(g.icon, 32)}<div class="gm"><b>Ice</b><small>Your ice maker covers every pitcher.</small></div></div>`; const q = total(k), cap = capOf(k); return `<div class="good">${icHTML(g.icon, 32)}<div class="gm"><b>${g.name} <span class="num">${q}/${cap}</span></b><i class="cap"><em style="width:${q / cap * 100}%"></em></i><small>${q && k !== "cups" ? `Oldest: day ${oldest(k) + 1} of ${lifeOf(k)}` : k === "cups" ? "Never spoil" : "None in stock"}</small></div><div class="packs">${G.prices[k].map(([n, p], i) => `<button class="pack" data-b="${k}:${i}" ${q + n > cap ? "disabled" : ""}><b>${n}</b><span>${money(p)}</span></button>`).join("")}</div></div>`; }).join("")}`;
-  $("#panel").onclick = e => { const b = e.target.closest("[data-b]"); if (!b) return; const [k, i] = b.dataset.b.split(":"); const err = buy(k, +i); if (err) { toast(err); sfx("bad"); } else sfx("buy"); render(); };
+
+/* ---------- MARKETING: price + advertising ---------- */
+function marketing() {
+  view = "marketing"; let price = G.price; const ads = Object.assign({}, G.ads);
+  const draw = () => {
+    const c = costPerCup();
+    mid(`<div class="pane"><div class="lt"><h2>Price</h2><p>Skills, instinct, judgment, luck... Do you have what it takes to set the perfect price?</p><h2 style="margin-top:8px">Advertising</h2><p>When your reputation needs a little boost, spending a few dollars here can really make the difference.</p></div>
+    <div class="rt">${stepHTML("price", "price", price.toFixed(2) + " $", "wide")}<p class="profit">Profit: ${(price - c).toFixed(2)} $ per cup.</p>
+    ${Object.entries(ADS).map(([k, a]) => stepHTML("ad." + k, a.icon, ads[k].toFixed(2) + " $", "wide")).join("")}<p class="profit">${Object.values(ads).reduce((a, b) => a + b, 0).toFixed(2)} $ per day</p></div></div>`);
+    holdRepeat($("#mid"), (k, d) => { if (k === "price") price = clamp(Math.round((price + d * .05) * 100) / 100, .05, 5); else { const t = k.split(".")[1]; ads[t] = clamp(ads[t] + d * (t === "tv" ? 20 : t === "newspaper" ? 5 : 1), 0, ADS[t].max); } draw(); });
+  };
+  draw();
+  bar([{ t: "CANCEL", fn: hub }, { t: "OK", fn: () => { G.price = price; G.ads = ads; store(); hub(); } }]);
 }
-function upCard(k, u, owned, locked, price, btn) { return `<div class="card">${icHTML(u.icon, 40)}<div class="cm"><b>${u.name}</b><em>${u.tag}</em><small>${u.desc}</small></div><div class="cb">${btn}</div></div>`; }
-function pUpgrades() {
-  $("#panel").innerHTML = `<h2>Upgrades</h2><p class="msg">Improve your stand to send your sales through the roof!</p>${Object.entries(UPG).map(([k, u]) => {
-    const own = !!G.up[k], lock = u.req && !G.up[u.req];
-    return upCard(k, u, own, lock, u.price, own ? `<span class="own">Owned</span>` : lock ? `<span class="lock">Needs ${UPG[u.req].name}</span>` : `<button class="btn sm" data-u="${k}">${money(u.price)}</button>`);
-  }).join("")}`;
-  $("#panel").onclick = async e => { const b = e.target.closest("[data-u]"); if (!b) return; const k = b.dataset.u, u = UPG[k]; if (G.cash < u.price) { sfx("bad"); return toast("Not enough cash yet."); } if (!(await confirmBox(`Are you sure you want to buy the ${u.name} for ${money(u.price)}?`, "Buy it"))) return; G.cash -= u.price; G.up[k] = 1; G.equipValue += u.price; sfx("buy"); store(); render(); drawStage(); };
+
+/* ---------- RENT carousel ---------- */
+function rent() {
+  view = "rent"; const keys = Object.keys(LOCS); let i = keys.indexOf(G.loc), info = false;
+  const draw = () => {
+    const k = keys[i], l = LOCS[k], s = G.locState[k];
+    mid(`<div class="pane one"><div class="lt"><h2>Locations</h2><p>Choose a location.</p></div></div>
+     <div class="car"><button class="ar big l" data-c="-1" aria-label="Previous">◀</button><div class="card">${info ? `<p class="desc">${l.desc}</p>` : `<span data-th="${k}"></span><div class="cm"><b>${l.name}</b><small>${l.tag}</small><small>popularity</small><i class="bar"><em style="width:${s.pop * 100}%"></em></i><small>satisfaction</small><i class="bar"><em style="width:${s.sat * 100}%;background:#ffd93a"></em></i></div>`}
+     <button class="q" data-q aria-label="Info">?</button><div class="price num">${l.rent.toFixed(2)} $</div>${k === G.loc ? `<div class="here">You are here today.</div>` : ""}</div><button class="ar big r" data-c="1" aria-label="Next">▶</button></div>`);
+    $("#mid").onclick = e => { const c = e.target.closest("[data-c]"); if (c) { i = (i + +c.dataset.c + keys.length) % keys.length; info = false; sfx("click"); draw(); } if (e.target.closest("[data-q]")) { info = !info; draw(); } };
+  };
+  draw();
+  bar([{ t: "CANCEL", fn: hub }, { t: "OK", fn: () => { G.loc = keys[i]; store(); hub(); } }]);
 }
-function pStaff() {
-  $("#panel").innerHTML = `<h2>Staff</h2><p class="msg">Hire the right person at the right time. Wages are paid each morning you open.</p>${Object.entries(STAFF).map(([k, s]) => upCard(k, s, G.staff[k], false, s.wage, G.staff[k] ? `<button class="btn sm red" data-s="${k}">Fire</button>` : `<button class="btn sm" data-s="${k}">Hire · ${money(s.wage)}/day</button>`)).join("")}`;
-  $("#panel").onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; const k = b.dataset.s; G.staff[k] = !G.staff[k]; sfx("click"); toast(G.staff[k] ? `${STAFF[k].name} is on the team.` : `${STAFF[k].name} has been let go.`); store(); render(); drawStage(); };
+
+/* ---------- UPGRADES / STAFF carousel ---------- */
+function carousel(kind) {
+  view = kind; const list = kind === "up" ? Object.keys(UPG) : Object.keys(STAFF); let i = 0, info = false;
+  const draw = () => {
+    const k = list[i], u = kind === "up" ? UPG[k] : STAFF[k], own = kind === "up" ? !!G.up[k] : !!G.staff[k], lock = kind === "up" && u.req && !G.up[u.req];
+    mid(`<div class="pane one"><div class="lt"><h2>${kind === "up" ? "Upgrades" : "Staff"}</h2><p>${kind === "up" ? "Improve your stand to send your sales through the roof!" : "Hire the right person at the right time to send your sales through the roof."}</p></div></div>
+    <div class="car"><button class="ar big l" data-c="-1" aria-label="Previous">◀</button><div class="card">${info ? `<p class="desc">${u.desc}</p>` : `${I(u.icon, 64)}<div class="cm"><b>${u.name}</b><small>${u.tag}</small>${lock ? `<small class="lock">Requires the ${UPG[u.req].name}</small>` : ""}</div>`}
+    <button class="q" data-q aria-label="Info">?</button><div class="price num">${own ? (kind === "up" ? "OWNED" : "HIRED") : kind === "up" ? u.price.toFixed(2) + " $" : u.wage.toFixed(2) + " $/day"}</div></div><button class="ar big r" data-c="1" aria-label="Next">▶</button></div>`);
+    $("#mid").onclick = e => { const c = e.target.closest("[data-c]"); if (c) { i = (i + +c.dataset.c + list.length) % list.length; info = false; sfx("click"); draw(); setBar(); } if (e.target.closest("[data-q]")) { info = !info; draw(); } };
+  };
+  const setBar = () => {
+    const k = list[i];
+    if (kind === "up") { const own = !!G.up[k], u = UPG[k], lock = u.req && !G.up[u.req]; bar([{ t: "BACK", fn: hub }, { t: "BUY", dis: own || lock, fn: () => { if (G.cash < u.price) { sfx("bad"); return toast("You don't have enough money yet."); } G.cash -= u.price; G.up[k] = 1; G.equipValue += u.price; sfx("buy"); toast(`SWEET! You bought the ${u.name}.`); store(); draw(); setBar(); } }]); }
+    else bar([{ t: "BACK", fn: hub }, { t: G.staff[k] ? "FIRE" : "HIRE", fn: () => { G.staff[k] = !G.staff[k]; toast(G.staff[k] ? `${STAFF[k].name} joins the team.` : `${STAFF[k].name} has been let go.`); store(); draw(); setBar(); } }]);
+  };
+  draw(); setBar();
 }
-function pAds() {
-  const tot = Object.values(G.ads).reduce((a, b) => a + b, 0);
-  $("#panel").innerHTML = `<h2>Advertising</h2><p class="msg">When your reputation needs a boost, a few dollars here can make the difference. Ads raise popularity today and for the days to come. Charged each morning you open.</p>
-  ${Object.entries(ADS).map(([k, a]) => `<div class="ad">${icHTML(a.icon, 32)}<div class="gm"><b>${a.name}</b><input type="range" min="0" max="${a.max}" step="${k === "tv" ? 20 : 5}" value="${G.ads[k]}" data-a="${k}" aria-label="${a.name} budget"></div><b class="num">${money(G.ads[k])}</b></div>`).join("")}
-  <div class="kv"><span>Daily advertising total</span><b>${money(tot)}</b></div><button class="btn ghost sm" id="clr">Clear all</button>`;
-  $$("[data-a]").forEach(r => r.oninput = e => { G.ads[e.target.dataset.a] = +e.target.value; render(); });
-  $("#clr").onclick = () => { for (const k in G.ads) G.ads[k] = 0; render(); };
-}
-function pLocs() {
-  $("#panel").innerHTML = `<h2>Locations</h2><p class="msg">Choose a location. Each one keeps its own popularity and satisfaction.</p><div class="locs">${Object.entries(LOCS).map(([k, l]) => { const s = G.locState[k], here = k === G.loc; return `<div class="loc ${here ? "here" : ""}"><span data-th="${k}"></span><div class="cm"><b>${l.name}</b><em>${l.tag}</em><small>${l.desc}</small><div class="lm"><span>Rent ${l.rent ? money(l.rent) + "/day" : "free"}</span><span>Pop. ${Math.round(s.pop * 100)}%</span><span>Sat. ${Math.round(s.sat * 100)}%</span></div></div><div class="cb">${here ? `<span class="own">You are here</span>` : `<button class="btn sm" data-l="${k}">Move</button>`}</div></div>`; }).join("")}</div>`;
-  $$("[data-th]").forEach(e => { const c = ART.thumb(e.dataset.th); const im = document.createElement("canvas"); im.width = 120; im.height = 80; im.getContext("2d").drawImage(c, 0, 0); im.className = "pix th"; e.replaceWith(im); });
-  $("#panel").onclick = async e => { const b = e.target.closest("[data-l]"); if (!b) return; const k = b.dataset.l, l = LOCS[k]; if (l.rent && !(await confirmBox(`Are you sure you want to move to ${l.name} for ${money(l.rent)} per day?`, "Move"))) return; G.loc = k; sfx("click"); store(); render(); drawStage(); };
-}
-function pStats() {
-  const R = G.lastResult; const sub = [["day", "Yesterday"], ["charts", "Charts"], ["pl", "Profit & Loss"], ["bs", "Balance Sheet"]];
-  let body = "";
-  if (statTab === "day") body = R ? resultHTML(R) : `<p class="msg">Open your stand for a day and the results show up here.</p>`;
-  if (statTab === "charts") body = `<p class="msg">This month, day by day.</p>${["T|Temperature|#e05a3a", "vis|Visitors|#3a8ad8", "cups|Cups Sold|#e8a810", "profit|Earnings|#2a9a3a"].map(s => { const [k, n, c] = s.split("|"); return `<div class="chart"><b>${n}</b><canvas data-ch="${k}" data-c="${c}" width="300" height="70"></canvas></div>`; }).join("")}`;
-  if (statTab === "pl") {
-    const cur = G.cur, last = G.months[G.months.length - 1], best = G.months.concat([cur]).reduce((a, m) => !a || monthEarn(m) > monthEarn(a) ? m : a, null);
-    const col = m => m ? [m.rev, m.supplies, m.spoil, m.rent, m.staff, m.ads, monthEarn(m) - m.spoil] : null;
-    const rows = ["Revenues", "Supplies bought", "Spoiled goods", "Rent", "Staff", "Advertising", "Earnings"];
-    const C = [col(cur), col(last), col(best)];
-    body = `<table class="tb"><tr><th></th><th>Current</th><th>Last</th><th>Best</th></tr>${rows.map((r, i) => `<tr class="${i === 6 ? "tot" : ""}"><td>${r}</td>${C.map(c => `<td class="num">${c ? money(c[i]) : "—"}</td>`).join("")}</tr>`).join("")}</table><p class="msg">Supplies are counted when you buy them; spoiled goods show what went bad.</p>`;
-  }
-  if (statTab === "bs") { const inv = invValue(), assets = G.cash + inv + G.equipValue; body = `<table class="tb"><tr><th colspan="2">Assets</th></tr><tr><td>Cash</td><td class="num">${money(G.cash)}</td></tr><tr><td>Inventories</td><td class="num">${money(inv)}</td></tr><tr><td>Equipment (at cost)</td><td class="num">${money(G.equipValue)}</td></tr><tr class="tot"><td>Total assets</td><td class="num">${money(assets)}</td></tr><tr><th colspan="2">Equity</th></tr><tr><td>Share capital</td><td class="num">${money(G.share)}</td></tr><tr><td>Retained earnings</td><td class="num">${money(assets - G.share)}</td></tr><tr class="tot"><td>Total equity</td><td class="num">${money(assets)}</td></tr></table><div class="kv"><span>Total cups sold</span><b>${G.totalCups}</b></div><div class="kv"><span>Best day ever</span><b>${money(G.bestDay)}</b></div>`; }
-  $("#panel").innerHTML = `<h2>Results</h2><div class="seg wide">${sub.map(([k, n]) => `<button data-st="${k}" aria-pressed="${k === statTab}">${n}</button>`).join("")}</div>${body}`;
-  $$("[data-ch]").forEach(drawChart);
-  $("#panel").onclick = e => { const b = e.target.closest("[data-st]"); if (b) { statTab = b.dataset.st; render(); } };
+
+/* ---------- RESULTS ---------- */
+function results(R, endOfDay) {
+  view = "results"; let sub = "day";
+  const draw = () => {
+    let html = "";
+    if (sub === "day") {
+      if (!R) html = `<p class="note">Open your stand for a day and your results show up here.</p>`;
+      else {
+        const stockUsed = R.cost, gross = R.rev - stockUsed - R.spoilCost, gm = R.rev > 0 ? gross / R.rev * 100 : 0, rentX = R.rent ?? 0, mkt = R.expenses - rentX;
+        const notes = [];
+        notes.push(`Customer satisfaction: ${R.sat}%`); notes.push(`You missed ${R.missed} sale(s).`);
+        if (R.complaints.wait > Math.max(2, R.sold * .15)) notes.push("Customers complained about long serving times.");
+        if (R.complaints.price > Math.max(2, R.sold * .2)) notes.push("Customers complained about your pricing.");
+        if (R.complaints.recipe) notes.push("Customers complained about your recipe.");
+        if (R.complaints.out) notes.push("You went out of stock !!");
+        if (R.spoil.lemons) notes.push(`${R.spoil.lemons} lemons spoiled.`); if (R.spoil.sugar) notes.push(`${R.spoil.sugar} cups of sugar wasted.`); if (R.spoil.ice && !G.up.icemaker) notes.push(`${R.spoil.ice} ice cubes melted.`);
+        const verdict = R.profit > 40 ? "A day to remember!" : R.profit > 10 ? "Keep up the good work!" : R.profit > 0 ? "You made good choices!" : "Is that the best you can do?";
+        html = `<div class="res"><table class="tb rs"><tr><td>Revenue <small>(${R.sold} cups)</small></td><td class="num">${R.rev.toFixed(2)} $</td></tr><tr><td>Stock used</td><td class="num">${stockUsed.toFixed(2)} $</td></tr><tr><td>Stock lost</td><td class="num">${R.spoilCost.toFixed(2)} $</td></tr><tr class="g"><td>Gross Profit</td><td class="num">${gross.toFixed(2)} $</td></tr><tr><td>Gross Margin</td><td class="num">${gm.toFixed(1)} %</td></tr><tr><td>Rent</td><td class="num">${rentX.toFixed(2)} $</td></tr><tr><td>Marketing & staff</td><td class="num">${mkt.toFixed(2)} $</td></tr><tr><td>Total expense</td><td class="num">${R.expenses.toFixed(2)} $</td></tr><tr class="g"><td>Earnings</td><td class="num">${R.profit.toFixed(2)} $</td></tr></table>
+        <div class="cm2"><div class="vd">${I(R.profit > 0 ? "star" : "heart", 26)}<b>${verdict}</b></div>${notes.map(n => `<p>${esc(n)}</p>`).join("")}</div></div>`;
+      }
+    } else if (sub === "charts") html = `<div class="charts">${["T|Temperature|#e05a3a", "vis|Visitors|#3a8ad8", "cups|Total Sales|#e8a810", "profit|Net Revenues|#2a9a3a"].map(s => { const [k, n, c] = s.split("|"); return `<div><b>${n}</b><canvas data-ch="${k}" data-c="${c}" width="200" height="60"></canvas></div>`; }).join("")}</div>`;
+    else if (sub === "pl") { const cur = G.cur, last = G.months[G.months.length - 1], best = G.months.concat([cur]).reduce((a, m) => !a || monthEarn(m) > monthEarn(a) ? m : a, null); const col = m => m ? [m.rev, m.supplies, m.spoil, m.rent, m.staff, m.ads, monthEarn(m)] : null; const C = [col(cur), col(last), col(best)]; html = `<table class="tb"><tr><th>Profit & Loss</th><th>Current Month</th><th>Last Month</th><th>Best Month</th></tr>${["Sales", "Supplies", "Spoiled", "Rent", "Staff", "Marketing", "Net Profits"].map((r, i) => `<tr class="${i === 6 ? "g" : ""}"><td>${r}</td>${C.map(c => `<td class="num">${c ? c[i].toFixed(2) : "-"}</td>`).join("")}</tr>`).join("")}</table>`; }
+    else { const inv = invValue(), assets = G.cash + inv + G.equipValue; html = `<table class="tb"><tr><th colspan="2">Assets</th><th colspan="2">Equity</th></tr><tr><td>Cash</td><td class="num">${G.cash.toFixed(2)}</td><td>Share capital</td><td class="num">${G.share.toFixed(2)}</td></tr><tr><td>Inventories</td><td class="num">${inv.toFixed(2)}</td><td>Retained earnings</td><td class="num">${(assets - G.share).toFixed(2)}</td></tr><tr><td>Equipment</td><td class="num">${G.equipValue.toFixed(2)}</td><td></td><td></td></tr><tr class="g"><td>Total</td><td class="num">${assets.toFixed(2)}</td><td>Total</td><td class="num">${assets.toFixed(2)}</td></tr></table><p class="note">Career rank: <b>${rankOf(G.totalEarn, G.mode === "challenge" ? CH_RANKS : RANKS)}</b> · Total cups sold: ${G.totalCups} · Best day: ${G.bestDay.toFixed(2)} $</p>`; }
+    mid(`<div class="sheet"><div class="rh"><h2>${{ day: "Results", charts: "Charts", pl: "Profit and Loss", bs: "Balance Sheet" }[sub]}</h2><div class="seg sm">${[["day", "Day"], ["charts", "Charts"], ["pl", "P&L"], ["bs", "Balance"]].map(([k, n]) => `<button data-r="${k}" aria-pressed="${k === sub}">${n}</button>`).join("")}</div></div>${html}</div>`);
+    $$("[data-ch]").forEach(drawChart);
+    $("#mid").onclick = e => { const b = e.target.closest("[data-r]"); if (b) { sub = b.dataset.r; sfx("click"); draw(); } };
+  };
+  draw();
+  bar([{ t: endOfDay ? "OK" : "BACK", fn: hub }]);
 }
 function drawChart(cv) {
-  const x = cv.getContext("2d"), k = cv.dataset.ch, col = cv.dataset.c, d = G.cur.days.map(v => v[k]); x.imageSmoothingEnabled = false;
-  x.fillStyle = "#fff6d8"; x.fillRect(0, 0, 300, 70); x.fillStyle = "#e8dcb8"; for (let i = 0; i < 30; i++) x.fillRect(10 + i * 9.6, 4, 1, 60);
-  if (!d.length) { x.fillStyle = "#8a7a5a"; x.font = "12px 'Pixelify Sans',monospace"; x.fillText("No days yet this month", 90, 40); return; }
-  const mx = Math.max(...d, 1), mn = Math.min(...d, 0), sy = v => 62 - (v - mn) / (mx - mn || 1) * 56;
-  if (mn < 0) { x.fillStyle = "#c8a870"; x.fillRect(10, sy(0), 288, 1); }
-  x.fillStyle = col; d.forEach((v, i) => { const X = 10 + i * 9.6; x.fillRect(X, Math.min(sy(v), sy(Math.max(mn, 0))), 6, Math.max(2, Math.abs(sy(v) - sy(Math.max(mn, 0))))); });
-  x.fillStyle = "#2b1d2e"; x.font = "11px 'Pixelify Sans',monospace"; x.fillText(k === "T" ? deg(Math.round(d[d.length - 1])) : k === "profit" ? money(d[d.length - 1]) : String(d[d.length - 1]), 230, 14);
-}
-function resultHTML(R) {
-  const lines = [];
-  if (R.complaints.wait > Math.max(2, R.sold * .15)) lines.push("Customers complained about long serving times.");
-  if (R.complaints.price > Math.max(2, R.sold * .2)) lines.push("Customers complained about your pricing.");
-  if (R.complaints.out) lines.push("You went out of stock !!");
-  if (R.complaints.recipe) { const w = Object.entries(R.why).sort((a, b) => b[1] - a[1])[0]; lines.push(`The taste was not good enough for ${R.complaints.recipe} clients${w ? ` (mostly ${{ sour: "too sour", sweet: "too sweet", watery: "too watery", strong: "too strong", ice: "needed more ice", warm: "too warm" }[w[0]]})` : ""}.`); }
-  if (R.spoil.lemons) lines.push(`${R.spoil.lemons} lemons spoiled.`); if (R.spoil.sugar) lines.push(`${R.spoil.sugar} cups of sugar wasted.`); if (R.spoil.ice && !G.up.icemaker) lines.push(`${R.spoil.ice} ice cubes melted.`);
-  if (R.sold === 0 && !R.complaints.out) lines.push("Find a way to attract more customers to your stand.");
-  const verdict = R.profit > 40 ? "A day to remember!" : R.profit > 10 ? "Keep up the good work!" : R.profit > 0 ? "You made good choices!" : "Is that the best you can do?";
-  return `<div class="res"><div class="hl">${icHTML(R.w, 28)}<b>${WEATHER[R.w]}, ${deg(R.T)}</b></div><p class="big">You sold ${R.sold} cups today! (${money(R.rev)})</p>
-   <div class="kv"><span>Customer satisfaction</span><b>${R.sat}%</b></div><div class="kv"><span>Visitors</span><b>${R.visitors}</b></div><div class="kv"><span>You missed</span><b>${R.missed} sale(s)</b></div>
-   <div class="kv"><span>Ingredients used</span><b>${money(R.cost)}</b></div><div class="kv"><span>Rent, staff and ads</span><b>${money(R.expenses)}</b></div>${R.spoilCost ? `<div class="kv"><span>Spoiled goods</span><b>${money(R.spoilCost)}</b></div>` : ""}
-   <div class="kv tot"><span>Earnings</span><b style="color:${R.profit >= 0 ? "#1a7a2a" : "#c82a2a"}">${money(R.profit)}</b></div>
-   ${lines.length ? `<ul class="notes">${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}<p class="verdict">${verdict}</p></div>`;
+  const x = cv.getContext("2d"), k = cv.dataset.ch, col = cv.dataset.c, d = G.cur.days.map(v => v[k] * (k === "T" && OPT.f ? 1.8 : 1) + (k === "T" && OPT.f ? 32 : 0));
+  x.fillStyle = "#1e5a1a"; x.fillRect(0, 0, 200, 60); x.fillStyle = "#2e6e2a"; for (let i = 0; i < 30; i++) x.fillRect(4 + i * 6.4, 3, 1, 54);
+  if (!d.length) { x.fillStyle = "#c8e8b8"; x.font = "10px 'Pixelify Sans',monospace"; x.fillText("No days yet this month", 40, 34); return; }
+  const mx = Math.max(...d, 1), mn = Math.min(...d, 0), sy = v => 56 - (v - mn) / (mx - mn || 1) * 50;
+  if (mn < 0) { x.fillStyle = "#c8e8b8"; x.fillRect(4, sy(0), 194, 1); }
+  x.fillStyle = col; d.forEach((v, i) => { const X = 4 + i * 6.4; x.fillRect(X, Math.min(sy(v), sy(Math.max(mn, 0))), 4, Math.max(2, Math.abs(sy(v) - sy(Math.max(mn, 0))))); });
+  x.fillStyle = "#ffffff"; x.font = "10px 'Pixelify Sans',monospace"; const v = d[d.length - 1]; x.fillText(k === "profit" ? v.toFixed(2) + " $" : String(Math.round(v)), 150, 12);
 }
 
-/* ---------- day flow ---------- */
-async function beginDay() {
-  audioOn();
-  const r = G.recipe, need = { lemons: r.lemons, sugar: r.sugar, ice: G.up.icemaker ? 0 : r.ice, cups: 1 };
-  const err = startDay(); if (err) { sfx("bad"); return modal(`<h2>Hold on!</h2><p class="msg">${esc(err)}</p><button class="btn" data-x>OK</button>`); }
-  sfx("start"); speed = 1; render(); drawStage();
+/* ---------- DAY ---------- */
+function beginDay() {
+  audioOn(); const err = startDay();
+  if (err) { sfx("bad"); return sheet("Hold on!", `<p class="note big">${esc(err)}</p>`, [{ t: "OK", fn: hub }]); }
+  sfx("start"); speed = 1; view = "day"; $("#frame").classList.add("day"); $("#cv").hidden = false; mid(""); top_(true);
+  dayBar(); startLoop();
 }
-function livePanel() {
-  const D = DAY; const h = 8 + Math.floor(D.t / 60), mi = Math.floor(D.t % 60), ap = h >= 12 ? "PM" : "AM", hh = h > 12 ? h - 12 : h;
-  const clk = $("#clk"); if (clk) clk.textContent = `${hh}:${String(mi).padStart(2, "0")} ${ap} · ${D.closed ? "SOLD OUT" : D.mixing > 0 ? "Mixing a pitcher…" : "Open"}`;
-  if (!$("#live")) {
-    $("#panel").innerHTML = `<div id="live"><div class="prog"><i id="pg"></i></div><div class="lg"><div><small>Cups sold</small><b id="lSold" class="num">0</b></div><div><small>Revenue</small><b id="lRev" class="num">$0.00</b></div><div><small>Visitors</small><b id="lVis" class="num">0</b></div><div><small>Missed</small><b id="lMis" class="num">0</b></div></div>
-    <div class="kv"><span>Pitcher</span><b id="lPit"></b></div><div class="inv big" id="lInv"></div>
-    <div class="spd"><button class="btn ghost" data-sp="1">▶ Normal</button><button class="btn ghost" data-sp="4">▶▶ Fast</button><button class="btn y" data-sp="skip">Skip day</button></div><p class="msg">Tap a speech bubble to hear what a customer thought.</p></div>`;
-    $("#panel").onclick = e => { const b = e.target.closest("[data-sp]"); if (!b) return; sfx("click"); if (b.dataset.sp === "skip") skipDay(); else speed = +b.dataset.sp; $$("[data-sp]").forEach(x => x.setAttribute("aria-pressed", x.dataset.sp === String(speed))); };
-  }
-  $("#pg").style.width = Math.min(100, D.t / 6) + "%"; $("#lSold").textContent = D.sold; $("#lRev").textContent = money(D.rev); $("#lVis").textContent = D.visitors; $("#lMis").textContent = D.missed;
-  $("#lPit").textContent = D.closed ? "Out of stock" : D.mixing > 0 ? "Mixing…" : `${D.pitcher} of ${cupsPerPitcher()} cups left`;
-  const inv = ["lemons", "sugar", "ice", "cups"].map(k => `${k === "ice" && G.up.icemaker ? "∞" : qty(k)} ${k}`).join(" · "); if ($("#lInv").textContent !== inv) $("#lInv").textContent = inv;
+function dayBar() {
+  bar([{ t: "▶▶", fn: () => { speed = speed === 1 ? 4 : 1; dayBar(); }, cls: speed > 1 ? "on" : "" }, { t: "»»", fn: skipDay }]);
+  $("#bHome").hidden = true; $(".cashb").insertAdjacentHTML("afterend", '<span id="clock"></span>');
 }
-function skipDay() { while (DAY && DAY.t < 600) simStep(2); if (DAY) finishDay(); }
+function skipDay() { while (DAY && DAY.t < 600) simStep(2); while (DAY && DAY.queue.length && DAY.t < 660) simStep(2); if (DAY) finishDay(); }
 function finishDay() {
-  const leftover = DAY.queue.length; const R = endDay(); sfx("end"); store(); tab = "stats"; statTab = "day";
-  if (!G.over) rollForecast();
-  render(); drawStage();
-  if (G.over === "challenge") return challengeEnd();
-  if (G.over === "bankrupt") return bankruptEnd();
-  const d = modal(`<h2>End of Day ${G.day}</h2>${resultHTML(R)}<button class="btn" data-x>Next morning</button>`);
-  const best = G.cur.days.length > 1 && R.profit >= Math.max(...G.cur.days.slice(0, -1).map(x => x.profit)) && R.profit > 0;
-  if (best) { const p = document.createElement("p"); p.className = "rec"; p.textContent = "Congratulations! A new profit record!"; $(".box", d).insertBefore(p, $(".box", d).children[1]); }
-  if (G.day % 30 === 0) { setTimeout(() => toast(`Month ${G.day / 30} closed: ${money(monthEarn(G.months[G.months.length - 1]))} earned. Check Results.`, 3500), 400); }
+  const R = endDay(); R.rent = LOCS[G.loc].rent; G.lastResult = R; sfx("end");
+  if (!G.over) rollForecast(); store(); stopDayView();
+  $("#cv").hidden = true; $("#frame").classList.remove("day"); top_(true);
+  if (G.over === "challenge") return challengeEnd(); if (G.over === "bankrupt") return bankruptEnd();
+  results(R, true);
 }
-function challengeEnd() {
-  const r = rankOf(G.totalEarn, CH_RANKS);
-  modal(`<h2>Challenge Finished!</h2><div class="res"><div class="kv"><span>Company name</span><b>${esc(G.name)}</b></div><div class="kv"><span>Earnings</span><b>${money(G.totalEarn)}</b></div><div class="kv"><span>Cups sold</span><b>${G.totalCups}</b></div><div class="kv tot"><span>Your ranking</span><b>${r}</b></div></div><div class="row2"><button class="btn" id="again">New challenge</button><button class="btn ghost" id="tomenu">Main menu</button></div>`, { stay: true });
-  $("#again").onclick = () => { closeModal(); G = newGame(G.name, "challenge"); rollForecast(); store(); play(); };
-  $("#tomenu").onclick = () => { closeModal(); menu(); };
-}
-function bankruptEnd() {
-  modal(`<h2>Bankruptcy!</h2><p class="msg">You're out of cash and out of lemons. Don't worry, we're not gonna tell anybody...</p><div class="kv"><span>Lasted</span><b>${G.day} days</b></div><div class="kv"><span>Total cups sold</span><b>${G.totalCups}</b></div><div class="row2"><button class="btn" id="tomenu">Main menu</button></div>`, { stay: true });
-  $("#tomenu").onclick = () => { closeModal(); try { localStorage.removeItem("lemonade.slot" + slot); } catch (e) { } menu(); };
-}
+function challengeEnd() { sheet("Challenge Results", `<table class="tb"><tr><td>Company name</td><td>${esc(G.name)}</td></tr><tr><td>Earnings</td><td class="num">${dollars(G.totalEarn)}</td></tr><tr><td>Cups sold</td><td class="num">${G.totalCups}</td></tr><tr class="g"><td>Your ranking</td><td>${rankOf(G.totalEarn, CH_RANKS)}</td></tr></table><p class="note">You have finished a one-month challenge.</p>`, [{ t: "MAIN MENU", fn: menu }, { t: "NEW CHALLENGE", fn: () => { G = newGame(G.name, "challenge"); rollForecast(); store(); hub(); } }]); }
+function bankruptEnd() { sheet("Bankrupt!", `<p class="note big">You're out of cash and out of lemons. Don't worry, we're not gonna tell anybody...</p><p class="note">Lasted ${G.day} days · ${G.totalCups} cups sold.</p>`, [{ t: "MAIN MENU", fn: () => { try { localStorage.removeItem("lemonade.slot" + slot); } catch (e) { } G = null; menu(); } }]); }
 
-/* ---------- stage rendering ---------- */
-let stageCv, sx;
-function drawStage(t = performance.now()) {
-  if (!stageCv) { stageCv = $("#cv"); sx = stageCv.getContext("2d"); sx.imageSmoothingEnabled = false; }
-  const w = DAY ? DAY.w : G.forecast.w;
-  sx.drawImage(ART.scene(G.loc, w), 0, 0);
-  const lvl = G.up.stand3 ? 3 : G.up.stand2 ? 2 : G.up.stand1 ? 1 : 0;
-  const fill = DAY ? (DAY.closed ? 0 : DAY.pitcher / cupsPerPitcher()) : 1;
+let cx = null;
+function drawDay(t) {
+  if (!cx) { cx = $("#cv").getContext("2d"); cx.imageSmoothingEnabled = false; }
+  const L = ISO.layers(G.loc), sp = ISO.standPos();
+  cx.drawImage(L.back, 0, 0);
+  const lvl = G.up.stand3 ? 3 : G.up.stand2 ? 2 : G.up.stand1 ? 1 : 0, fill = DAY.closed ? 0 : DAY.pitcher / cupsPerPitcher();
   const ps = G.price >= 1 ? G.price.toFixed(2) : "." + String(Math.round(G.price * 100)).padStart(2, "0");
-  const st = ART.stand(lvl, G.up, { fill: Math.round(fill * 4) / 4, cashier: !!G.staff.cashier, price: ps, closed: DAY && DAY.closed });
-  const SX = 150 - 36, SY = 138 - 64;
-  sx.drawImage(st, SX, SY);
-  if (G.staff.mascot) sx.drawImage(ART.mascot(Math.floor(t / 350) % 2), SX - 22, 112);
-  if (G.up.speakers && DAY && Math.floor(t / 300) % 2) { sx.fillStyle = "#ff5ad8"; sx.fillRect(SX + 2, SY + 40 - (Math.floor(t / 150) % 6), 2, 2); sx.fillRect(SX + 68, SY + 38 - (Math.floor(t / 170) % 6), 2, 2); }
-  if (G.up.neon && Math.floor(t / 900) % 7 === 0) { sx.fillStyle = "rgba(255,106,216,.18)"; sx.fillRect(SX + 14, SY - 4, 44, 14); }
-  if (DAY) {
-    const ppl = DAY.walkers.slice().sort((a, b) => a.y - b.y);
-    for (const p of ppl) {
-      const fr = p.st === "drink" ? (p.happy ? "drink" : "sad") : p.st === "queue" ? "stand" : ["stand", "w1", "stand", "w3"][Math.floor(p.ph) % 4];
-      const im = ART.person(p.look, fr === "sad" ? "stand" : fr);
-      const flip = p.dir < 0 && p.st !== "queue";
-      sx.save(); if (flip) { sx.translate(Math.round(p.x) + 9, 0); sx.scale(-1, 1); sx.drawImage(im, 0, Math.round(p.y) - 30); } else sx.drawImage(im, Math.round(p.x) - 9, Math.round(p.y) - 30); sx.restore();
-      if (p.bub && p.bt > 0) sx.drawImage(ART.reaction(p.bub), Math.round(p.x) - 4, Math.round(p.y) - 44);
-    }
-    if (DAY.rain.length) { sx.fillStyle = DAY.w === "showers" ? "rgba(200,220,255,.75)" : "rgba(200,220,255,.5)"; for (const d of DAY.rain) sx.fillRect(Math.round(d.x), Math.round(d.y), 1, 3); }
-    if (DAY.mixing > 0) { sx.drawImage(ART.icon("lemon"), SX + 30, SY + 2 - (Math.floor(t / 200) % 3)); }
+  cx.drawImage(ART.stand(lvl, G.up, { fill: Math.round(fill * 4) / 4, cashier: !!G.staff.cashier, price: ps, closed: DAY.closed }), Math.round(sp[0] - 36), Math.round(sp[1] - 64));
+  if (G.staff.mascot) cx.drawImage(ART.mascot(Math.floor(t / 350) % 2), Math.round(sp[0] - 62), Math.round(sp[1] - 30));
+  if (G.up.speakers && Math.floor(t / 300) % 2) { cx.fillStyle = "#ff5ad8"; cx.fillRect(sp[0] - 34, sp[1] - 26 - (Math.floor(t / 150) % 8), 2, 2); cx.fillRect(sp[0] + 32, sp[1] - 28 - (Math.floor(t / 170) % 8), 2, 2); }
+  if (DAY.mixing > 0) cx.drawImage(ART.icon("lemon"), Math.round(sp[0] - 8), Math.round(sp[1] - 80 - (Math.floor(t / 200) % 3)));
+  const ppl = DAY.walkers.slice().sort((a, b) => a.x - b.x + (a.y - b.y) * 3);
+  for (const p of ppl) {
+    const lane = p.st === "queue" ? 0 : (p.y - 152) / 12, pt = ISO.pathPoint(p.x, lane);
+    const fr = p.st === "drink" ? "drink" : p.st === "queue" ? "stand" : ["stand", "w1", "stand", "w3"][Math.floor(p.ph) % 4];
+    const im = ART.person(p.look, fr), flip = p.dir < 0 && p.st !== "queue", X = Math.round(pt[0]), Y = Math.round(pt[1]);
+    cx.save(); if (flip) { cx.translate(X + 9, 0); cx.scale(-1, 1); cx.drawImage(im, 0, Y - 30); } else cx.drawImage(im, X - 9, Y - 30); cx.restore();
+    if (p.bub && p.bt > 0) cx.drawImage(ART.reaction(p.bub), X - 6, Y - 46);
+    p.sx = X; p.sy = Y;
   }
+  cx.drawImage(L.front, 0, 0);
+  // weather
+  const w = DAY.w;
+  if (G.loc !== "mall") {
+    if (w === "cloudy" || w === "lightrain" || w === "showers") { cx.fillStyle = w === "showers" ? "rgba(20,30,60,.3)" : w === "lightrain" ? "rgba(30,40,70,.2)" : "rgba(40,50,70,.12)"; cx.fillRect(0, 0, 480, 320); }
+    if (DAY.rain.length) { cx.fillStyle = "rgba(210,225,255,.7)"; for (const d of DAY.rain) { const X = Math.round(d.x * 2), Y = Math.round(d.y * 2); cx.fillRect(X, Y, 1, 5); } }
+    if (w === "sun") { cx.fillStyle = "rgba(255,240,180,.06)"; cx.fillRect(0, 0, 480, 320); }
+  }
+  // clock
+  const h = 8 + Math.floor(DAY.t / 60), mi = Math.floor(DAY.t % 60), hh = h > 12 ? h - 12 : h;
+  const clk = `${hh}:${String(mi).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`; if ($("#clock")) $("#clock").textContent = clk + (DAY.closed ? " · SOLD OUT" : "");
 }
 function stageTap(e) {
-  if (!DAY) return; const r = $("#cv").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 240, y = (e.clientY - r.top) / r.height * 160;
-  let best = null, bd = 18; for (const p of DAY.walkers) if (p.bub && p.bt > 0) { const d = Math.hypot(p.x - x, p.y - 38 - y); if (d < bd) { bd = d; best = p; } }
+  if (!DAY) return; const c = $("#cv"), x = e.offsetX / c.clientWidth * 480, y = e.offsetY / c.clientHeight * 320;
+  let best = null, bd = 22; for (const p of DAY.walkers) if (p.bub && p.bt > 0 && p.sx != null) { const d = Math.hypot(p.sx - x, p.sy - 40 - y); if (d < bd) { bd = d; best = p; } }
   if (!best) return;
-  const T = ART.TYPES[best.type].name;
-  const msg = { love: "Best lemonade in town!", good: "Hits the spot. Thanks!", price: "Too expensive for me today.", sour: "Way too sour! More sugar, please.", sweet: "Too sweet! It needs more lemon.", watery: "Tastes watery. Use more lemons and sugar or less ice.", strong: "Whoa, that's strong! Ease up a little.", ice: "Could use more ice.", warm: "It's warm! Add more ice on a day like this.", wait: "The line is too slow. I'm out of here.", out: "Sold out? Aw, man." }[best.bub];
-  toast(`${T}: "${msg}"`, 2600);
+  const msg = { love: "Best lemonade in town!", good: "Hits the spot. Thanks!", price: "Too expensive for me today.", sour: "Way too sour! More sugar, please.", sweet: "Too sweet! It needs more lemon.", watery: "Tastes watery. More lemons and sugar, or less ice.", strong: "Whoa, that's strong!", ice: "Could use more ice.", warm: "It's warm! Add ice on a day like this.", wait: "This line is too slow.", out: "Sold out? Aw, man." }[best.bub];
+  toast(`${ART.TYPES[best.type].name}: "${msg}"`, 2400);
 }
 function startLoop() { cancelAnimationFrame(raf); lastT = performance.now(); raf = requestAnimationFrame(loop); }
-function stopLoop() { cancelAnimationFrame(raf); }
+function stopDayView() { cancelAnimationFrame(raf); }
 let liveTick = 0;
 function loop(t) {
-  const dt = Math.min(.1, (t - lastT) / 1000); lastT = t;
-  if (DAY) {
-    const dm = dt * 12 * speed; let left = dm; while (left > 0) { const s = Math.min(left, 1); simStep(s); left -= s; }
-    if ((liveTick += dt) > .2) { liveTick = 0; livePanel(); const c = $("#cash"); if ($(".cash .num")) $(".cash .num").textContent = money(G.cash); }
-    if (DAY.t >= 600 && !DAY.walkers.some(p => p.st === "queue")) { finishDay(); }
-    else if (DAY && DAY.t >= 660) finishDay();
-  }
-  if (G && !$("#game").hidden) drawStage(t);
+  if (!DAY) return; const dt = Math.min(.1, (t - lastT) / 1000); lastT = t;
+  let left = dt * 12 * speed; while (left > 0) { const s = Math.min(left, 1); simStep(s); left -= s; }
+  if ((liveTick += dt) > .15) { liveTick = 0; for (const k of ["lemons", "sugar", "ice", "cups"]) { const e = $("#q_" + k); if (e) e.textContent = k === "ice" && G.up.icemaker ? "∞" : qty(k); } const p = $("#q_pit"); if (p) p.textContent = DAY.mixing > 0 ? "…" : DAY.pitcher; const cb = $(".cashb"); if (cb) cb.textContent = dollars(G.cash); }
+  drawDay(t);
+  if ((DAY.t >= 600 && !DAY.queue.length) || DAY.t >= 660) return finishDay();
   raf = requestAnimationFrame(loop);
 }
 
 /* boot */
 (function () {
-  try { const last = JSON.parse(localStorage.getItem("lemonade.last") || "null"); } catch (e) { }
-  menu();
+  fit(); menu();
+  $("#cv").addEventListener("click", stageTap);
   window.addEventListener("pointerdown", () => audioOn(), { once: true });
   document.addEventListener("visibilitychange", () => { if (document.hidden && G) store(); });
 })();
