@@ -106,6 +106,7 @@ input.name{font:inherit;font-size:18px;padding:8px;border:2px solid var(--ink);b
   <div id="nav"></div>
 </div></div>
 <script>// px.js — small pixel-art engine: shaded volumes, ordered dithering, selective outlines.
+const PX_DZ = { v: .9 };
 const PX = (() => {
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
   const hex = h => { h = h.replace("#", ""); if (h.length === 3) h = h.split("").map(c => c + c).join(""); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
@@ -138,7 +139,7 @@ const PX = (() => {
       for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
         const dx = (x + .5 - cx) / rx, dy = (y + .5 - cy) / ry, d = dx * dx + dy * dy; if (d > 1) continue;
         const nz = Math.sqrt(1 - d), l = Math.max(0, -(dx * lx + dy * ly) * .8 + nz * .55) * (1 - flat) + flat * .6;
-        let v = l * (n - 1) + (BAYER[(y & 3) * 4 + (x & 3)] - .5) * .9; v = Math.max(0, Math.min(n - 1, Math.round(v)));
+        let v = l * (n - 1) + (BAYER[(y & 3) * 4 + (x & 3)] - .5) * (opt.dz ?? PX_DZ.v); v = Math.max(0, Math.min(n - 1, Math.round(v)));
         this.p(x, y, rmp[v]);
       }
       return this;
@@ -149,7 +150,7 @@ const PX = (() => {
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
         const u = (i + .5) / w, v = (j + .5) / h; let l = opt.cyl ? Math.sin(u * Math.PI) * .7 + (1 - u) * .3 : (1 - u) * .45 + (1 - v) * .35 + .2;
         if (opt.top && j === 0) l = 1;
-        let k = l * (n - 1) + (BAYER[((y + j) & 3) * 4 + ((x + i) & 3)] - .5) * .8; k = Math.max(0, Math.min(n - 1, Math.round(k)));
+        let k = l * (n - 1) + (BAYER[((y + j) & 3) * 4 + ((x + i) & 3)] - .5) * (PX_DZ.v * .9); k = Math.max(0, Math.min(n - 1, Math.round(k)));
         this.p(x + i, y + j, rmp[k]);
       }
       return this;
