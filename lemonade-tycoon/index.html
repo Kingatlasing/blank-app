@@ -1497,13 +1497,14 @@ function drawDay(t) {
   if (DAY.mixing > 0) cx.drawImage(ART.icon("lemon"), Math.round(sp[0] - 8), Math.round(sp[1] - 82 - (Math.floor(t / 200) % 3)), 16, 16);
   const ppl = DAY.walkers.slice().sort((a, b) => ((a.st === "queue") - (b.st === "queue")) * -1e4 + a.x - b.x + (a.y - b.y) * 3);
   for (const p of ppl) {
-    const lane = p.st === "queue" ? -.34 : (p.y - 152) / 12 + .18, pt = ISO.pathPoint(p.x, lane);
+    const lane = p.st === "queue" ? -.34 : (p.y - 153.5) / 30, pt = ISO.pathPoint(p.x, lane);
     const fr = p.st === "drink" ? ["drink", "drink1", "drink", "drink3"][Math.floor(p.ph) % 4] : p.st === "queue" ? (p.tapped ? (Math.floor(t / 180) % 2 ? "w1" : "stand") : "stand") : ["stand", "w1", "stand", "w3"][Math.floor(p.ph) % 4];
     const flip = p.dir < 0 && p.st !== "queue", X = Math.round(pt[0]), Y = Math.round(pt[1]);
     NA.draw(cx, NA.person(p.look, fr), X, Y + 1, p.look.t === "kid" ? 23 : 29, flip);
     if (p.bub && p.bt > 0) cx.drawImage(ART.reaction(p.bub), X - 11, Y - 58);
     p.sx = X; p.sy = Y;
   }
+  for (const p of ppl) { if (p.st === "queue") { const qi = DAY.queue.indexOf(p); if (qi > 0) { const L = (typeof TYPE !== "undefined" ? DAY.pat * TYPE[p.type].pat : 1), f = Math.max(0, Math.min(1, 1 - p.wait / L)), bh = p.look.t === "kid" ? 23 : 29, bx = p.sx - 10, by = p.sy - bh - 5; cx.fillStyle = "#1a1020"; cx.fillRect(bx - 1, by - 1, 22, 6); cx.fillStyle = "#5a1a1a"; cx.fillRect(bx, by, 20, 4); cx.fillStyle = f > .55 ? "#5be04a" : f > .25 ? "#ffd93a" : "#ff4a3a"; cx.fillRect(bx, by, Math.round(20 * f), 4); } } }
   NA.traffic(cx, ndt, G.loc);
   // weather
   const w = DAY.w;
