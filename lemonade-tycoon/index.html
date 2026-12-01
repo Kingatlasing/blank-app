@@ -1381,7 +1381,7 @@ function rent() {
     $("#mid").onclick = e => { const c = e.target.closest("[data-c]"); if (c) { i = (i + +c.dataset.c + keys.length) % keys.length; info = false; sfx("click"); draw(); } if (e.target.closest("[data-q]")) { info = !info; draw(); } };
   };
   draw();
-  bar([{ t: "CANCEL", fn: hub }, { t: "OK", fn: () => { G.loc = keys[i]; store(); hub(); } }]);
+  bar([{ t: "CANCEL", fn: hub }, { t: "RENT", fn: () => { G.loc = keys[i]; store(); hub(); } }]);
 }
 
 /* ---------- UPGRADES / STAFF carousel ---------- */
