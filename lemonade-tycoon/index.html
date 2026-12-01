@@ -1479,6 +1479,7 @@ function challengeEnd() { sheet("Challenge Results", `<table class="tb"><tr><td>
 function bankruptEnd() { sheet("Bankrupt!", `<p class="note big">You're out of cash and out of lemons. Don't worry, we're not gonna tell anybody...</p><p class="note">Lasted ${G.day} days · ${G.totalCups} cups sold.</p>`, [{ t: "MAIN MENU", fn: () => { try { localStorage.removeItem("lemonade.slot" + slot); } catch (e) { } G = null; menu(); } }]); }
 
 let cx = null;
+const LOFF = { suburbs: -.08, park: 0, beach: -.2, downtown: -.15, mall: -.1, marina: -.15, stadium: -.05, terminal: -.15, tourist: -.1, amusement: -.1 };
 function drawDay(t) {
   if (!cx) { cx = $("#cv").getContext("2d"); }
   cx.setTransform(2, 0, 0, 2, 0, 0); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
@@ -1497,7 +1498,7 @@ function drawDay(t) {
   if (DAY.mixing > 0) cx.drawImage(ART.icon("lemon"), Math.round(sp[0] - 8), Math.round(sp[1] - 82 - (Math.floor(t / 200) % 3)), 16, 16);
   const ppl = DAY.walkers.slice().sort((a, b) => ((a.st === "queue") - (b.st === "queue")) * -1e4 + a.x - b.x + (a.y - b.y) * 3);
   for (const p of ppl) {
-    const lane = p.st === "queue" ? -.34 : (p.y - 153.5) / 30 - .22, pt = ISO.pathPoint(p.x, lane);
+    const lane = p.st === "queue" ? -.34 : (p.y - 153.5) / 60 + (LOFF[G.loc] ?? -.1), pt = ISO.pathPoint(p.x, lane);
     const fr = p.st === "drink" ? ["drink", "drink1", "drink", "drink3"][Math.floor(p.ph) % 4] : p.st === "queue" ? (p.tapped ? (Math.floor(t / 180) % 2 ? "w1" : "stand") : "stand") : ["stand", "w1", "stand", "w3"][Math.floor(p.ph) % 4];
     const flip = p.dir < 0 && p.st !== "queue", X = Math.round(pt[0]), Y = Math.round(pt[1]);
     NA.draw(cx, NA.person(p.look, fr), X, Y + 1, p.look.t === "kid" ? 23 : 29, flip);
