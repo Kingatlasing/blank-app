@@ -132,6 +132,15 @@ p{margin:0;line-height:1.3}
 #frame.menuv .quote{background:rgba(20,60,14,.82)}
 img.pix,canvas.pix{image-rendering:auto}
 canvas.pix.logo{image-rendering:pixelated}
+
+.dinfo{position:absolute;left:6px;top:30px;width:196px;background:rgba(30,92,22,.94);border:2px solid var(--edge);box-shadow:inset 0 0 0 2px var(--dark);border-radius:4px;padding:5px 8px;z-index:8;font-size:10px}
+.dinfo h3{margin:3px 0 2px;font-size:11px;color:var(--lemon);letter-spacing:.06em}
+.dinfo .dr{display:flex;justify-content:space-between;align-items:center;gap:6px;line-height:1.5}.dinfo .dr b{display:flex;align-items:center;gap:2px;font-weight:600}
+.dinfo .dc{display:flex;justify-content:space-between;margin:2px 0 3px}.dinfo .dc span{display:flex;align-items:center;gap:2px;font-weight:700}
+.dlg{position:absolute;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:30}
+.dbox{width:300px;background:var(--pan);border:3px solid var(--edge);box-shadow:inset 0 0 0 2px var(--dark);border-radius:5px;padding:12px}
+.dq{display:flex;gap:10px;align-items:center;font-size:13px;line-height:1.3}.dq b{width:26px;height:26px;flex:none;display:grid;place-items:center;background:var(--lemon);color:var(--ink);text-shadow:none;border-radius:50%;font-size:16px}
+.dk{display:block;margin:8px 0;font-size:11px;color:var(--soft)}.dbt{display:flex;gap:8px;justify-content:flex-end}.dbt .bb{margin:0!important}
 </style>
 <div id="app"><div id="frame">
   <canvas id="cv" width="960" height="640" hidden></canvas>
@@ -1399,7 +1408,7 @@ function carousel(kind) {
   };
   const setBar = () => {
     const k = list[i];
-    if (kind === "up") { const own = !!G.up[k], u = UPG[k], lock = u.req && !G.up[u.req]; bar([{ t: "BACK", fn: hub }, { t: "BUY", dis: own || lock, fn: () => { if (G.cash < u.price) { sfx("bad"); return toast("You don't have enough money yet."); } G.cash -= u.price; G.up[k] = 1; G.equipValue += u.price; sfx("buy"); toast(`SWEET! You bought the ${u.name}.`); store(); draw(); setBar(); } }]); }
+    if (kind === "up") { const own = !!G.up[k], u = UPG[k], lock = u.req && !G.up[u.req]; bar([{ t: "BACK", fn: hub }, { t: "BUY", dis: own || lock, fn: () => { if (G.cash < u.price) { sfx("bad"); return toast("You don't have enough money yet."); } confirmBuy(u.name, () => { G.cash -= u.price; G.up[k] = 1; G.equipValue += u.price; sfx("buy"); toast(`SWEET! You bought the ${u.name}.`); store(); draw(); setBar(); }); } }]); }
     else bar([{ t: "BACK", fn: hub }, { t: G.staff[k] ? "FIRE" : "HIRE", fn: () => { if (!G.staff[k] && hired().length >= staffSlots()) { sfx("bad"); return toast(`Your stand only fits ${staffSlots()} staff. Upgrade your stand to hire more.`); } G.staff[k] = !G.staff[k]; toast(G.staff[k] ? `${STAFF[k].name} joins the team.` : `${STAFF[k].name} has been let go.`); store(); draw(); setBar(); } }]);
   };
   draw(); setBar();
@@ -1454,11 +1463,12 @@ function beginDay() {
   dayBar(); startLoop();
 }
 function dayBar() {
-  bar([{ t: "FF", fn: () => { speed = speed === 1 ? 4 : 1; dayBar(); }, cls: speed > 1 ? "on" : "" }, { t: "»»", fn: skipDay }]);
+  bar([{ t: "FF", fn: () => { speed = speed === 1 ? 4 : 1; dayBar(); }, cls: speed > 1 ? "on" : "" }, { t: "i", fn: toggleDayInfo }, { t: "»»", fn: skipDay }]);
   $("#bHome").hidden = true; $(".cashb").insertAdjacentHTML("afterend", '<span id="clock"></span>');
 }
 function skipDay() { while (DAY && DAY.t < 600) simStep(2); while (DAY && DAY.queue.length && DAY.t < 660) simStep(2); if (DAY) finishDay(); }
 function finishDay() {
+  { const e = $("#dinfo"); if (e) e.remove(); }
   const R = endDay(); R.rent = LOCS[G.loc].rent; G.lastResult = R; sfx("end");
   if (!G.over) rollForecast(); store(); stopDayView();
   $("#cv").hidden = true; $("#frame").classList.remove("day"); top_(true);
@@ -1532,6 +1542,30 @@ function loop(t) {
   if ((DAY.t >= 600 && !DAY.queue.length) || DAY.t >= 660) return finishDay();
   raf = requestAnimationFrame(loop);
 }
+
+/* ---------- confirm dialog + in-day info panel (as in the original) ---------- */
+function confirmBuy(name, go) {
+  if (OPT.noask) return go();
+  const d = document.createElement("div"); d.className = "dlg"; d.innerHTML = `<div class="dbox"><div class="dq"><b>?</b><span>Are you sure you want to buy the ${esc(name)}?</span></div><label class="dk"><input type="checkbox" id="dka"> Don't ask again</label><div class="dbt"><button class="bb" data-x="0">CANCEL</button><button class="bb go" data-x="1">OK</button></div></div>`;
+  $("#frame").appendChild(d);
+  d.onclick = e => { const b = e.target.closest("[data-x]"); if (!b) return; if (b.dataset.x === "1" && $("#dka").checked) OPT.noask = true; d.remove(); if (b.dataset.x === "1") go(); };
+}
+function dayInfoHTML() {
+  const D = DAY; if (!D) return "";
+  const pr = D.rev - D.cost, comp = Object.values(D.complaints).reduce((a, b) => a + b, 0), happy = (D.bub.love || 0) + (D.bub.good || 0);
+  const own = Object.keys(UPG).filter(k => G.up[k]).map(k => I(UPG[k].icon || k, 18)).join("");
+  const adv = Object.values(G.ads).reduce((a, b) => a + b, 0), r = G.recipe;
+  return `<h3>PERFORMANCE</h3><div class="dr"><span>Cups sold</span><b>${D.sold}</b></div><div class="dr"><span>Profit</span><b>${pr < 0 ? "-" : ""}${Math.abs(pr).toFixed(2)} $</b></div>
+  <div class="dc"><span title="Lost">${I("people", 14)}${D.missed}</span><span>${I("heart", 14)}${happy}</span><span>${I("newspaper", 14)}${comp}</span><span>${I("coin", 14)}${D.sold}</span></div>
+  <h3>TODAY'S SETTING</h3><div class="dr"><span>Rent</span><b>${LOCS[G.loc].name}</b></div><div class="dr"><span>Upgrades</span><b class="ow">${own || "none"}</b></div>
+  <div class="dr"><span>Advertising</span><b>${adv.toFixed(2)} $</b></div><div class="dr"><span>Cup Price</span><b>${G.price.toFixed(2)} $</b></div>
+  <div class="dr"><span>Recipe</span><b class="ow">${I("lemon", 14)}${r.lemons} ${I("sugar", 14)}${r.sugar} ${I("ice", 14)}${r.ice}</b></div>`;
+}
+function toggleDayInfo() {
+  let el = $("#dinfo"); if (el) { el.remove(); return; }
+  el = document.createElement("div"); el.id = "dinfo"; el.className = "dinfo"; $("#frame").appendChild(el); el.innerHTML = dayInfoHTML(); hydrate(el); el.onclick = () => el.remove();
+}
+setInterval(() => { const el = $("#dinfo"); if (!el) return; if (typeof DAY === "undefined" || !DAY || view !== "day") return el.remove(); el.innerHTML = dayInfoHTML(); hydrate(el); }, 400);
 
 /* boot */
 (function () {
