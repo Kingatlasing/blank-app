@@ -93,7 +93,8 @@ p{margin:0;line-height:1.3}
 .card .here{position:absolute;left:10px;bottom:8px;color:var(--lemon);font-size:11px}
 .card .desc{font-size:13px;line-height:1.35;padding-right:24px}
 /* sheets & results */
-.sheet{height:100%;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+.logo2{width:250px;height:74px;background:var(--ribbon) center/100% 100% no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:-4px;font-family:'Pixelify Sans',monospace;line-height:.95;filter:drop-shadow(0 2px 0 rgba(0,0,0,.35))}.logo2 b{font-size:25px;color:#fff;-webkit-text-stroke:3px #7a3a0a;paint-order:stroke fill;letter-spacing:1px}.logo2 i{font-style:normal;font-size:20px;color:#ffe94a;-webkit-text-stroke:2px #7a3a0a;paint-order:stroke fill;letter-spacing:3px}
+.sheet.parch h2{color:#7a3a0a!important;text-shadow:none!important;margin:8px 0 2px 30px}.sheet.parch .seg button:not([aria-pressed=true]){color:#fff4c0}.sheet.parch .optrow{padding:2px 0}.sheet.parch{background:var(--panel) center/100% 100% no-repeat;padding:20px 44px 18px}.sheet{color:#4a2a10;height:100%;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
 .rh{display:flex;align-items:center;justify-content:space-between}
 .seg{display:flex;border:2px solid var(--dark);border-radius:3px;overflow:hidden}.seg button{padding:3px 8px;font-size:11px;background:var(--pan2)}.seg button[aria-pressed="true"]{background:var(--lemon);color:var(--ink);text-shadow:none}
 .optrow{display:flex;justify-content:space-between;align-items:center;padding:8px 4px;font-size:14px;border-bottom:1px solid var(--pan2)}
@@ -141,6 +142,9 @@ canvas.pix.logo{image-rendering:pixelated}
 .dbox{width:300px;background:var(--pan);border:3px solid var(--edge);box-shadow:inset 0 0 0 2px var(--dark);border-radius:5px;padding:12px}
 .dq{display:flex;gap:10px;align-items:center;font-size:13px;line-height:1.3}.dq b{width:26px;height:26px;flex:none;display:grid;place-items:center;background:var(--lemon);color:var(--ink);text-shadow:none;border-radius:50%;font-size:16px}
 .dk{display:block;margin:8px 0;font-size:11px;color:var(--soft)}.dbt{display:flex;gap:8px;justify-content:flex-end}.dbt .bb{margin:0!important}
+.thm{display:flex;gap:6px;align-items:center;margin:3px 0 5px;font-size:9px}.thm i{width:8px;height:26px;border:1px solid #5a3a20;border-radius:4px;background:#fff;position:relative;overflow:hidden;flex:none}.thm em{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(#ff5a3a,#ffb03a)}.thm b.ok{color:#2a8a2a}.thm b.no{color:#c8382a}
+.ownrow{position:absolute;right:8px;top:4px;width:215px;display:flex;align-items:center;gap:4px;background:rgba(255,248,214,.92);border:1px solid #c8a850;border-radius:6px;padding:2px 4px;font-size:8px}.ownrow>div{flex:1;display:flex;gap:3px;min-height:24px;overflow:hidden;align-items:center}.ownrow button{font:inherit;border:0;background:#e8c850;border-radius:3px;padding:1px 5px}.ownrow button:disabled{opacity:.3}.ownrow em{opacity:.6}
+.bk{width:100%;height:30px;margin-top:4px;font:9px monospace;border:1px solid #b89850;border-radius:4px;background:#fffbe8;resize:none}
 </style>
 <div id="app"><div id="frame">
   <canvas id="cv" width="960" height="640" hidden></canvas>
@@ -860,7 +864,7 @@ const ART_READY = Promise.all(Object.entries(ASSET_SRC).map(([k, s]) => new Prom
   ART_READY.then(() => {
     const s = document.documentElement.style, u = k => IMG[k] ? `url(${IMG[k].src})` : "none";
     s.setProperty("--b-green", u("ui_btn_green")); s.setProperty("--b-yellow", u("ui_btn_yellow")); s.setProperty("--b-red", u("ui_btn_red"));
-    s.setProperty("--s-green", u("ui_sq_green")); s.setProperty("--s-yellow", u("ui_sq_yellow")); s.setProperty("--title", u("title"));
+    s.setProperty("--s-green", u("ui_sq_green")); s.setProperty("--s-yellow", u("ui_sq_yellow")); s.setProperty("--title", u("title")); s.setProperty("--ribbon", u("ui_ribbon")); s.setProperty("--panel", u("ui_panel"));
   });
 })();
 
@@ -1041,6 +1045,7 @@ function startDay() {
     t: 0, T, w, traffic, thirst, vis, service, mix, pat, tasteB: hired().reduce((a, k) => a + (STAFF[k].taste || 0), 0), tony: !!G.staff.tony, wtpMul: L.wealth * (ev.wtp || 1) * (1 - wet * .15) * (.7 + clamp((T - 10) / 20, 0, 1) * .6),
     walkers: [], queue: [], pitcher: 0, mixing: 0, serveT: 0, closed: false, sold: 0, rev: 0, visitors: 0, missed: 0, complaints: { price: 0, wait: 0, out: 0, recipe: 0 }, tastes: [], why: {}, spawnAcc: 0, rain: [], feed: [], bub: {}, log: [], used: { lemons: 0, sugar: 0, ice: 0, cups: 0 }, cost: 0
   };
+  if (Math.random() < .4) { const k = pick(["bus", "parade", "rival"]); DAY.ev = { k, at: rand(50, 330), done: false, msg: { bus: "A school bus unloads a crowd of kids!", parade: "A street parade is passing by!", rival: "A rival lemonade stand opened across the street!" }[k] }; }
   for (let i = 0; i < (wet ? 140 : 0); i++) DAY.rain.push({ x: Math.random() * 240, y: Math.random() * 160, s: rand(2, 4) });
   return null;
 }
@@ -1065,6 +1070,15 @@ function simStep(dm) { // dm = game minutes
     const dir = Math.random() < .5 ? 1 : -1, interest = clamp(.16 + ls.pop * .5 + ls.sat * .22 + D.vis, 0, .95) * D.thirst * TYPE[type].thirst;
     D.walkers.push({ look: ART.randomLook(type), type, x: dir > 0 ? -14 : 254, y: 150 + Math.random() * 7, dir, sp: rand(.9, 1.4) * (type === "jogger" ? 2 : type === "senior" ? .7 : 1), want: Math.random() < interest && !D.closed, st: "walk", ph: Math.random() * 4, wait: 0, bub: null, bt: 0 });
   }
+  // random street events
+  if (D.ev && !D.ev.done && D.t >= D.ev.at) {
+    const e = D.ev; e.done = true; D.evMsg = e.msg; D.evT = 40; D.log.push(e.msg);
+    if (e.k === "bus") for (let i = 0; i < 8; i++) { const dir = Math.random() < .5 ? 1 : -1; D.walkers.push({ look: ART.randomLook(i % 4 ? "kid" : "teen"), type: i % 4 ? "kid" : "teen", x: dir > 0 ? -14 - i * 9 : 254 + i * 9, y: 150 + Math.random() * 7, dir, sp: rand(.9, 1.2), want: Math.random() < .75, st: "walk", ph: Math.random() * 4, wait: 0, bub: null, bt: 0 }); D.visitors++; }
+    if (e.k === "parade") e.until = D.t + 120;
+    if (e.k === "rival") { D.thirst *= .78; e.until = 999; }
+  }
+  if (D.ev && D.ev.k === "parade" && D.ev.done && D.t < D.ev.until) D.spawnAcc += dm * .06 * D.traffic / 100;
+  if (D.evT > 0) D.evT -= dm;
   // walkers move (12 px / game minute baseline)
   for (const p of D.walkers) {
     p.ph += dm * p.sp * .9;
@@ -1082,7 +1096,7 @@ function simStep(dm) { // dm = game minutes
       const lim = D.pat * TYPE[p.type].pat;
       if (!p.tapped && p.wait > lim * .6 && i > 0) { p.tapped = true; p.bub = "wait"; p.bt = 5; }
       p.x += clamp(tx - p.x, -dm * 8, dm * 8); p.y += clamp(ty - p.y, -dm * 4, dm * 4);
-      if (p.wait > lim && i > 0) { D.queue.splice(i, 1); p.st = "walk"; p.want = false; p.bub = "wait"; p.bt = 8; D.missed++; D.complaints.wait++; p.dir = -1; p.y = 152; note(p); }
+      if (p.wait > lim && i > 0) { D.queue.splice(i, 1); p.st = "walk"; p.want = false; p.bub = "wait"; p.bt = 12; D.missed++; D.complaints.wait++; p.dir = -1; p.y = 152; p.angry = true; p.sp *= 1.6; note(p); sfx("bad"); }
     } else if (p.st === "drink") { p.x += p.dir * p.sp * 5 * dm; if (p.x < -20 || p.x > 260) p.gone = true; }
   }
   // service
@@ -1190,7 +1204,24 @@ window.addEventListener("resize", fit); window.addEventListener("orientationchan
 let AC = null;
 function audioOn() { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } if (AC && AC.state === "suspended") AC.resume(); }
 function tone(f, d, v = .1, type = "square", delay = 0, slide = 0) { if (!AC || !OPT.sound) return; const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02); }
-let lastCash = 0;
+let lastCash = 0, AMB = null;
+function ambience(on) {
+  if (!on || !AC || !OPT.sound) { if (AMB) { try { AMB.g.gain.setTargetAtTime(0, AC.currentTime, .15); const a = AMB; setTimeout(() => { try { a.s.stop(); a.s2.stop(); } catch (e) { } }, 600); } catch (e) { } AMB = null; } return; }
+  if (AMB) return;
+  const mk = (kind) => { const b = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = kind ? w : (l + .02 * w) / 1.02; d[i] = kind ? w : l * 3.5; } const s = AC.createBufferSource(); s.buffer = b; s.loop = true; return s; };
+  const g = AC.createGain(); g.gain.value = 0; g.connect(AC.destination);
+  const s = mk(0), f = AC.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 420; const sg = AC.createGain(); sg.gain.value = .5; s.connect(f); f.connect(sg); sg.connect(g);
+  const s2 = mk(1), f2 = AC.createBiquadFilter(); f2.type = "highpass"; f2.frequency.value = 3200; const rg = AC.createGain(); rg.gain.value = 0; s2.connect(f2); f2.connect(rg); rg.connect(g);
+  s.start(); s2.start(); g.gain.setTargetAtTime(.5, AC.currentTime, .6); AMB = { g, s, s2, sg, rg, f, bird: 0 };
+}
+function ambTick() {
+  if (!AMB || !DAY || !AC) return; const q = DAY.queue.length, wet = DAY.rain.length > 0;
+  AMB.sg.gain.setTargetAtTime(.35 + Math.min(q, 10) * .07 + DAY.walkers.length * .01, AC.currentTime, .3);
+  AMB.f.frequency.setTargetAtTime(380 + Math.min(q, 10) * 70, AC.currentTime, .3);
+  AMB.rg.gain.setTargetAtTime(wet ? .22 : 0, AC.currentTime, .5);
+  if (!wet && DAY.t < 300 && performance.now() > AMB.bird) { AMB.bird = performance.now() + 2500 + Math.random() * 5000; const f = 2400 + Math.random() * 900; tone(f, .07, .02, "sine", 0, f * 1.3); tone(f * 1.1, .07, .02, "sine", .1, f * 1.4); }
+  if (DAY.evT > 36 && DAY.ev) { if (DAY.ev.k === "parade") [392, 523, 659].forEach((f, i) => tone(f, .1, .03, "square", i * .12)); if (DAY.ev.k === "bus") tone(180, .35, .04, "sawtooth", 0, 140); }
+}
 function sfx(n) {
   if (n === "cash") { if (performance.now() - lastCash < 90) return; lastCash = performance.now(); tone(1568, .06, .05); tone(2093, .12, .05, "square", .06); }
   if (n === "click") tone(880, .04, .05); if (n === "buy") { tone(660, .06, .06); tone(990, .1, .06, "square", .07); }
@@ -1254,13 +1285,7 @@ function hydrateRx(root) { $$("[data-rx]", root).forEach(e => { const c = ART.re
 
 /* ---------- MENU ---------- */
 const TIPS = ["Hot days sell, cold days don't. Read the forecast before you buy ice.", "A happy customer comes back tomorrow. A cheap one might not.", "Lemons go bad. Buy for tomorrow, not for next week.", "Kids count their coins. Businesspeople count their minutes.", "Popularity only grows. Satisfaction has to be earned every day.", "The fastest stand in town wins the busiest corners.", "When it rains, everybody goes to the Mall."];
-function logo() {
-  const pb = new ART.PB(200, 46);
-  pb.ell(20, 24, 17, 14, "#ffd93a"); pb.ell(15, 19, 8, 5, "#fff27a"); pb.ell(37, 24, 2, 3, "#e8b820"); pb.ell(3, 24, 2, 3, "#e8b820"); pb.r(18, 7, 6, 3, "#3aa84a"); pb.circ(30, 10, 7, "#d8d8e0"); pb.circ(30, 10, 5, "#b8b8c8"); pb.text("$", 29, 8, "#7a7a88");
-  pb.r(13, 21, 2, 2, "#2b1d2e"); pb.r(25, 21, 2, 2, "#2b1d2e"); pb.r(16, 28, 8, 1, "#2b1d2e");
-  pb.text("LEMONADE", 46, 6, "#ffffff", 2); pb.text("TYCOON", 46, 24, "#ffd93a", 2); pb.outline("#1a3a12");
-  const c = document.createElement("canvas"); c.width = 400; c.height = 92; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(pb.c, 0, 0, 400, 92); c.className = "pix logo"; return c;
-}
+function logo() { const d = document.createElement("div"); d.className = "logo2"; d.innerHTML = "<b>LEMONADE</b><i>TYCOON</i>"; return d; }
 function menu() {
   stopDayView(); view = "menu"; top_(false); $("#cv").hidden = true; $("#frame").classList.remove("day");
   const m = mid(`<div class="menu"><span id="lg"></span><div class="quote" id="qt">${esc(TIPS[Math.floor(Math.random() * TIPS.length)])}</div><div id="msub"></div>
@@ -1289,13 +1314,18 @@ function nameEntry(mode) {
   $("#cgo").onclick = () => { const n = ($("#cn").value || "Lemonade Co.").trim().slice(0, 18); loadList("save", () => { G = newGame(n, mode); rollForecast(); store(); hub(); }); };
 }
 function sheet(title, html, btns) { view = "sheet"; mid(`<div class="sheet"><h2>${title}</h2>${html}</div>`); bar(btns || [{ t: "BACK", fn: () => G && view !== "menu" && $("#top").hidden === false ? hub() : menu() }]); }
+function backup(o) {
+  const ta = $("#bk");
+  if (o === "exp") { try { const all = { opt: OPT }; for (let i = 0; i < 6; i++) { const v = localStorage.getItem("lemonade.slot" + i); if (v) all["s" + i] = v; } const code = "LT1:" + btoa(unescape(encodeURIComponent(JSON.stringify(all)))); ta.value = code; ta.select(); try { navigator.clipboard.writeText(code).catch(() => { }); } catch (e) { } toast("Backup code ready - copy it somewhere safe."); } catch (e) { toast("Could not make a backup code."); } return; }
+  try { const t = ta.value.trim(); if (!t.startsWith("LT1:")) throw 0; const all = JSON.parse(decodeURIComponent(escape(atob(t.slice(4))))); let n = 0; for (const k in all) if (/^s\d$/.test(k)) { JSON.parse(all[k]); localStorage.setItem("lemonade.slot" + k.slice(1), all[k]); n++; } if (!n) throw 0; toast(`Restored ${n} saved game${n > 1 ? "s" : ""}. Tap Load in the menu.`, 3200); sfx("buy"); } catch (e) { toast("That backup code isn't valid."); sfx("bad"); }
+}
 function highlights() {
   const H = loadHS(); const row = (k, n, f = v => dollars(v)) => `<tr><td>${n}</td><td class="num">${H[k] ? f(H[k].v) : "No high score yet in this category."}</td><td>${H[k] ? esc(H[k].name) : ""}</td></tr>`;
   sheet("Highlights", `<table class="tb">${row("monthEarn", "Career: Highest Earnings in a Month")}${row("monthRev", "Career: Highest Revenues in a Month")}${row("gpm", "Career: Highest GPM in a Month", v => v.toFixed(1) + " %")}${row("challenge", "Challenge: Highest Earnings")}${row("lifespan", "Overall: Longest Lifespan", v => v + " days")}${row("bestDay", "Overall: Best Day")}${row("totalCups", "Overall: Total Cups Sold", v => v + " cups")}</table>`, [{ t: "BACK", fn: menu }]);
 }
 function options() {
-  sheet("Options", `<div class="optrow"><span>Temperature</span><div class="seg"><button data-o="f" aria-pressed="${OPT.f}">Fahrenheit</button><button data-o="c" aria-pressed="${!OPT.f}">Celsius</button></div></div><div class="optrow"><span>Sound effects</span><div class="seg"><button data-o="s1" aria-pressed="${OPT.sound}">On</button><button data-o="s0" aria-pressed="${!OPT.sound}">Off</button></div></div>`, [{ t: "BACK", fn: menu }]);
-  $("#mid").onclick = e => { const b = e.target.closest("[data-o]"); if (!b) return; const o = b.dataset.o; OPT.f = o === "f" ? true : o === "c" ? false : OPT.f; OPT.sound = o === "s1" ? true : o === "s0" ? false : OPT.sound; saveOpt(); options(); };
+  sheet("Options", `<div class="optrow"><span>Temperature</span><div class="seg"><button data-o="f" aria-pressed="${OPT.f}">Fahrenheit</button><button data-o="c" aria-pressed="${!OPT.f}">Celsius</button></div></div><div class="optrow"><span>Sound effects</span><div class="seg"><button data-o="s1" aria-pressed="${OPT.sound}">On</button><button data-o="s0" aria-pressed="${!OPT.sound}">Off</button></div></div><div class="optrow"><span>Backup code</span><div class="seg"><button data-o="exp">Export</button><button data-o="imp">Import</button></div></div><textarea id="bk" class="bk" placeholder="Export shows your code here. To restore, paste a code and tap Import again." spellcheck="false"></textarea>`, [{ t: "BACK", fn: menu }]); $(".sheet").classList.add("parch");
+  $("#mid").onclick = e => { const b = e.target.closest("[data-o]"); if (!b) return; const o = b.dataset.o; if (o === "exp" || o === "imp") return backup(o); OPT.f = o === "f" ? true : o === "c" ? false : OPT.f; OPT.sound = o === "s1" ? true : o === "s0" ? false : OPT.sound; saveOpt(); options(); };
 }
 const HELP = [
   ["Introduction", "You run every part of a lemonade business: recipe, price, supplies, location, staff and equipment. Career goes on for years. Challenge gives you 30 days to earn as much as you can."],
@@ -1336,7 +1366,9 @@ function recipe() {
   view = "recipe"; const R = Object.assign({}, G.recipe);
   const draw = () => {
     const old = G.recipe; G.recipe = R; const n = cupsPerPitcher(), c = costPerCup(); G.recipe = old;
-    mid(panel("Recipe", "Tweak your recipe according to the temperature, and add more ice as needed. Always keep a good balance between all ingredients.<br><br><b>Cups per pitcher: " + n + "<br>Cost per cup: " + c.toFixed(2) + " $</b>",
+    const bst = bestRecipe(G.forecast.t, LOCS[G.loc].mix).r, lo = Math.max(0, bst.ice - 2), hi = Math.min(20, bst.ice + 2), good = R.ice >= lo && R.ice <= hi, tf = Math.max(0, Math.min(1, (G.forecast.t - 5) / 35));
+    const hint = `<div class="thm"><i><em style="height:${Math.round(tf * 100)}%"></em></i><span>${deg(G.forecast.t)} forecast. Try <b>${lo}-${hi} ice</b> <b class="${good ? "ok" : "no"}">${good ? "✔ good" : R.ice < lo ? "▲ add ice" : "▼ less ice"}</b></span></div>`;
+    mid(panel("Recipe", "Tweak your recipe according to the temperature, and add more ice as needed.<br>" + hint + "<b>Cups per pitcher: " + n + "<br>Cost per cup: " + c.toFixed(2) + " $</b>",
       `${I("dispenser", 22)}${stepHTML("lemons", "lemon", R.lemons)}${stepHTML("sugar", "sugar", R.sugar)}${stepHTML("ice", "ice", R.ice)}`));
     holdRepeat($("#mid"), (k, d) => { R[k] = clamp(R[k] + d, 0, k === "ice" ? 20 : 12); draw(); });
   };
@@ -1385,7 +1417,7 @@ function rent() {
     mid(`<div class="pane one"><div class="lt"><h2>Locations</h2><p>Choose a location.</p></div></div>
      <div class="car"><button class="ar big l" data-c="-1" aria-label="Previous">◀</button><div class="card">${info ? `<p class="desc">${l.desc}</p>` : `<span data-th="${k}"></span><div class="cm"><b>${l.name}</b><small>${l.tag}</small><small>popularity</small><i class="bar"><em style="width:${s.pop * 100}%"></em></i><small>satisfaction</small><i class="bar"><em style="width:${s.sat * 100}%;background:#ffd93a"></em></i></div>`}
      <button class="q" data-q aria-label="Info">?</button><div class="price num">${l.rent.toFixed(2)} $</div>${k === G.loc ? `<div class="here">You are here today.</div>` : ""}</div><button class="ar big r" data-c="1" aria-label="Next">▶</button></div>`);
-    $("#mid").onclick = e => { const c = e.target.closest("[data-c]"); if (c) { i = (i + +c.dataset.c + keys.length) % keys.length; info = false; sfx("click"); draw(); } if (e.target.closest("[data-q]")) { info = !info; draw(); } };
+    $("#mid").onclick = e => { const ow = e.target.closest("[data-ow]"); if (ow) { ownOff += +ow.dataset.ow; sfx("click"); draw(); return; } const c = e.target.closest("[data-c]"); if (c) { i = (i + +c.dataset.c + keys.length) % keys.length; info = false; sfx("click"); draw(); } if (e.target.closest("[data-q]")) { info = !info; draw(); } };
   };
   draw();
   bar([{ t: "CANCEL", fn: hub }, { t: "RENT", fn: () => { G.loc = keys[i]; store(); hub(); } }]);
@@ -1393,15 +1425,16 @@ function rent() {
 
 /* ---------- UPGRADES / STAFF carousel ---------- */
 function carousel(kind) {
-  view = kind; const list = kind === "up" ? Object.keys(UPG) : Object.keys(STAFF); let i = 0, info = false;
+  let ownOff = 0; view = kind; const list = kind === "up" ? Object.keys(UPG) : Object.keys(STAFF); let i = 0, info = false;
   const draw = () => {
     const k = list[i], u = kind === "up" ? UPG[k] : STAFF[k], own = kind === "up" ? !!G.up[k] : !!G.staff[k], lock = kind === "up" && u.req && !G.up[u.req];
     if (kind === "staff") return staffCard(k, info);
     mid(`<div class="pane one"><div class="lt"><h2>${kind === "up" ? "Upgrades" : "Staff"}</h2><p>${kind === "up" ? "Improve your stand to send your sales through the roof!" : "Hire the right person at the right time to send your sales through the roof."}</p></div></div>
     <div class="car"><button class="ar big l" data-c="-1" aria-label="Previous">◀</button><div class="card">${info ? `<p class="desc">${u.desc}</p>` : `${I(u.icon, 64)}<div class="cm"><b>${u.name}</b><small>${u.tag}</small>${lock ? `<small class="lock">Requires the ${UPG[u.req].name}</small>` : ""}</div>`}
-    <button class="q" data-q aria-label="Info">?</button><div class="price num">${own ? (kind === "up" ? "OWNED" : "HIRED") : kind === "up" ? u.price.toFixed(2) + " $" : u.wage.toFixed(2) + " $/day"}</div></div><button class="ar big r" data-c="1" aria-label="Next">▶</button></div>`);
+    <button class="q" data-q aria-label="Info">?</button><div class="price num">${own ? (kind === "up" ? "OWNED" : "HIRED") : kind === "up" ? u.price.toFixed(2) + " $" : u.wage.toFixed(2) + " $/day"}</div></div><button class="ar big r" data-c="1" aria-label="Next">▶</button></div>${ownStrip()}`);
     wire();
   };
+  const ownStrip = () => { const own = list.filter(k => G.up[k]), vis = 6; if (kind !== "up") return ""; ownOff = Math.max(0, Math.min(ownOff, Math.max(0, own.length - vis))); return `<div class="ownrow"><small>Owned upgrades</small><button data-ow="-1" ${ownOff <= 0 ? "disabled" : ""}>◀</button><div>${own.slice(ownOff, ownOff + vis).map(k => `<span title="${esc(UPG[k].name)}">${I(UPG[k].icon, 22)}</span>`).join("") || "<em>none yet</em>"}</div><button data-ow="1" ${ownOff + vis >= own.length ? "disabled" : ""}>▶</button></div>`; };
   const wire = () => { $("#mid").onclick = e => { const c = e.target.closest("[data-c]"); if (c) { i = (i + +c.dataset.c + list.length) % list.length; info = false; sfx("click"); draw(); setBar(); } if (e.target.closest("[data-q]")) { info = !info; draw(); } }; };
   const staffCard = (k, info) => {
     const s = STAFF[k], on = !!G.staff[k], n = hired().length, SK = [["speed", "Serving speed"], ["mix", "Pitcher mixing"], ["charm", "Charm (line patience)"], ["show", "Showmanship (draws crowds)"]];
@@ -1467,7 +1500,7 @@ function beginDay() {
   audioOn(); const err = startDay();
   if (err) { sfx("bad"); return sheet("Hold on!", `<p class="note big">${esc(err)}</p>`, [{ t: "OK", fn: hub }]); }
   sfx("start"); speed = 1; view = "day"; $("#frame").classList.add("day"); $("#cv").hidden = false; mid(""); top_(true);
-  dayBar(); startLoop();
+  dayBar(); startLoop(); ambience(true);
 }
 function dayBar() {
   bar([{ t: "FF", fn: () => { speed = speed === 1 ? 4 : 1; dayBar(); }, cls: speed > 1 ? "on" : "" }, { t: "i", fn: toggleDayInfo }, { t: "»»", fn: skipDay }]);
@@ -1499,6 +1532,7 @@ function drawDay(t) {
   const ps = G.price >= 1 ? G.price.toFixed(2) : "." + String(Math.round(G.price * 100)).padStart(2, "0");
   const crew = hired().filter(k => STAFF[k].spot === "counter").map(k => STAFF[k].look);
   hired().filter(k => STAFF[k].spot === "counter").forEach((k, i) => NA.draw(cx, NA.staff(k), sp[0] - 10 + i * 13, sp[1] - 22 - (i % 2) * 2, 30));
+  { const k = Math.max(0, Math.min(1, DAY.t / 600)), sx = (k - .5) * 46, sl = 1 + Math.abs(k - .5) * 1.6; cx.fillStyle = `rgba(20,30,10,${(.2 - Math.abs(k - .5) * .1).toFixed(3)})`; cx.beginPath(); cx.ellipse(sp[0] + sx * .6, sp[1] + 5, 26 * sl, 6, 0, 0, 7); cx.fill(); }
   const SH = [60, 72, 84, 92][lvl]; NA.draw(cx, NA.stand(lvl), sp[0], sp[1] + 6, SH);
   cx.fillStyle = "rgba(20,40,12,.85)"; cx.fillRect(Math.round(sp[0] + 16), Math.round(sp[1] - 18), 30, 12); cx.fillStyle = DAY.closed ? "#ff6a5a" : "#ffe23a"; cx.font = "bold 9px 'Pixelify Sans',monospace"; cx.textAlign = "center"; cx.fillText(DAY.closed ? "SOLD" : "$" + ps, Math.round(sp[0] + 31), Math.round(sp[1] - 9)); cx.textAlign = "left";
   if (G.staff.mascot) NA.draw(cx, NA.staff("mascot", Math.floor(t / 350) % 2), sp[0] - 46, sp[1] + 8, 40);
@@ -1510,7 +1544,9 @@ function drawDay(t) {
     const lane = p.st === "queue" ? laneAt(G.loc, p.x) - .1 : (p.y - 153.5) / 200, pt = ISO.pathPoint(p.x, lane);
     const fr = p.st === "drink" ? ["drink", "drink1", "drink", "drink3"][Math.floor(p.ph) % 4] : p.st === "queue" ? (p.tapped ? (Math.floor(t / 180) % 2 ? "w1" : "stand") : "stand") : ["stand", "w1", "stand", "w3"][Math.floor(p.ph) % 4];
     const flip = p.dir < 0 && p.st !== "queue", X = Math.round(pt[0]), Y = Math.round(pt[1]);
-    NA.draw(cx, NA.person(p.look, fr), X, Y + 1, p.look.t === "kid" ? 23 : 29, flip);
+    const bob = p.angry ? Math.round(Math.abs(Math.sin(p.ph * 2.2)) * 1.4) : 0;
+    NA.draw(cx, NA.person(p.look, fr), X, Y + 1 - bob, p.look.t === "kid" ? 23 : 29, flip);
+    if (p.angry) { const hh = p.look.t === "kid" ? 23 : 29, ph = (t / 90) % 6; cx.fillStyle = "#ff3a2a"; cx.fillRect(X - 3, Y - hh - 6, 6, 1); cx.fillRect(X - 1, Y - hh - 8, 2, 5); cx.fillStyle = "rgba(255,255,255,.8)"; cx.fillRect(X - 7 - (ph | 0) % 3, Y - hh - 2 - ph, 2, 2); cx.fillRect(X + 5 + (ph | 0) % 3, Y - hh - 3 - ph, 2, 2); }
     if (p.bub && p.bt > 0) cx.drawImage(ART.reaction(p.bub), X - 11, Y - 58);
     p.sx = X; p.sy = Y;
   }
@@ -1526,7 +1562,12 @@ function drawDay(t) {
   // daylight: cool morning -> bright noon -> golden afternoon
   { const k = Math.max(0, Math.min(1, DAY.t / 600)), m = Math.max(0, 1 - k * 3.3), e = Math.max(0, (k - .55) / .45);
     if (m > 0) { cx.fillStyle = `rgba(150,185,255,${(.16 * m).toFixed(3)})`; cx.fillRect(0, 0, 480, 320); cx.fillStyle = `rgba(255,190,140,${(.07 * m).toFixed(3)})`; cx.fillRect(0, 0, 480, 320); }
-    if (e > 0) { cx.fillStyle = `rgba(255,140,50,${(.2 * e).toFixed(3)})`; cx.fillRect(0, 0, 480, 320); cx.fillStyle = `rgba(40,30,90,${(.12 * e * e).toFixed(3)})`; cx.fillRect(0, 0, 480, 320); } }
+    if (e > 0) { const g = cx.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, `rgba(255,110,70,${(.3 * e).toFixed(3)})`); g.addColorStop(1, "rgba(255,110,70,0)"); cx.fillStyle = g; cx.fillRect(0, 0, 480, 320);
+      const mp = MAPPATH[G.loc]; if (mp && e > .25) { const la = Math.min(1, (e - .25) * 2.2); for (const f of [.12, .38, .64, .9]) { const x = 480 * f, pp = ISO.pathPoint(x / 2, -.9), lx = Math.round(pp[0] * 1), ly = Math.round(pp[1] - 26); cx.fillStyle = "#2b2b36"; cx.fillRect(lx, ly, 1, 26); const rg = cx.createRadialGradient(lx, ly, 0, lx, ly, 22); rg.addColorStop(0, `rgba(255,230,140,${(.75 * la).toFixed(3)})`); rg.addColorStop(1, "rgba(255,230,140,0)"); cx.fillStyle = rg; cx.fillRect(lx - 22, ly - 22, 44, 44); cx.fillStyle = `rgba(255,245,200,${la.toFixed(2)})`; cx.fillRect(lx - 1, ly - 1, 3, 3); } }
+      cx.fillStyle = `rgba(255,140,50,${(.2 * e).toFixed(3)})`; cx.fillRect(0, 0, 480, 320); cx.fillStyle = `rgba(40,30,90,${(.12 * e * e).toFixed(3)})`; cx.fillRect(0, 0, 480, 320); } }
+  if (DAY.ev && DAY.ev.k === "rival" && DAY.ev.done) { const rp = [sp[0] - 118, sp[1] - 34]; cx.globalAlpha = .92; NA.draw(cx, NA.stand(0), rp[0], rp[1], 54, true); cx.globalAlpha = 1; cx.fillStyle = "#7a1a1a"; cx.fillRect(rp[0] - 14, rp[1] - 52, 28, 9); cx.fillStyle = "#fff"; cx.font = "bold 7px 'Pixelify Sans',monospace"; cx.textAlign = "center"; cx.fillText("RIVAL", rp[0], rp[1] - 45); cx.textAlign = "left"; }
+  if (DAY.ev && DAY.ev.k === "bus" && DAY.ev.done && DAY.evT > 0) { const bx = 240 - (40 - DAY.evT) * 0; }
+  if (DAY.evT > 0 && DAY.evMsg) { const a = Math.min(1, DAY.evT / 8); cx.globalAlpha = a; cx.fillStyle = "rgba(20,12,30,.85)"; cx.fillRect(40, 8, 400, 22); cx.fillStyle = "#ffd93a"; cx.font = "bold 11px 'Pixelify Sans',monospace"; cx.textAlign = "center"; cx.fillText(DAY.evMsg, 240, 23); cx.textAlign = "left"; cx.globalAlpha = 1; }
   // clock
   { const pr = DAY.rev - DAY.cost; cx.fillStyle = "rgba(20,60,14,.8)"; cx.fillRect(364, 28, 112, 24); cx.fillStyle = "#fff"; cx.font = "bold 8px 'Pixelify Sans',monospace"; cx.textAlign = "left"; cx.fillText("CUPS SOLD  " + DAY.sold, 368, 38); cx.fillStyle = pr >= 0 ? "#b6ff7a" : "#ff8a7a"; cx.fillText("PROFIT  " + (pr < 0 ? "-" : "") + "$" + Math.abs(pr).toFixed(2), 368, 48); }
   const h = 8 + Math.floor(DAY.t / 60), mi = Math.floor(DAY.t % 60), hh = h > 12 ? h - 12 : h;
@@ -1546,7 +1587,7 @@ function showHint(f) {
   clearTimeout(hintTO); hintTO = setTimeout(() => { h.hidden = true; }, 3200);
 }
 function startLoop() { cancelAnimationFrame(raf); lastT = performance.now(); raf = requestAnimationFrame(loop); }
-function stopDayView() { cancelAnimationFrame(raf); const h = $("#hint"); if (h) h.hidden = true; }
+function stopDayView() { ambience(false); cancelAnimationFrame(raf); const h = $("#hint"); if (h) h.hidden = true; }
 let liveTick = 0;
 function loop(t) {
   if (!DAY) return; const dt = Math.min(.1, (t - lastT) / 1000); lastT = t;
@@ -1580,6 +1621,7 @@ function toggleDayInfo() {
   let el = $("#dinfo"); if (el) { el.remove(); return; }
   el = document.createElement("div"); el.id = "dinfo"; el.className = "dinfo"; $("#frame").appendChild(el); el.innerHTML = dayInfoHTML(); hydrate(el); el.onclick = () => el.remove();
 }
+setInterval(() => { if (view === "day") ambTick(); }, 700);
 setInterval(() => { const el = $("#dinfo"); if (!el) return; if (typeof DAY === "undefined" || !DAY || view !== "day") return el.remove(); el.innerHTML = dayInfoHTML(); hydrate(el); }, 400);
 
 /* boot */
