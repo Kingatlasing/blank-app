@@ -1070,7 +1070,7 @@ function startDay() {
     t: 0, T, w, traffic, thirst, vis, service, mix, pat, tasteB: hired().reduce((a, k) => a + (STAFF[k].taste || 0), 0), tony: !!G.staff.tony, wtpMul: L.wealth * (ev.wtp || 1) * (1 - wet * .15) * (.7 + clamp((T - 10) / 20, 0, 1) * .6),
     walkers: [], queue: [], pitcher: 0, mixing: 0, serveT: 0, closed: false, sold: 0, rev: 0, visitors: 0, missed: 0, complaints: { price: 0, wait: 0, out: 0, recipe: 0 }, tastes: [], why: {}, spawnAcc: 0, rain: [], feed: [], bub: {}, log: [], used: { lemons: 0, sugar: 0, ice: 0, cups: 0 }, cost: 0
   };
-  if (Math.random() < .4) { const k = pick(["bus", "parade", "rival"]); DAY.ev = { k, at: rand(50, 330), done: false, msg: { bus: "A school bus unloads a crowd of kids!", parade: "A street parade is passing by!", rival: "A rival lemonade stand opened across the street!" }[k] }; }
+  if (Math.random() < .4) { const k = pick((MAPPATH[G.loc] || {}).road || G.loc === "park" ? ["bus", "parade", "rival"] : ["bus", "rival"]); DAY.ev = { k, at: rand(50, 330), done: false, msg: { bus: "A school bus unloads a crowd of kids!", parade: "A street parade is passing by!", rival: "A rival lemonade stand opened across the street!" }[k] }; }
   { const fs = slotsForecast(), d = WKEYS.indexOf(w) - WKEYS.indexOf(f.w); DAY.wp = fs.map(x => WKEYS[clamp(WKEYS.indexOf(x[1]) + d, 0, 5)]); DAY.wp[1] = w; }
   for (let i = 0; i < 140; i++) DAY.rain.push({ x: Math.random() * 240, y: Math.random() * 160, s: rand(2, 4) });
   return null;
@@ -1248,6 +1248,8 @@ let AC = null;
 function audioOn() { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } if (AC && AC.state === "suspended") AC.resume(); }
 function tone(f, d, v = .1, type = "square", delay = 0, slide = 0) { if (!AC || !OPT.sound) return; const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02); }
 let lastCash = 0, AMB = null;
+const PARADE_ROUTE = { park: [[75, 76], [200, 152.5], [280, 197.5], [410, 267.5]] }; // hand-checked clear lawn, logical px
+function yOn(L, x) { for (let i = 0; i < L.length - 1; i++) if (x <= L[i + 1][0] || i === L.length - 2) { const f = (x - L[i][0]) / ((L[i + 1][0] - L[i][0]) || 1); return L[i][1] + f * (L[i + 1][1] - L[i][1]); } }
 function ambience(on) {
   if (!on || !AC || !OPT.sound) { if (AMB) { try { AMB.g.gain.setTargetAtTime(0, AC.currentTime, .15); const a = AMB; setTimeout(() => { try { a.s.stop(); a.s2.stop(); } catch (e) { } }, 600); } catch (e) { } AMB = null; } return; }
   if (AMB) return;
@@ -1569,6 +1571,7 @@ function drawDay(t) {
   if (!cx) { cx = $("#cv").getContext("2d"); }
   cx.setTransform(2, 0, 0, 2, 0, 0); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
   const L = ISO.layers(G.loc), sp = ISO.standPos();
+  const PRT = PARADE_ROUTE[G.loc];
   const LAMPS = G.loc === "mall" || G.loc === "downtown" ? [] : [.1, .32, .86];
   if (L.back) cx.drawImage(L.back, 0, 0, 480, 320); cx.imageSmoothingEnabled = false;
   const ndt = Math.min(.1, (t - (drawDay.lt || t)) / 1000); drawDay.lt = t;
@@ -1583,6 +1586,16 @@ function drawDay(t) {
   if (G.staff.lola) { const lp = ISO.pathPoint(196, -.5), fr = Math.floor(t / 400) % 2; NA.draw(cx, NA.staff("lola"), lp[0], lp[1] + 1, 34, fr); cx.fillStyle = "#ff5ad8"; const ny = (t / 25) % 18; cx.fillRect(Math.round(lp[0] + 6), Math.round(lp[1] - 34 - ny), 2, 3); cx.fillRect(Math.round(lp[0] + 8), Math.round(lp[1] - 36 - ny), 2, 1); }
   if (G.up.speakers && Math.floor(t / 300) % 2) { cx.fillStyle = "#ff5ad8"; cx.fillRect(sp[0] - 34, sp[1] - 26 - (Math.floor(t / 150) % 8), 2, 2); cx.fillRect(sp[0] + 32, sp[1] - 28 - (Math.floor(t / 170) % 8), 2, 2); }
   if (DAY.mixing > 0) cx.drawImage(ART.icon("lemon"), Math.round(sp[0] - 8), Math.round(sp[1] - 82 - (Math.floor(t / 200) % 3)), 16, 16);
+  // makeshift parade route across the lawn (park): only drawn while a parade is on
+  if (PRT && DAY.ev && DAY.ev.k === "parade" && DAY.ev.done && DAY.t < DAY.ev.at + 70) {
+    const k = Math.min(1, (DAY.t - DAY.ev.at) / 4, (DAY.ev.at + 70 - DAY.t) / 6), x0 = PRT[0][0], x1 = PRT[PRT.length - 1][0], HW = 10;
+    cx.save(); cx.globalAlpha = k; cx.beginPath();
+    for (let x = x0; x <= x1; x += 4) cx.lineTo(x, yOn(PRT, x) - HW); for (let x = x1; x >= x0; x -= 4) cx.lineTo(x, yOn(PRT, x) + HW);
+    cx.closePath(); cx.fillStyle = "#8a7a62"; cx.fill(); cx.strokeStyle = "#6a5a44"; cx.lineWidth = 1; cx.stroke();
+    cx.fillStyle = "rgba(255,255,255,.55)"; for (let x = x0 + 8; x < x1 - 8; x += 14) cx.fillRect(x, yOn(PRT, x) - .5, 6, 1);
+    for (let x = x0 + 4; x <= x1; x += 26) for (const s of [-1, 1]) { const y = yOn(PRT, x) + s * (HW + 1); cx.fillStyle = "#f07a1a"; cx.beginPath(); cx.moveTo(x - 2, y + 1); cx.lineTo(x + 2, y + 1); cx.lineTo(x, y - 4); cx.closePath(); cx.fill(); cx.fillStyle = "#fff"; cx.fillRect(x - 1, y - 2, 2, 1); }
+    cx.restore();
+  }
   if (IMG.ev_lamp) for (const f of LAMPS) { const pp = ISO.pathPoint(240 * f, -1.05); NA.draw(cx, IMG.ev_lamp, Math.round(pp[0]), Math.round(pp[1]) + 2, 40); }
   const ppl = DAY.walkers.slice().sort((a, b) => ((a.st === "queue") - (b.st === "queue")) * -1e4 + a.x - b.x + (a.y - b.y) * 3);
   for (const p of ppl) {
@@ -1595,7 +1608,7 @@ function drawDay(t) {
     if (p.bub && p.bt > 0) cx.drawImage(ART.reaction(p.bub), X - 11, Y - 58);
     p.sx = X; p.sy = Y;
   }
-  if (DAY.ev && DAY.ev.k === "parade" && DAY.ev.done && !(MAPPATH[G.loc] || {}).road) { const fx = NA.floatX(); if (fx > -60 && fx < 300) { const pp = ISO.pathPoint(fx, .55); NA.drawVeh(cx, "float", 1, pp[0], pp[1], .85); } }
+  if (PRT && DAY.ev && DAY.ev.k === "parade" && DAY.ev.done) { const X = 60 + (DAY.t - DAY.ev.at) * 8; if (X > 60 && X < 425) { const al = Math.min(1, (X - 60) / 22, (425 - X) / 22); cx.globalAlpha = al; NA.drawVeh(cx, "float", 1, X, yOn(PRT, X), .85); cx.globalAlpha = 1; } }
   for (const p of ppl) { if (p.st === "queue") { const qi = DAY.queue.indexOf(p); if (qi > 0) { const L = (typeof TYPE !== "undefined" ? DAY.pat * TYPE[p.type].pat : 1), f = Math.max(0, Math.min(1, 1 - p.wait / L)), bh = p.look.t === "kid" ? 23 : 29, bx = p.sx - 10, by = p.sy - bh - 5; cx.fillStyle = "#1a1020"; cx.fillRect(bx - 1, by - 1, 22, 6); cx.fillStyle = "#5a1a1a"; cx.fillRect(bx, by, 20, 4); cx.fillStyle = f > .55 ? "#5be04a" : f > .25 ? "#ffd93a" : "#ff4a3a"; cx.fillRect(bx, by, Math.round(20 * f), 4); } } }
   NA.traffic(cx, ndt, G.loc);
   // ---- light & weather by game time: sunrise -> day -> sunset -> night; rain darkens, fog follows rain ----
