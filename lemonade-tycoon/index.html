@@ -1000,8 +1000,13 @@ function buy(k, i) {
 function taste(type, T, r = G.recipe) {
   const n = cupsPerPitcher(r), tp = TYPE[type];
   const str = (r.lemons + r.sugar * .7) / n, sour = r.lemons / Math.max(1, r.lemons + r.sugar), icePer = r.ice / n;
-  const iceIdeal = clamp((T - 10) / 5, 0, 4) + tp.ice;
-  const eS = (str - tp.str) / tp.str * .9, eR = (sour - tp.sour) * 2.4, eI = (icePer - iceIdeal) * .12;
+  const maxIcePer = 20 / (8 + 5), iceIdeal = Math.min(maxIcePer, clamp((T - 10) / 5, 0, 4) * .38 + tp.ice * .4);
+  let eS = (str - tp.str) / tp.str * .9, eR = (sour - tp.sour) * 2.4, eI = (icePer - iceIdeal) * .12;
+  // never blame the player for something they can't fix: ingredient already at the recipe maximum
+  const MX = { l: r.lemons >= 12, s: r.sugar >= 12, i: r.ice >= 20 };
+  if (MX.i && eI < 0) eI = 0;
+  if (eS < 0 && MX.l && MX.s) eS = 0;
+  if (eR > 0 && MX.s) eR = 0; if (eR < 0 && MX.l) eR = 0;
   let score = 1 - (Math.abs(eS) + Math.abs(eR) + Math.abs(eI));
   if (r.lemons === 0) score -= .6; if (r.sugar === 0) score -= .3;
   const terms = [[Math.abs(eS), eS < 0 ? "watery" : "strong"], [Math.abs(eR), eR > 0 ? "sour" : "sweet"], [Math.abs(eI), eI < 0 ? (T > 22 ? "warm" : "ice") : "watery"]].sort((a, b) => b[0] - a[0]);
@@ -1518,6 +1523,10 @@ function drawDay(t) {
     if (DAY.rain.length) { cx.fillStyle = "rgba(210,225,255,.7)"; for (const d of DAY.rain) { const X = Math.round(d.x * 2), Y = Math.round(d.y * 2); cx.fillRect(X, Y, 1, 5); } }
     if (w === "sun") { cx.fillStyle = "rgba(255,240,180,.06)"; cx.fillRect(0, 0, 480, 320); }
   }
+  // daylight: cool morning -> bright noon -> golden afternoon
+  { const k = Math.max(0, Math.min(1, DAY.t / 600)), m = Math.max(0, 1 - k * 3.3), e = Math.max(0, (k - .55) / .45);
+    if (m > 0) { cx.fillStyle = `rgba(150,185,255,${(.16 * m).toFixed(3)})`; cx.fillRect(0, 0, 480, 320); cx.fillStyle = `rgba(255,190,140,${(.07 * m).toFixed(3)})`; cx.fillRect(0, 0, 480, 320); }
+    if (e > 0) { cx.fillStyle = `rgba(255,140,50,${(.2 * e).toFixed(3)})`; cx.fillRect(0, 0, 480, 320); cx.fillStyle = `rgba(40,30,90,${(.12 * e * e).toFixed(3)})`; cx.fillRect(0, 0, 480, 320); } }
   // clock
   { const pr = DAY.rev - DAY.cost; cx.fillStyle = "rgba(20,60,14,.8)"; cx.fillRect(364, 28, 112, 24); cx.fillStyle = "#fff"; cx.font = "bold 8px 'Pixelify Sans',monospace"; cx.textAlign = "left"; cx.fillText("CUPS SOLD  " + DAY.sold, 368, 38); cx.fillStyle = pr >= 0 ? "#b6ff7a" : "#ff8a7a"; cx.fillText("PROFIT  " + (pr < 0 ? "-" : "") + "$" + Math.abs(pr).toFixed(2), 368, 48); }
   const h = 8 + Math.floor(DAY.t / 60), mi = Math.floor(DAY.t % 60), hh = h > 12 ? h - 12 : h;
