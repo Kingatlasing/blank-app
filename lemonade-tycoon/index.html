@@ -1198,7 +1198,8 @@ function ic(name, px = 32) { const c = ART.icon(name); const im = document.creat
 const I = (name, px = 24) => `<span class="icx" data-ic="${name}" data-px="${px}"></span>`;
 function hydrate(root) { $$("[data-ic]", root).forEach(e => e.replaceWith(ic(e.dataset.ic, +e.dataset.px || 24))); $$("[data-th]", root).forEach(e => { const c = ISO.thumb(e.dataset.th), im = document.createElement("canvas"); im.width = 120; im.height = 80; im.getContext("2d").drawImage(c, 0, 0); im.className = "pix th"; e.replaceWith(im); }); }
 function toast(t, ms = 2200) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; $("#frame").appendChild(d); setTimeout(() => d.remove(), ms); }
-function store() { try { localStorage.setItem("lemonade.slot" + slot, JSON.stringify(G)); } catch (e) { } }
+let saveOK = true;
+function store() { if (!G) return; try { localStorage.setItem("lemonade.slot" + slot, JSON.stringify(G)); const back = localStorage.getItem("lemonade.slot" + slot); if (!back) throw 0; if (!saveOK) saveOK = true; return true; } catch (e) { if (saveOK) { saveOK = false; try { toast("Saving is blocked in this browser - progress won't be kept after you close the page."); } catch (_) { } } return false; } }
 function readSlot(i) { try { return JSON.parse(localStorage.getItem("lemonade.slot" + i) || "null"); } catch (e) { return null; } }
 function mid(html) { $("#frame").classList.remove("menuv"); const m = $("#mid"); m.innerHTML = html; hydrate(m); m.onclick = null; return m; }
 function bar(btns) { // bottom bar: home + cash + buttons
@@ -1311,6 +1312,7 @@ function slotsForecast() {
   return [[f.t - 4, near(f.w)], [f.t, f.w], [f.t - 1, near(f.w)]];
 }
 function hub() {
+  store();
   stopDayView(); view = "hub"; $("#cv").hidden = true; $("#frame").classList.remove("day"); top_(true);
   if (G.over) return G.over === "challenge" ? challengeEnd() : bankruptEnd();
   const ls = G.locState[G.loc], f = G.forecast, fs = slotsForecast(), lo = Math.min(...fs.map(x => x[0])), hi = Math.max(...fs.map(x => x[0]));
@@ -1576,6 +1578,7 @@ setInterval(() => { const el = $("#dinfo"); if (!el) return; if (typeof DAY === 
   fit(); ART_READY.then(() => menu());
   $("#cv").addEventListener("click", stageTap);
   window.addEventListener("pointerdown", () => audioOn(), { once: true });
+  window.addEventListener("pagehide", () => { if (G) store(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && G) store(); });
 })();
 
