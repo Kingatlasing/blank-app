@@ -153,7 +153,111 @@ canvas.pix.logo{image-rendering:pixelated}
   <div id="mid"></div>
   <div id="bot"></div>
 </div></div>
-<script>
+<script>/* Cloud saves: keeps this game's saved data with the player's Claude account so it survives updates.
+   Works with any game that saves to localStorage: every change is synced up automatically, and a small
+   save button offers three named save slots you can save to and load from at any time. */
+(function () {
+  if (window.__cloudSave) return; window.__cloudSave = true;
+  const LS = window.localStorage, STAMP = "__cloud_t", SKIP = k => k === STAMP || k.startsWith("__cloud");
+  let db = null, uid = null, ready = false, dirty = false, timer = 0, busy = false;
+  const snap = () => { const o = {}; try { for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (!SKIP(k)) o[k] = LS.getItem(k); } } catch (e) { } return o; };
+  const restore = o => { try { const keep = []; for (let i = 0; i < LS.length; i++) keep.push(LS.key(i)); keep.forEach(k => { if (!SKIP(k)) origRemove.call(LS, k); }); for (const k in o) origSet.call(LS, k, o[k]); } catch (e) { } };
+  const CH = 200000;
+  async function put(slot, data) {
+    const s = JSON.stringify(data), parts = Math.max(1, Math.ceil(s.length / CH)), t = Date.now();
+    for (let i = 1; i < parts; i++) await db.doc(`data/users/${uid}/s_${slot}_${i}`).set({ p: s.slice(i * CH, (i + 1) * CH) });
+    await db.doc(`data/users/${uid}/s_${slot}`).set({ t, parts, p: s.slice(0, CH) });
+    return t;
+  }
+  async function get(slot) {
+    const d = await db.doc(`data/users/${uid}/s_${slot}`).get(); if (!d.exists) return null;
+    const v = d.data(); let s = v.p || "";
+    for (let i = 1; i < (v.parts || 1); i++) { const x = await db.doc(`data/users/${uid}/s_${slot}_${i}`).get(); s += x.exists ? x.data().p : ""; }
+    try { return { t: v.t, data: JSON.parse(s) }; } catch (e) { return null; }
+  }
+  // watch localStorage writes made by the game
+  const proto = Storage.prototype, origSet = proto.setItem, origRemove = proto.removeItem;
+  const touch = k => { if (SKIP(String(k))) return; dirty = true; if (ready) { clearTimeout(timer); timer = setTimeout(syncUp, 2500); } };
+  proto.setItem = function (k, v) { const r = origSet.call(this, k, v); if (this === LS) touch(k); return r; };
+  proto.removeItem = function (k) { const r = origRemove.call(this, k); if (this === LS) touch(k); return r; };
+  async function syncUp() {
+    if (!ready || busy || !dirty) return; busy = true; dirty = false;
+    try { const t = await put("auto", snap()); origSet.call(LS, STAMP, String(t)); setStatus("Saved to your account"); }
+    catch (e) { dirty = true; setStatus("Couldn't reach your account, will retry"); setTimeout(syncUp, 15000); }
+    busy = false;
+  }
+  addEventListener("pagehide", () => { if (dirty) syncUp(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && dirty) syncUp(); });
+  // ---- start: bring the newest account save into this browser ----
+  async function start() {
+    if (!window.claude || !claude.use) return;
+    const to = new Promise(r => setTimeout(() => r(null), 10000));
+    db = await Promise.race([claude.use("db"), to]); const u = await Promise.race([claude.use("user"), to]);
+    uid = u ? await u.id() : null; if (!db || !uid) return;
+    try {
+      const c = await get("auto"), local = +(LS.getItem(STAMP) || 0);
+      if (c && c.t > local && JSON.stringify(c.data) !== JSON.stringify(snap())) {
+        restore(c.data); origSet.call(LS, STAMP, String(c.t));
+        if (!sessionStorage.getItem("__cloud_reloaded")) { sessionStorage.setItem("__cloud_reloaded", "1"); location.reload(); return; }
+      }
+      ready = true; sessionStorage.removeItem("__cloud_reloaded");
+      if (!c || dirty) { dirty = true; syncUp(); }
+      btn.classList.add("on"); setStatus("Saving to your account");
+    } catch (e) { setStatus("Account saves unavailable right now"); }
+  }
+  // ---- UI: small save button + slot panel ----
+  const css = document.createElement("style");
+  css.textContent = `.__cs-b{position:fixed;z-index:2147483000;top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 6px);width:34px;height:34px;border-radius:50%;border:2px solid #fff8;background:#2a1a0ccc;color:#fff;font:16px/30px system-ui;text-align:center;cursor:pointer;opacity:.75;padding:0}
+.__cs-b.on{border-color:#7fdc4a}.__cs-p{position:fixed;z-index:2147483001;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;font:15px system-ui;color:#2a1608}
+.__cs-c{background:#f7ecd2;border:3px solid #7a4a1e;border-radius:12px;padding:14px;width:min(92vw,340px);box-shadow:0 10px 40px #000a}
+.__cs-c h3{margin:0 0 4px;font-size:19px}.__cs-c small{display:block;color:#6a4a2a;margin-bottom:10px}.__cs-r{display:flex;align-items:center;gap:6px;margin:6px 0;padding:6px;background:#fff8;border-radius:8px}
+.__cs-r span{flex:1}.__cs-c button{font:600 14px system-ui;border:1px solid #8a5a24;background:#ffd76a;color:#3a1c08;border-radius:7px;padding:6px 10px;cursor:pointer}.__cs-c button.g{background:#eee}
+.__cs-c textarea{width:100%;height:60px;font:11px monospace;box-sizing:border-box;margin-top:6px}`;
+  document.head.appendChild(css);
+  const btn = document.createElement("button"); btn.className = "__cs-b"; btn.textContent = "💾"; btn.setAttribute("aria-label", "Save or load game");
+  let statusTxt = "";
+  function setStatus(t) { statusTxt = t; const s = document.querySelector(".__cs-st"); if (s) s.textContent = t; }
+  function when(t) { return t ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "empty"; }
+  async function panel() {
+    const p = document.createElement("div"); p.className = "__cs-p";
+    p.innerHTML = `<div class="__cs-c" role="dialog" aria-label="Save and load"><h3>Save &amp; Load</h3><small class="__cs-st"></small><div class="__cs-l">Loading…</div>
+      <div style="display:flex;gap:6px;margin-top:8px"><button class="g __cs-x">Close</button><button class="g __cs-e">Backup code</button></div><div class="__cs-bk"></div></div>`;
+    document.body.appendChild(p); setStatus(ready ? statusTxt || "Saving to your account" : "Saves stay in this browser here (open it in Claude to save to your account)");
+    p.querySelector(".__cs-st").textContent = statusTxt;
+    p.onclick = e => { if (e.target === p || e.target.closest(".__cs-x")) p.remove(); };
+    p.querySelector(".__cs-e").onclick = () => {
+      const b = p.querySelector(".__cs-bk"); b.innerHTML = `<textarea spellcheck="false"></textarea><div style="display:flex;gap:6px;margin-top:6px"><button class="__cs-cp">Copy</button><button class="__cs-im">Load this code</button></div>`;
+      const ta = b.querySelector("textarea"); ta.value = "SAVE1:" + btoa(unescape(encodeURIComponent(JSON.stringify(snap()))));
+      b.querySelector(".__cs-cp").onclick = () => { ta.select(); try { navigator.clipboard.writeText(ta.value); } catch (e) { } };
+      b.querySelector(".__cs-im").onclick = () => { try { const v = ta.value.trim(); if (!v.startsWith("SAVE1:")) throw 0; const o = JSON.parse(decodeURIComponent(escape(atob(v.slice(6))))); restore(o); dirty = true; if (ready) syncUp().then(() => location.reload()); else location.reload(); } catch (e) { setStatus("That code isn't valid."); } };
+    };
+    const list = p.querySelector(".__cs-l");
+    async function draw() {
+      const rows = [];
+      for (const s of [1, 2, 3]) {
+        let t = 0;
+        if (ready) { try { const d = await db.doc(`data/users/${uid}/s_${s}`).get(); t = d.exists ? d.data().t : 0; } catch (e) { } }
+        else { try { const v = JSON.parse(LS.getItem("__cloud_slot" + s) || "null"); t = v ? v.t : 0; } catch (e) { } }
+        rows.push(`<div class="__cs-r"><span><b>Slot ${s}</b><br><small style="margin:0">${when(t)}</small></span><button data-s="${s}">Save</button><button class="g" data-l="${s}" ${t ? "" : "disabled"}>Load</button></div>`);
+      }
+      list.innerHTML = rows.join("");
+    }
+    list.onclick = async e => {
+      const sv = e.target.closest("[data-s]"), ld = e.target.closest("[data-l]");
+      if (sv) { sv.disabled = true; sv.textContent = "…"; try { if (ready) await put(sv.dataset.s, snap()); else origSet.call(LS, "__cloud_slot" + sv.dataset.s, JSON.stringify({ t: Date.now(), data: snap() })); setStatus("Saved to slot " + sv.dataset.s); } catch (er) { setStatus("Save failed, try again"); } draw(); }
+      if (ld) {
+        if (ld.dataset.ok !== "1") { ld.dataset.ok = "1"; ld.textContent = "Sure?"; setStatus("Tap Sure? to replace your current progress with slot " + ld.dataset.l); return; }
+        try { let c; if (ready) c = await get(ld.dataset.l); else c = JSON.parse(LS.getItem("__cloud_slot" + ld.dataset.l) || "null"); if (!c) throw 0; restore(c.data); dirty = true; if (ready) await syncUp(); location.reload(); } catch (er) { setStatus("Couldn't load that slot"); }
+      }
+    };
+    draw();
+  }
+  btn.onclick = panel;
+  const mount = () => document.body.appendChild(btn);
+  if (document.body) mount(); else addEventListener("DOMContentLoaded", mount);
+  start();
+})();
+</script><script>
 /* ================= PIXEL ART ENGINE — all art drawn here at native low resolution ================= */
 const ART = (() => {
   const OL = "#2b1d2e";
