@@ -193,7 +193,7 @@ p.note{color:var(--dim);margin:0 0 10px;font-size:15px;line-height:1.35}
 .scene{position:relative;height:clamp(340px,54vh,560px);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .scene::-webkit-scrollbar{display:none}
 .track{position:relative;display:flex;align-items:flex-end;gap:4px;min-width:100%;width:max-content;height:100%;padding:0 30px;
-  background:var(--salFloor) 0 100%/auto 21% repeat-x,var(--salFence) 0 86%/auto 34% repeat-x,var(--salHouse) 0 19.5%/auto 5% repeat-x,var(--salLand) 0 100%/auto 81% repeat-x,var(--salSky) 0 0/auto 26% repeat-x,#e9c08a}
+  background:var(--salFloor) 0 100%/auto 21% repeat-x,var(--salFence) 0 86%/auto 34% repeat-x,var(--salHouse) 0 13.5%/auto 5% repeat-x,var(--salLand) 0 100%/auto 87% repeat-x,var(--salSky) 0 0/auto 20% repeat-x,#e9c08a}
 .ch{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 4px 8px;scroll-snap-align:center}
 .ch canvas{display:block;filter:drop-shadow(0 6px 4px rgba(40,20,5,.45))}
 .ch .pl{margin-top:-4px;font-family:Nashville,var(--display);font-size:14px;color:#fff3c8;line-height:1.05;text-align:center;text-shadow:0 1px 0 #2a1004,0 0 3px #2a1004,0 0 6px #2a1004;max-width:130px}
@@ -266,6 +266,11 @@ p.note{color:#6a4220}
 .cat2 .ci{position:relative;display:block}.cat2 b{position:absolute;left:34%;right:4%;top:0;bottom:6px;display:flex;align-items:center;justify-content:center;font:400 clamp(18px,6vw,24px) Nashville,var(--display);color:#4a2006;text-shadow:0 1px 0 rgba(255,245,215,.8)}
 .cat2 img{width:min(78vw,300px);height:auto;filter:drop-shadow(0 3px 2px rgba(60,30,8,.4))}
 .cat2 small{font-size:13px;color:#7a5230}
+
+/* saloon fills the phone screen like the original: ranking tabs, then the porch */
+#view.fit{overflow:hidden;display:flex;flex-direction:column;padding-bottom:0}
+#view.fit .sal{flex:1;display:flex;flex-direction:column;min-height:0;margin-bottom:0}
+#view.fit .scene{flex:1;height:auto;min-height:0}
 </style>
 
 <div id="app">
@@ -294,7 +299,7 @@ p.note{color:#6a4220}
 const DOLL = (() => {
   const A = { meta: null, f: {}, img: [], icon: null, iconImg: [], ready: false };
   const H = 322; // original dressing canvas height; items are placed bottom-up with their Y
-  const HELD = { revolver: [5, 174], rifle: [2, 100] }, AIM = { revolver: [2, 132], rifle: [0, 62] };
+  const HELD = { revolver: [5, 174], rifle: [5, 119] }, AIM = { revolver: [2, 132], rifle: [0, 62] };
   async function load(base = "a/") {
     const j = u => fetch(base + u).then(r => r.json());
     const im = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = base + u; });
@@ -349,16 +354,17 @@ const DOLL = (() => {
     if (worn.Skirt) delete worn.Pants;
     const skinN = +(String(look.Skin || "skin1").match(/\d+/) || [1])[0], furN = +(String(look.Fur || "fur1").match(/\d+/) || [1])[0];
     const skinCol = A.meta.skin[skinN - 1] || A.meta.skin[0];
-    const wv = W.fam === "rifle" ? "-rifle" : "-revolver";
+    // the "-rifle" layers have the arm cut away for shouldering a long gun: only used while aiming one
+    const longAim = W.fam === "rifle" && pose === "aim", wv = longAim ? "-rifle" : "-revolver";
     const variant = (s, dep) => {
-      if (dep) { if (W.fam === "rifle" && has(s + "-rifle")) return s + "-rifle"; if (has(s + wv)) return s + wv; }
+      if (dep) { if (longAim && has(s + "-rifle")) return s + "-rifle"; if (has(s + "-revolver")) return s + "-revolver"; }
       if (has(s)) return s;
       if (has(s + "-fur" + furN)) return s + "-fur" + furN;
       if (has(s + "-fur1")) return s + "-fur1";
       return null;
     };
     // backs (coat tails, capes) behind everything
-    for (const d of types) { const s = worn[d.type]; if (!s) continue; const b = W.fam === "rifle" && has(s + "-back-rifle") ? s + "-back-rifle" : s + "-back"; if (has(b)) piece(c, b, yOf(s)); }
+    for (const d of types) { const s = worn[d.type]; if (!s) continue; const b = longAim && has(s + "-back-rifle") ? s + "-back-rifle" : s + "-back"; if (has(b)) piece(c, b, yOf(s)); }
     for (const d of types) {
       const t = d.type, s = worn[t];
       if (t === "Skin" || t === "Fur") continue;
@@ -1186,9 +1192,10 @@ let TOWN = [];
 function itemsOf(type, g) { return ITEMS.filter(i => i.t === type && (i.g.includes(g === "f" ? "f" : "m") || i.g === "mf")); }
 function randomLook(g, rnd, lvl) {
   const L = { gender: g, Weapon: "revolver" };
-  const pickT = (t, p = 1) => { const a = itemsOf(t, g).filter(i => (i.lv || 1) <= lvl + 6); if (a.length && rnd() < p) L[t] = a[Math.floor(rnd() * a.length)].s; };
+  const ODD = /halloween|zombie|mummy|werewolf|vampire|clown|skeleton|out-of-energy|cross|stitched|mask|ghost|pumpkin|grinch|monster|skull|alien|robot|frankenstein|witch|dead|blood|paint|scar-|panda|bunny|devil|demon/;
+  const pickT = (t, p = 1) => { const a = itemsOf(t, g).filter(i => (i.lv || 1) <= lvl + 6 && !(["Eyes", "Mouth", "Skin", "Scar", "Glasses", "Face", "Headtop"].includes(t) && ODD.test(i.s)) && !(t === "Skin" && /skin9/.test(i.s))); if (a.length && rnd() < p) L[t] = a[Math.floor(rnd() * a.length)].s; };
   pickT("Skin", 1); pickT("Fur", 1); pickT("Hair", 1); pickT("Eyes", .5); pickT("Mouth", .4);
-  pickT("Hat", .92); pickT("Shirt", 1); pickT("Boots", 1); pickT("Bandana", .5); pickT("Belt", .7); pickT("Glasses", .12); pickT("Scar", .15);
+  pickT("Hat", .92); pickT("Shirt", 1); pickT("Boots", 1); pickT("Bandana", .5); pickT("Belt", .7); pickT("Glasses", .06);
   if (g === "f") { if (rnd() < .3) pickT("Dress", 1); else { pickT(rnd() < .5 ? "Skirt" : "Pants", 1); pickT("Socks", .3); } }
   else { pickT("Pants", 1); pickT("Beard", .6); pickT("Suspenders", .1); }
   if (!L.Dress) { if (rnd() < .45) pickT("Coat", 1); else pickT("Vest", .35); }
@@ -1266,7 +1273,7 @@ function bootScreen() {
   const fig = (n, h) => { const s = ART.size(n), c = document.createElement("canvas"), d = Math.min(2, devicePixelRatio || 1); c.width = s[0] * d; c.height = s[1] * d; c.style.height = h + "px"; const x = c.getContext("2d"); x.scale(d, d); ART.draw(x, n, 0, 0); return c; };
   b.innerHTML = `<div class="cgw"><div class="gp"><button data-g="m" aria-pressed="true" aria-label="Gunslinger"><span id="bm"></span></button><button data-g="f" aria-pressed="false" aria-label="Gunslinger, female"><span id="bf"></span></button></div>
   <div class="cgf"><input type="text" id="nm" maxlength="18" placeholder="Yer name, stranger" value="${esc(pick(["Dakota", "Jesse", "Wyatt", "Clementine", "Rio", "Hollis"]))}" aria-label="Your name"><button id="go" aria-label="Ride into town"></button></div></div>`;
-  const H = Math.min(innerHeight * .5, 380);
+  const H = Math.min(innerHeight * .56, 470, innerWidth * .62);
   const paint = () => { put("#bm", fig("choose-gender-male-" + (g === "m" ? 1 : 0), H)); put("#bf", fig("choose-gender-female-" + (g === "f" ? 1 : 0), H)); $$("[data-g] canvas", b).forEach((c, i) => c.id = i ? "bf" : "bm"); };
   paint();
   b.onclick = e => {
@@ -1293,7 +1300,7 @@ function enterTown() {
   go(route); hudLoop();
 }
 function go(r) { route = r; $$("#nav button").forEach(b => b.setAttribute("aria-current", b.dataset.r === r ? "page" : "false")); render(); $("#view").scrollTop = 0; }
-function render() { hud(); ({ saloon: saloon, inv: inventory, store: stores, rank: ranking, more: more })[route](); }
+function render() { $("#view").classList.remove("fit"); hud(); ({ saloon: saloon, inv: inventory, store: stores, rank: ranking, more: more })[route](); }
 let hudTimer = 0;
 function hudLoop() { clearInterval(hudTimer); hudTimer = setInterval(() => { if (!$("#town").hidden) { tickEnergy(); hud(); } }, 1000); }
 function hud() {
@@ -1320,19 +1327,16 @@ function saloon() {
     ${ch('id="luck"', `<span class="art" id="lk"></span>`, "Luck in a Bottle", "sp")}
     ${ch('id="me"', `<span data-av="me"></span>`, `<em class="you">YOU</em>`, "me")}
     ${crowd.map(n => ch(`data-o="${n.id}"`, `${n.online ? '<span class="dot"></span>' : ""}${S.shitlist.includes(n.id) ? '<span class="sl">SHITLIST</span>' : ""}<span data-av="${n.id}"></span>`, `${esc(n.name)}<small>L${n.lvl} <b class="num">${bountyFor(n.lvl, n.look.Weapon)}</b> reward</small>`)).join("")}
-  </div></div></div>
-  <h3 class="s">My Shitlist</h3><div class="board" id="slb"></div>
-  <h3 class="s">Latest telegrams</h3><div class="board" id="tlb"></div>`;
+  </div></div></div>`;
+  v.classList.add("fit");
   const pic = (n, h) => { const s = ART.size(n), c = document.createElement("canvas"), d = Math.min(2, devicePixelRatio || 1); c.width = s[0] * d; c.height = s[1] * d; c.style.height = h + "px"; c.style.width = (h * s[0] / s[1]) + "px"; const x = c.getContext("2d"); x.scale(d, d); ART.draw(x, n, 0, 0); return c; };
-  const H = Math.round($("#scene").clientHeight * .64);
-  put("#wc", pic("wildcat-challenge", H * .9)); put("#sc", pic("scarecrow-in-duel", H * .9)); put("#lk", pic("saloon-slot-machine", H));
-  put('[data-av="me"]', cv(SPR.render(S.look, Math.round(H * .4), H)));
-  crowd.forEach(n => put(`[data-av="${n.id}"]`, cv(SPR.render(n.look, Math.round(H * .4), H))));
+  // one scale for everybody: the original art is drawn on a 322px-tall figure canvas
+  const H = Math.round(Math.min($("#scene").clientHeight * .86, $("#scene").clientWidth * 1.12)), k = H / 322;
+  put("#wc", pic("wildcat-challenge", 284 * k)); put("#sc", pic("scarecrow-in-duel", 286 * k)); put("#lk", pic("saloon-slot-machine", 322 * k));
+  const doll = l => { const h = Math.round(330 * k + 6), c = SPR.render(l, Math.round(124 * k), h); c.style.width = Math.round(124 * k) + "px"; c.style.height = h + "px"; return c; };
+  put('[data-av="me"]', doll(S.look));
+  crowd.forEach(n => put(`[data-av="${n.id}"]`, doll(n.look)));
   const sc = $("#scene"); requestAnimationFrame(() => { const me = $(".ch.me", sc); if (me) sc.scrollLeft = me.offsetLeft - sc.clientWidth / 2 + me.clientWidth / 2; });
-  const sl = S.shitlist.map(id => TOWN.find(n => n.id === id)).filter(Boolean);
-  $("#slb").innerHTML = sl.length ? sl.slice(0, 5).map(n => `<button class="row" data-o="${n.id}"><span data-h="${n.id}"></span><span class="m"><b>${esc(n.name)}</b><small>Lv ${n.lvl} · ${n.online ? "in town now" : "out of town"}</small></span><span class="btn sm ghost">View</span></button>`).join("") : `<p class="note">Add friends and foes to your shitlist from their WANTED poster. You'll see when they're in town.</p>`;
-  sl.slice(0, 5).forEach(n => put(`[data-h="${n.id}"]`, SPR.render(n.look, 40, 40, { crop: "head" })));
-  $("#tlb").innerHTML = S.telegrams.slice(0, 3).map(t => `<div class="row"><span>✉</span><span class="m"><b>${esc(t.from)}</b><small>${esc(t.text)}</small></span><span></span></div>`).join("") || `<p class="note">No telegrams yet.</p>`;
   v.onclick = e => {
     const o = e.target.closest("[data-o]"); if (o) return poster(TOWN.find(n => n.id === o.dataset.o));
     if (e.target.closest("#wild")) { if (S.lvl < 2) return toast("Wildcat unlocks at level 2. Win a duel first."); const pool = TOWN.filter(n => Math.abs(n.lvl - S.lvl) <= 2); return challenge(pick(pool.length ? pool : TOWN), true); }
