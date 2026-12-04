@@ -383,6 +383,7 @@ function endDay(passedOut){
   S.day++;S.stats.days=S.day;
   S.min=passedOut?11*60:(hasUp('coffee')?7*60:8*60);
   newGoal();
+  if(typeof cardDay==='function')cardDay();
   if((S.day-1)%7===0)makeWeekBills(S,S.day);
   // jackpot rollover handled at draw
   if(!S.phoneOff)S.texts.unshift({day:S.day,msg:momText()});
@@ -718,7 +719,7 @@ const PLACES=[
   {id:'hosp',   name:'ST. MERCY HOSPITAL', x0:730, x1:1010,door:868, open:true},
   {id:'sports', name:'THE LINE SPORTSBOOK',x0:1024,x1:1166,door:1095,open:false, soon:'SPORTSBOOK OPENS IN PHASE 3'},
   {id:'casino', name:'LUCKY 7 CASINO',     x0:1180,x1:1530,door:1355,open:true},
-  {id:'cards',  name:'HOBBY HAVEN CARDS',  x0:1545,x1:1700,door:1622,open:false, soon:'CARD SHOP (PACK RIPPING) OPENS IN PHASE 4'},
+  {id:'cards',  name:'HOBBY HAVEN CARDS',  x0:1545,x1:1700,door:1622,open:true},
 ];
 const STREET={};
 let bulbs=[];      // casino marquee bulbs [x,y,i]
@@ -1308,7 +1309,7 @@ function walkTo(pl,run){player.tx=pl.door;player.enterOnArrive=pl;player.run=!!r
 function camX(){return clamp(Math.round(player.x-W/2),0,WORLD_W-W);}
 function nearPlace(){return PLACES.find(p=>Math.abs(player.x-p.door)<22);}
 function enterPlace(pl){if(!pl.open){toast(pl.soon,'#ffd23f');return;}SFX.door();adv(1);
-  if(pl.id==='motel')go('motel');else if(pl.id==='gas')go('gas');else if(pl.id==='hosp')go('hosp');else if(pl.id==='casino')go('casino');}
+  if(pl.id==='motel')go('motel');else if(pl.id==='gas')go('gas');else if(pl.id==='hosp')go('hosp');else if(pl.id==='casino')go('casino');else if(pl.id==='cards')go('cards');}
 // portrait: city guide under the street
 function drawGuide(top){
   ctx.fillStyle='#000';ctx.fillRect(0,top,W,1);ctx.fillStyle='#d9b45a';ctx.fillRect(0,top+1,W,1);
@@ -2831,6 +2832,330 @@ SC.wheel={
     chipPicker(st,P?8:wx+R+18,P?H-64:H-46,P?W-16:150,[1,5,25,100,500]);T('BETS '+money(totalBets(st.bets)),W-8,P?H-74:H-40,'#ffd23f',{align:'r',small:true});
     gameBar([['CLEAR',()=>{st.bets={};st.hist=[];},{c:'#555',dis:!!st.spin}],['REBET',()=>{if(st.last&&totalBets(st.last)<=S.cash)st.bets=Object.assign({},st.last);},{c:'#b8860b',dis:!!st.spin||!st.last}],['SPIN',()=>this.spin(),{c:'#c62828',dis:!!st.spin}],['LEAVE',()=>go('casino'),{c:'#444',dis:!!st.spin}]]);
   }};
+
+// ================= HOBBY HAVEN CARDS: packs, exclusive drops, ripping, binder, grading =================
+const CARD_SETS=[{"code":"BB","name":"DIAMOND DYNASTY","fam":"sport","n":100,"names":["ZEKE JANSEN","VAUGHN HENDRIX","DEX TANAKA","MOSES KENSINGTON","ABEL WINSLOW","ISAIAH RAMSEY","MALIK SANTOS","TYRELL HARTWELL","ZEKE UNDERHILL","LANCE CASTELLANO","ZANE DELGADO","JASPER ULRICH","LENNOX MERCER","ABEL IVERLY","ORION BLACKWOOD","RYU RAMSEY","MOSES YARBOROUGH","LEO KOWALSKI","IVAN PEMBERTON","MILES MONTAGUE","WES WHITFIELD","JAX UNDERHILL","REGGIE ABERNATHY","WYATT CROSS","COLT NAKAMURA","NOLAN HARTWELL","ABEL DRUMMOND","DANTE IBARRA","SOREN UNDERHILL","LEO PEMBERTON","EMMETT DUNMORE","BO DUNMORE","DANTE TANAKA","OTIS VALE","ORION DORAN","KENJI MERCER","JAVIER ACHTERBERG","WADE BLACKWOOD","LENNOX WINSLOW","EMMETT NAKAMURA","PABLO MADDOX","MILES CALLOWAY","BO RIOS","JAVIER CASTELLANO","YUSUF MADDOX","THEO LINDQVIST","YUSUF DELGADO","RYU IVERLY","WES NAVARRO","TATE ZAMORA","SULLY BLACKWOOD","DANTE BLACKWOOD","DEX YARBOROUGH","FELIX VASQUEZ","ELI OKAFOR","MATEO HOLLOWAY","MARCUS HENDRIX","RYU TOLLIVER","NATE FAIRBANKS","KENJI JAWORSKI","DESMOND CASTELLANO","ZANE VASQUEZ","BENNETT PRESCOTT","MARCUS ZAMORA","JASPER KOWALSKI","TOBIAS WHITFIELD","WADE ELLISON","HUGO MADDOX","COLT KINGSLEY","LUCA NORTHCUTT","MALIK ASHER","BRODY SANTOS","ZANE VALDEZ","MILES QUINTERO","DEX ASHER","LUCA TOLLIVER","HUGO TOLLIVER","BO IBARRA","WADE VASQUEZ","WYATT GARRISON","HUGO GARRISON","YOSEF HENDRIX","EMMETT VALE","EZRA GALLOWAY","LANCE STRAND","OTIS RIOS","ZEKE YARBOROUGH","THEO VALE","ISAIAH MADDOX","ELI NAVARRO","NICO HOLLOWAY","ELI YARBOROUGH","RYU BRANDT","TREY RAMSEY","JAX CASTELLANO","ZANE ULRICH","TOBIAS MORROW","LENNOX VALDEZ","PABLO VALDEZ","DEX ULRICH"],"pack":1},{"code":"BK","name":"HARDWOOD HEROES","fam":"sport","n":100,"names":["DESMOND MADDOX","LUCA HENDRIX","BENNETT NAKAMURA","COLT CALLOWAY","ORION ELLISON","BO ABERNATHY","EMMETT JAWORSKI","KENJI CALLOWAY","LANCE STONE","KENJI DUNMORE","ELI HOLLOWAY","TOBIAS VALDEZ","MOSES DORAN","LEO YARBOROUGH","CRUZ RAMSEY","COLT KOWALSKI","ELI MADDOX","ROCCO NORTHCUTT","CRUZ BRANDT","EMMETT WHITFIELD","WES SINCLAIR","DARIUS QUINTERO","LENNOX KINGSLEY","JONAH IBARRA","HUGO VALDEZ","IRA DELGADO","MOSES ELLISON","BRODY DUNMORE","OWEN RUTHERFORD","QUINN GARRISON","CRUZ DUNMORE","JAX LINDQVIST","QUINN HARTWELL","ZANE TOLLIVER","SULLY ODUYA","WADE CASTELLANO","ELI REED","MILES KINGSLEY","ABEL UNDERHILL","ELI CALLOWAY","ZEKE OSEI","LUCA DORAN","DESMOND SINCLAIR","ORION VALE","CALEB ABERNATHY","OMAR TANAKA","IVAN ODUYA","BRODY DELGADO","EMMETT BRAMWELL","BENNETT ZAMORA","TYRELL STRAND","TATE DRUMMOND","HUGO HOLLOWAY","ELI QUILL","WES ZAMORA","SILAS MONTAGUE","MILES PRESCOTT","BO SANTOS","ELI CASTELLANO","ABEL OSEI","JALEN DELGADO","SULLY PRESCOTT","TOBIAS CASTELLANO","DESMOND FAIRBANKS","LANCE JANSEN","TYRELL KINGSLEY","QUINN OSEI","TREY ODUYA","SULLY REED","OWEN ZAMORA","DESMOND BLACKWOOD","BO BRANDT","MALIK DRUMMOND","MOSES MORROW","NATE BRANDT","IVAN KINGSLEY","TATE DORAN","LUCA SINCLAIR","JAX CASTELLANO","ROCCO JANSEN","MALIK BRAMWELL","WADE TANAKA","LEO JANSEN","LEO TANAKA","DANTE QUINTERO","DANTE SANTOS","DANTE OKAFOR","RYU RUTHERFORD","JAX DORAN","IRA LOCKHART","COLT NORTHCUTT","WYATT MERCER","DESMOND GALLOWAY","BO ZAMORA","TREY MONTAGUE","FELIX VALE","DANTE THIBODEAUX","JAVIER EASTON","ZEKE OKAFOR","EMMETT RAMSEY"],"pack":1},{"code":"FB","name":"GRIDIRON GLORY","fam":"sport","n":100,"names":["SULLY ULRICH","CRUZ KINGSLEY","DANTE KOWALSKI","BRODY GARRISON","EMMETT ABERNATHY","OMAR NAVARRO","FELIX GALLOWAY","ZEKE VALE","TOBIAS FONTAINE","LANCE TANAKA","LENNOX ACHTERBERG","ZANE QUINTERO","IRA ZAMORA","VAUGHN QUINTERO","CAL ODUYA","IRA MADDOX","WADE HENDRIX","SULLY MONTAGUE","VAUGHN YARBOROUGH","OWEN CROSS","OTIS MADDOX","ABEL WHITFIELD","JALEN KINGSLEY","JAVIER REED","DEX NAVARRO","REGGIE BLACKWOOD","BO RUTHERFORD","YOSEF FONTAINE","DANTE GARRISON","DANTE ABERNATHY","HUGO DORAN","JAX PRESCOTT","OTIS DELGADO","KENJI KINGSLEY","TYRELL ABERNATHY","MALIK KENSINGTON","SOREN PIKE","JALEN FONTAINE","DARIUS HOLLOWAY","FELIX OSEI","COLT TOLLIVER","COLT HOLLOWAY","TATE THIBODEAUX","MATEO VALDEZ","OMAR THIBODEAUX","NICO WHITFIELD","WYATT RAMSEY","GIDEON HENDRIX","ORION IBARRA","NOLAN ZAMORA","OTIS IBARRA","DARIUS MERCER","CALEB OKAFOR","RAFAEL ZAMORA","OTIS RIOS","KENJI DELGADO","JALEN EASTON","FELIX HARTWELL","JAX RIOS","JAX FONTAINE","GIDEON LINDQVIST","KENJI EASTON","ANDRE QUINTERO","LEO SANTOS","JASPER HARTWELL","GIDEON PIKE","RAFAEL RAMSEY","DEX SINCLAIR","ELI MORROW","LEO NORTHCUTT","KNOX FAIRBANKS","THEO ULRICH","RYU CROSS","EMMETT WHITFIELD","ISAIAH GARRISON","BO QUINTERO","MILES OKAFOR","REGGIE VALE","EZRA STONE","ELI JANSEN","ROCCO IBARRA","NATE NAKAMURA","JALEN CROSS","IRA KOWALSKI","NATE ZAMORA","JASPER QUINTERO","SOREN FONTAINE","HUGO DELGADO","DESMOND ABERNATHY","VAUGHN EASTON","WES BRANDT","TOBIAS OSEI","LENNOX KENSINGTON","CAL CROSS","OMAR BRANDT","SOREN MADDOX","DARIUS VALE","WYATT BRANDT","LEO EASTON","IVAN RIOS"],"pack":1},{"code":"MN","name":"POKENOT 151","fam":"mn","n":151,"names":["BULBYBOI","BLOOMBUTT","VENUSNORT","CHARBLOB","CHARGRUMP","CHARFLAP","SQUIRTISH","SQUARRIOR","BLASTOOPS","FLOPFIN","GARYDOS","PARASHROOM","ZAPPABUZZ","NOODLEKING","RAPIDASHISH","TENTACOOLIO","JYNKIES","CATERDERP","METAPODDER","BUZZDRILL","RATTATWERP","RATICRUST","SPEAROWISH","PIDGISH","PIDGOTTO","PIDGOBIG","PEEKABOOCHU","RAICHOOPS","SANDSHRIMP","VOLTORB ISH","ELECTRODEY","EGGSECUTION","EGGSTREME","CUBONER","BONEBONKER","RHYDORK","CHANSEYISH","TANGLENOODLE","KICKBEAN","PUNCHBEAN","LICKALOT","KANGASCRAM","HORSEA ISH","SEADRIPPER","GOLDORK","KINGFISHY","STARYOUNOT","STARMEH","MISTER MIMER","SCYTHERISH","LAPRASAURUS","DITNOPE","EEVE ISH","VAPOREOFF","JOLTEH","NIDORUNT","NIDORINA ISH","NIDORINOPE","NOODLEQUEEN","GOLBORK","ZUBATTY","JIGGLYBLOB","GLOOMBALL","STINKBLOOM","BUTTERFLOP","WEEDORK","KACOONK","FEARUH OH","SNEKANS","ARBORK","SANDSLOUCH","NIDORUNTIE","CLEFAIR ISH","CLEFUMBLE","VULOOPS","NINETAILFAIL","WIGGLETUFISH","ODDBLOB","PARASHREKT","VENONERD","VENOMUFF","DIGDORK","DUGTHREESTOOGES","MEOWOOPS","PURRSNICKETY","PSYDUH","GOLDUH","CRANKEY","PRIMEACHE","GROWLOOPS","BARKANNINE","POLIWOBBLE","POLISWIRL","POLIWRASSLE","ABRUH","KADABRUH","ALAKABLAND","PRIMFUMP","MACHOKEHOLD","MACHONK","BELLSPROUTISH","WEEPINBLOB","VICTREEFAIL","TENTACRUELISH","GEODORK","GRAVELOOPS","GOLUMP","PONYNAH","SLOWDERP","SLOWBRUH","MAGNETMITE","MAGNETONKS","FARFETCHEDIT","DODODUO","DODOTRIO","SEALISH","DEWGONE","GRIMEY","MUCKUP","SHELLDUH","CLOYSTARE","GASLY ISH","HAUNTDUH","GENGRIN","ONIXPECTED","SLOWGRUH","HYPNOPE","CRABBYISH","KINGCRANKY","COUGHINGFIT","WHEEZEBAG","RHINOPE","MAGMUH","PINSORE","TAUROOPS","FLAREOFF","POLYGONK","OMANOODLE","OMASTUMBLE","KABOOTLEG","KABOOTOOPS","AERODORKTYL","SNORELUMP","ARTICUNOPE","ZAPDORK","MOLTOOPS","DRATINY","DRAGONAIREHEAD","DRAGONITE ISH","MEWOOPS","MEWP"],"ins":{"name":"ALT ART CHASE","n":20,"names":["CHARFLAP","MEWOOPS","MEWP","PEEKABOOCHU","DRAGONITE ISH","GARYDOS","VENUSNORT","BLASTOOPS","ARTICUNOPE","ZAPDORK","MOLTOOPS","GENGRIN","SNORELUMP","EEVE ISH","LAPRASAURUS","FLAREOFF","VAPOREOFF","JOLTEH","BARKANNINE","ALAKABLAND"]},"pack":1},{"code":"HR","name":"MIGHTY HEROES","fam":"comic","n":100,"names":["KITE KNIGHT","LIGHTHOUSE","TIDEBREAKER","SPROCKET","AURORA LYNX","BRASSBAND","GREENHOUSE","COMET KID","WAYFINDER","DUSKMANTLE","BOILERPLATE","CHATTERBLADE","TIMBERLINE","CAPTAIN ZENITH","BELLRINGER","HAYMAKER","CRIMSON JET","ARC BLAZE","DOCTOR WARDEN","SHADOW TORRENT","COSMIC ECHO","BLUE METEOR","STAR GUARDIAN","PRISM SENTINEL","STEEL ROOK","SILVER HARBOR","CRIMSON ECHO","LUNAR FLARE","ROCKET COMET","CAPTAIN GUARDIAN","QUANTUM HARBOR","TURBO PULSE","ROCKET NOVA","CAPTAIN TITAN","TURBO BASTION","PRISM NOVA","LADY NOVA","SILVER TORRENT","TURBO ZEPHYR","MAJOR VOLT","QUANTUM VECTOR","LUNAR JET","COSMIC LYNX","DOCTOR METEOR","CRIMSON BLAZE","STAR TITAN","PROFESSOR BASTION","TURBO HARBOR","QUANTUM TORRENT","CAPTAIN PULSE","SHADOW SPARK","BLUE TORRENT","MEGA HARBOR","LADY FLARE","GOLDEN CYCLONE","STEEL VOLT","ARC TORRENT","MAJOR COMET","TURBO METEOR","MISTER MANTIS","MEGA COMET","HYPER SPARK","ULTRA BASTION","LADY TORRENT","LUNAR METEOR","ROCKET PULSE","ULTRA VECTOR","BLUE GUARDIAN","ROCKET VOLT","DOCTOR GUARDIAN","ULTRA JET","STORM AURORA","ARC JET","PRISM TIDE","MEGA SENTINEL","DOCTOR SENTINEL","COSMIC PULSE","QUANTUM KITE","QUANTUM TIDE","DOCTOR AURORA","STAR GLACIER","COSMIC BEACON","SHADOW ROOK","MISTER WARDEN","SILVER PULSE","PROFESSOR JET","PRISM MANTIS","CAPTAIN ROOK","SILVER ROOK","ULTRA KITE","PROFESSOR SPARROW","BLUE ZEPHYR","MAJOR ZEPHYR","MEGA BASTION","DOCTOR JET","NIGHT WREN","MEGA MANTIS","NIGHT JET","STEEL FALCON","BLUE VOLT"],"ins":{"name":"COMIC COVERS","n":20,"names":["GOLDEN FLARE","NEON SENTINEL","MAJOR FALCON","CRIMSON VECTOR","AGENT WREN","QUANTUM ZEPHYR","LADY SPARROW","TURBO SPARK","ROCKET TITAN","TURBO NOVA","MAJOR ECHO","SILVER ECHO","PROFESSOR FLARE","MEGA PULSE","LADY VOLT","QUANTUM ROOK","STAR WREN","STAR PULSE","ROCKET METEOR","ARC FALCON"]},"pack":1},{"code":"VL","name":"VILE VILLAINS","fam":"comic","n":100,"names":["BARON RUST","THE AUCTIONEER","MADAME MILDEW","STATIC","COUNT CLOCK","DR PAPERJAM","THE SCALPER","QUEEN COUNTERFEIT","LORD LANDFILL","MR GOTCHA","LANTERNJAW","CARTWHEEL","SPORECAP","EMPEROR OMNIBUS","NEBULON","HEXWRIGHT","KRUMB","DREAD RUIN","GRAND CINDER","LADY MALICE","GRAND SPITE","GENERAL TEMPEST","SINISTER GRIM","LADY CINDER","MADAME GLOOM","GENERAL WRAITH","MADAME MALICE","LADY SHARD","BLACK CINDER","IRON SCYTHE","MISTER HAVOC","LORD VIPER","LADY RUST","GENERAL RUST","BARON SKULL","IRON DREDGE","MISTER QUAKE","GRAND GNASH","MISTER GNASH","GENERAL VEX","GENERAL DREDGE","SINISTER SPITE","BARON WRAITH","PROFESSOR RUST","DOCTOR BLIGHT","IRON QUAKE","PROFESSOR CINDER","LORD SLUDGE","MADAME MURK","BLACK VEX","BLACK RUIN","DOCTOR FROSTBITE","GENERAL HEX","GRAND MURK","IRON SCORN","COUNT RIOT","BLACK GRIM","GRAND STATIC","GENERAL RIOT","GENERAL SHARD","DREAD VIPER","IRON GRIM","GRAND SCYTHE","LORD SCORN","COUNT RUST","LORD MIRE","THE SPITE","LADY TEMPEST","GRAND ROT","DOCTOR VEX","THE TALON","COUNT RUIN","COUNT MURK","LORD TALON","BLACK TEMPEST","COUNT TALON","BLACK MURK","PROFESSOR SCYTHE","BARON VIPER","MISTER FROSTBITE","LORD HEX","MADAME SHARD","DOCTOR ROT","GENERAL ROT","GENERAL SCORN","LORD SPITE","COUNT VIPER","GRAND SCORN","COUNT HEX","PROFESSOR VEX","LADY WRAITH","BARON BLIGHT","PROFESSOR TALON","BLACK SLUDGE","PROFESSOR MURK","COUNT GNASH","MISTER TALON","LADY SPITE","SINISTER FROSTBITE","PROFESSOR QUAKE"],"ins":{"name":"MOST WANTED","n":20,"names":["LADY GNASH","BLACK STATIC","BARON MAYHEM","THE RUIN","IRON SKULL","GENERAL MALICE","IRON FANG","GRAND RUST","COUNT MALICE","DREAD STATIC","IRON TALON","BARON NOX","DREAD DREDGE","THE QUAKE","GRAND HEX","MISTER SCYTHE","DREAD TALON","MADAME QUAKE","SINISTER TALON","THE MALICE"]},"pack":1},{"code":"MS","name":"SILVER SCREEN","fam":"comic","n":100,"names":["STERLING ROSEWATER","BEAU EVERHART","SCARLET KESTREL","MONTY JUBILEE","THADDEUS KESTREL","RUBY NIGHTINGALE","MONTY DELACROIX","SCARLET GOLDSWORTH","CASSIUS LAVELLE","LOLA ASHCOMBE","THADDEUS NIGHTINGALE","FELIX ASHCOMBE","JUNO DELACROIX","VIVIAN HOLIDAY","DELPHINE MONTCLAIR","BEAU LIGHTWOOD","LIONEL NIGHTINGALE","REX LAVELLE","CELESTE IVORY","AUGUST DUVALL","DELPHINE MARCHETTI","DASH DELACROIX","DELPHINE NIGHTINGALE","GIGI GALLANT","MARISOL VANDERBILT","JUNO BELLAMY","LAZLO VANDERBILT","CELESTE ASHCOMBE","LIONEL EVERHART","GIGI FEATHERSTONE","LAZLO ROSEWATER","BARNABY IVORY","RHETT JUBILEE","COCO DUVALL","CASSIUS ASHCOMBE","LIONEL LAVELLE","BARNABY HOLIDAY","RUBY GALLANT","REX GALLANT","SCARLET LIGHTWOOD","RHETT MERRIWEATHER","RUBY GOLDSWORTH","STERLING CASTILLO","FELIX DELACROIX","VALENTINO EVERHART","REX GOLDSWORTH","JUNO LAVELLE","COCO HOLIDAY","ESME MONTCLAIR","DASH ROSEWATER","MONTY NIGHTINGALE","COCO EVERHART","VALENTINO STARLING","DELPHINE DELACROIX","SCARLET MERRIWEATHER","FELIX EVERHART","LIONEL DELACROIX","BARNABY VANDERBILT","THADDEUS MONTCLAIR","COCO FAIRWEATHER","AUGUST EVERHART","RHETT FEATHERSTONE","MONTY MARCHETTI","MARISOL HOLIDAY","CASSIUS IVORY","PEARL MONTCLAIR","ESME FEATHERSTONE","THADDEUS CASTILLO","LAZLO MERRIWEATHER","COCO LIGHTWOOD","THADDEUS STARLING","INGRID VANDERBILT","PEARL KESTREL","JUNO DUVALL","MONTY VANDERBILT","DASH CASTILLO","LOLA EVERHART","VIVIAN FEATHERSTONE","RUBY ASHCOMBE","MARISOL LIGHTWOOD","GIGI EVERHART","VIVIAN GALLANT","LAZLO HARROWGATE","VALENTINO MONTCLAIR","LAZLO HOLIDAY","INGRID MARCHETTI","MONTY FAIRWEATHER","COCO ASHCOMBE","STERLING MARCHETTI","ODETTE JUBILEE","PEARL FAIRWEATHER","ESME VANDERBILT","CASSIUS HARROWGATE","STERLING LAVELLE","VIVIAN LIGHTWOOD","JUNO MARCHETTI","SAFFRON FEATHERSTONE","VALENTINO JUBILEE","MONTY GALLANT","DASH STARLING"],"ins":{"name":"FILM REELS","n":20,"names":["VIVIAN LAVELLE","SCARLET MONTCLAIR","PEARL BELLAMY","RUBY LAVELLE","ESME EVERHART","BARNABY CASTILLO","PEARL ASHCOMBE","REX HARROWGATE","INGRID GALLANT","VALENTINO LIGHTWOOD","LIONEL VANDERBILT","GIGI NIGHTINGALE","AUGUST SILVERSTONE","SAFFRON ASHCOMBE","RHETT HOLIDAY","PEARL LAVELLE","COCO NIGHTINGALE","ODETTE ROSEWATER","DASH NIGHTINGALE","ESME JUBILEE"]},"pack":1},{"code":"IC","name":"LEGENDS & ICONS","fam":"comic","n":100,"names":["GIGI EASTON","REX ACHTERBERG","VALENTINO EASTON","VALENTINO JANSEN","ORSON MADDOX","LOLA OSEI","GIGI NAVARRO","ODETTE SINCLAIR","INGRID HARTWELL","VIVIAN MONTAGUE","GIGI STONE","LIONEL OKAFOR","AUGUST SINCLAIR","MONTY KOWALSKI","FELIX MONTAGUE","VIVIAN VASQUEZ","LOLA FITZROY","LIONEL THIBODEAUX","FELIX ODUYA","RHETT FITZROY","DASH DELGADO","AUGUST JAWORSKI","AUGUST NORTHCUTT","ORSON FAIRBANKS","INGRID RAMSEY","MARISOL LINDQVIST","LOLA ZAMORA","RUBY IVERLY","MONTY KENSINGTON","STERLING DRUMMOND","LOLA BRANDT","MONTY FAIRBANKS","FELIX HENDRIX","LAZLO CASTELLANO","PEARL ELLISON","ODETTE VALE","MONTY THIBODEAUX","RHETT OKAFOR","REX HENDRIX","LIONEL VALDEZ","INGRID WINSLOW","LAZLO RAMSEY","ODETTE HARTWELL","STERLING CALLOWAY","LOLA QUINTERO","SCARLET CASTELLANO","THADDEUS IVERLY","STERLING QUILL","RUBY ULRICH","CASSIUS DUNMORE","COCO JANSEN","DELPHINE LINDQVIST","STERLING FONTAINE","THADDEUS VALDEZ","COCO BLACKWOOD","LIONEL CROSS","DELPHINE BRAMWELL","COCO RIOS","LAZLO GALLOWAY","PEARL HENDRIX","INGRID REED","SCARLET SANTOS","THADDEUS KINGSLEY","THADDEUS HENDRIX","STERLING PRESCOTT","COCO LINDQVIST","VIVIAN ACHTERBERG","FELIX OSEI","INGRID BRAMWELL","LIONEL HOLLOWAY","STERLING ULRICH","PEARL HARTWELL","DELPHINE OKAFOR","THADDEUS VALE","CELESTE RUTHERFORD","VALENTINO PIKE","INGRID STONE","ESME RIOS","MARISOL YARBOROUGH","THADDEUS PRESCOTT","ORSON SANTOS","SAFFRON TANAKA","LAZLO YARBOROUGH","ORSON DORAN","SAFFRON HARTWELL","COCO ACHTERBERG","LAZLO WHITFIELD","DASH VALDEZ","ORSON OSEI","COCO ABERNATHY","DASH HARTWELL","RHETT UNDERHILL","VALENTINO NAVARRO","SCARLET DRUMMOND","ESME OKAFOR","VIVIAN KENSINGTON","DELPHINE LOCKHART","BARNABY DUNMORE","BARNABY HOLLOWAY","SCARLET KINGSLEY"],"ins":{"name":"GOLD RECORDS","n":20,"names":["LOLA CALLOWAY","RHETT RUTHERFORD","REX ULRICH","REX TANAKA","PEARL CASTELLANO","BARNABY NAKAMURA","DELPHINE YARBOROUGH","RHETT YARBOROUGH","SAFFRON HENDRIX","BEAU UNDERHILL","DASH RAMSEY","MARISOL FONTAINE","DASH BLACKWOOD","MARISOL MONTAGUE","ORSON REED","ODETTE PEMBERTON","VALENTINO BRANDT","SAFFRON DELGADO","VIVIAN KOWALSKI","FELIX NAVARRO"]},"pack":1},{"code":"S1","name":"SERIES 1","fam":"sport","n":27,"names":["CAPTAIN VOLT","MARCUS VALE","DEX RIOS","NIGHT WARDEN","STARFALL","TY HOLLOWAY","JALEN CROSS","TITAN TIDE","IRON SPARROW","NICO BRANDT","BLAZE QUEEN","OWEN PIKE","DR HEX","ZEKE MORROW","BARON RUST","ELI STONE","KOBE ASHER","SHADE KING","MISS MAYHEM","RYU TANAKA","GLOOMFANG","LEO KNOX","MILES REED","SKULLDOZER","JAX DORAN","CAL MERCER","BO SANTOS"]}];
+// ---- exclusive (generated) sets ----
+const XSETS=[
+ {code:'XH',name:'HIGH ROLLERS',fam:'sport',gen:'hr',excl:true,c1:'#7a0f1e',c2:'#ffd23f',names:['ACE MCCALLISTER','LADY LUCK LOLA','DOC HOLLOWAY','THE PROFESSOR','SNAKE EYES SAL','RIVER RITA','BIG STACK BOBBY','NEON NIKKI','COLD DECK COLE','QUEEN OF HEARTS','TEXAS TOMMY','VELVET VIC','DIAMOND DANA','THE WHALE','LUCKY LOU','MIDNIGHT MAX','CHIP CHANDLER','BLUFF BRENNAN','GOLDIE GRANT','ROULETTE RAY','HIGH CARD HAL','SLOTS SALLY','THE DUKE','ALL-IN ANNIE']},
+ {code:'XL',name:'LUCKY CHARMS',fam:'mn',gen:'lc',excl:true,c1:'#1f8a4a',c2:'#fff3a0',names:['FOUR LEAF CLOVER','GOLDEN HORSESHOE','RABBIT FOOT','LUCKY CAT','WISHBONE','LUCKY SEVEN','CHERRY BOMB','LIBERTY BELL','BIG DIAMOND','GOLD CROWN','SHOOTING STAR','LUCKY COIN','HOT DICE','BINGO BALL','WORD TILE','LEMON DROP','WATERMELON','SUGAR PLUM','ORANGE CRUSH','TRIPLE BAR']},
+ {code:'XA',name:'ALL IN ORIGINALS',fam:'comic',gen:'ai',excl:true,c1:'#3a1a6a',c2:'#ff4fa0',names:['MOM','DOT','DR. OKAFOR','NURSE TANYA','DEALER VINCE','DEALER RUBY','THE KID','LUCKY 7 CASINO','QUIK-STOP','ST. MERCY','SLEEPY PINES','DIAMOND DEVIL','ROYAL FLUSH','MEGA BALL','CASH VAULT','MIDNIGHT STREET']},
+];
+XSETS.forEach(s=>s.n=s.names.length);
+function allSets(){return CARD_SETS.concat(XSETS);}
+function setOf(code){return allSets().find(s=>s.code===code);}
+// ---- parallels ----
+const PARS={
+ sport:[{id:'BASE',name:'BASE',w:8000,mult:1},{id:'REF',name:'REFRACTOR',w:1200,mult:4,col:'#b8d4ea',sheen:1},{id:'B99',name:'BLUE',w:450,run:99,mult:15,col:'#1e6fd9'},
+   {id:'G25',name:'GREEN',w:200,run:25,mult:40,col:'#2ea043'},{id:'GD10',name:'GOLD',w:80,run:10,mult:120,col:'#e8b830',sheen:1},{id:'R5',name:'RED',w:40,run:5,mult:300,col:'#d0142c'},
+   {id:'AU',name:'AUTO',w:25,run:25,mult:60,col:'#7a2fd0',auto:1},{id:'SF',name:'SUPERFRACTOR',w:1,run:1,mult:1500,col:'rainbow',sheen:2,auto:1}],
+ mn:[{id:'BASE',name:'COMMON',w:8000,mult:1},{id:'REV',name:'REVERSE HOLO',w:1300,mult:2,col:'#c8d0ff',sheen:1},{id:'HOLO',name:'HOLO RARE',w:500,mult:6,col:'#9ad8ff',sheen:1},
+   {id:'IR',name:'ILLUSTRATION',w:250,mult:20,col:'#7ae582'},{id:'SIR',name:'SPECIAL ILLUS.',w:90,mult:80,col:'#ff8fd0',sheen:1},{id:'GH',name:'GOLD HYPER',w:40,run:10,mult:250,col:'#e8b830',sheen:2},
+   {id:'AS',name:'ARTIST SIGNED',w:18,run:50,mult:150,col:'#4a6ad0',auto:1},{id:'GR',name:'1/1 GRAIL',w:0.5,run:1,mult:2500,col:'rainbow',sheen:2,auto:1}],
+};
+PARS.comic=PARS.sport.map(p=>p.id==='REF'?Object.assign({},p,{name:'HOLO'}):p.id==='SF'?Object.assign({},p,{name:'RAINBOW 1/1'}):p);
+function parsOf(set){return PARS[set.fam]||PARS.sport;}
+function parOf(c){return parsOf(setOf(c.set)).find(p=>p.id===c.par)||parsOf(setOf(c.set))[0];}
+function parRank(c){return parsOf(setOf(c.set)).findIndex(p=>p.id===c.par);}
+function hsh(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function isSP(set,n,ins){return !ins&&hsh(set+n)%17===0;}
+function baseVal(set,n,ins){const S0=setOf(set);const h=hsh(set+'v'+n+(ins?'i':''));if(ins)return 1+(h%150)/100;let v=0.05+(h%20)/100;if(S0.excl)v=0.15+(h%30)/100;if(isSP(set,n,ins))v*=8;return v;}
+const GRADE_MULT={10:5,9:2,8:1.2,7:0.9,6:0.7,5:0.6,4:0.5,3:0.45,2:0.4,1:0.35};
+function cardValue(c){let v=baseVal(c.set,c.n,c.ins)*parOf(c).mult;if(c.grade)v*=GRADE_MULT[c.grade.g]||1;return Math.round(v*100)/100;}
+function cardName(c){const S0=setOf(c.set);return (c.ins?S0.ins.names[c.n]:S0.names[c.n])||'CARD';}
+// ---- pulling with fixed print runs ----
+function condRoll(){const g=()=>{const v=10-Math.abs((Math.random()+Math.random()+Math.random()-1.5))*2.2-(Math.random()<0.15?1.5:0);return clamp(Math.round(v*2)/2,4,10);};return [g(),g(),g(),g()];}
+function pullCard(code,o){o=o||{};const S0=setOf(code);const P=parsOf(S0);let ins=false,n;
+  if(o.ins&&S0.ins){ins=true;n=ri(0,S0.ins.n-1);}else{n=ri(0,S0.n-1);if(isSP(code,n,false)&&Math.random()<0.6)n=ri(0,S0.n-1);}
+  let cand=P.map((p,i)=>({p,i})).filter(x=>x.i>=(o.min||0)&&(!o.auto||x.p.auto));if(!cand.length)cand=P.map((p,i)=>({p,i}));
+  const tot=cand.reduce((a,x)=>a+x.p.w,0);let r=Math.random()*tot,pick2=cand[0];for(const x of cand){if(r<x.p.w){pick2=x;break;}r-=x.p.w;}
+  let idx=pick2.i,ser=0;
+  for(;idx>=0;idx--){const p=P[idx];if(!p.run)break;const key=code+(ins?'i':'')+'|'+n+'|'+p.id;S.pop=S.pop||{};const used=S.pop[key]||[];if(used.length<p.run){let s;do{s=ri(1,p.run);}while(used.includes(s));used.push(s);S.pop[key]=used;ser=s;break;}}
+  if(idx<0)idx=0;
+  return {uid:(S.cardUid=(S.cardUid||0)+1),set:code,n,ins,par:P[idx].id,ser,cond:condRoll(),day:S.day};}
+function npcPulls(){S.pop=S.pop||{};allSets().forEach(S0=>{const P=parsOf(S0).filter(p=>p.run);for(let k=0;k<ri(1,4);k++){const p=pick(P);if(Math.random()>0.5/(p.run>20?1:3))continue;const n=ri(0,S0.n-1);const key=S0.code+'|'+n+'|'+p.id;const used=S.pop[key]||[];if(used.length<p.run){let s;do{s=ri(1,p.run);}while(used.includes(s));used.push(s);S.pop[key]=used;}}});}
+// ---- products ----
+function stdProducts(S0){const c=S0.code;return [
+  {id:c+'_P',set:c,name:S0.name+' PACK',kind:'PACK',price:5,packs:1,per:5,desc:'5 CARDS. ANY PARALLEL CAN HIT.'},
+  {id:c+'_BL',set:c,name:S0.name+' BLASTER',kind:'BLASTER',price:28,packs:6,per:5,guar:[{min:1}],desc:'6 PACKS. 1 '+(S0.fam==='mn'?'REVERSE HOLO':'REFRACTOR')+' OR BETTER GUARANTEED.'},
+  {id:c+'_HB',set:c,name:S0.name+' HOBBY BOX',kind:'HOBBY BOX',price:90,packs:12,per:5,guar:[{auto:1},{min:2}],desc:'12 PACKS. 1 AUTO + 1 NUMBERED HIT GUARANTEED.'}];}
+const DROPS=[
+ {id:'D_XH_HB',set:'XH',name:'HIGH ROLLERS HOBBY BOX',kind:'HOBBY BOX',price:120,packs:8,per:5,guar:[{auto:1},{min:2},{min:2}],desc:'NEW SET! 8 PACKS. 1 AUTO + 2 NUMBERED GUARANTEED.'},
+ {id:'D_XH_AU',set:'XH',name:'HIGH ROLLERS AUTO PACK',kind:'AUTO PACK',price:65,packs:1,per:3,all:{auto:1},desc:'3 CARDS. EVERY CARD IS AN AUTOGRAPH.'},
+ {id:'D_XL_FOIL',set:'XL',name:'LUCKY CHARMS FOIL PACK',kind:'FOIL PACK',price:25,packs:1,per:5,all:{min:1},desc:'NEW SET! 5 CARDS, ALL HOLO OR BETTER.'},
+ {id:'D_XL_BOX',set:'XL',name:'LUCKY CHARMS GOLD BOX',kind:'GOLD BOX',price:150,packs:6,per:5,guar:[{min:5},{min:3}],desc:'6 PACKS. 1 GOLD HYPER OR BETTER + 1 SPECIAL ILLUS. GUARANTEED.'},
+ {id:'D_XA_BL',set:'XA',name:'ALL IN ORIGINALS BLASTER',kind:'BLASTER',price:40,packs:6,per:4,guar:[{min:2}],desc:'NEW SET! 6 PACKS. 1 NUMBERED CARD GUARANTEED.'},
+ {id:'D_XA_1',set:'XA',name:'ALL IN ORIGINALS 1-CARD PACK',kind:'SLAB PACK',price:18,packs:1,per:1,all:{min:2},desc:'ONE CARD, ALWAYS NUMBERED /99 OR RARER.'},
+ {id:'D_BB_CH',set:'BB',name:'DIAMOND DYNASTY CHROME',kind:'CHROME PACK',price:16,packs:1,per:4,all:{min:1},desc:'UPGRADE PACK: EVERY CARD IS A REFRACTOR OR BETTER.'},
+ {id:'D_MN_PB',set:'MN',name:'POKENOT 151 PREMIUM BOX',kind:'PREMIUM BOX',price:110,packs:10,per:5,guar:[{min:4},{ins:1},{ins:1}],desc:'UPGRADE BOX: 1 SPECIAL ILLUS. OR BETTER + 2 ALT ART CHASE CARDS.'},
+ {id:'D_HR_AE',set:'HR',name:'MIGHTY HEROES AUTO EDITION',kind:'AUTO EDITION',price:40,packs:1,per:4,guar:[{auto:1}],desc:'UPGRADE PACK: 4 CARDS WITH 1 GUARANTEED AUTO.'},
+ {id:'D_FB_GR',set:'FB',name:'GRIDIRON GLORY GOLD RUSH',kind:'GOLD RUSH',price:35,packs:1,per:5,guar:[{min:4}],desc:'UPGRADE PACK: 1 GOLD /10 OR RARER GUARANTEED.'},
+ {id:'D_VL_MW',set:'VL',name:'VILE VILLAINS MOST WANTED',kind:'MOST WANTED',price:45,packs:3,per:5,guar:[{ins:1},{ins:1},{min:2}],desc:'UPGRADE BOX: 2 MOST WANTED INSERTS + 1 NUMBERED.'},
+];
+function productById(id){if(id.startsWith('D_'))return DROPS.find(d=>d.id===id);const S0=setOf(id.split('_')[0]);return S0?stdProducts(S0).find(p=>p.id===id):null;}
+function openProduct(prod){const S0=setOf(prod.set);const packs=[];
+  for(let k=0;k<prod.packs;k++){const pack=[];for(let i=0;i<prod.per;i++){pack.push(pullCard(prod.set,prod.all||{}));}
+    if(S0.ins&&!prod.all&&Math.random()<0.2)pack[pack.length-1]=pullCard(prod.set,{ins:1});packs.push(pack);}
+  (prod.guar||[]).forEach(g=>{for(let t=0;t<40;t++){const pk=pick(packs),i=ri(0,pk.length-1);if(pk[i].ins||parRank(pk[i])>0)continue;pk[i]=pullCard(prod.set,g);break;}});
+  packs.forEach(pk=>pk.sort((a,b)=>(a.ins?50:0)+parRank(a)-((b.ins?50:0)+parRank(b))));
+  S.cards=S.cards||[];packs.forEach(pk=>pk.forEach(c=>S.cards.push(c)));return packs;}
+// ---- drops schedule ----
+function activeDrops(){return (S.drops||[]).filter(d=>d.end>=S.day&&d.start<=S.day);}
+function rollDrops(first){S.drops=(S.drops||[]).filter(d=>d.end>=S.day);
+  const want=first?1:(S.drops.length<2&&Math.random()<0.42?1:0);for(let k=0;k<want;k++){const pool=DROPS.filter(d=>!S.drops.some(x=>x.pid===d.id));if(!pool.length)break;const d=pick(pool);const len=ri(2,7);
+    S.drops.push({pid:d.id,start:S.day,end:S.day+len-1,stock:ri(3,10)});if(!first){toast('NEW EXCLUSIVE DROP AT HOBBY HAVEN!','#ff4fa0');S.texts.unshift({day:S.day,msg:'HOBBY HAVEN: NEW DROP! '+d.name+' - '+len+' DAYS ONLY, '+'LIMITED STOCK.'});}}}
+
+// ---- card art: atlases for Rip & Flip sets, generated art for exclusive sets ----
+const ATL={};let CARDC={};
+function atlasImg(code,side){const k=code+'_'+side;if(ATL[k])return ATL[k];const im=new Image();im.onload=()=>{im.ok=1;CARDC={};};im.onerror=()=>{im.bad=1;};im.src='cards/'+k+'.png';ATL[k]=im;return im;}
+function packImg(code){const k=code+'_pack';if(ATL[k])return ATL[k];const im=new Image();im.onload=()=>{im.ok=1;};im.src='cards/'+k+'.png';ATL[k]=im;return im;}
+function rainbowFill(g,x,y,w,h,ph){const gr=g.createLinearGradient(x,y,x+w,y+h);['#ff3b3b','#ffb13b','#fff23b','#3bff6a','#3bc8ff','#7a5bff','#ff3bd8'].forEach((c,i)=>gr.addColorStop(((i/6)+(ph||0))%1,c));return gr;}
+function paintParallel(g,c){const P=parOf(c);
+  if(P.sheen){for(let k=-144;k<108;k+=12){g.fillStyle=P.sheen===2?'rgba(255,230,120,0.10)':'rgba(255,255,255,0.08)';g.beginPath();g.moveTo(k,144);g.lineTo(k+6,144);g.lineTo(k+150,0);g.lineTo(k+144,0);g.fill();}}
+  if(P.col){g.fillStyle=P.col==='rainbow'?rainbowFill(g,0,0,108,144):P.col;g.fillRect(0,0,108,3);g.fillRect(0,141,108,3);g.fillRect(0,0,3,144);g.fillRect(105,0,3,144);
+    g.fillStyle='#0d0a12';g.fillRect(4,132,100,10);g.fillStyle=P.col==='rainbow'?rainbowFill(g,4,132,100,10):shade(P.col,-0.35);g.fillRect(5,133,98,8);
+    drawText(g,P.name,7,134,'#ffffff',{small:true});if(P.run)drawText(g,(P.run===1?'1/1':String(c.ser).padStart(2,'0')+'/'+P.run),101-textW(P.run===1?'1/1':String(c.ser).padStart(2,'0')+'/'+P.run,{small:true}),134,'#fff3a0',{small:true});}
+  if(c.ins&&!P.col){g.fillStyle='#0d0a12';g.fillRect(4,132,100,10);g.fillStyle='#8a6a10';g.fillRect(5,133,98,8);drawText(g,'INSERT',7,134,'#fff3a0',{small:true});}
+  if(P.auto){const nm=cardName(c);g.save();g.translate(12,93);g.rotate(-0.12);g.font='italic bold 11px "Brush Script MT","Segoe Script",cursive';g.lineWidth=3;g.strokeStyle='#ffffff';
+    const sig=nm.split(' ').map(w=>w[0]+w.slice(1).toLowerCase()).join(' ');g.strokeText(sig,0,0);g.fillStyle=P.col==='rainbow'?'#c08a00':'#1840c8';g.fillText(sig,0,0);g.restore();
+    g.fillStyle='#0d0a12';g.fillRect(56,18,48,8);g.fillStyle='#ffd23f';g.fillRect(57,19,46,6);drawText(g,'CERT AUTO',60,19,'#3a2600',{small:true});}}
+function cardCanvas(c,side){const k=c.set+(c.ins?'i':'')+'|'+c.n+'|'+c.par+'|'+c.ser+'|'+side;if(CARDC[k])return CARDC[k];
+  const cv=document.createElement('canvas');cv.width=108;cv.height=144;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;const S0=setOf(c.set);let ready=true;
+  if(S0.gen){g.drawImage(genCardArt(S0,c.n,side),0,0);}
+  else{const im=atlasImg(c.set+(c.ins?'i':''),side);if(!im.ok){ready=false;g.fillStyle='#2a2440';g.fillRect(0,0,108,144);g.strokeStyle='#5a5080';g.strokeRect(1.5,1.5,105,141);drawText(g,'LOADING',54-textW('LOADING')/2,68,'#a89ccf');}
+    else g.drawImage(im,(c.n%10)*108,Math.floor(c.n/10)*144,108,144,0,0,108,144);}
+  if(side==='f'&&ready)paintParallel(g,c);if(ready)CARDC[k]=cv;return cv;}
+function cardBackGeneric(){return lazy('cardback',()=>{const p=new Pix(108,144);p.rr(0,0,108,144,'#0d0a12',4);p.rr(2,2,104,140,'#1a3a8a',3);
+  for(let j=4;j<140;j++)for(let i=4;i<104;i++)if(((i+j)%10<2)||((i-j+200)%10<2))p.p(i,j,'#2a4aa8');p.ring(54,72,26,'#ffd23f');p.circ(54,72,24,'#0d1a4a');
+  drawText(p,'RIP',43,60,'#ffd23f',{sc:2});drawText(p,'& FLIP',36,76,'#ffffff');return p.done();});}
+// generated exclusive-set cards
+const _gen={};
+function genCardArt(S0,n,side){const k=S0.code+n+side;if(_gen[k])return _gen[k];const p=new Pix(108,144);const R=mulberry(hsh(S0.code+n));const name=S0.names[n];
+  p.rr(0,0,108,144,'#0d0a12',3);p.rr(1,1,106,142,S0.c1,3);p.vg(3,3,102,138,[shade(S0.c1,0.2),S0.c1,shade(S0.c1,-0.3)]);
+  if(side==='f'){p.r(4,4,100,10,'#0d0a12');p.r(5,5,98,8,shade(S0.c1,-0.4));drawText(p,S0.name,7,6,S0.c2,{small:true});const no='#'+String(n+1).padStart(3,'0');drawText(p,no,101-textW(no,{small:true}),6,'#ffffff',{small:true});
+    p.r(5,15,98,85,'#0d0a12');const c=p.done();const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.save();g.beginPath();g.rect(6,16,96,83);g.clip();genScene(g,S0,n,R);g.restore();
+    p.im=g.getImageData(0,0,108,144);p.d=new Uint32Array(p.im.data.buffer);
+    p.r(5,101,98,12,'#0d0a12');const sc=textW(name)<=94?1:0;drawText(p,name,54-textW(name,{small:!sc})/2,sc?103:105,'#ffffff',{small:!sc});
+    p.r(5,114,98,17,shade(S0.c1,0.55));const sub={hr:'HIGH ROLLER',lc:'LUCKY CHARM',ai:'ORIGINAL'}[S0.gen];drawText(p,sub+' - '+['ROOKIE','VETERAN','LEGEND','CHASE'][R()*4|0],7,116,'#1a1a22',{small:true});
+    drawText(p,'LCK '+(60+(R()*40|0))+'  NRV '+(50+(R()*50|0))+'  HOT '+(R()*99|0),7,123,'#3a3a44',{small:true});
+    p.r(4,132,100,10,'#0d0a12');p.r(5,133,98,8,'#3a3a44');drawText(p,'BASE',7,134,'#c8c8d0',{small:true});drawText(p,'EXCLUSIVE',101-textW('EXCLUSIVE',{small:true}),134,S0.c2,{small:true});}
+  else{p.r(6,6,96,132,'#f4ecd8');p.r(6,6,96,12,shade(S0.c1,-0.2));drawText(p,name,54-textW(name,{small:true})/2,9,'#ffffff',{small:true});
+    const bios=['NEVER MET A BET THEY DIDN\'T LIKE.','KNOWN ON THE STRIP FOR A WILD HOT STREAK.','SAYS LUCK IS A SKILL. NOBODY BELIEVES IT.','ONCE HIT THREE JACKPOTS IN ONE NIGHT.','A FAN FAVORITE AT THE LUCKY 7.','CARRIES THIS FOR LUCK, EVERY SINGLE DAY.'];
+    wrap(bios[(R()*bios.length)|0],88,true).forEach((l,i)=>drawText(p,l,9,24+i*7,'#3a3a44',{small:true}));
+    [['LUCK',60+(R()*40|0)],['NERVE',50+(R()*50|0)],['BANKROLL','$'+(1+(R()*9|0))+'M'],['HOT STREAK',(R()*12|0)+' DAYS']].forEach(([a,b],i)=>{drawText(p,a,9,56+i*10,'#1a1a22',{small:true});drawText(p,String(b),99-textW(String(b),{small:true}),56+i*10,'#c62828',{small:true});});
+    p.r(6,128,96,10,shade(S0.c1,-0.2));drawText(p,'ALL IN CARD CO. '+String(n+1).padStart(3,'0')+'/'+String(S0.n).padStart(3,'0'),9,130,'#ffffff',{small:true});}
+  return _gen[k]=p.done();}
+function genScene(g,S0,n,R){const W2=108;
+  if(S0.gen==='hr'){const bgs=[['#0e5a2e','#063a1c'],['#2a0a4a','#0a0418'],['#6a0f1e','#2a0408'],['#0a2a5a','#020818']];const b=bgs[n%4];const gr=g.createLinearGradient(0,16,0,100);gr.addColorStop(0,b[0]);gr.addColorStop(1,b[1]);g.fillStyle=gr;g.fillRect(6,16,96,84);
+    for(let k=0;k<26;k++){g.fillStyle=pick(['#ffd23f','#ff4fa0','#4fc3f7','#ffffff']);g.globalAlpha=0.5;g.fillRect(6+R()*96,16+R()*40,1,1);}g.globalAlpha=1;
+    for(let k=0;k<4;k++){const v=[1,5,25,100,500,1000][(R()*6)|0];for(let i=0;i<3+(R()*5|0);i++)g.drawImage(chipSide(v),8+k*22+(n%2)*50,96-i*3);}
+    const skins=['#f1c27d','#e0ac69','#c68642','#8d5524','#ffdbac','#a0662f'],hairs=['#1a1a1a','#3b2314','#d4a03c','#a9a4a0','#7a2a1a','#111'],hs=['short','slick','long','bob','curly','grey-bun'];
+    const o={skin:skins[(R()*6)|0],hair:hairs[(R()*6)|0],hairStyle:hs[(R()*6)|0],top:pick(['#1a1a1a','#7a0f1e','#123d2a','#2a2a5a','#f4f4f4']),vest:R()<0.5?pick(['#7a0f1e','#123d2a','#c9a24a']):null,shirt:'#f4f4f4',tie:pick(['#111','#c9a24a','#c62828']),smile:R()<0.6,glasses:R()<0.25,beard:R()<0.2,mustache:R()<0.2,earring:R()<0.3,lips:R()<0.3?'#b03050':null};
+    const im=bust(o);g.drawImage(im,10,18,88,100);
+    const acc=n%6;if(acc===0){g.fillStyle='#111';g.fillRect(36,50,36,8);g.fillStyle='#4fc3f7';g.fillRect(40,52,10,4);g.fillRect(58,52,10,4);}
+    if(acc===1){g.fillStyle='#1a1a1a';g.fillRect(26,22,56,8);g.fillRect(36,10,36,14);g.fillStyle='#7a0f1e';g.fillRect(36,20,36,3);}
+    if(acc===2){g.fillStyle='#8a5a2a';g.fillRect(20,24,68,6);g.fillRect(34,8,40,18);g.fillStyle='#5a3a18';g.fillRect(34,22,40,2);}
+    if(acc===3){g.fillStyle='#e8d8b0';g.fillRect(62,70,16,3);g.fillStyle='#ff6a2a';g.fillRect(77,70,2,3);g.fillStyle='rgba(200,200,200,0.5)';g.fillRect(80,64,2,6);}
+    if(acc===4){g.strokeStyle='#ffd23f';g.lineWidth=2;g.beginPath();g.arc(54,86,16,0.2,Math.PI-0.2);g.stroke();}
+    if(acc===5){g.drawImage(cardImg('A','S'),72,60,22,30);g.drawImage(cardImg('K','H'),80,64,22,30);}
+    return;}
+  if(S0.gen==='lc'){const cols=['#1f8a4a','#c9a24a','#7a2fd0','#c62828','#1565c0'];const base=cols[n%5];for(let a=0;a<24;a++){g.fillStyle=a%2?shade(base,0.15):shade(base,-0.15);g.beginPath();g.moveTo(54,58);g.arc(54,58,90,a*Math.PI/12,(a+1)*Math.PI/12);g.fill();}
+    const syms={5:'SEVEN',6:'CHERRY',7:'BELL',8:'DIAMOND',9:'CROWN',10:'STAR',11:'COIN',12:'DICE',13:'BALL',14:'TILE',15:'LEMON',16:'MELON',17:'PLUM',18:'ORANGE',19:'BAR3'};
+    let art;if(syms[n])art=symImg(syms[n]);else art=lazy('charm'+n,()=>charmArt(n));g.drawImage(art,54-42,58-36,84,72);
+    for(let k=0;k<12;k++){g.fillStyle='#ffffff';const x=10+R()*88,y=20+R()*76;g.fillRect(x,y,1,1);if(R()<0.4){g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3);}}return;}
+  // ALL IN ORIGINALS
+  const ports={0:'momSmile',1:'clerk',2:'doctor',3:'nurse',4:'dealer',5:'dealer2'};
+  if(ports[n]!==undefined){const bgc=['#cfe0ee','#e8e2c8','#aecbbd','#cfe3d8','#0d5a2e','#123d2a'][n];g.fillStyle=bgc;g.fillRect(6,16,96,84);for(let k=0;k<6;k++){g.fillStyle='rgba(255,255,255,0.15)';g.fillRect(6+k*18,16,8,84);}g.drawImage(PORTRAITS[ports[n]],10,18,88,100);return;}
+  if(n===6){g.fillStyle='#1a2150';g.fillRect(6,16,96,84);g.drawImage(STREET.near,-200,-20);g.drawImage(PSPR.r[0],30,30,48,96);return;}
+  if(n>=7&&n<=10){const id={7:'casino',8:'gas',9:'hosp',10:'motel'}[n];const pl=PLACES.find(q=>q.id===id);const cx=(pl.x0+pl.x1)/2,ch=150,cw=ch*96/84;const night=n===7||n===10;
+    const sk=g.createLinearGradient(0,16,0,100);sk.addColorStop(0,night?'#0b1030':'#7ab8e8');sk.addColorStop(1,night?'#3a2a6a':'#cfe6f5');g.fillStyle=sk;g.fillRect(6,16,96,84);
+    if(night)for(let k=0;k<20;k++){g.fillStyle='#fff';g.fillRect(6+R()*96,16+R()*30,1,1);}
+    g.drawImage(STREET.day,cx-cw/2,GROUND+30-ch,cw,ch,6,16,96,84);
+    if(night){g.fillStyle='rgba(6,8,34,0.45)';g.fillRect(6,16,96,84);g.globalCompositeOperation='lighter';g.drawImage(STREET.lights,cx-cw/2,GROUND+30-ch,cw,ch,6,16,96,84);g.globalCompositeOperation='source-over';}return;}
+  if(n===11){g.fillStyle='#0d2a6a';g.fillRect(6,16,96,84);for(let i=0;i<3;i++)g.drawImage(symImg('DIAMOND'),12+i*30,44,28,24);drawText(g,'JACKPOT',54-textW('JACKPOT')/2,76,'#ffd23f');return;}
+  if(n===12){g.fillStyle='#0d5a2e';g.fillRect(6,16,96,84);['10','J','Q','K','A'].forEach((r,i)=>g.drawImage(cardImg(r,'S'),10+i*17,34+Math.abs(i-2)*4,26,36));return;}
+  if(n===13){g.fillStyle='#3a0a5a';g.fillRect(6,16,96,84);for(let k=0;k<30;k++){g.fillStyle=pick(['#ffd23f','#ff4fa0','#4fc3f7']);g.fillRect(6+R()*96,16+R()*84,1,1);}const b=new Pix(40,40);b.ball(20,20,18,'#ffd23f');b.circ(20,20,9,'#ffffff');drawText(b,'7',18,17,'#c62828');g.drawImage(b.done(),18,22,72,72);return;}
+  if(n===14){g.fillStyle='#062414';g.fillRect(6,16,96,84);g.fillStyle='#8a8a8a';g.beginPath();g.arc(54,58,32,0,6.283);g.fill();g.fillStyle='#b8b8b8';g.beginPath();g.arc(54,58,26,0,6.283);g.fill();g.fillStyle='#5a5a5a';for(let k=0;k<8;k++){const a=k*Math.PI/4;g.fillRect(54+Math.cos(a)*18-2,58+Math.sin(a)*18-2,4,4);}g.drawImage(symImg('COIN'),40,46);return;}
+  g.fillStyle='#0b1030';g.fillRect(6,16,96,84);g.drawImage(STREET.day,1100,40,200,175,6,16,96,84);g.fillStyle='rgba(6,8,34,0.4)';g.fillRect(6,16,96,84);g.globalCompositeOperation='lighter';g.drawImage(STREET.lights,1100,40,200,175,6,16,96,84);g.drawImage(STREET.lights,1100,40,200,175,6,16,96,84);g.globalCompositeOperation='source-over';}
+function charmArt(n){const p=new Pix(28,24);
+  if(n===0){[[9,6],[19,6],[9,14],[19,14]].forEach(([x,y])=>{p.circ(x,y,5,'#2e9a3f');p.circ(x-1,y-1,3,'#5ac85a');});p.circ(14,10,3,'#1e7a2f');p.ln(14,12,17,23,'#1e5a1f');}
+  if(n===1){for(let j=0;j<24;j++)for(let i=0;i<28;i++){const dx=i-14,dy=j-13,d=Math.hypot(dx,dy);if(d>=6&&d<=11&&!(dy<-2&&Math.abs(dx)<7)){const sh=d<7.5?'#fff0a0':d>9.5?'#a8780c':'#e8b830';p.p(i,j,sh);}}
+    [[-9,8],[-10,2],[-8,-4],[9,8],[10,2],[8,-4]].forEach(([dx,dy])=>p.p(14+dx,13+dy,'#5a3a08'));p.r(3,5,5,2,'#e8b830');p.r(20,5,5,2,'#e8b830');}
+  if(n===2){p.ell(14,9,7,8,'#d8ccb8');p.ell(13,8,5,6,'#f4ecd8');p.ell(12,6,2,2,'#ffffff');p.ell(18,4,3,3,'#d8ccb8');p.r(10,16,8,3,'#ffd23f');p.r(10,16,8,1,'#fff3a0');p.r(12,19,4,3,'#c9a24a');p.ring(14,22,2,'#c9a24a');}
+  if(n===3){p.circ(14,13,9,'#f4f4f4');p.r(6,2,4,6,'#f4f4f4');p.r(18,2,4,6,'#f4f4f4');p.p(11,12,'#111');p.p(17,12,'#111');p.r(13,15,3,1,'#ff8fab');p.r(21,8,3,10,'#f4f4f4');p.r(22,6,2,3,'#f4f4f4');p.circ(14,21,2,'#ffd23f');}
+  if(n===4){p.ln(14,4,6,22,'#f4ecd8');p.ln(15,4,7,22,'#f4ecd8');p.ln(14,4,22,22,'#f4ecd8');p.ln(15,4,23,22,'#f4ecd8');p.circ(14,4,3,'#f4ecd8');}
+  p.outline('#14101a');return p.done();}
+function packArt(prod){const k='pk'+prod.id;return lazy(k,()=>{const S0=setOf(prod.set);const p=new Pix(144,208);const c1=S0.c1||'#1565c0',c2=S0.c2||'#ffd23f';
+  p.r(0,0,144,208,'#0d0a12');p.vg(2,10,140,188,[shade(c1,0.3),c1,shade(c1,-0.4)]);for(let x=2;x<142;x+=4){p.r(x,0,2,10,'#c8c8d0');p.r(x,198,2,10,'#c8c8d0');}
+  for(let a=0;a<30;a++){if(a%2)continue;const an=a/30*6.283;for(let r=0;r<140;r++){const x=72+Math.cos(an)*r,y=90+Math.sin(an)*r;if(x>2&&x<142&&y>10&&y<198)p.blend(x,y,c2,0.12);}}
+  p.r(2,22,140,22,'#0d0a12');drawText(p,'EXCLUSIVE',72-textW('EXCLUSIVE',{sc:2})/2,26,'#ff4fa0',{sc:2});
+  const words=S0.name.split(' ');words.forEach((w,i)=>{const sc=textW(w,{sc:3})<132?3:2;drawText(p,w,72-textW(w,{sc})/2+2,60+i*26+2,'#0d0a12',{sc});drawText(p,w,72-textW(w,{sc})/2,60+i*26,c2,{sc});});
+  p.r(14,140,116,30,'#0d0a12');p.r(16,142,112,26,'#ffd23f');const kd=prod.kind;drawText(p,kd,72-textW(kd)/2,146,'#3a2600');drawText(p,prod.per+' CARDS'+(prod.packs>1?' X '+prod.packs:''),72-textW(prod.per+' CARDS'+(prod.packs>1?' X '+prod.packs:''),{small:true})/2,157,'#3a2600',{small:true});
+  starburst(p,118,186,16,'#ff4fa0','#7a0f40');drawText(p,'HIT',111,183,'#ffffff',{small:true});return p.done();});}
+function packFor(prod){if(prod.id.startsWith('D_')||setOf(prod.set).gen)return packArt(prod);const im=packImg(prod.set);return im.ok?im:packArt(Object.assign({},prod,{id:'std'+prod.set}));}
+
+// ---- shop scene ----
+function buildCardShop(){const W=AW,H=AH;const p=new Pix(W,H),L=new Pix(W,H);const R=mulberry(77);
+  p.vg(0,0,W,180,['#2a4a6a','#22405e','#1a3450']);for(let x=0;x<W;x+=20)p.r(x,0,1,180,'#1e3a56');
+  p.r(0,0,W,24,'#e8e2d6');for(const lx of [60,220,380]){p.r(lx,4,80,5,'#fff');L.r(lx,4,80,5,'#fff');glowCone(L,lx+40,9,140,120,'#f4ffe8',0.1);}p.r(0,23,W,2,'#8a8a84');
+  // back wall shelves of boxes
+  for(let s=0;s<4;s++){const y=34+s*30;p.r(10,y+24,300,3,'#6b4428');p.r(10,y+24,300,1,'#8a5c38');
+    for(let i=0;i<296;){const w=14+(R()*10|0),h=16+(R()*8|0);const c=pick(['#c62828','#1565c0','#2e7d32','#f9a825','#6a1b9a','#00838f','#d81b60','#ff6f00','#37474f']);
+      p.r(14+i,y+24-h,w,h,c);p.r(14+i,y+24-h,w,2,shade(c,0.35));p.r(14+i+w-1,y+24-h,1,h,shade(c,-0.35));p.r(16+i,y+28-h,w-4,4,'#ffffff');p.r(17+i,y+29-h,w-6,2,shade(c,-0.2));if(R()<0.3){p.r(16+i,y+20-h+8,w-4,3,'#ffd23f');}i+=w+2;}}
+  // slab wall (right)
+  p.r(326,32,146,120,'#14202c');for(let r=0;r<4;r++)for(let c=0;c<6;c++){const x=332+c*23,y=38+r*28;p.r(x,y,20,26,'#cfd8e0');p.r(x+1,y+1,18,5,'#c62828');p.r(x+2,y+7,16,17,pick(['#1565c0','#2e7d32','#f9a825','#6a1b9a','#c62828']));p.r(x+4,y+9,12,9,'#f4ecd8');L.r(x+1,y+1,18,24,'#9ab0c0');}
+  drawText(p,'GRADED SLABS',350,24+6,'#ffd23f',{small:true});
+  // neon sign
+  p.r(150,150,0,0,'#000');
+  // floor
+  p.vg(0,180,W,90,['#6a4a30','#5a3e28','#4a3220']);for(let y=180;y<H;y+=8)p.r(0,y,W,1,'#3a2618');for(let k=0;k<500;k++)p.p(R()*W,180+R()*90,'#7a5a3a');
+  p.r(0,178,W,3,'#2a1a10');
+  // glass counter
+  p.r(140,140,230,44,'#3a2a1a');p.r(142,142,226,26,'#9ec4dc');for(let k=0;k<8;k++){const x=150+k*27;p.r(x,150,16,14,pick(['#f4f4f4','#ffd23f','#c62828']));p.r(x+2,152,12,8,pick(['#1565c0','#2e7d32','#6a1b9a']));}
+  for(let j=0;j<26;j++)for(let i=0;i<226;i++)if((i+j)%29<3)p.blend(142+i,142+j,'#ffffff',0.25);p.r(140,138,230,3,'#c9a24a');p.r(140,168,230,16,'#5a3a22');
+  p.r(330,120,36,18,'#2a2a2a');p.r(332,122,32,8,'#0a1a0a');
+  // binders on table left
+  p.r(14,190,110,30,'#7a4a2a');p.r(14,190,110,3,'#a87048');for(let k=0;k<4;k++){p.r(20+k*25,170,20,22,pick(['#c62828','#1565c0','#2e7d32','#f9a825']));p.r(22+k*25,172,4,18,'#e8e8e8');}
+  return {bg:p.done(),L:L.done()};}
+SC.cards={
+  enter(){if(!S.drops)rollDrops(true);this.said=false;},
+  draw(dt){const A=lazy('cardshop',buildCardShop);stageBegin(250);this.room(A);stageEnd(A.bg);panelBar('HOBBY HAVEN CARDS');
+    const drops=activeDrops();
+    if(PORT){let y=infoTop();T('EXCLUSIVE DROPS',8,y,'#ff4fa0');y+=10;if(!drops.length)T('NONE RIGHT NOW. CHECK BACK SOON.',8,y,'#a89ccf',{small:true});
+      drops.forEach(d=>{const pr=productById(d.pid);T(pr.name,8,y,'#ffd23f',{small:true});T(dropLeft(d),W-8,y,'#ff8a8a',{small:true,align:'r'});y+=8;});
+      T('CARDS OWNED: '+(S.cards||[]).length+'   AT GRADING: '+(S.grading||[]).length,8,y+4,'#9fd0ff',{small:true});}
+    actionBar([['PACKS & BOXES',()=>openPackShop(),{c:'#1565c0'}],['EXCLUSIVE DROPS'+(drops.length?' ('+drops.length+')':''),()=>openDrops(),{c:drops.length?'#d81b60':'#4a2a3a'}],['MY CARDS',()=>openMyCards(),{c:'#2e7d32'}],['BINDER',()=>go('binder'),{c:'#6a1b9a'}],['GRADING',()=>openGrading(),{c:'#b8860b'}],['LEAVE',()=>{SFX.door();go('street','cards');},{c:'#444'}]]);
+  },
+  room(A){ctx.drawImage(A.bg,0,0);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.4;ctx.drawImage(A.L,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+    const k=lazy('kevin',()=>bust({skin:'#c68642',hair:'#2a1a10',hairStyle:'short',top:'#2e5d8a',smile:true,glasses:true,beard:true,name:true}));ctx.drawImage(k,220,52,88,100);
+    ctx.drawImage(lazy('cardshop',buildCardShop).bg,140,138,230,46,140,138,230,46);
+    const drops=activeDrops();const on=Math.floor(TT*3)%2;ctx.fillStyle='#0d0a12';ctx.fillRect(150,102,64,16);T('NEW DROPS',182,106,drops.length?(on?'#ff4fa0':'#ffb0d8'):'#5a3a4a',{align:'c',small:true});
+    if(drops.length){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.4;ctx.drawImage(glowSprite(20,'#ff4fa0'),162,90);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}
+    hot(10,30,300,120,()=>openPackShop());hot(326,30,146,124,()=>openMyCards());hot(150,100,64,20,()=>openDrops());hot(14,168,110,52,()=>go('binder'));
+  }};
+function dropLeft(d){const n=d.end-S.day+1;return n<=1?'LAST DAY!':n+' DAYS LEFT';}
+function productCard(pr,x,y,w,h,extra){ctx.fillStyle='#241d3a';ctx.fillRect(x,y,w,h);const pk=packFor(pr);const ph=Math.min(h-6,52),pw=Math.round(ph*144/208);ctx.imageSmoothingEnabled=true;ctx.drawImage(pk,x+3,y+3,pw,ph);ctx.imageSmoothingEnabled=false;
+  const tx=x+pw+7,tw=w-pw-12;const nm=wrap(pr.name,tw,true);nm.slice(0,2).forEach((l,i)=>T(l,tx,y+3+i*7,'#fff',{small:true}));T(money(pr.price),tx,y+18,'#ffd23f');
+  wrap(pr.desc,tw,true).slice(0,h>48?3:2).forEach((l,i)=>T(l,tx,y+28+i*7,'#a89ccf',{small:true}));if(extra)extra(tx,tw);}
+function buyProduct(pr,drop){if(S.cash<pr.price){toast('NOT ENOUGH CASH','#ff6b6b');return;}if(drop&&drop.stock<=0)return;spend(pr.price,true);if(drop)drop.stock--;track('rip',pr.packs);
+  const packs=openProduct(pr);SFX.cash();adv(2);save();closeModal();go('rip',{prod:pr,packs});}
+function openPackShop(){let sel=null;
+  modal={draw(){const B=mbox(470,PORT?H-12:262);const {x,y,w,h}=B;panel(x,y,w,h,sel?setOf(sel).name:'PACKS & BOXES');
+    if(!sel){const sets=CARD_SETS;const cols=PORT?3:5,gap=4,cw=Math.floor((w-12-(cols-1)*gap)/cols),ch=Math.min(PORT?96:70,Math.floor((h-44)/Math.ceil(sets.length/cols))-gap);
+      sets.forEach((S0,i)=>{const bx=x+6+(i%cols)*(cw+gap),by=y+18+Math.floor(i/cols)*(ch+gap);ctx.fillStyle='#241d3a';ctx.fillRect(bx,by,cw,ch);const pk=packFor({id:S0.code+'_P',set:S0.code,kind:'PACK',per:5,packs:1});
+        const ph=ch-16,pw=Math.round(ph*144/208);ctx.imageSmoothingEnabled=true;ctx.drawImage(pk,bx+cw/2-pw/2,by+2,pw,ph);ctx.imageSmoothingEnabled=false;T(S0.name,bx+cw/2,by+ch-11,'#fff',{align:'c',small:true});
+        hot(bx,by,cw,ch,()=>{sel=S0.code;SFX.click();});});
+      T('TAP A SET. PACKS $5, BLASTERS $28, HOBBY BOXES $90.',x+w/2,y+h-30,'#a89ccf',{align:'c',small:true});}
+    else{const S0=setOf(sel);const list=stdProducts(S0);const rh=Math.min(PORT?90:62,Math.floor((h-46)/3)-3);
+      list.forEach((pr,i)=>{const by=y+18+i*(rh+3);productCard(pr,x+6,by,w-12,rh);btn(x+w-82,by+rh-22,74,18,'BUY & RIP',()=>buyProduct(pr),{c:'#c62828',dis:S.cash<pr.price});});
+      btn(x+8,y+h-20,68,16,'< SETS',()=>sel=null,{c:'#3a2a60'});}
+    btn(x+w/2-34,y+h-20,68,16,'CLOSE',closeModal,{c:'#444'});}};}
+function openDrops(){modal={draw(){const B=mbox(470,PORT?H-12:262);const {x,y,w,h}=B;panel(x,y,w,h,PORT?'EXCLUSIVE DROPS':'EXCLUSIVE DROPS - LIMITED TIME');const drops=activeDrops();
+  T(PORT?'GONE AFTER 2-7 DAYS. LIMITED STOCK.':'NEW DROPS APPEAR EVERY FEW DAYS AND VANISH AFTER 2-7 DAYS. STOCK IS LIMITED.',x+w/2,y+16,'#a89ccf',{align:'c',small:true});
+  if(!drops.length)wrap('NOTHING ON THE SHELF RIGHT NOW. HOBBY HAVEN WILL TEXT YOU WHEN A NEW DROP LANDS.',w-20).forEach((l,i)=>T(l,x+w/2,y+50+i*10,'#ffd23f',{align:'c'}));
+  const rh=Math.min(PORT?100:84,Math.floor((h-48)/Math.max(1,drops.length))-4);
+  drops.forEach((d,i)=>{const pr=productById(d.pid);const by=y+26+i*(rh+4);productCard(pr,x+6,by,w-12,rh,(tx,tw)=>{T(dropLeft(d),x+w-12,by+4,Math.floor(TT*3)%2?'#ff4fa0':'#ff8a8a',{align:'r',small:true});T('STOCK '+d.stock,x+w-12,by+12,d.stock?'#7ae582':'#ff6b6b',{align:'r',small:true});});
+    btn(x+w-90,by+rh-22,82,18,d.stock?'BUY & RIP':'SOLD OUT',()=>buyProduct(pr,d),{c:'#d81b60',dis:!d.stock||S.cash<pr.price});});
+  btn(x+w/2-34,y+h-20,68,16,'CLOSE',closeModal,{c:'#444'});}};}
+
+// ---- ripping scene ----
+SC.rip={
+  enter(a){this.prod=a.prod;this.packs=a.packs;this.pi=0;this.st='pack';this.t=0;this.revealed=0;this.flip=0;this.fx=[];this.hitT=0;},
+  pack(){return this.packs[this.pi];},
+  rip(){if(this.st!=='pack')return;this.st='tear';this.t=0;noiseS(0.35,0.08,0,1500);},
+  next(){const pk=this.pack();if(this.st==='reveal'){if(this.flip<1)return;this.revealed++;this.flip=0;if(this.revealed>=pk.length){this.st='results';SFX.chip();}else this.showFlip();}},
+  showFlip(){this.flip=0.001;const c=this.pack()[this.revealed];const r=parRank(c);SFX.flip();if(r>=2||c.ins){this.hitT=1.2;const P=parOf(c);setTimeout(()=>{if(r>=5)SFX.big();else SFX.win();},250);
+    for(let k=0;k<60;k++)this.fx.push({x:W/2,y:H/2,vx:(Math.random()-0.5)*220,vy:(Math.random()-0.7)*220,t:0,c:P.col==='rainbow'?pick(['#ff3b3b','#fff23b','#3bff6a','#3bc8ff','#ff3bd8']):(P.col||'#ffd23f')});}},
+  pointer(t,x,y){if(t!=='down')return;if(this.st==='pack')this.rip();else if(this.st==='reveal')this.next();},
+  update(dt){this.t+=dt;if(this.st==='tear'&&this.t>0.7){this.st='reveal';this.revealed=0;this.showFlip();}if(this.flip>0&&this.flip<1)this.flip=Math.min(1,this.flip+dt*3.2);this.hitT=Math.max(0,this.hitT-dt);
+    this.fx.forEach(f=>{f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=200*dt;});this.fx=this.fx.filter(f=>f.t<1.4);},
+  draw(dt){ctx.drawImage(feltBg('rip','#1a1030'),0,0);const pk=this.pack();const cx=W/2,cy=Math.round(HUD_H+(H-HUD_H-40)/2);
+    T(this.prod.name+(this.packs.length>1?'  -  PACK '+(this.pi+1)+'/'+this.packs.length:''),W/2,HUD_H+4,'#ffd23f',{align:'c',small:textW(this.prod.name)>W-60});
+    if(this.st==='pack'||this.st==='tear'){const im=packFor(this.prod);const sc=PORT?1.3:1;const pw=144*sc,ph=208*sc;const px=cx-pw/2,py=Math.min(cy-ph/2,H-60-ph);
+      if(this.st==='pack'){const wob=Math.sin(TT*3)*2;ctx.drawImage(im,px,py+wob,pw,ph);T('TAP TO RIP IT OPEN',cx,py+ph+8,Math.floor(TT*2)%2?'#fff':'#ffd23f',{align:'c'});}
+      else{const k=Math.min(1,this.t/0.5);ctx.save();ctx.translate(px+pw*0.6,py+18*sc-k*60);ctx.rotate(-k*0.8);ctx.globalAlpha=1-k;ctx.drawImage(im,0,0,144,24,-pw*0.6,0,pw,24*sc);ctx.restore();ctx.globalAlpha=1;
+        ctx.drawImage(im,0,24,144,184,px,py+24*sc+k*30,pw,184*sc);for(let i=0;i<4;i++){ctx.drawImage(cardBackGeneric(),cx-54*sc*0.8+i,py+20*sc-k*40*sc-i*2,108*sc*0.8,144*sc*0.8);}}}
+    else if(this.st==='reveal'){const sc=PORT?2:1.4,cw=108*sc,chh=144*sc,x=cx-cw/2,y=Math.max(HUD_H+14,cy-chh/2-6);
+      for(let i=pk.length-1;i>this.revealed;i--)ctx.drawImage(cardBackGeneric(),x+(i-this.revealed)*3,y+(i-this.revealed)*2,cw,chh);
+      const c=pk[this.revealed];const f=this.flip;const sx=Math.abs(Math.cos(f*Math.PI));const face=f>0.5;
+      if(this.hitT>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(1,this.hitT);const P=parOf(c);ctx.drawImage(glowSprite(40,P.col&&P.col!=='rainbow'?P.col:'#ffd23f'),cx-120,y+chh/2-120,240,240);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}
+      ctx.drawImage(face?cardCanvas(c,'f'):cardBackGeneric(),cx-cw*sx/2,y,cw*sx,chh);
+      if(face)drawSheen(c,cx-cw/2,y,cw,chh);
+      if(face&&f>=1){const P=parOf(c);const hit=parRank(c)>=1||c.ins;const lbl=(c.ins?setOf(c.set).ins.name+' ':'')+(parRank(c)>0||!c.ins?P.name:'')+(P.run?' '+(P.run===1?'1/1':c.ser+'/'+P.run):'');
+        T(lbl,cx,y+chh+4,hit?'#ffd23f':'#c8c8d0',{align:'c',sc:hit&&textW(lbl,{sc:2})<W-10&&parRank(c)>=2?2:1,ol:'#000'});T(cardName(c)+'  -  '+money(cardValue(c)),cx,y+chh+(hit&&parRank(c)>=2?22:14),'#fff',{align:'c',small:true});
+        T('TAP FOR NEXT CARD ('+(this.revealed+1)+'/'+pk.length+')',cx,H-(PORT?40:28),'#a89ccf',{align:'c',small:true});}}
+    else{const n=pk.length,cols=Math.min(n,PORT?(n<=6?2:3):5),rows=Math.ceil(n/cols);const availH=H-HUD_H-14-(PORT?70:34);let sc=Math.min((W-16)/(cols*112),availH/(rows*150));sc=Math.min(sc,PORT?1.2:1);const cw=108*sc,chh=144*sc;
+      const x0=W/2-(cols*(cw+6)-6)/2,y0=HUD_H+14;ctx.imageSmoothingEnabled=sc<1;
+      pk.forEach((c,i)=>{const x=x0+(i%cols)*(cw+6),y=y0+Math.floor(i/cols)*(chh+12);ctx.drawImage(cardCanvas(c,'f'),x,y,cw,chh);drawSheen(c,x,y,cw,chh);const r=parRank(c);
+        if(r>=2||c.ins){ctx.strokeStyle='#ffd23f';ctx.lineWidth=1;ctx.strokeRect(x-1.5,y-1.5,cw+3,chh+3);}T(money(cardValue(c)),x+cw/2,y+chh+2,r>=2?'#ffd23f':'#c8c8d0',{align:'c',small:true});hot(x,y,cw,chh,()=>openCardView(c));});
+      ctx.imageSmoothingEnabled=false;const tot=pk.reduce((a,c)=>a+cardValue(c),0);T('PACK VALUE '+money(tot)+'   TAP A CARD TO INSPECT',W/2,H-(PORT?64:34),'#ffd23f',{align:'c',small:true});
+      const more=this.pi<this.packs.length-1;
+      gameBar([[more?'NEXT PACK':'BUY AGAIN',()=>{if(more){this.pi++;this.st='pack';this.t=0;}else{const d=(S.drops||[]).find(x=>x.pid===this.prod.id&&x.end>=S.day);if(this.prod.id.startsWith('D_')&&(!d||d.stock<=0)){toast('THIS DROP IS SOLD OUT','#ff6b6b');return;}buyProduct(this.prod,this.prod.id.startsWith('D_')?d:null);}},{c:'#c62828',dis:!more&&S.cash<this.prod.price}],
+        ['RIP ALL',()=>{this.pi=this.packs.length-1;this.st='results';this.allView=true;},{c:'#6a1b9a',dis:!more}],['ALL CARDS',()=>openRipSummary(this.packs),{c:'#1565c0',dis:this.packs.length<2}],['DONE',()=>go('cards'),{c:'#444'}]]);}
+    this.fx.forEach(f=>{ctx.globalAlpha=Math.max(0,1-f.t/1.4);ctx.fillStyle=f.c;ctx.fillRect(f.x,f.y,2,2);});ctx.globalAlpha=1;
+    if(this.st!=='results')btn(4,H-(PORT?32:22),PORT?80:64,PORT?26:18,'SKIP',()=>{this.st='results';this.fx=[];},{c:'#444'});
+  }};
+function drawSheen(c,x,y,w,h){const P=parOf(c);if(!P.sheen)return;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.globalCompositeOperation='lighter';const ph=(TT*0.6)%1;const bx=x-w+ph*w*3;
+  const g=ctx.createLinearGradient(bx,y,bx+w*0.6,y+h);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(0.5,P.sheen===2?'rgba(255,220,120,0.35)':'rgba(200,230,255,0.28)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);ctx.restore();}
+function openRipSummary(packs){const all=[].concat(...packs).sort((a,b)=>cardValue(b)-cardValue(a));openCardList('ALL CARDS FROM THIS RIP',all);}
+
+// ---- card viewer ----
+function slabLabel(c){return c.grade?'AIGC '+c.grade.g+(c.grade.g===10?' GEM MINT':c.grade.g===9?' MINT':c.grade.g===8?' NM-MT':''):'';}
+function openCardView(c){let side='f',fl=1,prev=modal;
+  modal={draw(dt){fl=Math.min(1,fl+dt*4);const B=mbox(PORT?W-8:440,PORT?H-12:262);const {x,y,w,h}=B;panel(x,y,w,h,cardName(c));
+    const sc=PORT?Math.min(2,(h-140)/170):Math.min(1.5,(h-40)/170);const cw=108*sc,chh=144*sc;const cx=PORT?x+w/2:x+12+cw/2+(c.grade?6:0),cy=y+18+(c.grade?18:0);
+    if(c.grade){ctx.fillStyle='rgba(220,235,245,0.5)';ctx.fillRect(cx-cw/2-6,cy-22,cw+12,chh+28);ctx.fillStyle='#c62828';ctx.fillRect(cx-cw/2-4,cy-20,cw+8,14);T(slabLabel(c),cx,cy-16,'#fff',{align:'c',small:cw<130});}
+    const sx=Math.abs(Math.cos(fl*Math.PI))||0.02;const showSide=fl<0.5?(side==='f'?'b':'f'):side;ctx.drawImage(cardCanvas(c,showSide),cx-cw*sx/2,cy,cw*sx,chh);if(showSide==='f'&&fl>=1)drawSheen(c,cx-cw/2,cy,cw,chh);
+    hot(cx-cw/2,cy,cw,chh,()=>{side=side==='f'?'b':'f';fl=0;SFX.flip();});
+    const P=parOf(c),S0=setOf(c.set);let ty=PORT?cy+chh+8:y+20;const tx=PORT?x+10:x+cw+40,tw=x+w-tx-8;
+    const L=[[S0.name+(c.ins?' - '+S0.ins.name:''),'#9fd0ff'],['#'+String(c.n+1).padStart(3,'0')+'  '+P.name+(P.run?'  '+(P.run===1?'1/1':c.ser+'/'+P.run):''),P.col?'#ffd23f':'#fff'],
+      ['MARKET VALUE '+money(cardValue(c)),'#7ae582'],[c.grade?'GRADED '+c.grade.g+'  (C'+c.cond[0]+' CO'+c.cond[1]+' E'+c.cond[2]+' S'+c.cond[3]+')':(S.grading||[]).some(g=>g.uid===c.uid)?'AT GRADING - BACK '+dow((S.grading.find(g=>g.uid===c.uid)).ready):'RAW CARD. CONDITION IS HIDDEN UNTIL GRADED.','#c8c8d0'],
+      [P.run?'PRINT RUN /'+P.run+': '+((S.pop||{})[c.set+(c.ins?'i':'')+'|'+c.n+'|'+c.par]||[]).length+' PULLED SO FAR':isSP(c.set,c.n,c.ins)?'SHORT PRINT (SP)':'','#a89ccf'],['TAP THE CARD TO FLIP IT','#6a6080']];
+    L.forEach(([s,col])=>{if(!s)return;wrap(s,tw,true).forEach(l=>{T(l,tx,ty,col,{small:true});ty+=8;});ty+=2;});
+    const pending=(S.grading||[]).some(g=>g.uid===c.uid);const sell=Math.round(cardValue(c)*50)/100;const bw=PORT?Math.floor((w-24)/3):Math.min(90,Math.floor(tw/2)-2);const by=y+h-(PORT?28:44);const bx=PORT?x+8:tx;
+    btn(bx,by,bw,PORT?22:18,'SELL '+money(sell),()=>{S.cards=S.cards.filter(z=>z.uid!==c.uid);earn(sell,'CARD SALE');SFX.cash();save();modal=prev&&prev.refresh?prev:null;if(modal&&modal.refresh)modal.refresh();},{c:'#2e7d32',dis:pending||!S.cards.some(z=>z.uid===c.uid),small:!PORT});
+    btn(bx+bw+4,by,bw,PORT?22:18,c.grade?'GRADED':'GRADE $25',()=>sendGrading(c),{c:'#b8860b',dis:!!c.grade||pending||S.cash<25||!S.cards.some(z=>z.uid===c.uid),small:!PORT});
+    btn(PORT?bx+2*(bw+4):bx,PORT?by:by+22,bw,PORT?22:18,'BACK',()=>{modal=prev||null;},{c:'#444'});}};}
+function sendGrading(c){if(S.cash<25)return;S.cash-=25;S.grading=S.grading||[];S.grading.push({uid:c.uid,ready:S.day+2});SFX.cash();toast('SENT TO ALL IN GRADING. BACK IN 2 DAYS','#ffd23f');save();}
+function gradeOf(cond){const avg=cond.reduce((a,b)=>a+b,0)/4,mn=Math.min(...cond);let g=Math.floor(Math.min(avg+0.25,mn+1));if(cond.every(v=>v>=9.5))g=10;return clamp(g,1,10);}
+function processGrading(){if(!S.grading)return;const done=S.grading.filter(g=>g.ready<=S.day);S.grading=S.grading.filter(g=>g.ready>S.day);
+  done.forEach(g=>{const c=(S.cards||[]).find(z=>z.uid===g.uid);if(!c)return;c.grade={g:gradeOf(c.cond)};toast('GRADE BACK: '+cardName(c)+' = '+c.grade.g,c.grade.g>=9?'#7ae582':'#ffd23f');});}
+function openGrading(){const list=()=> (S.grading||[]).map(g=>(S.cards||[]).find(c=>c.uid===g.uid)).filter(Boolean);
+  modal={draw(){const B=mbox(400,PORT?H-12:240);const {x,y,w,h}=B;panel(x,y,w,h,'ALL IN GRADING CO.');let yy=y+20;
+    ['SEND ANY CARD FROM ITS INSPECT SCREEN FOR $25. GRADES COME BACK IN 2 DAYS.','10 GEM MINT = 5X VALUE, 9 = 2X, 8 = 1.2X. LOW GRADES LOSE VALUE.','CONDITION IS ROLLED WHEN YOU PULL A CARD: CENTERING, CORNERS, EDGES, SURFACE.'].forEach(s=>wrap(s,w-16,true).forEach(l=>{T(l,x+8,yy,'#a89ccf',{small:true});yy+=7;}));yy+=4;
+    const L=list();if(!L.length)T('NOTHING AT GRADING RIGHT NOW.',x+w/2,yy+10,'#ffd23f',{align:'c'});
+    L.slice(0,PORT?20:10).forEach(c=>{const g=S.grading.find(z=>z.uid===c.uid);T(cardName(c)+' ('+parOf(c).name+')',x+8,yy,'#fff',{small:true});T('BACK '+dow(g.ready)+' D'+g.ready,x+w-8,yy,'#ffd23f',{small:true,align:'r'});yy+=9;});
+    const best=(S.cards||[]).filter(c=>c.grade).sort((a,b)=>cardValue(b)-cardValue(a)).slice(0,1)[0];if(best)T('BEST SLAB: '+cardName(best)+' '+best.grade.g+' - '+money(cardValue(best)),x+w/2,y+h-30,'#7ae582',{align:'c',small:true});
+    btn(x+w/2-34,y+h-20,68,16,'CLOSE',closeModal,{c:'#444'});}};}
+// ---- card lists ----
+function openCardList(title,cardsFn){let page=0,sort='value';const get=()=>{const L=(typeof cardsFn==='function'?cardsFn():cardsFn).filter(c=>(S.cards||[]).some(z=>z.uid===c.uid));return L.sort((a,b)=>sort==='value'?cardValue(b)-cardValue(a):b.uid-a.uid);};
+  const m={refresh(){},draw(){const B=mbox(470,PORT?H-12:262);const {x,y,w,h}=B;const L=get();panel(x,y,w,h,title+' ('+L.length+')');
+    const cols=PORT?4:8,rows=PORT?3:2,per=cols*rows;const pages=Math.max(1,Math.ceil(L.length/per));page=Math.min(page,pages-1);const gw=(w-12)/cols,gh=(h-60)/rows;const sc=Math.min((gw-6)/108,(gh-14)/144);const cw=108*sc,chh=144*sc;
+    ctx.imageSmoothingEnabled=true;L.slice(page*per,page*per+per).forEach((c,i)=>{const bx=x+6+(i%cols)*gw+(gw-cw)/2,by=y+18+Math.floor(i/cols)*gh;ctx.drawImage(cardCanvas(c,'f'),bx,by,cw,chh);
+      if(c.grade){ctx.fillStyle='#c62828';ctx.fillRect(bx,by,cw,7);T(String(c.grade.g),bx+cw/2,by+1,'#fff',{align:'c',small:true});}T(money(cardValue(c)),bx+cw/2,by+chh+2,parRank(c)>=2?'#ffd23f':'#c8c8d0',{align:'c',small:true});hot(bx,by,cw,chh,()=>openCardView(c));});
+    ctx.imageSmoothingEnabled=false;if(!L.length)T('NO CARDS YET. RIP SOME PACKS!',x+w/2,y+60,'#a89ccf',{align:'c'});
+    const tot=L.reduce((a,c)=>a+cardValue(c),0);T('COLLECTION VALUE '+money(tot),x+8,y+h-30,'#7ae582',{small:true});T('PAGE '+(page+1)+'/'+pages,x+w-8,y+h-30,'#a89ccf',{small:true,align:'r'});
+    const bulk=L.filter(c=>parRank(c)===0&&!c.ins&&!c.grade&&!(S.grading||[]).some(g=>g.uid===c.uid));const bulkV=Math.round(bulk.reduce((a,c)=>a+cardValue(c),0)*50)/100;
+    const items=[['<',()=>page=Math.max(0,page-1),{c:'#3a2a60'}],['>',()=>page=Math.min(pages-1,page+1),{c:'#3a2a60'}],[sort==='value'?'SORT: VALUE':'SORT: NEWEST',()=>sort=sort==='value'?'new':'value',{c:'#1565c0'}],
+      ['SELL BASE '+money(bulkV),()=>{const ids=new Set(bulk.map(c=>c.uid));S.cards=S.cards.filter(c=>!ids.has(c.uid));earn(bulkV,'BULK CARD SALE');SFX.cash();save();},{c:'#2e7d32',dis:!bulk.length}],['CLOSE',closeModal,{c:'#444'}]];
+    const n=items.length,bw=Math.floor((w-12-(n-1)*3)/n);items.forEach((it,i)=>btn(x+6+i*(bw+3),y+h-21,bw,17,it[0],it[1],Object.assign({small:true},it[2])));}};
+  modal=m;}
+function openMyCards(){openCardList('MY CARDS',()=>S.cards||[]);}
+// ---- binder ----
+SC.binder={enter(){this.set=this.set||CARD_SETS[0].code;this.page=0;},
+  draw(dt){ctx.drawImage(feltBg('binder','#2a1a10'),0,0);const sets=allSets();
+    const tabs=sets,tw=PORT?Math.floor((W-8)/4):Math.floor((W-8)/sets.length);tabs.forEach((S0,i)=>{const tx=4+(PORT?(i%4)*tw:i*tw),ty=HUD_H+2+(PORT?Math.floor(i/4)*14:0);btn(tx,ty,tw-2,12,S0.code,()=>{this.set=S0.code;this.page=0;},{c:this.set===S0.code?'#b8860b':S0.excl?'#6a1b4a':'#3a2a60',small:true});});
+    const S0=setOf(this.set);const own={};(S.cards||[]).forEach(c=>{if(c.set!==this.set||c.ins)return;if(!own[c.n]||cardValue(c)>cardValue(own[c.n]))own[c.n]=c;});
+    const top=HUD_H+(PORT?4+Math.ceil(sets.length/4)*14:16);T(S0.name+(S0.excl?'  (EXCLUSIVE)':'')+'   '+Object.keys(own).length+'/'+S0.n+' COLLECTED',W/2,top,'#ffd23f',{align:'c',small:true});
+    const cols=PORT?3:6,rows=PORT?4:2,per=cols*rows,pages=Math.ceil(S0.n/per);this.page=Math.min(this.page,pages-1);const gw=(W-12)/cols,gh=(H-top-10-(PORT?36:26))/rows;const sc=Math.min((gw-6)/108,(gh-10)/144);const cw=108*sc,chh=144*sc;
+    ctx.fillStyle='#3a2414';ctx.fillRect(4,top+8,W-8,gh*rows+2);ctx.imageSmoothingEnabled=true;
+    for(let i=0;i<per;i++){const n=this.page*per+i;if(n>=S0.n)break;const bx=6+(i%cols)*gw+(gw-cw)/2,by=top+10+Math.floor(i/cols)*gh;const c=own[n];
+      ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect(bx-1,by-1,cw+2,chh+2);
+      if(c){ctx.drawImage(cardCanvas(c,'f'),bx,by,cw,chh);hot(bx,by,cw,chh,()=>openCardView(c));}else{ctx.fillStyle='#1a1008';ctx.fillRect(bx,by,cw,chh);T('#'+String(n+1).padStart(3,'0'),bx+cw/2,by+chh/2-8,'#5a4030',{align:'c',small:true});const nm=wrap(S0.names[n],cw-4,true);nm.slice(0,2).forEach((l,k)=>T(l,bx+cw/2,by+chh/2+k*7,'#5a4030',{align:'c',small:true}));}}
+    ctx.imageSmoothingEnabled=false;
+    gameBar([['< PAGE',()=>this.page=Math.max(0,this.page-1),{c:'#3a2a60'}],['PAGE '+(this.page+1)+'/'+pages+' >',()=>this.page=Math.min(pages-1,this.page+1),{c:'#3a2a60'}],['BACK',()=>go('cards'),{c:'#444'}]]);}};
+
+function cardDay(){processGrading();npcPulls();rollDrops(!(S.drops&&S.drops.length)&&S.day<=2);}
 
 // ================= BOOT =================
 function boot(){
