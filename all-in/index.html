@@ -431,7 +431,7 @@ function boxWays(a){const f={};a.forEach(x=>f[x]=(f[x]||0)+1);let n=1;for(let i=
 
 // ---- save ----
 function save(){if(!S)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
-function load(){try{const t=localStorage.getItem(SAVE_KEY);if(!t)return null;const s=JSON.parse(t);if(s&&s.v===1){SCRATCH_DEFS.forEach(d=>{if(!s.scr[d.id]){s.scr[d.id]=newRun(d);}});const keep=S;S=s;try{catchUpDraws();}catch(e){}S=keep;return s;}}catch(e){}return null;}
+function load(){try{const t=localStorage.getItem(SAVE_KEY);if(!t)return null;const s=JSON.parse(t);if(s&&s.v===1){SCRATCH_DEFS.forEach(d=>{if(!s.scr[d.id]){s.scr[d.id]=newRun(d);}});if(s.up&&s.up.scratchAll){s.up.coin=1;s.up.coin2=1;}const keep=S;S=s;try{catchUpDraws();}catch(e){}S=keep;return s;}}catch(e){}return null;}
 function wipe(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
 
 // ================= LEVELS, UPGRADES, DAILY GOALS, PERKS (META) =================
@@ -439,16 +439,17 @@ const DEADLINE_BASE=40;
 const LVL_XP=[0,0,200,600,1400,2800,5000,8500,13000,20000,30000];
 function lvlFor(xp){let l=1;for(let i=2;i<LVL_XP.length;i++)if(xp>=LVL_XP[i])l=i;return l;}
 function addXP(n){if(!S||n<=0)return;const before=S.lvl||1;S.xp=(S.xp||0)+n;S.lvl=lvlFor(S.xp);
-  if(S.lvl>before){toast('LEVEL UP! YOU ARE LEVEL '+S.lvl,'#7ae582');SFX.win();const nu=UPGRADES.filter(u=>u.lvl===S.lvl&&!S.up[u.id]);if(nu.length)setTimeout(()=>toast('NEW UPGRADE: '+nu[0].name,'#ffd23f'),900);}}
+  if(S.lvl>before){toast('LEVEL UP! YOU ARE LEVEL '+S.lvl,'#7ae582');SFX.win();const nu=UPGRADES.filter(u=>u.lvl===S.lvl&&!S.up[u.id]&&(!u.req||S.up[u.req]));if(nu.length)setTimeout(()=>toast('NEW UPGRADE: '+nu[0].name,'#ffd23f'),900);}}
 function deadline(){return DEADLINE_BASE+5*perkLv('time');}
 
 // ---- in-run upgrades (bought with cash, unlocked by level) ----
 const UPGRADES=[
-  {id:'scratchAll',name:'SCRATCH ALL',lvl:2,cost:150,icon:'COIN',desc:'ADDS A SCRATCH ALL BUTTON THAT SWEEPS THE WHOLE TICKET FOR YOU.'},
+  {id:'coin',group:'coin',tier:1,name:'SCRATCH COIN LV1',lvl:2,cost:150,icon:'COIN',desc:'SILVER DOLLAR: A BIGGER SCRATCHING COIN. CLEARS TICKETS FASTER.'},
+  {id:'coin2',group:'coin',tier:2,name:'SCRATCH COIN LV2',lvl:3,cost:250,icon:'COIN',req:'coin',desc:'GOLD DOLLAR: AN EVEN BIGGER COIN. CLEARS A SPOT IN ONE SWIPE.'},
+  {id:'scratchAll',group:'coin',tier:3,name:'SCRATCH COIN LV3',lvl:4,cost:400,icon:'COIN',req:'coin2',desc:'PLATINUM COIN: ADDS THE SCRATCH ALL BUTTON TO REVEAL THE WHOLE TICKET.'},
   {id:'meal',name:'MEAL PREP',lvl:2,cost:80,icon:'LEMON',desc:'FOOD DROPS FROM $15 TO $8 A NIGHT.'},
   {id:'strategy',name:'STRATEGY CARD',lvl:2,cost:120,icon:'BAR',desc:'BLACKJACK SHOWS THE BEST BASIC-STRATEGY MOVE FOR EVERY HAND.'},
   {id:'bus',name:'BUS PASS',lvl:3,cost:90,icon:'STAR',desc:'GET AROUND TOWN TWICE AS FAST. WALKING EATS HALF THE TIME.'},
-  {id:'coin',name:'LUCKY SILVER DOLLAR',lvl:3,cost:200,icon:'COIN',desc:'A BIGGER SCRATCHING COIN. CLEARS TICKETS MUCH FASTER.'},
   {id:'app',name:'LOTTO APP',lvl:4,cost:250,icon:'BALL',desc:'CHECK AND CASH DRAW TICKETS FROM YOUR BAG, ANYWHERE.'},
   {id:'insider',name:'SCRATCHER INSIDER',lvl:4,cost:400,icon:'DIAMOND',desc:'THE PRIZE BOARD SHOWS EACH GAME\'S CURRENT PAYBACK % SO YOU CAN HUNT HOT TICKETS.'},
   {id:'coffee',name:'COFFEE MAKER',lvl:5,cost:180,icon:'BELL',desc:'STAY UP UNTIL 6AM BEFORE YOU PASS OUT, AND WAKE UP AT 7AM.'},
@@ -457,20 +458,22 @@ const UPGRADES=[
   {id:'meter',name:'SLOT INSIDER',lvl:7,cost:1500,icon:'DIAMOND',desc:'SHOWS HOW CLOSE THE DIAMOND DEVIL JACKPOT IS TO DROPPING.'},
 ];
 function hasUp(id){return !!(S&&S.up&&S.up[id]);}
+// grouped upgrades (the scratch coin) show only their next tier
+function upgradeRows(){const out=[],seen={};UPGRADES.forEach(u=>{if(!u.group){out.push(u);return;}if(seen[u.group])return;const g=UPGRADES.filter(z=>z.group===u.group);const next=g.find(z=>!hasUp(z.id))||g[g.length-1];seen[u.group]=1;out.push(next);});return out;}
 function openUpgrades(){
   modal={draw(){const B=mbox(470,PORT?H-12:262);const {x,y,w,h}=B;panel(x,y,w,h,'UPGRADES - LEVEL '+(S.lvl||1));
     const lv=S.lvl||1,nx=LVL_XP[lv+1];const xp=S.xp||0;const f=nx?(xp-LVL_XP[lv])/(nx-LVL_XP[lv]):1;
     T('XP '+Math.floor(xp)+(nx?' / '+nx:' MAX'),x+8,y+17,'#9fd0ff',{small:true});ctx.fillStyle='#000';ctx.fillRect(x+90,y+17,w-98,6);ctx.fillStyle='#7ae582';ctx.fillRect(x+91,y+18,Math.round((w-100)*clamp(f,0,1)),4);
     T('EARN XP BY BETTING AND WINNING, AND BY FINISHING DAILY GOALS.',x+w/2,y+26,'#a89ccf',{align:'c',small:true});
-    const cols=PORT?1:2,n=UPGRADES.length,rows=Math.ceil(n/cols),gap=3;const cw=Math.floor((w-12-(cols-1)*gap)/cols),ch=Math.floor((h-58-(rows-1)*gap)/rows);
-    UPGRADES.forEach((u,i)=>{const bx=x+6+(i%cols)*(cw+gap),by=y+34+Math.floor(i/cols)*(ch+gap);const own=hasUp(u.id),locked=lv<u.lvl;
+    const list=upgradeRows();const cols=PORT?1:2,n=list.length,rows=Math.ceil(n/cols),gap=3;const cw=Math.floor((w-12-(cols-1)*gap)/cols),ch=Math.floor((h-58-(rows-1)*gap)/rows);
+    list.forEach((u,i)=>{const bx=x+6+(i%cols)*(cw+gap),by=y+34+Math.floor(i/cols)*(ch+gap);const own=hasUp(u.id),needs=u.req&&!hasUp(u.req),locked=lv<u.lvl||needs;
       ctx.fillStyle=own?'#1b3a24':locked?'#1a1626':'#241d3a';ctx.fillRect(bx,by,cw,ch);
       ctx.drawImage(symImg(u.icon),bx+2,by+Math.max(0,(ch-24)/2|0),Math.min(28,ch*1.15),Math.min(24,ch-1));
-      T(u.name,bx+32,by+2,locked?'#6a6080':'#fff',{small:!PORT&&textW(u.name)>cw-110});
+      T(u.name,bx+32,by+2,locked?'#6a6080':'#fff',{small:!PORT&&textW(u.name)>cw-110});if(u.group){for(let k=1;k<=3;k++){ctx.fillStyle=k<u.tier||own?'#ffd23f':k===u.tier?'#7a6a30':'#3a3350';ctx.fillRect(bx+cw-(PORT?66:62)-28+k*7,by+3,5,5);}}
       const d=wrap(u.desc,cw-32-(PORT?66:62),true);d.slice(0,ch>=26?2:1).forEach((l,k)=>T(l,bx+32,by+11+k*7,locked?'#5a5070':'#a89ccf',{small:true}));
       const bw=PORT?60:56;if(own)T('OWNED',bx+cw-bw/2-4,by+ch/2-3,'#7ae582',{align:'c'});
-      else if(locked)T('LEVEL '+u.lvl,bx+cw-bw/2-4,by+ch/2-3,'#8a7aa0',{align:'c',small:true});
-      else btn(bx+cw-bw-4,by+Math.max(1,(ch-16)/2|0),bw,Math.min(16,ch-2),money(u.cost),()=>{if(S.cash<u.cost)return;S.cash-=u.cost;S.up[u.id]=1;SFX.cash();toast('UPGRADE: '+u.name,'#7ae582');save();},{c:'#2e7d32',dis:S.cash<u.cost,small:true});});
+      else if(locked)T(lv<u.lvl?'LEVEL '+u.lvl:'NEEDS LV'+(u.tier-1),bx+cw-bw/2-4,by+ch/2-3,'#8a7aa0',{align:'c',small:true});
+      else btn(bx+cw-bw-4,by+Math.max(1,(ch-16)/2|0),bw,Math.min(16,ch-2),money(u.cost),()=>{if(S.cash<u.cost)return;S.cash-=u.cost;S.up[u.id]=1;SFX.cash();toast('UPGRADE: '+u.name+(u.group?' ('+u.desc.split(':')[0]+')':''),'#7ae582');save();},{c:'#2e7d32',dis:S.cash<u.cost,small:true});});
     btn(x+w/2-34,y+h-20,68,17,'CLOSE',closeModal,{c:'#444'});}};}
 
 // ---- daily goals ----
@@ -505,7 +508,7 @@ const PERKS=[
   {id:'landlord',name:'FRIENDLY LANDLORD',max:1,cost:[4],icon:'BELL',desc:'ONE MISSED RENT PER RUN IS FORGIVEN INSTEAD OF EVICTION.'},
   {id:'insure',name:'INSURANCE APPEAL',max:1,cost:[6],icon:'DIAMOND',desc:"MOM'S WEEKLY TREATMENT COSTS $300 INSTEAD OF $400."},
   {id:'vet',name:'VETERAN GAMBLER',max:2,cost:[3,6],icon:'SEVEN',desc:'START AT LEVEL 2 (THEN LEVEL 3) WITH THOSE UPGRADES UNLOCKED.'},
-  {id:'kit',name:'STARTER KIT',max:1,cost:[3],icon:'BAR',desc:'START EVERY RUN OWNING SCRATCH ALL AND THE STRATEGY CARD.'},
+  {id:'kit',name:'STARTER KIT',max:1,cost:[3],icon:'BAR',desc:'START EVERY RUN WITH THE MAXED SCRATCH COIN (SCRATCH ALL) AND THE STRATEGY CARD.'},
   {id:'charm',name:'LUCKY CHARM',max:1,cost:[8],icon:'CROWN',desc:'YOUR FIRST SCRATCHER EACH DAY GETS TWO DRAWS. YOU KEEP THE BETTER ONE.'},
 ];
 function runCoins(s){const fund=s.fund/SURGERY;const parts=[['LEVEL '+(s.lvl||1)+' REACHED',(s.lvl||1)*2],['SURGERY FUND '+Math.round(fund*100)+'%',Math.floor(fund*25)],['SURVIVED '+s.day+' DAYS',Math.floor(s.day/3)],['DAILY GOALS DONE',s.bonusPts||0]];if(s.over==='saved')parts.push(['SAVED MOM!',10]);
@@ -528,7 +531,7 @@ function openPerks(back){
 function applyPerks(s){
   s.cash+=250*perkLv('cash');s.health=Math.min(95,s.health+8*perkLv('heart'));
   const v=perkLv('vet');if(v){s.xp=LVL_XP[v+1];s.lvl=v+1;}
-  if(perkLv('kit')){s.up.scratchAll=1;s.up.strategy=1;}
+  if(perkLv('kit')){s.up.coin=1;s.up.coin2=1;s.up.scratchAll=1;s.up.strategy=1;}
   if(perkLv('insure'))s.bills.forEach(b=>{if(b.treat)b.amt=300;});
 }
 
@@ -1159,7 +1162,7 @@ function drawHUD(){
   const bar=(x,y,w,f,c,bg)=>{ctx.fillStyle='#000';ctx.fillRect(x,y,w+2,7);ctx.fillStyle=bg;ctx.fillRect(x+1,y+1,w,5);ctx.fillStyle=c;ctx.fillRect(x+1,y+1,Math.round(w*clamp(f,0,1)),5);ctx.fillStyle=shade(c,0.4);ctx.fillRect(x+1,y+1,Math.round(w*clamp(f,0,1)),1);};
   if(!PORT){
     const dl=deadline()-S.day;T('D'+S.day+'/'+deadline()+' '+dow(S.day),4,3,dl<=5?'#ff8a8a':'#ffe9a8');T(clockStr(S.min),70,3,'#9fd0ff');T(money(S.cash),126,3,S.cash<100?'#ff6b6b':'#7ae582');
-    btn(W-172,1,32,11,'LV'+(S.lvl||1),()=>openUpgrades(),{c:UPGRADES.some(u=>u.lvl<=(S.lvl||1)&&!hasUp(u.id)&&S.cash>=u.cost)?'#b8860b':'#2e5d3a',small:true});
+    btn(W-172,1,32,11,'LV'+(S.lvl||1),()=>openUpgrades(),{c:UPGRADES.some(u=>u.lvl<=(S.lvl||1)&&!hasUp(u.id)&&(!u.req||hasUp(u.req))&&S.cash>=u.cost)?'#b8860b':'#2e5d3a',small:true});
     const bx=W-138,hb=Math.floor((bx-34-206-9-24-8)/2);ctx.drawImage(ICONS.heart,206,3);bar(215,3,hb,S.health/100,hc,'#3a0d14');
     T('FUND',215+hb+6,4,'#c9b3ff',{small:true});bar(215+hb+24,3,hb,S.fund/SURGERY,'#a77bff','#1c1433');
     btn(bx,1,36,11,'BAG'+(nb?' '+nb:''),()=>openBag(),{c:'#4a3a7a',small:true});
@@ -1170,7 +1173,7 @@ function drawHUD(){
     const dl=deadline()-S.day;T('DAY '+S.day+'/'+deadline(),4,3,dl<=5?'#ff8a8a':'#ffe9a8');T(clockStr(S.min),W/2-4,3,'#9fd0ff',{align:'c'});T(money(S.cash),W-4,3,S.cash<100?'#ff6b6b':'#7ae582',{align:'r'});
     ctx.drawImage(ICONS.heart,3,16);bar(12,16,38,S.health/100,hc,'#3a0d14');
     T('$',54,17,'#c9b3ff',{small:true});bar(58,16,32,S.fund/SURGERY,'#a77bff','#1c1433');
-    btn(95,13,30,12,'LV'+(S.lvl||1),()=>openUpgrades(),{c:UPGRADES.some(u=>u.lvl<=(S.lvl||1)&&!hasUp(u.id)&&S.cash>=u.cost)?'#b8860b':'#2e5d3a',small:true});
+    btn(95,13,30,12,'LV'+(S.lvl||1),()=>openUpgrades(),{c:UPGRADES.some(u=>u.lvl<=(S.lvl||1)&&!hasUp(u.id)&&(!u.req||hasUp(u.req))&&S.cash>=u.cost)?'#b8860b':'#2e5d3a',small:true});
     btn(127,13,38,12,'BAG'+(nb?' '+nb:''),()=>openBag(),{c:'#4a3a7a',small:true});
     btn(167,13,38,12,'BILLS'+(due?'!':''),()=>openBills(),{c:due?'#a32626':'#3a5a7a',small:true});
     btn(207,13,30,12,'MSG',()=>openPhone(),{c:'#2a6a4a',small:true});
@@ -2179,7 +2182,7 @@ SC.scratch={
   },
   pointer(type,x,y){if(!SCR||SCR.done||SCR.auto)return;if(type==='down'||type==='drag'){this.scr(x,y);}if(type==='up')SCR.last=null;},
   scr(x,y){const lx=x-TK.x,ly=y-TK.y;if(lx<-6||ly<-6||lx>TK.w+6||ly>TK.h+6){SCR.last=null;return;}const g=SCR.latex.getContext('2d');g.globalCompositeOperation='destination-out';g.fillStyle='#000';
-    const from=SCR.last||[lx,ly];const dist=Math.hypot(lx-from[0],ly-from[1]);const steps=Math.max(1,Math.ceil(dist/2));const br=(PORT?6:5)+(hasUp('coin')?3:0);
+    const from=SCR.last||[lx,ly];const dist=Math.hypot(lx-from[0],ly-from[1]);const steps=Math.max(1,Math.ceil(dist/2));const br=(PORT?6:5)+(hasUp('coin2')?5:hasUp('coin')?3:0);
     for(let s=0;s<=steps;s++){const px=from[0]+(lx-from[0])*s/steps,py=from[1]+(ly-from[1])*s/steps;
       for(let j=-br;j<=br;j++)for(let i=-br-1;i<=br+1;i++){if(i*i/((br+1)*(br+1))+j*j/(br*br)<=1&&Math.random()<0.93)g.fillRect(Math.round(px+i),Math.round(py+j),1,1);}}
     g.globalCompositeOperation='source-over';SCR.last=[lx,ly];
@@ -2257,7 +2260,7 @@ SC.scratch={
     // live winnings strip
     const liveTxt=SCR.done?'':(SCR.live>0?'WINNINGS SO FAR: '+money(SCR.live):'SCRATCH TO PLAY');
     if(liveTxt){if(PORT)T(liveTxt,W/2,by-14,SCR.live>0?'#ffd23f':'#ffe9a8',{align:'c',ol:'#1a0a04'});else T(liveTxt,W/2,by+6,SCR.live>0?'#ffd23f':'#ffe9a8',{align:'c',small:SCR.live<=0});}
-    if(!SCR.done){btn(4,by,PORT?(W-12)/2:70,bh,'BACK',()=>go(this.back||'gas'),{c:'#444',dis:!!SCR.auto});if(hasUp('scratchAll'))btn(PORT?W/2+2:W-94,by,PORT?(W-12)/2:90,bh,'SCRATCH ALL',()=>this.autoReveal(),{c:'#6a4ab0',dis:!!SCR.auto});else btn(PORT?W/2+2:W-110,by,PORT?(W-12)/2:106,bh,'SCRATCH ALL: LV2',()=>openUpgrades(),{c:'#3a3350',small:!PORT});}
+    if(!SCR.done){btn(4,by,PORT?(W-12)/2:70,bh,'BACK',()=>go(this.back||'gas'),{c:'#444',dis:!!SCR.auto});if(hasUp('scratchAll'))btn(PORT?W/2+2:W-94,by,PORT?(W-12)/2:90,bh,'SCRATCH ALL',()=>this.autoReveal(),{c:'#6a4ab0',dis:!!SCR.auto});else btn(PORT?W/2+2:W-110,by,PORT?(W-12)/2:106,bh,'SCRATCH ALL: COIN LV3',()=>openUpgrades(),{c:'#3a3350',small:!PORT});}
     else{const win=SCR.tk.out>0;const a=Math.min(1,(TT-SCR.tdone)*3);
       let shown=SCR.res;if(win&&SCR.count){const k=Math.min(1,SCR.count.t/Math.max(0.01,SCR.count.dur));shown='WIN '+money(Math.round(SCR.tk.out*(1-Math.pow(1-k,3))))+'!';}
       const bw=Math.min(250,TK.w-16),bx=W/2-bw/2,yb=TK.y+4;const pulse=win?1+0.04*Math.sin(TT*10):1;ctx.globalAlpha=a;
