@@ -373,6 +373,7 @@ function endDay(passedOut){
   S.mood=clamp(S.mood+(S.visited===d?3:-4),0,100);
   if(S.health<=0)S.over='lost';
   if(!S.over&&S.cash<1&&!S.bag.length&&!S.draws.some(t=>{const r=S.results[t.game+'-'+t.day];return !r||scoreDraw(t)>0;}))S.over='broke';
+  runDraw('P3',d);runDraw('P4',d);if(dow(d)==='WED'||dow(d)==='SAT')runDraw('ML',d);
   npcDay();
   // new day
   S.day++;S.stats.days=S.day;
@@ -402,6 +403,10 @@ function runDraw(game,day){
     // NPC jackpot win chance (millions of tickets sold)
     if(Math.random()<0.06){S.results[key].npcWin=true;S.jackpot=2000000;}else S.jackpot+=250000+Math.floor(Math.random()*8)*25000;}
 }
+function catchUpDraws(){if(!S)return;let n=0;
+  S.draws.forEach(t=>{const k=t.game+'-'+t.day;if(S.results[k])return;const due=t.day<S.day||(t.day===S.day&&S.min>=(t.game==='ML'?22*60:19*60+30));if(due){runDraw(t.game,t.day);n++;}});
+  for(let d=Math.max(1,S.day-7);d<S.day;d++){runDraw('P3',d);runDraw('P4',d);if(dow(d)==='WED'||dow(d)==='SAT')runDraw('ML',d);}
+  return n;}
 function nextDrawDay(game){ // the draw a ticket bought now goes into
   if(game!=='ML'){return S.min<19*60+30?S.day:S.day+1;}
   for(let d=S.day;d<S.day+8;d++){const w=dow(d);if((w==='WED'||w==='SAT')&&(d>S.day||S.min<22*60))return d;}
@@ -421,7 +426,7 @@ function boxWays(a){const f={};a.forEach(x=>f[x]=(f[x]||0)+1);let n=1;for(let i=
 
 // ---- save ----
 function save(){if(!S)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
-function load(){try{const t=localStorage.getItem(SAVE_KEY);if(!t)return null;const s=JSON.parse(t);if(s&&s.v===1){SCRATCH_DEFS.forEach(d=>{if(!s.scr[d.id]){s.scr[d.id]=newRun(d);}});return s;}}catch(e){}return null;}
+function load(){try{const t=localStorage.getItem(SAVE_KEY);if(!t)return null;const s=JSON.parse(t);if(s&&s.v===1){SCRATCH_DEFS.forEach(d=>{if(!s.scr[d.id]){s.scr[d.id]=newRun(d);}});const keep=S;S=s;try{catchUpDraws();}catch(e){}S=keep;return s;}}catch(e){}return null;}
 function wipe(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
 
 // ================= SHARED ART HELPERS =================
@@ -1089,7 +1094,7 @@ function openPhone(){
     btn(x+w/2-30,y+h-22,60,17,'CLOSE',closeModal);}};}
 
 // ---------- bag of tickets ----------
-function openBag(){let tab=0;
+function openBag(){catchUpDraws();let tab=0;
   modal={draw(){const B=mbox(420,PORT?H-30:240);const {x,y,w,h}=B;panel(x,y,w,h,'YOUR TICKETS');
     const tw=Math.floor((w-20)/2);
     btn(x+8,y+16,tw,15,'SCRATCHERS ('+S.bag.length+')',()=>tab=0,{c:tab===0?'#6a4ab0':'#3a2a60',small:true});
@@ -1112,7 +1117,7 @@ function openBag(){let tab=0;
         else{T(nm+' '+(t.type||''),x+10,yy,'#fff',{small:true});T(dow(t.day)+' D'+t.day,x+w-10,yy,'#aaa',{small:true,align:'r'});
           T(t.nums.join(t.game==='ML'?'-':'')+(t.mega?' M'+t.mega:''),x+10,yy+7,'#ffd23f',{small:true});T(st[0],x+w-10,yy+7,st[1],{small:true,align:'r'});}
       });
-      wrap('CASH WINNING DRAW TICKETS AT THE QUIK-STOP COUNTER.',w-16,true).forEach((l,i)=>T(l,x+w/2,y+h-34+i*7,'#a89ccf',{align:'c',small:true}));
+      wrap('CASH WINNERS AT THE QUIK-STOP OR WITH CHECK TICKETS IN YOUR MOTEL ROOM.',w-16,true).forEach((l,i)=>T(l,x+w/2,y+h-34+i*7,'#a89ccf',{align:'c',small:true}));
     }
     btn(x+w/2-34,y+h-20,68,16,'CLOSE',closeModal);}};}
 
@@ -1161,8 +1166,8 @@ SC.street={
   update(dt){
     let mv=0;if(keys['ArrowLeft']||keys['a']||keys['A'])mv=-1;if(keys['ArrowRight']||keys['d']||keys['D'])mv=1;
     if(mv){player.tx=null;player.enterOnArrive=null;}
-    if(player.tx!==null){const d=player.tx-player.x;if(Math.abs(d)<2){player.x=player.tx;player.tx=null;if(player.enterOnArrive){const p=player.enterOnArrive;player.enterOnArrive=null;enterPlace(p);}}else mv=Math.sign(d);}
-    if(mv){const sp=player.run?200:90;const nx=clamp(player.x+mv*sp*dt,12,WORLD_W-12);const moved=Math.abs(nx-player.x);player.x=nx;player.dir=mv;player.anim+=dt*(player.run?14:8);player.acc=(player.acc||0)+moved;
+    if(player.tx!==null){const d=player.tx-player.x;if(Math.abs(d)<0.5){player.x=player.tx;player.tx=null;if(player.enterOnArrive){const p=player.enterOnArrive;player.enterOnArrive=null;enterPlace(p);}}else mv=Math.sign(d);}
+    if(mv){const sp=player.run?200:90;let step=mv*sp*dt;if(player.tx!==null&&Math.abs(step)>Math.abs(player.tx-player.x))step=player.tx-player.x;const nx=clamp(player.x+step,12,WORLD_W-12);const moved=Math.abs(nx-player.x);player.x=nx;player.dir=mv;player.anim+=dt*(player.run?14:8);player.acc=(player.acc||0)+moved;
       while(player.acc>=10){player.acc-=10;adv(1);}}
     else{player.anim=0;player.run=false;}
     NPCS.forEach(n=>{n.x+=n.dir*n.sp*dt;n.a+=dt*6;if(n.x<0||n.x>WORLD_W){n.dir*=-1;}if(Math.random()<0.002)n.dir*=-1;});
@@ -1380,7 +1385,7 @@ SC.motel={
     if(PORT){const y=infoTop();const due=unpaid().sort((a,b)=>a.due-b.due).slice(0,4);T('THIS WEEK',8,y,'#ffe9a8');
       due.forEach((b,i)=>{T(b.name,8,y+12+i*10,b.due<=S.day?'#ff8a8a':'#fff',{small:true});T(money(b.amt)+'  DUE '+dow(b.due),W-8,y+12+i*10,'#ffd23f',{small:true,align:'r'});});
       if(!due.length)T('ALL BILLS PAID',8,y+12,'#7ae582',{small:true});}
-    actionBar([['SLEEP',()=>confirmSleep(),{c:'#3a3a8a'}],['BILLS',()=>openBills(),{c:'#8a2a2a'}],['WATCH DRAWS',()=>openDraws(),{c:'#2a6a6a',dis:S.powerOff}],['STATS',()=>openStats(),{c:'#5a4a2a'}],['LEAVE',()=>{SFX.door();go('street','motel');},{c:'#444'}]]);
+    actionBar([['SLEEP',()=>confirmSleep(),{c:'#3a3a8a'}],['BILLS',()=>openBills(),{c:'#8a2a2a'}],['CHECK TICKETS',()=>cashTickets('motel'),{c:'#b8860b'}],['WATCH DRAWS',()=>openDraws(),{c:'#2a6a6a',dis:S.powerOff}],['STATS',()=>openStats(),{c:'#5a4a2a'}],['LEAVE',()=>{SFX.door();go('street','motel');},{c:'#444'}]]);
   },
   room(dt,A){const W=AW,H=AH;const n=nightF();
     const [wx,wy,ww,wh]=STREET_VIEW;
@@ -1769,15 +1774,16 @@ function openMega(){const st={sel:[],mega:0,qty:1,mode:'same',flash:0};
     btn(x+12+fw,y+h-(P?28:24),fw,P?24:20,'DONE',closeModal,{c:'#444'});}};}
 
 // ---------- cash draw tickets ----------
-function cashTickets(){let total=0,wins=0,checked=0;
+function cashTickets(where){catchUpDraws();let total=0,wins=0,checked=0;const home=where==='motel';
   S.draws.forEach(t=>{if(t.claimed)return;const r=S.results[t.game+'-'+t.day];if(!r)return;const v=scoreDraw(t);t.claimed=true;checked++;if(v>0){total+=v;wins++;}});
   S.draws=S.draws.filter(t=>!t.claimed);
-  if(!checked){openMsg('CHECK TICKETS',['NO DRAWN TICKETS TO CHECK.','PICK 3/4 DRAW DAILY AT 7:30PM. MEGA DRAWS WED & SAT AT 10PM.']);return;}
+  const pend=S.draws.filter(t=>!S.results[t.game+'-'+t.day]).length;
+  if(!checked){openMsg('CHECK TICKETS',['NO DRAWN TICKETS TO CHECK YET.'+(pend?' '+pend+' TICKET'+(pend>1?'S ARE':' IS')+' WAITING FOR A DRAWING.':''),'PICK 3/4 DRAW DAILY AT 7:30PM. MEGA DRAWS WED & SAT AT 10PM.']);return;}
   if(total>0){earn(total,'LOTTERY');SFX.win();if(total>=1000)SFX.big();}else SFX.lose();
-  adv(2);save();openMsg('DOT RUNS YOUR TICKETS',['CHECKED '+checked+' TICKET'+(checked>1?'S':'')+'.',wins?wins+' WINNER'+(wins>1?'S':'')+'! PAID '+money(total):"NOTHING. SORRY HON."]);}
+  adv(home?5:2);save();openMsg(home?'YOU CHECK YOUR TICKETS':'DOT RUNS YOUR TICKETS',['CHECKED '+checked+' TICKET'+(checked>1?'S':'')+(home?' AGAINST THE RESULTS ONLINE.':'.'),wins?wins+' WINNER'+(wins>1?'S':'')+'! '+(home?'CLAIMED: ':'PAID ')+money(total):(home?'NO WINNERS THIS TIME.':"NOTHING. SORRY HON.")].concat(pend?[pend+' MORE TICKET'+(pend>1?'S ARE':' IS')+' WAITING FOR A DRAWING.']:[]));}
 
 // ---------- lottery draw viewer ----------
-function openDraws(){const list=[];for(let d=S.day;d>=Math.max(1,S.day-6);d--)['ML','P4','P3'].forEach(g=>{if(S.results[g+'-'+d])list.push([g,d]);});
+function openDraws(){catchUpDraws();const list=[];for(let d=S.day;d>=Math.max(1,S.day-6);d--)['ML','P4','P3'].forEach(g=>{if(S.results[g+'-'+d])list.push([g,d]);});
   modal={draw(){const B=mbox(330,PORT?360:236);const {x,y,w,h}=B;panel(x,y,w,h,'LOTTERY DRAWINGS');
     if(!list.length)wrap('NO DRAWINGS YET. PICK 3/4 DRAW AT 7:30PM DAILY.',w-20).forEach((l,i)=>T(l,x+w/2,y+50+i*10,'#a89ccf',{align:'c'}));
     const rh=PORT?24:18;list.slice(0,Math.floor((h-46)/rh)).forEach(([g,d],i)=>{const r=S.results[g+'-'+d];const yy=y+18+i*rh;const nm=g==='ML'?'MEGA':g==='P3'?'PICK 3':'PICK 4';const k=g+'-'+d;
