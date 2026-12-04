@@ -489,7 +489,7 @@ function frameHud(){const item=G.st[G.view],I=item&&ING[item.k];const mb=$('mete
  if(pipMode){$('pips').innerHTML=Array.from({length:I.k},(_,i)=>`<i class="${i<item.n?'on':''}"></i>`).join('');$('metertxt').textContent=item.n>=I.k?(D.txt.done||'Done!'):I.n;}
  let g=null;if(item){if(I.flip&&!item.side&&item.p>0.35)g='g_flip';else if(I.mode==='leaf'&&item.n<I.k)g='g_down';else if(I.mode==='grate'&&item.n<I.k)g=item.n%2?'g_left':'g_right';else if(I.mode==='slice'&&item.n<I.k)g='g_tap';}
  const ge=$('gest');ge.hidden=!g;if(g&&ge.dataset.g!==g){ge.src='ui/'+g+'.webp';ge.dataset.g=g;}
- const sl=item&&I.mode==='slice'&&item.n<I.k;$('ring').hidden=!sl;$('ringt').hidden=!sl;
+ const sl=item&&I.mode==='slice'&&item.n<I.k;$('ring').hidden=!sl;$('ringt').hidden=true;
  if(sl){const v=cutWorld(item,item.n);v.y+=0.42;v.project(cam);const sx=((v.x+1)/2*AW-OX)/S,sy=((1-v.y)/2*AH-OY)/S;const r=18+item.ring*60;
   Object.assign($('ring').style,{left:sx-r+'px',top:sy-r+'px',width:2*r+'px',height:2*r+'px'});Object.assign($('ringt').style,{left:sx-24+'px',top:sy-24+'px',width:'48px',height:'48px'});}
  const pr=item&&I.mode==='pour';$('pour').hidden=!pr;if(pr){$('pourfill').style.height=Math.min(100,item.fill*100)+'%';$('pourfill').style.background=I.col;}
@@ -522,8 +522,10 @@ function cutWorld(item,n){const x=CUTS[Math.min(n,CUTS.length-1)]*1.45;/* model 
 function showCut(item){if(!G.st[item.s]||G.st[item.s]!==item)return;item.cutReady=true;
  if(!item.cutLine){const m=new THREE.Mesh(new THREE.PlaneGeometry(.34,.012),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,depthTest:false}));m.renderOrder=9;m.rotation.x=-Math.PI/2;m.rotation.z=0;scene.add(m);item.cutLine=m;}
  const l=item.cutLine;l.visible=item.n<ING[item.k].k;const p=cutWorld(item,item.n);l.position.set(p.x,p.y+.42,p.z);
- if(!knife){knife=inst('utensil_knife_chef');knife.scale.setScalar(.6);scene.add(knife);}knife.visible=item.n<ING[item.k].k;knife.position.set(p.x,p.y+.45,p.z);knife.userData.t=0;}
-function knifeChop(item){if(!knife)return;const p=cutWorld(item,item.n);knife.visible=true;knife.position.set(p.x,p.y+.45,p.z);knife.userData.t=.35;}
+ if(!knife){knife=inst('utensil_knife_chef');knife.scale.setScalar(.6);knife.rotation.y=Math.PI/2;knife.updateMatrixWorld(true);
+  const bb=new THREE.Box3().setFromObject(knife);knife.userData.cx=(bb.min.x+bb.max.x)/2-knife.position.x;knife.userData.cz=(bb.min.z+bb.max.z)/2-knife.position.z;scene.add(knife);}
+ knife.visible=item.n<ING[item.k].k;knife.position.set(p.x-knife.userData.cx,p.y+.45,p.z-knife.userData.cz);knife.userData.t=0;}
+function knifeChop(item){if(!knife)return;const p=cutWorld(item,item.n);knife.visible=true;knife.position.set(p.x-knife.userData.cx,p.y+.45,p.z-knife.userData.cz);knife.userData.t=.35;}
 /* ---------- tutorial ---------- */
 const evq=[];let waiter=null;
 const EV={};
