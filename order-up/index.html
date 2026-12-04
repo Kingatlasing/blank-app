@@ -234,8 +234,8 @@ const ING={
  potato_julienned_fry:{st:'fryer',T:9,m:'potato_frenchfry',s:['raw','raw','cooked','burnt'],r:'french_fries_raw',d:'french_fries_prepared',n:'French Fries',sc:.55},
  filet_o_face_fry:{st:'fryer',T:10,m:'filetoface_fry',s:['raw','raw','cooked','burnt'],r:'fish_sticks_raw',d:'fish_sticks_prepared',n:'Fish Filet',sc:.55},
  choker_fry:{st:'fryer',T:10,m:'filetoface_fry',s:['raw','raw','cooked','burnt'],r:'beef_steak_breaded',d:'beef_steak_breaded_browned',n:'Choker Fry',sc:.55},
- lettuce_leaf:{st:'board',mode:'leaf',k:5,m:'lettuce',r:'lettuce_leaf_whole',d:'lettuce_leaf_leafed',n:'Lettuce',sc:1.2},
- tomato_drop:{st:'board',mode:'slice',k:3,m:'tomato_drop',r:'tomato_whole',d:'tomato_sliced',n:'Tomato',sc:1.2,fall:'rest_fall_tomato'},
+ lettuce_leaf:{st:'board',mode:'leaf',k:4,m:'lettuce',r:'lettuce_leaf_whole',d:'lettuce_leaf_leafed',n:'Lettuce',sc:1.2},
+ tomato_drop:{st:'board',mode:'slice',k:7,m:'tomato_drop',r:'tomato_whole',d:'tomato_sliced',n:'Tomato',sc:1.2,fall:'rest_fall_tomato'},
  cheese_grate:{st:'board',mode:'grate',k:8,m:null,r:'cheese_raw',d:'grated_cheese_prepared',n:'Cheese',sc:1},
  soda_brown:{st:'soda',mode:'pour',tap:1,m:'cup_cola',r:'drink_brown',d:'drink_done',n:'Drink-Drink',col:'#5b2a12'},
  soda_purple:{st:'soda',mode:'pour',tap:2,m:'cup_purple',r:'drink_purple',d:'drink_done',n:'Dr. Purple',col:'#7a2fa0'},
@@ -261,7 +261,7 @@ MENU[0].pic='ui/picture_hamburger.webp';MENU[0].icon='ui/icon_hamburger.webp';ME
 const fmt=s=>String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\/c(\d)(.*?)\/c0/g,'<b class="c$1">$2</b>');
 /* ---------- assets ---------- */
 const loader=new GLTFLoader();const T={};
-const MODELS=['kitchen','deep_fryer','ui_bells_diner','utensil_knife_chef','foranimation_spatula',
+const MODELS=['kitchen','lettuce_leafed','ui_bells_diner','utensil_knife_chef','foranimation_spatula',
  ...['raw','partial','cooked','burnt'].map(s=>'hamburgerpatty_'+s),...['raw','cooked','burnt'].map(s=>'potato_frenchfry_'+s),...['raw','cooked','burnt'].map(s=>'bacon_'+s),
  ...['raw','cooked','burned'].map(s=>'steak_'+s),...['raw','cooked','burnt'].map(s=>'filetoface_fry_'+s),...['raw','cooked','burned'].map(s=>'egg_overeasy_'+s),
  ...['batter','partial','perfect','burnt'].map(s=>'pancake_'+s),'lettuce','tomato_drop','cup_clear','cup_purple','cup_cola',
@@ -288,7 +288,7 @@ async function loadAll(){let n=0;const tot=MODELS.length+CHARS.length;
   n++;$('loadfill').style.width=(100*n/tot)+'%';$('loadtxt').textContent=`Loading kitchen... ${n}/${tot}`;});}
 const inst=k=>T[k]?T[k].clone(true):new THREE.Group();
 /* ---------- skinned characters (decoded skeletons, animations, face flipbooks) ---------- */
-const CHARS=['char_am','char_car','char_ped_generic00','char_ped_generic04','char_ped_generic05','char_ped_generic08'];const CH={};
+const CHARS=['anim_deep_fryer','anim_lettuce','anim_tomato_drop','anim_tomato_whole','anim_knife','char_am','char_car','char_ped_generic00','char_ped_generic04','char_ped_generic05','char_ped_generic08'];const CH={};
 async function loadChars(){let n=MODELS.length;const tot=MODELS.length+CHARS.length;await pool(CHARS,PHONE?1:3,async k=>{let g;try{g=await loadRetry('glb/'+k+'.json');}catch(e){FAILED.push(k);return;}
   n++;$('loadfill').style.width=(100*n/tot)+'%';$('loadtxt').textContent=`Loading characters... ${n}/${tot}`;
   const jobs=[];g.scene.traverse(o=>{if(o.isMesh){const m=o.material;const nm=new THREE.MeshBasicMaterial({map:m.map||null,vertexColors:!!o.geometry.attributes.color,side:THREE.DoubleSide,alphaTest:m.alphaTest||0,transparent:m.transparent,depthWrite:!m.transparent});
@@ -344,7 +344,8 @@ function buildWalls(){/* node 'Walls' bounds: x -4.95..6.19, y 0..5, z -2.05..3.
 let CUT=null;
 function buildWorld(){kitchen=inst('kitchen');scene.add(kitchen);buildWalls();
  kitchen.traverse(o=>{if(o.isMesh||o.children.length){const nm=o.name||'';const m=nm.match(/'([a-z0-9_]+_highlight)'/);if(m){(HL[m[1]]=HL[m[1]]||[]).push(o);o.visible=false;o.position.y+=0.05;o.renderOrder=5;o.traverse(c=>{if(c.isMesh){c.material.transparent=true;c.material.depthWrite=false;c.material.depthTest=false;}});}}});
- for(const f of ['fryer1','fryer2']){const b=inst('deep_fryer');const p=STN[f].pos;b.position.set(p[0],0.27,p[2]-0.05);b.scale.setScalar(.62);scene.add(b);baskets[f]=b;b.userData.y=b.position.y;}
+ for(const f of ['fryer1','fryer2']){const ch=makeChar('anim_deep_fryer');const p=STN[f].pos;const b=ch?ch.root:inst('deep_fryer');b.position.set(p[0],0.27,p[2]-0.05);b.scale.setScalar(.62);scene.add(b);
+  baskets[f]=b;b.userData.ch=ch;b.userData.y=b.position.y;let food=null;b.traverse(o=>{if(o.name==='b2'&&!food)food=o;});b.userData.food=food;if(ch)ch.play('raised_idle');}
  bell=inst('ui_bells_diner');bell.position.set(3.31,0.91,-2.38);bell.scale.setScalar(.45);scene.add(bell);}
 /* ---------- camera tween ---------- */
 const CV={p:new THREE.Vector3(),a:new THREE.Vector3(),f:34},CT={p:new THREE.Vector3(),a:new THREE.Vector3(),f:34};
@@ -372,9 +373,20 @@ function drop(o,idx){const it=o.items[idx];if(it.state!=='todo')return;const I=I
  if(I.st==='soda'){item.grp.position.set(SODAX[I.tap],0.56,-0.42);item.grp.scale.setScalar(.85);}
  if(I.st==='fryer'){item.grp.position.set(P[0],0.43,P[2]);}
  scene.add(item.grp);G.st[s]=item;it.state='cook';setModel(item);
- if(I.st==='fryer'){baskets[s].position.y=baskets[s].userData.y-0.16;sfx('rest_fryer_basketshake',.6);}
+ if(I.st==='fryer'){basketDown(s,item);sfx('rest_fryer_basketshake',.6);}
  if(I.fall)sfx(I.fall,.7);setView(s);emit('drop',it.k);}
 function setModel(item){const I=ING[item.k];let key=null;
+ if((I.mode==='leaf'||I.mode==='slice')&&CH[I.mode==='leaf'?'anim_lettuce':'anim_tomato_drop']){if(item.cur==='anim')return;item.cur='anim';item.grp.clear();
+  if(I.mode==='leaf'){const ch=makeChar('anim_lettuce');ch.root.scale.setScalar(1.5);ch.root.rotation.y=-Math.PI/2;item.grp.add(ch.root);item.anim=ch;item.mesh=ch.root;seq(ch,[['drop',false,.8],['idle',true]]);
+   /* lettuce_leaf_done: the pulled leaves pile up beside the head as lettuce_leafed */
+   const pile=inst('lettuce_leafed');let lm=null;CH.anim_lettuce.scene.traverse(o=>{if(o.isMesh&&o.material.map&&!lm)lm=o.material.map;});
+   /* the leafed pile's own texture slots decode to blank images; it shares the lettuce head's leaf texture */
+   pile.traverse(o=>{if(o.isMesh){o.material=new THREE.MeshBasicMaterial({map:lm,vertexColors:false,side:THREE.DoubleSide,alphaTest:.3});}});pile.scale.setScalar(.001);pile.position.set(.3,0,.12);item.grp.add(pile);item.pile=pile;}
+  else{const ch=makeChar('anim_tomato_drop');ch.root.scale.setScalar(1.45);ch.root.rotation.y=-Math.PI/2;item.grp.add(ch.root);item.anim=ch;item.mesh=ch.root;ch.play('drop',false);
+   setTimeout(()=>{if(!G.st[item.s]||G.st[item.s]!==item)return;CHARLIST.splice(CHARLIST.indexOf(ch),1);item.grp.remove(ch.root);
+    const w=makeChar('anim_tomato_whole');w.root.scale.setScalar(1.45);w.root.rotation.y=-Math.PI/2;item.grp.add(w.root);item.anim=w;item.mesh=w.root;w.play('idle');
+    if(item.n)w.play('slice0'+item.n+'_idle');showCut(item);},800);}
+  return;}
  if(I.s){let st;if(I.st==='fryer'){st=item.p<0.45?0:item.p<0.88?2:3;}else if(item.side===0){st=item.p>0.95?3:0;}else{st=item.p<0.4?1:item.p<0.88?2:3;if(item.sc[0]!==undefined&&item.sc[0]<0.15&&item.p>0.5)st=3;}key=I.m+'_'+I.s[st];}
  else key=I.m;
  if(item.cur===key)return;item.cur=key;item.grp.clear();
@@ -406,7 +418,14 @@ function plate(){const item=G.st[G.view];if(!item)return;if(!canPlate(item)){toa
  if(item.o.items.every(x=>x.state==='plated')){item.o.ready=true;sfx('rest_misc_poof',.6);}
  emit('plate',item.k);renderHud();}
 function trash(){const item=G.st[G.view];if(!item)return;item.o.items[item.idx].state='todo';removeItem(item);sfx('itemtrash');emit('trash',item.k);renderHud();}
-function removeItem(item){if(ING[item.k].mode==='pour')loop('rest_soda_pour',false);scene.remove(item.grp);delete G.st[item.s];if(ING[item.k].st==='fryer')baskets[item.s].position.y=baskets[item.s].userData.y;}
+function removeItem(item){if(ING[item.k].mode==='pour')loop('rest_soda_pour',false);if(item.grp.parent)item.grp.parent.remove(item.grp);delete G.st[item.s];if(item.anim)CHARLIST.splice(CHARLIST.indexOf(item.anim),1);
+ if(ING[item.k].st==='fryer'&&!item.raised)basketUp(item.s);if(ING[item.k].mode==='slice'){if(knife)knife.visible=false;if(item.cutLine)scene.remove(item.cutLine);}}
+/* fsm_deep_frying_pan: food drops into the raised basket (fooddrop), basket lowers into the oil (lowered, lowered_idle),
+   and when the food is done it rises again (raised, raised_idle) */
+function seq(ch,steps){let t=0;for(const [n,loop,d] of steps){setTimeout(()=>ch.play(n,loop),t*1000);t+=d||0;}}
+function basketDown(s,item){const b=baskets[s],ch=b.userData.ch;if(b.userData.food){item.grp.position.set(0,0,0);item.grp.rotation.set(0,0,0);item.grp.scale.setScalar(1/.62);b.userData.food.add(item.grp);}
+ if(ch)seq(ch,[['fooddrop',false,.47],['lowered',false,.47],['lowered_idle',true]]);}
+function basketUp(s){const ch=baskets[s].userData.ch;if(ch)seq(ch,[['raised',false,.47],['raised_idle',true]]);}
 function flip(){const item=G.st[G.view];if(!item||!ING[item.k].flip||item.side)return;item.sc[0]=sc(item.p);item.side=1;item.p=0;item.flipA=1;sfx('rest_spatula_flip');emit('flip');}
 /* serving */
 function tempOf(age){return age<25?2:age<50?1:0;}
@@ -471,8 +490,8 @@ function frameHud(){const item=G.st[G.view],I=item&&ING[item.k];const mb=$('mete
  let g=null;if(item){if(I.flip&&!item.side&&item.p>0.35)g='g_flip';else if(I.mode==='leaf'&&item.n<I.k)g='g_down';else if(I.mode==='grate'&&item.n<I.k)g=item.n%2?'g_left':'g_right';else if(I.mode==='slice'&&item.n<I.k)g='g_tap';}
  const ge=$('gest');ge.hidden=!g;if(g&&ge.dataset.g!==g){ge.src='ui/'+g+'.webp';ge.dataset.g=g;}
  const sl=item&&I.mode==='slice'&&item.n<I.k;$('ring').hidden=!sl;$('ringt').hidden=!sl;
- if(sl){const v=item.grp.position.clone();v.y+=0.12;v.project(cam);const sx=((v.x+1)/2*AW-OX)/S,sy=((1-v.y)/2*AH-OY)/S;const r=26+item.ring*90;
-  Object.assign($('ring').style,{left:sx-r+'px',top:sy-r+'px',width:2*r+'px',height:2*r+'px'});Object.assign($('ringt').style,{left:sx-34+'px',top:sy-34+'px',width:'68px',height:'68px'});}
+ if(sl){const v=cutWorld(item,item.n);v.y+=0.42;v.project(cam);const sx=((v.x+1)/2*AW-OX)/S,sy=((1-v.y)/2*AH-OY)/S;const r=18+item.ring*60;
+  Object.assign($('ring').style,{left:sx-r+'px',top:sy-r+'px',width:2*r+'px',height:2*r+'px'});Object.assign($('ringt').style,{left:sx-24+'px',top:sy-24+'px',width:'48px',height:'48px'});}
  const pr=item&&I.mode==='pour';$('pour').hidden=!pr;if(pr){$('pourfill').style.height=Math.min(100,item.fill*100)+'%';$('pourfill').style.background=I.col;}
  for(const k in HL)HL[k].forEach(o=>o.visible=false);
  if(item){const hk=G.view==='soda'?'soda'+I.tap+'_highlight':STN[G.view].hl;(HL[hk]||[]).forEach(o=>{o.visible=true;o.traverse(c=>{if(c.isMesh)c.material.opacity=.55+.45*Math.sin(performance.now()/220);});});}
@@ -489,10 +508,22 @@ addEventListener('pointerup',e=>{const item=G.st[G.view];
  if(Math.abs(dx)>60&&Math.abs(dx)>1.5*Math.abs(dy)&&!(I&&I.mode==='grate'&&by<340)){navStep(dx<0?1:-1);emit('nav');return;}
  if(!item)return;
  if(I.flip&&dy<-40)return flip();
- if(I.mode==='leaf'&&dy>40&&item.n<I.k){item.n++;sfx('rest_leafing_pull',.7);item.mesh.scale.multiplyScalar(.88);if(item.n>=I.k){sfx('misc_misc_buttonconfirm',.5);emit('leafdone');}return;}
+ if(I.mode==='leaf'&&dy>40&&item.n<I.k){item.n++;sfx('rest_leafing_pull',.7);
+  if(item.anim){const n=item.n;seq(item.anim,[['leaf0'+n,false,.7],[n<I.k?'trans0'+n:'leaf0'+n,false,.6]]);}
+  if(item.pile){const f=item.n/I.k;item.pile.scale.setScalar(.6+.6*f);item.pile.position.y=0;}if(item.n>=I.k){sfx('misc_misc_buttonconfirm',.5);emit('leafdone');}return;}
  if(I.mode==='grate'&&Math.abs(dx)>40&&item.n<I.k){item.n++;sfx('rest_grater_smooth',.6);item.mesh.scale.y*=.9;return;}
- if(I.mode==='slice'&&small&&item.n<I.k){item.sc.push(1-item.ring);item.n++;item.ring=1;sfx('rest_knife_tomatoslice');knifeChop(item);if(item.n>=I.k)emit('slicedone');return;}});
-let knife=null;function knifeChop(item){if(!knife){knife=inst('utensil_knife_chef');knife.scale.setScalar(.6);scene.add(knife);}knife.visible=true;knife.position.copy(item.grp.position).add(new THREE.Vector3(.12-item.n*.06,.35,0));knife.userData.t=.35;}
+ if(I.mode==='slice'&&small&&item.n<I.k&&item.anim&&CHARLIST.includes(item.anim)&&item.cutReady){item.sc.push(1-item.ring);item.n++;item.ring=1;sfx('rest_knife_tomatoslice');knifeChop(item);
+  const n=item.n;seq(item.anim,[['slice0'+n,false,.47],['slice0'+n+'_idle',true]]);setTimeout(()=>showCut(item),470);if(item.n>=I.k)emit('slicedone');return;}});
+let knife=null;
+/* tomato_whole model: 7 slices along its long axis; the cut for slice N sits at CUTS[N-1] (model units) */
+const CUTS=[-0.077,-0.052,-0.025,0.005,0.036,0.065,0.093];
+function cutWorld(item,n){const x=CUTS[Math.min(n,CUTS.length-1)]*1.45;/* model x runs along world -z after the -90 deg turn */
+ return new THREE.Vector3(item.grp.position.x,item.grp.position.y,item.grp.position.z+x);}
+function showCut(item){if(!G.st[item.s]||G.st[item.s]!==item)return;item.cutReady=true;
+ if(!item.cutLine){const m=new THREE.Mesh(new THREE.PlaneGeometry(.34,.012),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,depthTest:false}));m.renderOrder=9;m.rotation.x=-Math.PI/2;m.rotation.z=0;scene.add(m);item.cutLine=m;}
+ const l=item.cutLine;l.visible=item.n<ING[item.k].k;const p=cutWorld(item,item.n);l.position.set(p.x,p.y+.42,p.z);
+ if(!knife){knife=inst('utensil_knife_chef');knife.scale.setScalar(.6);scene.add(knife);}knife.visible=item.n<ING[item.k].k;knife.position.set(p.x,p.y+.45,p.z);knife.userData.t=0;}
+function knifeChop(item){if(!knife)return;const p=cutWorld(item,item.n);knife.visible=true;knife.position.set(p.x,p.y+.45,p.z);knife.userData.t=.35;}
 /* ---------- tutorial ---------- */
 const evq=[];let waiter=null;
 const EV={};
@@ -535,7 +566,7 @@ function tick(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
  if(G.mode==='title'||G.mode==='eod'||G.mode==='dayscreen'){const t=now/9000;CT.p.set(0.47+Math.sin(t)*2.2,4.6+Math.sin(t*1.3)*.4,8.6+Math.cos(t)*1.2);CT.a.set(0.9,0.9,-1);CT.f=31;}
  if(G.mode==='play'&&!G.paused)update(dt);
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;}
- if(knife&&knife.visible){knife.userData.t-=dt;knife.position.y-=dt*0.6;if(knife.userData.t<=0)knife.visible=false;}
+ if(knife&&knife.visible&&knife.userData.t>0){knife.userData.t-=dt;knife.position.y-=dt*0.6;}
  G.cars.forEach((o,i)=>{const tx=2.5+i*4.6;o.car.position.x+=(tx-o.car.position.x)*Math.min(1,dt*1.6);if(o.vc&&Math.random()<dt/9){o.vc.play('fidget',false);o.dv.play('fidget',false);setTimeout(()=>{if(o.vc&&!o.gone){o.vc.play('idle');o.dv.play('idle');}},2800);}});
  G.leaving=G.leaving.filter(o=>{if(now<o.leaveAt)return true;if(!o.gone){o.gone=1;if(o.vc){o.vc.play('out1',false);o.dv.play('out1',false);}}const c=o.car;c.position.x-=dt*9;if(c.position.x<-30){scene.remove(c);for(const x of [o.vc,o.dv]){const i=CHARLIST.indexOf(x);if(i>=0)CHARLIST.splice(i,1);}return false;}return true;});
  for(const ch of CHARLIST){ch.mixer.update(dt);if(ch.talkT>=0)ch.talkT+=dt*1000;}faceStep(now);
@@ -546,7 +577,8 @@ function update(dt){
  if(!G.tut||G.tutMenu){G.spawnT-=dt;if(G.left>0&&G.spawnT<=0&&G.orders.length<3){G.left--;const idx=G.tut?0:weightedMenu();newOrder(idx);G.spawnT=G.tut?14:Math.max(9,22-SAVE.day);}}
  let gr=0,fr=0;
  for(const s in G.st){const it=G.st[s],I=ING[it.k];it.el+=dt;
-  if(!I.mode){it.p+=dt/I.T;if(I.st==='grill')gr++;else fr++;
+  if(!I.mode){if(!it.raised)it.p+=dt/I.T;if(I.st==='grill')gr++;else if(!it.raised)fr++;
+   if(I.st==='fryer'&&!it.raised&&it.p>=0.62){it.raised=true;it.p=0.62;basketUp(s);sfx('rest_fryer_basketshake',.6);emit('fryready');}
    if(it.flipA>0){it.flipA=Math.max(0,it.flipA-dt*2.5);const a=it.flipA;it.grp.rotation.x=Math.PI*a*2*(a>.5?1-a:a);it.grp.position.y=STN[s].pos[1]+Math.sin(Math.PI*a)*.25;}
    if(I.flip&&!it.side&&it.p>0.5&&!it.e1){it.e1=1;emit('flipready');}
    if(I.flip&&it.side&&it.p>0.5&&!it.e2){it.e2=1;emit('cooked');}
