@@ -19,8 +19,12 @@ const pt=s=>String(s).match(/-?[\d.]+/g).map(Number);
 /* ---------- lazy images ---------- */
 const IMG={};
 let imgRefreshT=0;function imgLoaded(){if(imgRefreshT)return;imgRefreshT=setTimeout(()=>{imgRefreshT=0;if(typeof refreshModal==='function')refreshModal();if(typeof updateSeedbar==='function')updateSeedbar()},250)}
-function img(n){if(!n)return null;let i=IMG[n];if(!i){i=IMG[n]=new Image();i.onload=imgLoaded;i.src='img/'+n}return i.complete&&i.naturalWidth?i:null}
-function preload(list,cb,prog){let n=0;if(!list.length)return cb();for(const f of list){const i=IMG[f]||(IMG[f]=new Image());const done=()=>{n++;prog&&prog(n/list.length);if(n===list.length)cb()};if(i.complete&&i.naturalWidth){done();continue}i.addEventListener('load',done,{once:true});i.addEventListener('error',done,{once:true});if(!i.src)i.src='img/'+f}}
+const PK=window.ZFPK||{idx:{},packs:[]},PKU={},PKL={};
+function pkLoad(p){return PKL[p]||(PKL[p]=fetch('pk/'+PK.packs[p]).then(r=>r.text()).then(t=>{const bin=atob(t.trim()),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);for(const n in PK.idx){const e=PK.idx[n];if(e[0]===p)PKU[n]=URL.createObjectURL(new Blob([buf.subarray(e[1],e[1]+e[2])],{type:/\.jpe?g$/.test(n)?'image/jpeg':'image/png'}))}}).catch(()=>{}))}
+function iu(n){if(!n)return'';const e=PK.idx[n];if(!e)return'img/'+n;if(PKU[n])return PKU[n];pkLoad(e[0]).then(imgLoaded);return'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}
+function setSrc(i,n){const e=PK.idx[n];if(!e){i.src='img/'+n;return}if(PKU[n]){i.src=PKU[n];return}pkLoad(e[0]).then(()=>{i.src=PKU[n]||('img/'+n)})}
+function img(n){if(!n)return null;let i=IMG[n];if(!i){i=IMG[n]=new Image();i.onload=imgLoaded;setSrc(i,n)}return i.complete&&i.naturalWidth?i:null}
+function preload(list,cb,prog){let n=0;if(!list.length)return cb();for(const f of list){const i=IMG[f]||(IMG[f]=new Image());const done=()=>{n++;prog&&prog(n/list.length);if(n===list.length)cb()};if(i.complete&&i.naturalWidth){done();continue}i.addEventListener('load',done,{once:true});i.addEventListener('error',done,{once:true});if(!i.src&&!i._p){i._p=1;setSrc(i,f)}}}
 function fr(atlas,name){const a=D.atlases[atlas];return a&&a.f[name]?{im:img(a.img),f:a.f[name],src:a.img}:null}
 // draw atlas frame, anchor (ax,ay) = fraction of SOURCE size (ay from top)
 function drawFrame(c,atlas,name,x,y,ax,ay,s=1,alpha=1,flip=false){const F=fr(atlas,name);if(!F||!F.im)return false;drawF(c,F,x,y,ax,ay,s,alpha,flip);return true}
@@ -51,7 +55,7 @@ const PETBY=Object.fromEntries(PETS.map(p=>[p.name,p])),PETKEY=Object.fromEntrie
 const BOOSTDEF=Object.fromEntries(MISC.boosts.map(b=>[b.name,b]));
 const LEVELS=MISC.levels;
 // mutation index (MutationCollection uses these 0..15) -> crop name
-const MUTS=['Tomatoes','Onions','Carrots','Turnips','Potatoes','Coffee','Celery','Broccoli','Garlic','Cauliflower','LimaBeans','VenusFlytrap','DragonFruit','Eyebiscus','Heartichoke','Spare'];
+const MUTS=['Tomatoes','Onions','Carrots','Turnips','Potatoes','Coffee','Celery','Broccoli','Garlic','Cauliflower','LimaBeans','VenusFlytrap','DragonFruit','Unused','Eyebiscus','Heartichoke'];
 const MUTNAME={Tomatoes:'Tomato',Onions:'Onion',Carrots:'Carrot',Turnips:'Turnip',Potatoes:'Potato',Coffee:'Coffee',Celery:'Celery',Broccoli:'Broccoli',Garlic:'Garlic',Cauliflower:'Cauli',LimaBeans:'Bean',VenusFlytrap:'Flytrap',DragonFruit:'Dragon',Eyebiscus:'Eyebiscus',Heartichoke:'Heartichoke'};
 const MUTBONUS={Tomatoes:['str',1],Onions:['con',1],Carrots:['dex',1],Turnips:['str',2],Potatoes:['con',2],Coffee:['dex',2],Celery:['str',3],Broccoli:['con',3],Garlic:['str',3],Cauliflower:['con',3],LimaBeans:['con',3],VenusFlytrap:['con',4],DragonFruit:['str',4],Eyebiscus:['str',4],Heartichoke:['con',4]};
 
@@ -61,7 +65,8 @@ function freshSave(){return{v:2,gold:500,brains:5,xp:0,size:30,objs:[],army:[],m
 let S;
 function load(){try{S=JSON.parse(localStorage.getItem(SAVEKEY))}catch(e){}
   if(!S||S.v!==2){let old=null;try{old=JSON.parse(localStorage.getItem('zf2save'))}catch(e){}S=freshSave();if(old&&old.v===1)migrate(old);else starterFarm()}
-  const f=freshSave();for(const k in f)if(S[k]===undefined)S[k]=f[k]}
+  const f=freshSave();for(const k in f)if(S[k]===undefined)S[k]=f[k];
+  if(!S.mv){S.mv=1;const fix=z=>{if(z&&z.mut)z.mut=z.mut.map(i=>i===13?14:i===14?15:i)};[...S.army,...(S.maus||[])].forEach(fix);for(const o of S.objs)if(o.zmut)o.zmut=o.zmut.map(i=>i===13?14:i===14?15:i)}}
 function migrate(o){S.gold=o.gold;S.brains=o.brains;S.size=o.size||30;S.objs=o.objs||[];S.uid=o.uid||1000;S.army=(o.army||[]).map(z=>({id:z.id,name:z.name}));S.boosts=o.boosts||{};S.storage=o.storage||{};S.stageLv=o.stageLv||{};let xp=o.xp||0;for(let L=1;L<(o.level||1);L++)xp+=Math.round(15*Math.pow(L,1.6));S.xp=xp;for(const p of S.objs)if(p.t==='plot'&&!p.crop&&!p.zomb)p.st='plowed'}
 let saveT=0;function save(){saveT=0;try{localStorage.setItem(SAVEKEY,JSON.stringify(S))}catch(e){}}
 function dirty(){if(!saveT)saveT=setTimeout(save,1500)}
@@ -102,7 +107,7 @@ const floats=[];function floatText(txt,x,y,col='#fff'){floats.push({txt,x,y,col,
 const goldI=()=>guiURL('topbar_money_icon.png'),brainI=()=>guiURL('topbar_brain_icon.png');
 function canPay(cost,brains){return brains?S.brains>=cost:S.gold>=cost}
 function pay(cost,brains){if(!canPay(cost,brains)){toast('Not enough '+(brains?'brains':'gold')+'!');sfx('bonk.wav');return false}if(brains)S.brains-=cost;else S.gold-=cost;hud();return true}
-function itemIcon(name){const d=DECBY[name];if(d)return decorIcon(d);const b=BOOSTDEF[name];if(b&&b.spriteSheet)return'img/'+b.spriteSheet;const z=ZBY[name];if(z)return zombiePortrait(name);const p=PETBY[name];if(p)return petIcon(p);return guiURL('topbar_money_icon.png')}
+function itemIcon(name){const d=DECBY[name];if(d)return decorIcon(d);const b=BOOSTDEF[name];if(b&&b.spriteSheet)returniu(b.spriteSheet);const z=ZBY[name];if(z)return zombiePortrait(name);const p=PETBY[name];if(p)return petIcon(p);return guiURL('topbar_money_icon.png')}
 function grant(name,qty=1){// give a named reward (decor, boost, pet, zombie, gold)
   let m;if((m=String(name).match(/^(\d+) Gold$/))){S.gold+=+m[1]*qty;return`+${m[1]} gold`}
   if(BOOSTDEF[name]||name==='Concentration'){S.boosts[name]=(S.boosts[name]||0)+qty;return name}
@@ -137,7 +142,9 @@ function drawParts(c,rig,items,headKey,x,y,s,flip,pose,tint,extra,extraOpts={}){
   if(pose.dead){c.globalAlpha*=Math.max(0,1-pose.dead);c.rotate(Math.min(1,pose.dead)*1.2);}
   if(pose.sleep){c.rotate(-1.35);c.translate(-10,10)}
   const lunge=-Math.sin(atk*Math.PI)*6;
+  const xf={},T=[];
   for(const it of sorted){const p=pp(it);let ox=+p.offsetX||0,oy=+p.offsetY||0,rot=+p.rotation||0;
+    if(it.parent){T.push({it,p,ox,oy,rot});continue}
     const rel=it.rel==='head'&&hk&&it.k!==headKey;if(rel){ox+=+hk.offsetX;oy+=+hk.offsetY}
     switch(rel?'head':it.role){
       case 'footF':if(moving){ox+=sw*5;oy+=Math.max(0,Math.cos(ph))*3}break;
@@ -148,9 +155,11 @@ function drawParts(c,rig,items,headKey,x,y,s,flip,pose,tint,extra,extraOpts={}){
       case 'head':oy+=bob;ox+=lunge*.8;break;
       default:oy+=bob*.6;ox+=lunge*.3}
     if(rel&&(it.role==='jaw'))oy-=Math.sin(atk*Math.PI)*4;
-    const im=partCanvas(it.rig||rig,it.k,it.tint?tint:null);if(!im)continue;
-    c.save();c.translate(ox,-oy);if(rot)c.rotate(rot*Math.PI/180);if(it.sc)c.scale(it.sc,it.sc);
-    c.drawImage(im,-p.pivotX*p.width,-(1-p.pivotY)*p.height);c.restore()}
+    xf[it.k]={x:ox,y:oy,r:rot};T.push({it,p,ox,oy,rot})}
+  for(const t of T){const {it,p}=t;const im=partCanvas(it.rig||rig,it.k,it.tint?tint:null);if(!im)continue;c.save();
+    if(it.parent&&xf[it.parent]){const pa=xf[it.parent];c.translate(pa.x,-pa.y);c.rotate(pa.r*Math.PI/180);c.translate(t.ox,-t.oy);if(t.rot)c.rotate(t.rot*Math.PI/180)}
+    else{c.translate(t.ox,-t.oy);if(t.rot)c.rotate(t.rot*Math.PI/180)}
+    if(it.sc)c.scale(it.sc,it.sc);c.drawImage(im,-p.pivotX*p.width,-(1-p.pivotY)*p.height);c.restore()}
   if(extra)extra(c,ph);
   c.restore()}
 
@@ -175,8 +184,9 @@ function zombieComp(def,mutList){
   const ex=[];let scale=1,flame=0;
   const m=unit.match(/ZombieActor(Regular|Girl|Headless|Large|Small|Garden)(\d?)Tier(\d)(\w*)/)||[];const cls=m[1],variant=m[2]||'',tier=+m[3],mut=m[4]||'';
   const noFace=()=>{delete s.eyeL;delete s.eyeR};
-  const C=COMP[unit];
-  if(C){Object.assign(s,C.slots||{});for(const k of C.remove||[])delete s[k];ex.push(...(C.extra||[]));if(C.scale)scale=C.scale;if(C.flame)flame=C.flame}
+  const C=COMP[unit]||COMP[unit.replace(/Tier\d.*/,'Tier'+tier)]||COMP['ZombieActor'+cls+variant]||COMP['ZombieActor'+cls];
+  if(C&&C.tags){const TK={0:'body',1:'head',2:'armF',3:'armB',4:'footF',7:'footB',13:'eyeL',14:'eyeR',15:'jaw',20:'scar',21:'tU',24:'tL'};for(const k in s)delete s[k];for(const t in C.tags){if(TK[t])s[TK[t]]=C.tags[t];else ex.push(C.tags[t])}scale=C.scale||1;flame=C.flame||0}
+  else if(C){Object.assign(s,C.slots||{});for(const k of C.remove||[])delete s[k];ex.push(...(C.extra||[]));if(C.scale)scale=C.scale;if(C.flame)flame=C.flame}
   else{
   if(cls==='Regular'&&!mut&&!variant){if(tier===2)ex.push('cyborgFeature');if(tier===3){ex.push('robotFeature');noFace()}if(tier===4){ex.push('robocopFeature');s.jaw='robocopJaw';noFace()}if(tier===5){s.body='zombotronBody';ex.push('zombotronFeature');noFace()}}
   if(cls==='Regular'&&variant==='2'){s.head='pumpkinHead';ex.push('pumpkinHatFeature');s.footF='pumpkinFootF';s.footB='pumpkinFootB'}
@@ -193,7 +203,7 @@ function zombieComp(def,mutList){
   const R=D.rigs.zombie.p;
   const relHead=k=>/Eye|Jaw|Teeth|Scar|Feature|mustache|beard|carrotHat|broccoliHat|cauliflowerHat|santaHat|santaBeard|diverHelmet/.test(k)&&!/collar/i.test(k);
   const TINT=new Set(['defaultHead','defaultArmF','defaultArmB','defaultFootF','defaultFootB','defaultJaw','excitedArmF','excitedArmB','mutationArm','defaultScar']);
-  const items=[...Object.values(s),...ex].filter(k=>R[k]).map(k=>({k,rel:relHead(k)?'head':'root',role:/Jaw|LowerTeeth/.test(k)?'jaw':roleOf(k),tint:TINT.has(k)}));
+  const items=[...new Set([...Object.values(s),...ex])].filter(k=>R[k]).map(k=>({k,rel:relHead(k)?'head':'root',role:/Jaw|LowerTeeth/.test(k)?'jaw':roleOf(k),tint:TINT.has(k)}));
   return{rig:'zombie',items,headKey:s.head||'defaultHead',scale,flame}}
 const compCache={};
 function zComp(z){const name=typeof z==='string'?z:z.name;const mut=typeof z==='string'?null:z.mut;const k=name+'|'+(mut||[]).join(',');return compCache[k]||(compCache[k]=zombieComp(zDef(name),mut))}
@@ -274,7 +284,7 @@ function decorDraw(c,d,cx,by,alpha=1,s=1,center=false,flip=false,t=0){
   if(d.atlas){const F=fr(d.atlas,frame)||fr(d.atlas,d.frame);if(!F||!F.im)return;const ax=center?.5:(-(+d.px||0)-24/F.f[6]);if(flip){c.save();c.translate(cx,0);c.scale(-1,1);drawF(c,F,0,by,ax,py,s,alpha);c.restore()}else drawF(c,F,cx,by,ax,py,s,alpha)}
   else if(d.img){const im=img(d.img);if(!im)return;const r=d.rect||[0,0,im.width,im.height];const ax=center?.5:(-(+d.px||0)-24/r[2]);c.save();c.globalAlpha*=alpha;if(flip){c.translate(cx,0);c.scale(-1,1);c.translate(-cx,0)}c.drawImage(im,r[0],r[1],r[2],r[3],cx-ax*r[2]*s,by-py*r[3]*s,r[2]*s,r[3]*s);c.restore()}}
 function decorAt(c,d,x,y,w,h,alpha,flip,t){const cx=t2w(x+w-.5,y+h-.5)[0],by=t2w(x+w,y+h)[1];decorDraw(c,d,cx,by,alpha,1,false,flip,t)}
-function decorIcon(d){if(!d)return'';if(d.icon)return'img/'+d.icon;if(d.atlas)return frameURL(d.atlas,d.frame);if(d.img){const im=img(d.img);if(!d.rect||!im)return'img/'+d.img;const c=document.createElement('canvas');c.width=d.rect[2];c.height=d.rect[3];c.getContext('2d').drawImage(im,...d.rect,0,0,d.rect[2],d.rect[3]);return c.toDataURL()}return''}
+function decorIcon(d){if(!d)return'';if(d.icon)returniu(d.icon);if(d.atlas)return frameURL(d.atlas,d.frame);if(d.img){const im=img(d.img);if(!d.rect||!im)returniu(d.img);const c=document.createElement('canvas');c.width=d.rect[2];c.height=d.rect[3];c.getContext('2d').drawImage(im,...d.rect,0,0,d.rect[2],d.rect[3]);return c.toDataURL()}return''}
 function diamond(c,x,y,w,h,fill,stroke){const p=[t2w(x,y),t2w(x+w,y),t2w(x+w,y+h),t2w(x,y+h)];c.beginPath();c.moveTo(...p[0]);for(const q of p.slice(1))c.lineTo(...q);c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=1.5/cam.z;c.stroke()}}
 
 /* ---- farmer & actions ---- */
@@ -441,7 +451,7 @@ function setTool(t){tool=t;moving=null;if(t!=='place')placing=null;document.quer
 function updateSeedbar(){const sb=$('seedbar');if(scene!=='farm'){sb.style.display='none';return}
   if(tool==='place'&&placing){sb.style.display='flex';$('seedImg').src=decorIcon(placing);$('seedName').textContent='Placing: '+placing.name;$('seedInfo').textContent='Tap the farm to place · Esc or Multi to stop';sb.onclick=null;return}
   const sd=S.seed;const z=ZBY[sd],c=CROPBY[sd];if((!z&&!c)||['move','remove','rotate'].includes(tool)){sb.style.display='none';return}sb.style.display='flex';
-  $('seedImg').src=z?zombiePortrait({name:sd,dye:S.dye}):'img/'+c.icon;$('seedName').textContent='Seed: '+sd;$('seedInfo').innerHTML=(z?(z.brains?z.cost+' brains':z.cost+' gold'):c.cost+' gold → '+Math.round(c.price*1.1))+' · '+fmtTime(z?z.grow:c.grow*(1-fertBonus()))+' · <u>change</u>';sb.onclick=()=>openMarket(z?(z.sub==='mutation'?'Mutants':z.brains?'Premium':'Zombies'):'Crops')}
+  $('seedImg').src=z?zombiePortrait({name:sd,dye:S.dye}):iu(c.icon);$('seedName').textContent='Seed: '+sd;$('seedInfo').innerHTML=(z?(z.brains?z.cost+' brains':z.cost+' gold'):c.cost+' gold → '+Math.round(c.price*1.1))+' · '+fmtTime(z?z.grow:c.grow*(1-fertBonus()))+' · <u>change</u>';sb.onclick=()=>openMarket(z?(z.sub==='mutation'?'Mutants':z.brains?'Premium':'Zombies'):'Crops')}
 
 /* ---- modal ---- */
 let modalCtx=null;
@@ -458,7 +468,7 @@ function tip(B,html,first){B.insertAdjacentHTML(first?'afterbegin':'beforeend','
 /* ---- market ---- */
 function openMarket(tab='Crops'){sfx('menuOpen.wav',.4);const MI=n=>frameURL('MarketMenuAssets.plist',n);
   modal('Market',[['Crops',MI('icon_market_crops.png')],['Zombies',MI('icon_market_zombie.png')],['Mutants',MI('icon_market_special.png')],['Premium',brainI()],['Decor',MI('icon_market_decor.png')],['Trees',MI('icon_market_trees.png')],['Special',null],['Seasonal',null],['Pets',null],['Farmer',null],['Ground',null],['Farm Size',MI('icon_market_farmsize.png')],['Boosts',MI('icon_market_boost.png')],['Packs',null],['Gold',MI('icon_market_brainsgold.png')]],tab,(t,B)=>{
-  if(t==='Crops')for(const c of CROPS.slice().sort((a,b)=>a.level-b.level))card(B,{icon:'img/'+c.icon,name:c.name,info:`Sells ${Math.round(c.price*1.1)} · ${fmtTime(c.grow*(1-fertBonus()))}${c.fresh?' · stays fresh':''}`,cost:c.cost,lock:c.level>LEVEL?'Level '+c.level:null,onclick:()=>{S.seed=c.name;setTool('plant');closeModal();toast('Tap plowed soil to plant '+c.name)}});
+  if(t==='Crops')for(const c of CROPS.slice().sort((a,b)=>a.level-b.level))card(B,{icon:iu(c.icon),name:c.name,info:`Sells ${Math.round(c.price*1.1)} · ${fmtTime(c.grow*(1-fertBonus()))}${c.fresh?' · stays fresh':''}`,cost:c.cost,lock:c.level>LEVEL?'Level '+c.level:null,onclick:()=>{S.seed=c.name;setTool('plant');closeModal();toast('Tap plowed soil to plant '+c.name)}});
   if(t==='Zombies'||t==='Mutants'||t==='Premium'){
     const list=ZOMB.filter(z=>!/ZombieActorRegularCrazy|ZombieActorGardenCupid/.test(z.unit)&&(t==='Mutants'?z.sub==='mutation':t==='Premium'?(z.brains&&z.sub!=='mutation'):(!z.brains&&z.sub!=='mutation'))).filter((z,i,a)=>a.findIndex(q=>q.name===z.name)===i);
     for(const z of list.sort((a,b)=>a.level-b.level||a.cost-b.cost)){const st=zStats({name:z.name});card(B,{icon:zombiePortrait({name:z.name,dye:S.dye}),name:z.name,info:`${esc(z.info||'')} · ${fmtTime(z.grow)}<br>STR ${+st.str.toFixed(1)} · LIFE ${+st.con.toFixed(1)} · SPD ${+st.dex.toFixed(1)}`,cost:z.cost,brains:z.brains,lock:!z.brains&&z.level>LEVEL?'Level '+z.level:null,onclick:()=>{S.seed=z.name;setTool('plant');closeModal();toast('Tap plowed soil to plant a '+z.name)}})}
@@ -469,11 +479,11 @@ function openMarket(tab='Crops'){sfx('menuOpen.wav',.4);const MI=n=>frameURL('Ma
   if(t==='Special'){for(const d of DECOR.filter(d=>(d.isUniqueFunctionalItem||d.sub==='special'||d.name==='Pet Pen')).filter((d,i,a)=>a.findIndex(q=>q.name===d.name)===i)){const owned=d.pflag!=null&&hasFlag(d.pflag)&&ownItem(d.name)||(d.isUniqueFunctionalItem&&ownItem(d.name));const needs=d.flagNeeded!=null&&!hasFlag(d.flagNeeded);decorCard(B,d,owned?'Owned':needs?'Buy the one before first':null)}}
   if(t==='Pets'){for(const p of PETS.filter(p=>p.cost>0||p.name==='Mr. Wiggles')){const own=S.pets.includes(p.key);card(B,{icon:petIcon(p),name:p.name,info:esc(p.info.slice(0,90)),cost:p.cost,brains:p.brains,lock:own?'Owned':null,onclick:()=>{if(!pay(p.cost,p.brains))return;S.pets.push(p.key);if(!S.petOut)S.petOut=p.key;sfx('buy.wav');qEvent('kItemBoughtNotification',p.name,1);dirty();refreshModal();toast(p.name+' is following you around!')}})}tip(B,'A pet follows yer farmer. Build a Pet Pen (Special tab) to let up to 5 pets roam.')}
   if(t==='Farmer'){for(const h of D.farmer.heads){const own=S.heads.includes(h.headID);const dct=D.farmer.dict[String(h.headID)];const hk=dct&&dct.attachments.find(a=>a.attachmentID==='kActorPartTagHead');card(B,{icon:hk?frameURL('playerSpriteSheet.plist',hk.key):'',name:h.name,info:esc([h.info,h.info2].filter(Boolean).join(' ')),cost:own?null:h.cost,brains:h.brainsNeeded,lock:S.head===h.headID?'Wearing':null,onclick:()=>{if(!own){if(!pay(h.cost,h.brainsNeeded))return;S.heads.push(h.headID)}S.head=h.headID;sfx('stamp.wav');dirty();refreshModal()}})}}
-  if(t==='Ground'){for(const c of MISC.climates){const own=S.climates.includes(c.climateGID);card(B,{icon:'img/'+c.spriteSheet,name:c.name,info:esc(c.info2||''),cost:own?null:c.cost,brains:c.brainsNeeded,lock:S.climate===c.climateGID?'In use':null,onclick:()=>{if(!own){if(!pay(c.cost,c.brainsNeeded))return;S.climates.push(c.climateGID)}S.climate=c.climateGID;groundKey='';sfx('stamp.wav');dirty();refreshModal()}})}}
+  if(t==='Ground'){for(const c of MISC.climates){const own=S.climates.includes(c.climateGID);card(B,{icon:iu(c.spriteSheet),name:c.name,info:esc(c.info2||''),cost:own?null:c.cost,brains:c.brainsNeeded,lock:S.climate===c.climateGID?'In use':null,onclick:()=>{if(!own){if(!pay(c.cost,c.brainsNeeded))return;S.climates.push(c.climateGID)}S.climate=c.climateGID;groundKey='';sfx('stamp.wav');dirty();refreshModal()}})}}
   if(t==='Farm Size'){const seen=new Set();for(const m of MISC.mapsize){const own=S.size>=m.mapSize;const prevOK=S.size>=m.mapSize-10;card(B,{icon:'img/stex0019.png',name:m.name,info:own?'Owned':m.mapSize+'×'+m.mapSize+' tiles',cost:m.cost,brains:m.brainsNeeded,lock:own?'Owned':LEVEL<m.level?'Level '+m.level:!prevOK?'Buy the smaller farm first':null,onclick:()=>{if(!pay(m.cost,m.brainsNeeded))return;expand(m.mapSize)}})}}
-  if(t==='Boosts')for(const b of MISC.boosts.filter(b=>!b.dontShowInMarket)){const vc=b.name==='Invasion Voucher';card(B,{icon:'img/'+b.spriteSheet,name:b.name,info:esc((b.info||'')+' '+(b.info2||''))+'<br>You have '+(S.boosts[b.name]||0),cost:+b.cost,brains:!!b.brainsNeeded,onclick:()=>{if(!pay(+b.cost,!!b.brainsNeeded))return;S.boosts[b.name]=(S.boosts[b.name]||0)+1;sfx('buy.wav');qEvent('kItemBoughtNotification',b.name,1);hud();dirty();refreshModal()}})}
-  if(t==='Packs')for(const p of MISC.packs){const mystery=p.items&&p.items.some(i=>i.frequency);card(B,{icon:p.spriteSheet?'img/'+p.spriteSheet:'',name:p.name,info:esc(mystery?(p.info||'Mystery item!'):(p.items||[]).map(i=>i.name).join(', ')),cost:p.cost,brains:p.brainsNeeded,onclick:()=>{if(!pay(p.cost,p.brainsNeeded))return;let got=[];if(mystery){const it=wpick(p.items);got.push(grant(it.name))}else for(const it of p.items||[])got.push(grant(it.name));sfx('earn.wav');toast((mystery?'Mystery box: ':'Pack opened: ')+got.join(', '),4000);hud();dirty();refreshModal()}})}
-  if(t==='Gold'){for(const g of MISC.brainGold)card(B,{icon:'img/'+g.spriteSheet,name:g.name,info:'Trade brains for gold',cost:+g.cost,brains:true,onclick:()=>{if(!pay(+g.cost,true))return;S.gold+=g.amount;sfx('earn.wav');hud();dirty()}});tip(B,'Brains are rare: earn them from daily rewards, quests, level-ups and invasions.')}
+  if(t==='Boosts')for(const b of MISC.boosts.filter(b=>!b.dontShowInMarket)){const vc=b.name==='Invasion Voucher';card(B,{icon:iu(b.spriteSheet),name:b.name,info:esc((b.info||'')+' '+(b.info2||''))+'<br>You have '+(S.boosts[b.name]||0),cost:+b.cost,brains:!!b.brainsNeeded,onclick:()=>{if(!pay(+b.cost,!!b.brainsNeeded))return;S.boosts[b.name]=(S.boosts[b.name]||0)+1;sfx('buy.wav');qEvent('kItemBoughtNotification',b.name,1);hud();dirty();refreshModal()}})}
+  if(t==='Packs')for(const p of MISC.packs){const mystery=p.items&&p.items.some(i=>i.frequency);card(B,{icon:p.spriteSheet?iu(p.spriteSheet):'',name:p.name,info:esc(mystery?(p.info||'Mystery item!'):(p.items||[]).map(i=>i.name).join(', ')),cost:p.cost,brains:p.brainsNeeded,onclick:()=>{if(!pay(p.cost,p.brainsNeeded))return;let got=[];if(mystery){const it=wpick(p.items);got.push(grant(it.name))}else for(const it of p.items||[])got.push(grant(it.name));sfx('earn.wav');toast((mystery?'Mystery box: ':'Pack opened: ')+got.join(', '),4000);hud();dirty();refreshModal()}})}
+  if(t==='Gold'){for(const g of MISC.brainGold)card(B,{icon:iu(g.spriteSheet),name:g.name,info:'Trade brains for gold',cost:+g.cost,brains:true,onclick:()=>{if(!pay(+g.cost,true))return;S.gold+=g.amount;sfx('earn.wav');hud();dirty()}});tip(B,'Brains are rare: earn them from daily rewards, quests, level-ups and invasions.')}
   hud()})}
 function decorCard(B,d,lockOverride){card(B,{icon:decorIcon(d),name:d.name,info:esc(d.info&&d.isUniqueFunctionalItem?d.info:`${d.tw}×${d.th}${d.xp?' · +'+d.xp+' XP':''}`),cost:d.cost,brains:d.brains,lock:lockOverride||(!d.brains&&d.level>LEVEL?'Level '+d.level:null),onclick:()=>{if(!canPay(d.cost,d.brains)){toast('Not enough '+(d.brains?'brains':'gold'));return}placing=d;setTool('place');closeModal();toast('Tap the farm to place '+d.name)}})}
 function expand(sz){const d=(sz-S.size)/2|0;for(const o of S.objs){o.x+=d;o.y+=d}S.size=sz;F.x+=d;F.y+=d;for(const u of FU.list){u.x+=d;u.y+=d;u.tx+=d;u.ty+=d}for(const p of FU.pets){p.x+=d;p.y+=d;p.tx+=d;p.ty+=d}groundKey='';sfx('stamp.wav');toast('Yer farm is now '+sz+'×'+sz+'!');hud();dirty();closeModal()}
@@ -483,7 +493,7 @@ function openStorage(tab='Decor'){const used=Object.entries(S.storage).filter(([
   modal('Storage  '+used+'/'+storageMax(),[['Decor'],['Boosts'],['Pets'],['Zombies']],tab,(t,B)=>{
   if(t==='Decor'){const items=Object.entries(S.storage).filter(([n,c])=>c>0&&DECBY[n]);if(!items.length)tip(B,'Nothing here yet. Invasion loot and sold decorations go to storage. Bigger sheds (Market → Special) hold more.');
     for(const [n,c] of items){const d=DECBY[n];card(B,{icon:decorIcon(d),name:n,info:'×'+c+' · tap to place',onclick:()=>{placing=Object.assign({},d,{_store:true});setTool('place');closeModal()}})}}
-  if(t==='Boosts'){for(const n of ['Insta-Grow','Insta-Harvest','Insta-Plow','Refresher','Concentration','Golden Dice','Invasion Voucher']){const b=BOOSTDEF[n]||{};const c=S.boosts[n]||0;card(B,{icon:b.spriteSheet?'img/'+b.spriteSheet:'',name:n,info:esc((b.info||'')+' '+(b.info2||''))+'<br><b>You have '+c+'</b>',lock:c?null:'None left',onclick:()=>useBoost(n)})}}
+  if(t==='Boosts'){for(const n of ['Insta-Grow','Insta-Harvest','Insta-Plow','Refresher','Concentration','Golden Dice','Invasion Voucher']){const b=BOOSTDEF[n]||{};const c=S.boosts[n]||0;card(B,{icon:b.spriteSheet?iu(b.spriteSheet):'',name:n,info:esc((b.info||'')+' '+(b.info2||''))+'<br><b>You have '+c+'</b>',lock:c?null:'None left',onclick:()=>useBoost(n)})}}
   if(t==='Pets'){if(!S.pets.length)tip(B,'No pets yet — find them in Market → Pets.');for(const k of S.pets){const p=PETKEY[k];if(!p)continue;card(B,{icon:petIcon(p),name:p.name,info:S.petOut===k?'Following you':'Tap to have it follow you',badge:S.petOut===k?'★':null,onclick:()=>{S.petOut=S.petOut===k?null:k;dirty();refreshModal()}})}}
   if(t==='Zombies'){const zs=Object.entries(S.storage).filter(([n,c])=>n.startsWith('zombie:')&&c>0);if(!zs.length)tip(B,'Zombies you win when yer army is full wait here.');for(const [n,c] of zs){const nm=n.slice(7);card(B,{icon:zombiePortrait(nm),name:nm,info:'×'+c+' · tap to add to army',onclick:()=>{if(S.army.length>=armyMax())return toast('Army full');S.army.push(mkZombie(nm));S.storage[n]--;if(!S.storage[n])delete S.storage[n];hud();dirty();refreshModal()}})}}})}
 function useBoost(n){const now=Date.now();let k=0;
@@ -498,7 +508,7 @@ function useBoost(n){const now=Date.now();let k=0;
 /* ---- army / mausoleum / pot / pen ---- */
 function zCard(B,z,opts={}){const st=zStats(z);const mut=(z.mut||[]).map(i=>MUTNAME[MUTS[i]]).filter(Boolean);return card(B,{icon:zombiePortrait(z),name:(z.nick?z.nick+' the ':'')+z.name,info:`${mut.length?'<b>'+esc(mut.join(' + '))+'</b><br>':''}STR ${+st.str.toFixed(1)} · LIFE ${+st.con.toFixed(1)} · SPD ${+st.dex.toFixed(1)} · Focus ${st.focus}%${opts.extra||''}`,badge:opts.badge,onclick:opts.onclick})}
 function sellValue(z){const d=zDef(z.name);return Math.max(10,Math.round((d.brains?500:d.cost)*.5*(1+(z.mut||[]).length*.5)))}
-function openArmy(){sfx('menuOpen.wav',.4);modal('Zombies  '+S.army.length+'/'+armyMax(),[['Army'],['Collection']],'Army',(t,B)=>{
+function openArmy(){sfx('menuOpen.wav',.4);modal('Zombies  '+S.army.length+'/'+armyMax(),[['Army'],['Collection'],['Abilities']],'Army',(t,B)=>{if(t==='Abilities')abilList(B);
   if(t==='Army'){if(!S.army.length)tip(B,'No zombies yet. Buy zombie seeds in the Market and plant them!');for(const z of S.army)zCard(B,z,{onclick:()=>showZombieInfo(z)});tip(B,'Tap a zombie to see it, store it in a Mausoleum or sell it. Garden zombies fertilize crops so they sell for double.',true)}
   if(t==='Collection'){tip(B,'Mutations collected: '+S.coll.length+'/'+MISC.mutColl.length+'. Combine zombies in a Zombie Pot to stack mutations.',true);MISC.mutColl.forEach((c,i)=>{const has=S.coll.includes(i);const z={name:'Zombie',mut:c};card(B,{icon:has?zombiePortrait(z):'',name:c.map(j=>MUTNAME[MUTS[j]]).join(' + '),info:has?'Collected':'Not yet',lock:has?null:'?'})})}})}
 function showZombieInfo(z){const st=zStats(z);const mut=(z.mut||[]).map(i=>MUTNAME[MUTS[i]]).filter(Boolean);
@@ -526,19 +536,21 @@ function openPot(o){const now=Date.now();
     modal('COMBINED!',[],null,(t,B)=>{zCard(B,z);tip(B,'Yer new zombie has joined the army!')});hud();dirty();return}
   const sel=[];
   const draw=()=>modal('Zombie Pot',[],null,(t,B)=>{tip(B,`Pick two zombies to combine (takes ${combineMins()} minutes). Zombies of the same type can become a stronger tier, and mutations carry over.`,true);
-    if(sel.length===2){const r=combineResult(sel[0],sel[1]);if(r.err){tip(B,'<b>'+esc(r.err)+'</b>')}else{const row=document.createElement('div');row.className='tip';row.innerHTML=`Result: <b>${esc(r.preview)}</b> <button class="btn" id="goCombine">Combine!</button>`;B.appendChild(row);$('goCombine').onclick=()=>{for(const z of sel)S.army.splice(S.army.indexOf(z),1);o.combine={t0:Date.now(),dur:combineMins()*60e3,result:r.result};qEvent('kCombinerCombinedNotification',sel.map(z=>z.name).sort().join(' '),1);sfx('stamp.wav');hud();dirty();closeModal();toast('The pot is bubbling…')}}}
+    if(sel.length===2){const r=combineResult(sel[0],sel[1]);if(r.err){tip(B,'<b>'+esc(r.err)+'</b>')}else{const row=document.createElement('div');row.className='tip';row.innerHTML=`Result: <b>${esc(r.preview)}</b> <button class="btn" id="goCombine">Combine!</button>`;B.appendChild(row);$('goCombine').onclick=()=>{for(const z of sel)S.army.splice(S.army.indexOf(z),1);o.combine={t0:Date.now(),dur:combineMins()*60e3,result:rollCombine(r)};qEvent('kCombinerCombinedNotification',sel.map(z=>z.name).sort().join(' '),1);sfx('stamp.wav');hud();dirty();closeModal();toast('The pot is bubbling…')}}}
     for(const z of S.army)zCard(B,z,{badge:sel.includes(z)?'✓':null,onclick:()=>{const i=sel.indexOf(z);if(i>=0)sel.splice(i,1);else{if(sel.length>=2)sel.shift();sel.push(z)}draw()}})});
   draw()}
 const TIERNAMES={};for(const z of ZOMB){const m=z.unit.match(/^ZombieActor(Regular|Girl|Headless|Large|Small|Garden)Tier(\d)$/);if(m&&!z.hidden||m&&!TIERNAMES[m[1]+m[2]])TIERNAMES[m[1]+m[2]]=z.name}
 function combineResult(a,b){const da=zDef(a.name),db=zDef(b.name);if(/Crazy/.test(da.unit+db.unit))return{err:"You can't combine a Crazy Zombie!"};if(da.dontCombine||db.dontCombine)return{err:'Special zombies cannot be combined'};
-  const ca=zClass(a.name),cb=zClass(b.name);const mut=[...new Set([...(a.mut||[]),...(b.mut||[]),...mutIdx(da),...mutIdx(db)])].sort((x,y)=>x-y).slice(0,5);
-  let cls=ca,tier=Math.max(zTier(a.name),zTier(b.name));
-  if(ca===cb&&!mutIdx(da).length&&!mutIdx(db).length&&zTier(a.name)===zTier(b.name)&&Math.random()<1){tier=Math.min(4,tier+1)}
-  else if(ca!==cb){// keep the stronger body type; mutations from the mutant join it
-    const pa=mutIdx(da).length?0:1,pb=mutIdx(db).length?0:1;cls=pa>=pb?ca:cb;tier=cls===ca?zTier(a.name):zTier(b.name)}
-  tier=Math.min(tier,4);let name=TIERNAMES[cls+tier]||a.name;
-  const mutNames=mut.map(i=>MUTNAME[MUTS[i]]);const preview=(mutNames.length?mutNames.join('-')+' ':'')+name;
-  return{result:{name,mut,dye:a.dye||b.dye},preview}}
+  // rules ported from ZFZombieCombiner in the original binary
+  const ca=zClass(a.name),cb=zClass(b.name),ta=zTier(a.name),tb=zTier(b.name);
+  const ma=mutIdx(da).length>0,mb=mutIdx(db).length>0;
+  let cls;if(ma&&!mb)cls=cb;else if(mb&&!ma)cls=ca;else if(ta===tb)cls=Math.random()<.5?ca:cb;else cls=ta>tb?ca:cb;
+  let bits=0;for(const i of [...(a.mut||[]),...(b.mut||[]),...mutIdx(da),...mutIdx(db)])bits|=1<<i;
+  for(const g of [0x2133,0x1048,0x4284,0x8400,0x800]){let m=bits&g;if(m&(m-1)){let hi=1<<(31-Math.clz32(m));bits=(bits&~g)|hi}}
+  const mut=[];for(let i=0;i<16;i++)if(bits&(1<<i))mut.push(i);
+  return{cls,ta,tb,mut,dye:a.dye||b.dye,preview:(mut.length?mut.map(i=>MUTNAME[MUTS[i]]).join('-')+' ':'')+cls+' zombie (tier '+Math.max(ta,tb)+'+)'}}
+function rollCombine(r){let tier;if(Math.random()<.01)tier=5;else{const d=Math.abs(r.ta-r.tb);const p=(r.ta===4&&r.tb===4)?.11:Math.max(0,.1-.02*d);tier=Math.max(r.ta,r.tb)+(Math.random()<p?1:0)}
+  tier=Math.min(5,tier);let name=TIERNAMES[r.cls+tier];for(let t=tier;!name&&t>0;t--)name=TIERNAMES[r.cls+t];return{name:name||'Zombie',mut:r.mut,dye:r.dye}}
 function mutIdx(d){if(d.sub!=='mutation')return[];const m=d.unit.match(/Tier\d([A-Z]\w+)$/);if(!m)return[];const i=MUTS.indexOf(m[1]);return i>=0?[i]:[]}
 
 /* ---- quests ---- */
@@ -547,8 +559,8 @@ function refreshQuests(){const Q=S.quests;for(const q of MISC.quests){if(Q.done.
 function qEvent(id,obj,n,bossId){const Q=S.quests;let changed=false;for(const qid of Q.active){const q=questById(qid);if(!q)continue;if(q.epicEvent&&bossId!=null&&Math.floor(qid/1000)!==bossId)continue;if(q.epicEvent&&bossId==null&&/Epic/.test(id))continue;q.requirements.forEach((r,i)=>{if(r.notificationID!==id)return;const want=String(r.notificationObject||'');if(want&&want!=='Plow'&&want!==String(obj))return;const k=qid+':'+i;const v=Math.min(r.countTotal,(Q.prog[k]||0)+n);if(v!==Q.prog[k]){Q.prog[k]=v;changed=true}})}
   if(changed){for(const qid of Q.active.slice()){const q=questById(qid);if(q.requirements.every((r,i)=>(Q.prog[qid+':'+i]||0)>=r.countTotal))completeQuest(q)}questBadge();dirty()}}
 function completeQuest(q){const Q=S.quests;Q.active=Q.active.filter(x=>x!==q.questID);Q.done.push(q.questID);let rew='';for(const nq of MISC.quests)if(nq.epicEvent&&nq.prerequisiteQuest===q.questID&&!Q.active.includes(nq.questID))Q.active.push(nq.questID);
-  if(q.rewardType===0){S.gold+=q.rewardValue*10;rew='+'+q.rewardValue*10+' gold'}// value is in tens (see decompile notes)
-  else if(q.rewardType===1){addXP(q.rewardValue);rew='+'+q.rewardValue+' XP'}
+  if(q.rewardType===0){addXP(q.rewardValue);rew='+'+q.rewardValue+' XP'}
+  else if(q.rewardType===1){S.gold+=q.rewardValue;rew='+'+q.rewardValue+' gold'}
   else if(q.rewardType===2){S.brains+=q.rewardValue;rew='+'+q.rewardValue+' brains'}
   else if(q.rewardType===3||q.rewardType===5){rew=grant(q.rewardItem)}
   sfx('earn.wav');toast(`<div style="font-size:20px">${esc(q.messageComplete||'Quest complete!')}</div>Reward: ${esc(rew)}`,4500);hud();setTimeout(refreshQuests,1500)}
@@ -556,8 +568,8 @@ function questBadge(){const b=$('qBadge');if(!b||!S)return;const n=S.quests.acti
 function openQuests(){const Q=S.quests;modal('Quests',[],null,(t,B)=>{if(!Q.active.length)tip(B,'No quests right now — level up for more!');
   for(const qid of Q.active){const q=questById(qid);if(!q)continue;const e=document.createElement('div');e.className='stage';
     const reqs=q.requirements.map((r,i)=>`<div>${esc(r.text)} — <b>${Q.prog[qid+':'+i]||0}/${r.countTotal}</b></div>`).join('');
-    const rew=q.rewardType===0?q.rewardValue*10+' gold':q.rewardType===1?q.rewardValue+' XP':q.rewardType===2?q.rewardValue+' brains':esc(q.rewardItem||'');
-    e.innerHTML=`<img src="img/${esc(q.sprite)}" alt="" style="width:64px;height:64px;object-fit:contain"><div class="sinfo"><b>${esc(q.title)}</b>${reqs}<i>${esc(q.tip||'')}</i><br>Reward: ${rew}</div>`;B.appendChild(e)}
+    const rew=q.rewardType===0?q.rewardValue+' XP':q.rewardType===1?q.rewardValue+' gold':q.rewardType===2?q.rewardValue+' brains':esc(q.rewardItem||'');
+    e.innerHTML=`<img src="${esc(iu(q.sprite))}" alt="" style="width:64px;height:64px;object-fit:contain"><div class="sinfo"><b>${esc(q.title)}</b>${reqs}<i>${esc(q.tip||'')}</i><br>Reward: ${rew}</div>`;B.appendChild(e)}
   tip(B,'Completed: '+Q.done.length)})}
 
 /* ---- daily reward / level up ---- */
@@ -567,7 +579,7 @@ function checkDaily(){const day=Math.floor((Date.now()-new Date().getTimezoneOff
   modal('Daily Reward',[],null,(t,B)=>{MISC.daily.forEach((x,i)=>{const F2=fr('DailyReward.plist',x.rewardImage);card(B,{icon:F2?frameURL('DailyReward.plist',x.rewardImage):(x.rewardType===1?goldI():brainI()),name:'Day '+(i+1),info:x.rewardType===1?x.rewardValue+' gold':x.rewardValue+' brains',badge:i===d.streak-1?'TODAY':i<d.streak-1?'✓':null})});tip(B,'Come back every day for bigger rewards!'+weekly)});sfx('earn.wav');hud();dirty()}
 function levelUp(L){S.brains+=1;sfx('rooster.wav');
   const unlocked=[...CROPS.filter(c=>c.level===L&&!c.seasonal).map(c=>c.name),...ZOMB.filter(z=>z.level===L&&!z.brains&&!z.hidden).map(z=>z.name),...STAGES.filter(s=>s.level===L&&!s.hide).map(s=>s.name)];
-  setTimeout(()=>{modal('Level '+L+'!',[],null,(t,B)=>{tip(B,'<b>+1 brain!</b>'+(unlocked.length?' New stuff unlocked:':''),true);for(const n of unlocked){card(B,{icon:CROPBY[n]?'img/'+CROPBY[n].icon:ZBY[n]?zombiePortrait(n):'',name:n,info:''})}});refreshQuests()},400)}
+  setTimeout(()=>{modal('Level '+L+'!',[],null,(t,B)=>{tip(B,'<b>+1 brain!</b>'+(unlocked.length?' New stuff unlocked:':''),true);for(const n of unlocked){card(B,{icon:CROPBY[n]?iu(CROPBY[n].icon):ZBY[n]?zombiePortrait(n):'',name:n,info:''})}});refreshQuests()},400)}
 function openOptions(){modal('Options',[],null,(t,B)=>{B.insertAdjacentHTML('beforeend',`<div class="tip"><button class="btn" id="oSfx">${muted?'Turn sound on':'Turn sound off'}</button> <button class="btn" id="oMus">${musicOff?'Music on':'Music off'}</button> <button class="btn" id="oQuest">Quests</button> <button class="btn" id="oFull">Full screen</button></div><div class="tip">Farm size ${S.size}×${S.size} · ${S.stats.plowed||0} plots plowed · ${S.stats.harvested||0} crops harvested · ${S.stats.zombies||0} zombies raised · ${Object.values(S.stageWins).reduce((a,b)=>a+b,0)} invasions won</div><div class="tip"><button class="btn red" id="oReset">Start a new farm</button></div>`);
   $('oSfx').onclick=()=>{muted=!muted;try{localStorage.setItem('zf2mute',muted?'1':'0')}catch(e){}if(muted&&bgm){bgm.pause();bgm=null}else{const n=bgmName;bgmName='';music(n)}openOptions()};
   $('oMus').onclick=()=>{musicOff=!musicOff;try{localStorage.setItem('zf2music',musicOff?'1':'0')}catch(e){}if(musicOff&&bgm){bgm.pause();bgm=null}else{const n=bgmName;bgmName='';music(n)}openOptions()};
@@ -594,28 +606,37 @@ function enemyVis(key){
   if(/^VideoGameStage/.test(key)){const nm=/Ghost/.test(key)?'ghost':/Knight/.test(key)?'knight':/Monster/.test(key)?'monster':/Boss/.test(key)?'zedzox':'zombie';const at=nm==='zedzox'?'VideoGameBoss':'VideoGame'+nm[0].toUpperCase()+nm.slice(1);return{type:'vg',atlas:at+'.plist',pre:nm,scale:nm==='zedzox'?1.2:.85}}
   return{type:'none'}}
 function drawEnemy(c,u,x,y,pose){const v=u.vis;
-  if(v.type==='rig')drawParts(c,v.rig,v.parts.map(k=>({k,rel:'root',role:roleOf(k)})),null,x,y,v.scale*(u.scaleMul||1),!!v.flip,pose,null);
+  if(v.type==='rig')drawParts(c,v.rig,v.items||v.parts.map(k=>({k,rel:'root',role:roleOf(k)})),null,x,y,v.scale*(u.scaleMul||1),!!v.flip,pose,null);
   else if(v.type==='vg'){const atk=pose.atk>0;const f=v.pre+'_'+(atk?'attack':'idle')+'_fr0'+(Math.floor(atk?pose.atk*4:pose.walk*1.2)%(atk?4:3))+'.png';c.save();if(pose.dead)c.globalAlpha=Math.max(0,1-pose.dead);drawFrame(c,v.atlas,f,x,y+2,.5,1,v.scale);c.restore()}
   else if(v.type==='skel')drawSkel(c,v,x,y,pose,u.scaleMul||1);
   else if(v.type==='epic')drawEpic(c,u,x,y,pose);
   else if(v.type==='frames'){const list=pose.atk>0&&v.attack?v.attack:pose.moving&&v.walk?v.walk:v.idle;const i=Math.floor((pose.atk>0?pose.atk*list.length:pose.walk*(v.speed||1)))%list.length;c.save();if(pose.dead)c.globalAlpha=Math.max(0,1-pose.dead);drawFrame(c,v.atlas,list[i],x,y,.5,1,(v.scale||1)*(u.scaleMul||1),1,v.flip);c.restore()}
   else if(v.type==='img'){const im=img(v.img);if(im){c.save();if(pose.dead)c.globalAlpha=Math.max(0,1-pose.dead);const s=(v.scale||1);c.drawImage(im,x-im.width*s/2,y-im.height*s+(v.dy||0),im.width*s,im.height*s);c.restore()}}
   else{c.fillStyle='#844';c.fillRect(x-12,y-50,24,50)}}
-/* skeleton rigs: parts with anchor (pivot px inside the part) placed at pos (relative to feet, y up) */
-function drawSkel(c,v,x,y,pose,sm){const ph=pose.walk||0,atk=pose.atk||0,moving=pose.moving;const sw=Math.sin(ph);
+/* skeleton rigs (Beach/Circus/TreeWorld/Valentines): every part's source canvas is centred on frameOffset;
+   'a' is the joint pixel (from top-left) it rotates around; bones chain children to parents */
+function drawFrameBox(c,F,left,top,flip){const [fx,fy,w,h,ox,oy,sw,sh,rot]=F.f;c.save();if(flip){c.translate(left+sw/2,0);c.scale(-1,1);c.translate(-(left+sw/2),0)}
+  const l=left+(sw-w)/2+ox,t=top+(sh-h)/2-oy;if(rot){c.translate(l+w/2,t+h/2);c.rotate(-Math.PI/2);c.drawImage(F.im,fx,fy,h,w,-h/2,-w/2,h,w)}else c.drawImage(F.im,fx,fy,w,h,l,t,w,h);c.restore()}
+function skelAngle(tag,pose){const ph=pose.walk||0,atk=pose.atk||0,mv=pose.moving,sw=Math.sin(ph);
+  switch(tag){case 2:return (mv?sw*15:Math.sin(ph*.5)*3)-Math.sin(atk*Math.PI)*55;case 3:return mv?-sw*15:0;case 8:return -Math.sin(atk*Math.PI)*30;case 4:return mv?sw*18:0;case 7:return mv?-sw*18:0;case 1:return Math.sin(ph*.7)*3+Math.sin(atk*Math.PI)*-6;case 10:return Math.sin(ph*1.3)*6;default:return 0}}
+function drawSkel(c,v,x,y,pose,sm){const parts=v.parts;const byF={};for(const p of parts)byF[p.f]=p;const parent={};for(const [pa,ch] of v.bones||[])parent[ch]=pa;
+  const ph=pose.walk||0,bob=pose.moving?Math.abs(Math.sin(ph))*2:0;
+  const st={},busy={};const solve=p=>{if(st[p.f])return st[p.f];if(busy[p.f])return null;busy[p.f]=1;const F=fr(v.atlas,p.f);if(!F)return null;const sw=F.f[6],sh=F.f[7];const a=p.a||[sw/2,sh/2];
+    let cx=v.fo[0]+p.off[0],cy=v.fo[1]+p.off[1]+bob;let px=cx+(a[0]-sw/2),py=cy+(sh/2-a[1]);let ang=skelAngle(p.tag,pose);
+    const pa=parent[p.f]&&parent[p.f]!==p.f&&byF[parent[p.f]]?solve(byF[parent[p.f]]):null;
+    if(pa&&pa.ang){const r=-pa.ang*Math.PI/180;const dx=px-pa.px,dy=py-pa.py;px=pa.px+dx*Math.cos(r)-dy*Math.sin(r);py=pa.py+dx*Math.sin(r)+dy*Math.cos(r);ang+=pa.ang}
+    return st[p.f]={F,sw,sh,a,px,py,ang}};
   c.save();c.translate(x,y);const s=(v.scale||1)*sm;c.scale(v.flip?-s:s,s);if(pose.dead){c.globalAlpha*=Math.max(0,1-pose.dead);c.rotate(Math.min(1,pose.dead)*1.1)}
-  for(const p of v.parts.slice().sort((a,b)=>(a.z||0)-(b.z||0))){const F=fr(v.atlas,p.f);if(!F||!F.im)continue;let px=p.x,py=p.y,rot=p.r||0;const role=p.role||roleOf(p.f);
-    if(role==='footF'&&moving){px+=sw*5;py+=Math.max(0,Math.cos(ph))*3}if(role==='footB'&&moving){px-=sw*5;py+=Math.max(0,-Math.cos(ph))*3}
-    if(role==='armF'){rot+=(moving?sw*15:0)-Math.sin(atk*Math.PI)*60}if(role==='armB')rot-=moving?sw*15:0;if(role==='head'||role==='body')py+=moving?Math.abs(sw)*2:0;
-    const [ax,ay]=p.a;c.save();c.translate(px,-py);if(rot)c.rotate(rot*Math.PI/180);if(p.flip)c.scale(-1,1);drawF(c,F,0,0,ax/F.f[6],ay/F.f[7],1);c.restore()}
+  if(pose.atk>0)c.translate(-Math.sin(pose.atk*Math.PI)*6,0);
+  for(const p of parts.slice().sort((a,b)=>(a.z||0)-(b.z||0))){const q=solve(p);if(!q||!q.F.im)continue;c.save();c.translate(q.px,-q.py);if(q.ang)c.rotate(q.ang*Math.PI/180);drawFrameBox(c,q.F,-q.a[0],-q.a[1],p.flip);c.restore()}
   c.restore()}
 
 /* ---------- invasion menu ---------- */
-function openInvade(){sfx('menuOpen.wav',.4);modal('Invasions',[],null,(t,B2)=>{const now=Date.now();
+function openInvade(){LEVEL=levelOf(S.xp);sfx('menuOpen.wav',.4);modal('Invasions',[],null,(t,B2)=>{const now=Date.now();
   if(S.army.length<MIN_INVADE)tip(B2,`You need at least ${MIN_INVADE} zombies to invade (you have ${S.army.length}). Up to 16 fight at once.`,true);
   for(const s of STAGES){const lvl=+s.level||0,lock=LEVEL<lvl;const sl=S.stageLv[s.ID]||0;const cd=(S.stageCD[s.ID]||0)-now;const bg=s.levelAssets[0].sprite;
     const e=document.createElement('div');e.className='stage';e.style.opacity=lock?.6:1;
-    e.innerHTML=`<img class="sb" src="img/${esc(bg)}" alt=""><img src="img/${esc(s.bossHeadPortrait)}" alt="" style="height:58px"><div class="sinfo"><b>${esc(s.name)}</b>Boss: ${esc(s.bossName)} · Recommended level ${esc(s.reccomendedLevel)} · ${esc(s.xp)} XP<br><span class="stars">${'★'.repeat(Math.min(sl,6))}${'☆'.repeat(Math.max(0,6-sl))}</span> Difficulty ${sl+1} · Won ${S.stageWins[s.ID]||0}×<br>${esc(String(s.introText||'').replace(/\\n|\n/g,' ').slice(0,220))}</div>`;
+    e.innerHTML=`<img class="sb" src="${esc(iu(bg))}" alt=""><img src="${esc(iu(s.bossHeadPortrait))}" alt="" style="height:58px"><div class="sinfo"><b>${esc(s.name)}</b>Boss: ${esc(s.bossName)} · Recommended level ${esc(s.reccomendedLevel)} · ${esc(s.xp)} XP<br><span class="stars">${'★'.repeat(Math.min(sl,6))}${'☆'.repeat(Math.max(0,6-sl))}</span> Difficulty ${sl+1} · Won ${S.stageWins[s.ID]||0}×<br>${esc(String(s.introText||'').replace(/\\n|\n/g,' ').slice(0,220))}</div>`;
     const btn=document.createElement('button');btn.className='btn red';
     if(lock){btn.textContent='Level '+lvl;btn.disabled=true}
     else if(cd>0){btn.textContent=S.boosts['Invasion Voucher']?'Use Voucher':'Wait '+fmtTime(cd/1000);btn.disabled=!S.boosts['Invasion Voucher'];btn.onclick=()=>{S.boosts['Invasion Voucher']--;S.stageCD[s.ID]=0;dirty();openInvade()}}
@@ -661,7 +682,7 @@ function nearest(u,list,maxd=1e9){let b=null,bd=maxd;for(const e of list){if(e.s
 function attackDef(u){const a=wpick(u.attacks);return Object.assign({damageTiming:.75,sfxTiming:.75},ATK[a.name]||{},{name:a.name})}
 function updateBattle(dt){const b=B;if(!b)return;b.t+=dt;if(b.over){b.overT+=dt;return}
   if(b.kind==='epic'){const bo=b.boss;bo.enter=Math.min(1,(bo.enter||0)+dt/((b.epic.enterAnimation&&b.epic.enterAnimation.duration)||1));b.timeLeft-=dt;if(b.timeLeft<=0&&bo.hp>0){bo.fleeing=1;epicState(b.epic).hp=Math.max(1,bo.hp);endBattle(false);return}if(bo.enter<1)return}
-  b.spawnT-=dt;if(b.queue.length&&b.spawnT<=0){b.zs.push(mkBZombie(b.queue.shift()));b.spawnT=.7}
+  abilTick(dt);b.spawnT-=dt;if(b.queue.length&&b.spawnT<=0){b.zs.push(abilSpawn(mkBZombie(b.queue.shift())));b.spawnT=.7}
   b.eSpawnT-=dt;const alive=b.es.filter(e=>!e.boss&&e.state!=='dead').length;if(b.cfg.list.length&&b.eSpawnT<=0&&alive<5){b.es.push(mkEnemy(b.cfg.list.shift(),false));b.eSpawnT=rnd(1.6,3)}
   if(b.boss&&!b.cfg.list.length&&!alive&&b.boss.state==='wait'){b.boss.state='walk';if(b.boss.home)b.boss.drop=1;toast(esc(b.stage.bossName)+' is coming!',1500);sfx('charge.wav')}
   if(!b.boss&&!b.cfg.list.length&&!alive&&b.t>3)endBattle(true);
@@ -676,7 +697,7 @@ function updateBattle(dt){const b=B;if(!b)return;b.t+=dt;if(b.over){b.overT+=dt;
     else if(a.name==='turnZombie'){tgt.state='dead';tgt.dead=0;tgt.turned=1;b.es.push(Object.assign(mkEnemy('VideoGameStageZombieActor',false),{x:tgt.x,y:tgt.y,hp:200,max:200}));b.fx.push({t:0,x:tgt.x,y:tgt.y,kind:'zap',from:[th.x,th.y+40],col:'200,80,255'});sfx('teleport.wav',.6);floatB('Turned!',tgt.x,tgt.y+80,'#d58cff')}
     else if(a.hp){th.hp=Math.min(th.max,th.hp+(+a.hp)*10);floatB('+'+a.hp*10,th.x,th.y+90,'#7f7')}
     else{const dm=(th.str||5)*8;tgt.hp-=dm;tgt.hurt=.3;b.fx.push({t:0,x:tgt.x,y:tgt.y,kind:'zap',from:[th.x,th.y+60],col:b.kind==='vg'?'255,140,40':'120,255,120'});sfx(b.kind==='alien'?'alienLaser.wav':'thud.wav',.5);floatB('-'+Math.round(dm),tgt.x,tgt.y+70,'#ff8060')}}
-  for(let i=b.proj.length-1;i>=0;i--){const p=b.proj[i];p.t+=dt;if(p.t>=p.dur){b.proj.splice(i,1);const z=p.tgt.state!=='dead'?p.tgt:nearest({x:p.tx},b.zs)[0];if(z&&Math.abs(z.x-p.tx)<40){if(p.heal){}else{z.hp-=p.dmg;z.hurt=.3;b.hits++;floatB('-'+Math.round(p.dmg),z.x,z.y+70,'#ff8060');sfx('splat.wav',.5)}}else sfx('thud.wav',.3)}}
+  for(let i=b.proj.length-1;i>=0;i--){const p=b.proj[i];p.t+=dt;if(p.t>=p.dur){b.proj.splice(i,1);const z=p.tgt.state!=='dead'?p.tgt:nearest({x:p.tx},b.zs)[0];if(z&&Math.abs(z.x-p.tx)<40){if(p.heal){}else{p.dmg=abilDefend(z,p.dmg);z.hp-=p.dmg;z.hurt=.3;b.hits++;floatB('-'+Math.round(p.dmg),z.x,z.y+70,'#ff8060');sfx('splat.wav',.5)}}else sfx('thud.wav',.3)}}
   // stage actors
   for(const a of b.actors){if(a.wait>0){a.wait-=dt;continue}const tgt=a.pts[a.pi%a.pts.length]||[-100,25];const dx=tgt[0]-a.x;if(Math.abs(dx)<4){a.pi++;a.wait=rnd(4,9);if(a.carrying){a.carrying=null}a.x=tgt[0];continue}a.x+=Math.sign(dx)*a.speed*dt;
     if(a.grab&&!a.carrying&&dx<0){for(const z of b.zs)if(z.state==='walk'&&Math.abs(z.x-a.x)<20&&Math.random()<.02){z.state='grabbed';a.carrying=z;b.grabbed.push(z);sfx('flail.wav');floatB('Grabbed!',z.x,z.y+80,'#ffd36b');break}}
@@ -691,15 +712,15 @@ function updateBattle(dt){const b=B;if(!b)return;b.t+=dt;if(b.over){b.overT+=dt;
     const ob=b.obst.find(o=>o.hp>0&&o.x>z.x&&o.x-z.x<30);
     const [e,d]=nearest(z,b.es);const reach=34+(e&&e.boss?14:0);
     if(ob){z.moving=false;z.atkT-=dt;if(z.atkT<=0){z.atkT=2.4/Math.sqrt(z.dex);z.atk=.001;z.cur=attackDef(z);z.target=ob}}
-    else if(e&&d<reach&&e.x>z.x-10){z.moving=false;z.atkT-=dt;if(z.atkT<=0){z.atkT=2.4/Math.sqrt(z.dex);z.atk=.001;z.cur=attackDef(z);z.target=e}}
-    else{if(z.focus<100&&Math.random()<dt*.03*(100-z.focus)/50){z.distract=rnd(1,2);continue}const zap=b.stage.zombieAttackPosition?pt(b.stage.zombieAttackPosition)[0]:600;if(z.x<zap||!e){z.x+=(18+z.dex*5)*dt*((z.cur&&z.cur.speedMultiplier)||1);z.moving=true;z.ph+=dt*(6+z.dex)}else z.moving=false}
-    if(z.atk>0){const cur=z.cur||{};z.atk+=dt*2.6*(cur.speedMultiplier||1)/2+dt*1.3;if(z.atk>=(cur.damageTiming||.75)&&!z.hit){z.hit=1;const tgt=z.target;let dm=Math.round(z.str*10*rnd(.8,1.2)*(cur.damageMultiplier||1));
+    else if(e&&d<reach&&e.x>z.x-10){z.moving=false;z.atkT-=dt*abilSpeed(z);if(z.atkT<=0){z.atkT=2.4/Math.sqrt(z.dex);z.atk=.001;z.cur=attackDef(z);z.target=e}}
+    else{if(z.focus<100&&Math.random()<dt*.03*(100-z.focus)/50){z.distract=rnd(1,2);continue}const zap=b.stage.zombieAttackPosition?pt(b.stage.zombieAttackPosition)[0]:600;if(z.x<zap||!e){z.x+=(18+z.dex*5)*dt*abilSpeed(z)*((z.cur&&z.cur.speedMultiplier)||1);z.moving=true;z.ph+=dt*(6+z.dex)}else z.moving=false}
+    if(z.atk>0){const cur=z.cur||{};z.atk+=dt*2.6*(cur.speedMultiplier||1)/2+dt*1.3;if(z.atk>=(cur.damageTiming||.75)&&!z.hit){z.hit=1;const tgt=z.target;let dm=Math.round(z.str*10*rnd(.8,1.2)*(cur.damageMultiplier||1)*abilAtkMul(z));
         if(cur.zombieAOE){for(const e2 of b.es)if(e2.state!=='dead'&&e2.state!=='wait'&&Math.abs(e2.x-z.x)<80&&(cur.hitBoss||!e2.boss)){e2.hp-=dm;e2.hurt=.3;if(cur.stun)e2.stun=+cur.stunTimer||2;floatB(dm,e2.x,e2.y+70,'#fff')}b.fx.push({t:0,x:z.x,y:z.y,kind:'boom'});z.hp=0}
-        else if(tgt&&tgt.hp>0&&Math.abs(tgt.x-z.x)<70){tgt.hp-=dm;tgt.hurt=.25;floatB(dm,tgt.x,tgt.y+70,'#fff');if(cur.knockBack&&!tgt.boss)tgt.x+=20}
+        else if(tgt&&tgt.hp>0&&Math.abs(tgt.x-z.x)<70){if(tgt.str!=null)dm+=abilOnHit(z,tgt,dm);tgt.hp-=dm;tgt.hurt=.25;floatB(dm,tgt.x,tgt.y+70,'#fff');if(cur.knockBack&&!tgt.boss)tgt.x+=20}
         sfx(cur.sfxID||pick(['bite.wav','punch.wav']),.45)}if(z.atk>=1){z.atk=0;z.hit=0}}}
   // enemies
   for(const e of b.es){if(e.state==='dead'){e.dead=(e.dead||0)+dt;continue}e.hurt=Math.max(0,e.hurt-dt);
-    if(e.hp<=0){e.state='dead';e.dead=0;sfx('poof.wav',.5);if(e.gold)dropGold(e);if(e.boss)endBattle(true);continue}
+    if(e.hp<=0){e.state='dead';e.dead=0;sfx('poof.wav',.5);if(e.gold||e.boss)dropGold(e);if(e.boss)endBattle(true);continue}
     if(e.state==='wait'){e.ph+=dt*2;continue}
     if(e.stun>0){e.stun-=dt;continue}
     if(e.drop){e.y=Math.max(22,e.y-160*dt);if(e.y<=22)e.drop=0;continue}
@@ -707,16 +728,21 @@ function updateBattle(dt){const b=B;if(!b)return;b.t+=dt;if(b.over){b.overT+=dt;
     if(z&&d<reach){e.moving=false;e.atkT-=dt;if(e.atkT<=0){e.atkT=2.6/Math.sqrt(e.dex);e.atk=.001;e.cur=attackDef(e)}}
     else if(e.holdX!=null&&e.x<=e.holdX){e.moving=false;e.ph+=dt*2}
     else if(e.x>(e.boss?60:-20)){e.x-=(e.boss?22:26)*dt;e.moving=true;e.ph+=dt*6}
-    if(e.atk>0){const cur=e.cur||{};e.atk+=dt*2.6;if(e.atk>=(cur.damageTiming||.75)&&!e.hit){e.hit=1;const [z2,d2]=nearest(e,b.zs);if(z2&&d2<70){const dm=Math.round(e.str*10*rnd(.8,1.2)*(cur.damageMultiplier||1));z2.hp-=dm;z2.hurt=.25;b.hits++;floatB('-'+dm,z2.x,z2.y+70,'#ff8060');if(cur.knockBack)z2.x-=20;if(cur.stun)z2.stun=+cur.stunTimer||1.5;sfx(cur.sfxID||'punch.wav',.45)}}if(e.atk>=1){e.atk=0;e.hit=0}}}
+    if(e.atk>0){const cur=e.cur||{};e.atk+=dt*2.6;if(e.atk>=(cur.damageTiming||.75)&&!e.hit){e.hit=1;const [z2,d2]=nearest(e,b.zs);if(z2&&d2<70){const dm=abilDefend(z2,Math.round(e.str*10*rnd(.8,1.2)*(cur.damageMultiplier||1)));z2.hp-=dm;z2.hurt=.25;b.hits++;floatB('-'+dm,z2.x,z2.y+70,'#ff8060');if(cur.knockBack)z2.x-=20;if(cur.stun)z2.stun=+cur.stunTimer||1.5;sfx(cur.sfxID||'punch.wav',.45)}}if(e.atk>=1){e.atk=0;e.hit=0}}}
   // drops auto-collect
   for(let i=b.drops.length-1;i>=0;i--){const d=b.drops[i];d.t+=dt;if(d.t>4){collectDrop(i)}}
   if(!b.queue.length&&b.zs.length&&b.zs.every(z=>z.state==='dead'||z.state==='grabbed'))endBattle(false);
   const nz=b.zs.filter(z=>z.state!=='dead'&&z.state!=='grabbed').length+b.queue.length,ne=b.es.filter(e=>e.state!=='dead').length+b.cfg.list.length;
-  $('bInfo').innerHTML=(b.kind==='epic'?`⏱ ${Math.ceil(b.timeLeft)}s · Boss ${fmt(Math.max(0,b.boss.hp))}/${fmt(b.boss.max)} · `:'')+`<img src="img/${esc(b.stage.bossHeadPortrait)}" alt="" style="height:30px"> ${esc(b.stage.bossName)} · Zombies ${nz} · Enemies ${ne} · <img src="${goldI()}" alt="" style="height:20px">${b.gold}`}
-function dropGold(e){const g=Math.max(1,Math.round((4+B.lv*2)*(MISC.params.goldDistributionLevelCoefficient||2.3)*(e.boss?5:1)));B.drops.push({x:e.x,y:e.y+20,vy:60,g,t:0,kind:'gold'});
-  if(Math.random()<brainChance())B.drops.push({x:e.x+10,y:e.y+20,vy:70,t:0,kind:'brain'})}
-function brainChance(){const p=MISC.params.brainDropRateInvasion;if(!p)return .005;const inc=p.brainAmountIncrements;let i=0;for(let k=0;k<inc.length;k++)if(LEVEL>=inc[k])i=k;const lo=p.brainDropChancesLowerLimit[i]||0,hi=p.brainDropChancesUpperLimit[i]||0;return rnd(lo,hi)/100}
-function collectDrop(i){const d=B.drops[i];B.drops.splice(i,1);if(d.kind==='gold'){B.gold+=d.g;floatB('+'+d.g,d.x,d.y+30,'#ffe36b');sfx('earn.wav',.25)}else{S.brains+=1;floatB('+1 brain!',d.x,d.y+30,'#ff9fd0');sfx('brainRegular.wav',.6)}}
+  $('bInfo').innerHTML=(b.kind==='epic'?`⏱ ${Math.ceil(b.timeLeft)}s · Boss ${fmt(Math.max(0,b.boss.hp))}/${fmt(b.boss.max)} · `:'')+`<img src="${esc(iu(b.stage.bossHeadPortrait))}" alt="" style="height:30px"> ${esc(b.stage.bossName)} · Zombies ${nz} · Enemies ${ne} · <img src="${goldI()}" alt="" style="height:20px">${b.gold}`}
+function recLv(){return (+(B.stage.reccomendedLevel||B.stage.recommendedLevel||5))+(B.lv||0)}
+// gold & brain loot ported from ZFInvasionLoot in the original binary
+function dropGold(e){const coef=MISC.params.goldDistributionLevelCoefficient||2.3;const pop=(B.cfg.list||[]).length+1;
+  const base=Math.max(1,Math.round(recLv()*100*coef/pop));
+  if(!e.boss){B.drops.push({x:e.x,y:e.y+20,vy:60,g:base,t:0,kind:'gold'});return}
+  const p=MISC.params.brainDropRateInvasion;const d=Math.min(10,Math.abs(recLv()-LEVEL))/10;let r=Math.random()*100,amt=0;
+  if(p)for(let i=p.brainAmountIncrements.length-1;i>0;i--){const ch=p.brainDropChancesUpperLimit[i]+(p.brainDropChancesLowerLimit[i]-p.brainDropChancesUpperLimit[i])*d;if(r<ch){amt=p.brainAmountIncrements[i];break}r-=ch}
+  if(amt)B.drops.push({x:e.x+10,y:e.y+20,vy:70,t:0,kind:'brain',n:amt});else B.drops.push({x:e.x,y:e.y+20,vy:60,g:base*3,t:0,kind:'gold'})}
+function collectDrop(i){const d=B.drops[i];B.drops.splice(i,1);if(d.kind==='gold'){B.gold+=d.g;floatB('+'+d.g,d.x,d.y+30,'#ffe36b');sfx('earn.wav',.25)}else{const n=d.n||1;S.brains+=n;floatB('+'+n+' brain'+(n>1?'s':'')+'!',d.x,d.y+30,'#ff9fd0');sfx('brainRegular.wav',.6)}}
 const bfloats=[];function floatB(t,x,y,col){bfloats.push({txt:String(t),x,y,col,t:0})}
 function endBattle(win){const b=B;if(!b||b.over)return;b.over=win?'win':'lose';b.overT=0;b.reward=null;for(let i=b.drops.length-1;i>=0;i--)collectDrop(i);
   const st=b.stage;
@@ -724,7 +750,7 @@ function endBattle(win){const b=B;if(!b||b.over)return;b.over=win?'win':'lose';b
   if(win){music('winBGM.mp3');const lv=b.lv;let loot=st.loot[Math.min(lv,st.loot.length-1)]||[];if(b.dice)loot=st.loot[Math.min(lv+1,st.loot.length-1)]||loot;const item=loot.length?pick(loot):'Bonus Gold';
     let msg='';if(item==='Bonus Gold'){const g=200*(lv+1);b.gold+=g;msg=`Bonus Gold: +${g}`}else msg=grant(item);
     if(st.reward)b.gold+=+st.reward;
-    S.gold+=b.gold;S.stageLv[st.ID]=Math.min(6,lv+1);S.stageWins[st.ID]=(S.stageWins[st.ID]||0)+1;const xp=Math.round((+st.xp||100)*(1+lv*.1));addXP(xp);b.reward={item,msg,xp};
+    S.gold+=b.gold;S.stageLv[st.ID]=Math.min(6,lv+1);S.stageWins[st.ID]=(S.stageWins[st.ID]||0)+1;if(+st.ID>=1&&+st.ID<=4){const ab=unlockAbility(+st.ID);if(ab)setTimeout(()=>toast(`<img src="${iu(ab.ic)}" alt="" style="width:48px;vertical-align:middle"> Unlocked a new ${esc(ab.z)} ability: <b>${esc(ab.n)}</b>!`,5000),1800)}const xp=Math.round((+st.xp||100)*(1+lv*.1));addXP(xp);b.reward={item,msg,xp};
     qEvent('kInvasionSuccessfulNotification',st.name,1);qEvent('kLootItemWonNotification',item,1);if(!b.hits)qEvent('kInvasionPerfectGameNotification',st.name,1);sfx('earn.wav')}
   else{music('loseBGM.mp3');S.gold+=b.gold}
   S.stageCD[st.ID]=Date.now()+invasionWait()*(win?1:.5);
@@ -732,7 +758,7 @@ function endBattle(win){const b=B;if(!b||b.over)return;b.over=win?'win':'lose';b
 function leaveBattle(){const b=B;B=null;scene='farm';$('tools').style.display='flex';$('hud').style.display='flex';$('battlebar').style.display='none';updateSeedbar();music('dayFarmBGM.mp3');hud();
   if(b&&b.dead.length)openRevive(b.dead.map(z=>z.z))}
 $('retreat').onclick=()=>{if(!B)return;if(B.over){leaveBattle();return}endBattle(false)};
-function openRevive(list){list=list.filter(z=>S.army.includes(z));if(!list.length)return;const cost=z=>Math.max(1,Math.ceil(zStats(z).tier/2));
+function openRevive(list){list=list.filter(z=>S.army.includes(z));if(!list.length)return;const cost=z=>Math.max(1,zStats(z).tier);
   const draw=()=>modal('Fallen Zombies',[],null,(t,B2)=>{tip(B2,'These zombies fell in battle. Revive them with brains, or let them rest in peace.',true);
     for(const z of list.slice())zCard(B2,z,{extra:`<br><b>Revive: ${cost(z)} brain${cost(z)>1?'s':''}</b>`,onclick:()=>{if(!pay(cost(z),true))return;list.splice(list.indexOf(z),1);sfx('resurrect.wav');dirty();list.length?draw():closeModal()}});
     const row=document.createElement('div');row.className='tip';row.innerHTML='<button class="btn red" id="rip">Let them rest (they leave yer army)</button>';B2.appendChild(row);
@@ -783,7 +809,6 @@ function battleTap(sx,sy){const b=B;if(!b)return;if(b.over){if(b.overT>.6)leaveB
   for(let i=b.proj.length-1;i>=0;i--){const p=b.proj[i];if(p.sx!=null&&Math.hypot(p.sx-x,p.sy-y)<p.size*.6+14){b.proj.splice(i,1);sfx('block.wav',.6);floatB('Blocked!',p.sx,BH-p.sy,'#fff');return}}
   for(let i=b.drops.length-1;i>=0;i--){const d=b.drops[i];if(Math.hypot(d.x-x,(BH-d.y-10)-y)<22){collectDrop(i);return}}
   for(const o of b.obst){if(o.hp>0&&Math.abs(o.x-x)<25&&Math.abs(BH-o.y-30-y)<35){o.hp-=20;o.hurt=.2;sfx('bonk.wav',.5);return}}}
-function renderAbilities(){$('abil').innerHTML=''}
 
 /* =========================================================
    EPIC BOSSES (Dr. Groundhog, Loco Locust, Foul Owl, Skunkarella)
@@ -795,7 +820,7 @@ function epicMaxHP(e,lv){const H=MISC.epicHP||{};const mul=(H.LevelMultiplier||[
 function epicSection(B2){if(!EPICS.length)return;tip(B2,'<b>Epic Bosses</b> — damage you deal stays until the boss is beaten. Each win makes the boss stronger and earns rare loot.');
   const now=Date.now();
   for(const e of EPICS){const st=epicState(e);const max=epicMaxHP(e,st.lv);const hp=st.hp==null?max:st.hp;const cd=st.cd-now;const row=document.createElement('div');row.className='stage';
-    row.innerHTML=`<img class="sb" src="img/${esc(e.levelAssets[0].sprite)}" alt=""><img src="img/${esc(e.bossHeadPortrait)}" alt="" style="height:58px"><div class="sinfo"><b>${esc(e.name)} — Level ${st.lv}</b>Health ${fmt(hp)}/${fmt(max)}<div class="xpbar" style="width:160px"><div style="width:${hp/max*100}%;background:linear-gradient(#ff7a5a,#b0200a)"></div></div>Prize at level 5: ${esc(e.epicPrizeName||'')} · ${esc(e.xp)} XP per win</div>`;
+    row.innerHTML=`<img class="sb" src="${esc(iu(e.levelAssets[0].sprite))}" alt=""><img src="${esc(iu(e.bossHeadPortrait))}" alt="" style="height:58px"><div class="sinfo"><b>${esc(e.name)} — Level ${st.lv}</b>Health ${fmt(hp)}/${fmt(max)}<div class="xpbar" style="width:160px"><div style="width:${hp/max*100}%;background:linear-gradient(#ff7a5a,#b0200a)"></div></div>Prize at level 5: ${esc(e.epicPrizeName||'')} · ${esc(e.xp)} XP per win</div>`;
     const btn=document.createElement('button');btn.className='btn red';
     if(cd>0){btn.textContent='Back in '+fmtTime(cd/1000);btn.disabled=true}else{btn.textContent='Fight!';btn.disabled=!S.army.length;btn.onclick=()=>{closeModal();const L=new Set(e.levelAssets.map(a=>a.sprite));L.add(e.bossSpriteSheeetImage);L.add('ZombieSheet.png');for(const z of S.army.slice(0,16)){const d=zDef(z.name);if(d.rig)L.add(D.rigs[d.rig].img)}toast('Loading '+esc(e.name)+'…',1200);preload([...L],()=>startEpic(e))}}
     row.appendChild(btn);B2.appendChild(row)}}
@@ -817,6 +842,74 @@ function endEpic(win){const b=B,e=b.epic,st=epicState(e);
     st.lv++;st.hp=null;st.cd=Date.now()+(+(MISC.params.epicBossEscapeTime)||20)*60e3;sfx('earn.wav')}
   else{music('loseBGM.mp3');S.gold+=b.gold;st.cd=Date.now()+5*60e3}
   dirty();hud()}
+
+/* =========================================================
+   ZOMBIE ABILITIES — ported from ZFActorAbility (tags 0x12–0x2a)
+   Unlocked one at a time by winning invasions; tier = enemy tier.
+   ========================================================= */
+const ABIL=[
+ {t:0x12,z:'Zombie',tier:1,n:'All-Rounder',d:'+5% to all stats',ic:'ability_buffAllStats.png',k:'pass',str:.05,con:.05,dex:.05},
+ {t:0x13,z:'Girl Zombie',tier:1,n:'Quick Claws',d:'Attacks 10% faster',ic:'ability_attackSpeedBuff.png',k:'pass',dex:.1},
+ {t:0x14,z:'ZomBumpkin',tier:1,n:'Heavy Hitter',d:'Hits 10% harder',ic:'ability_powerBuff.png',k:'pass',str:.1},
+ {t:0x15,z:'Headless Zombie',tier:1,n:'Tough Hide',d:'10% more life',ic:'ability_hitPointsBuff.png',k:'pass',con:.1},
+ {t:0x16,z:'Zyborg',tier:2,n:'Chivalry',d:'Girl zombies nearby hit harder',ic:'ability_chivalry.png',k:'aura'},
+ {t:0x17,z:'ZomBeauty',tier:2,n:'Grace',d:'Regular zombies nearby hit harder',ic:'ability_grace.png',k:'aura'},
+ {t:0x18,z:'Kindlehead',tier:2,n:'Protect',d:'Zombies nearby take less damage',ic:'ability_protect.png',k:'aura'},
+ {t:0x19,z:'ZomBotanist',tier:2,n:'Fortitude',d:'Headless zombies in the army are tougher',ic:'ability_tankHitPointsBuff.png',k:'aura'},
+ {t:0x1e,z:'ZomBruiser',tier:2,n:'Mini Buddy',d:'Calls a little zombie buddy to help',ic:'ability_attachMini.png',k:'act',cd:999,once:1},
+ {t:0x1d,z:'Flower Zombie',tier:3,n:'Resurrect',d:'Bring one fallen zombie back to life',ic:'ability_ressurect.png',k:'act',cd:999,once:1},
+ {t:0x1f,z:'ZomBrute',tier:3,n:'Bash',d:'A huge hit that stuns the target',ic:'ability_bash.png',k:'act',cd:14},
+ {t:0x21,z:'Zombot',tier:3,n:'Laser',d:'Fires a laser through every minion ahead',ic:'ability_laserBeam.png',k:'act',cd:18},
+ {t:0x23,z:'ZomGoblin',tier:3,n:'Explode',d:'Blows up, stunning and hurting minions around it',ic:'ability_explode.png',k:'act',cd:999,once:1},
+ {t:0x25,z:'Flamehead',tier:3,n:'Turbo',d:'Runs and attacks twice as fast for a while',ic:'ability_turboSpeed.png',k:'act',cd:20},
+ {t:0x27,z:'Amazombie',tier:3,n:'Stunning Blow',d:'Hits sometimes stun the enemy',ic:'ability_stun.png',k:'pass'},
+ {t:0x20,z:'Zombarian',tier:4,n:'Smash',d:'Smashes everything around, boss included',ic:'ability_bashV2.png',k:'act',cd:16},
+ {t:0x22,z:'Robo Zombie',tier:4,n:'ZomBeam',d:'A laser that hurts the boss too',ic:'ability_zomBeam.png',k:'act',cd:18},
+ {t:0x24,z:'Imp Zombie',tier:4,n:'Big Boom',d:'Explodes, hurting everything including the boss',ic:'ability_explodeV2.png',k:'act',cd:999,once:1},
+ {t:0x26,z:'Party Zombie',tier:4,n:'Block',d:'Blocks the next few hits',ic:'ability_block.png',k:'act',cd:22},
+ {t:0x28,z:'Zombielocks',tier:4,n:'Double Strike',d:'Sometimes hits twice',ic:'ability_doubleStrike.png',k:'pass'},
+ {t:0x29,z:'Garden Zombie',tier:1,n:'Heal',d:'Heals the most hurt zombie',ic:'ability_heal.png',k:'act',cd:15},
+ {t:0x2a,z:'Zombee',tier:4,n:'Heal All',d:'Heals every zombie on the field',ic:'ability_healAOE.png',k:'act',cd:25},
+];
+const ABBY={};for(const a of ABIL)ABBY[a.t]=a;
+function abilOwned(){return (S.abil||[]).map(t=>ABBY[t]).filter(Boolean)}
+// a zombie "has" an ability if it is that type (mutant versions of it count too)
+function zHas(z,a){if(z.name===a.z)return true;const d=zDef(z.name);if(d.sub!=='mutation')return false;return TIERNAMES&&TIERNAMES[zClass(z.name)+zTier(z.name)]===a.z}
+function zAbils(z){return abilOwned().filter(a=>zHas(z,a))}
+function unlockAbility(tier){S.abil=S.abil||[];const locked=ABIL.filter(a=>a.tier===tier&&!S.abil.includes(a.t));if(!locked.length)return null;const a=pick(locked);S.abil.push(a.t);dirty();return a}
+/* battle hooks */
+function abilSpawn(bz){bz.ab=zAbils(bz.z);for(const a of bz.ab){if(a.str)bz.str*=1+a.str;if(a.dex)bz.dex*=1+a.dex;if(a.con){bz.max*=1+a.con;bz.hp=bz.max}}
+  if(zClass(bz.name)==='Headless'&&B.zs.concat(B.queue.map(z=>({z,ab:zAbils(z)}))).some(o=>(o.ab||[]).some(a=>a.t===0x19))){bz.max*=1.25;bz.hp=bz.max}return bz}
+function auraNear(z,t){return B.zs.some(o=>o!==z&&o.state!=='dead'&&o.state!=='grabbed'&&(o.ab||[]).some(a=>a.t===t)&&Math.abs(o.x-z.x)<120)}
+function abilAtkMul(z){let m=1;const c=zClass(z.name);if(c==='Girl'&&auraNear(z,0x16))m*=1.2;if(c==='Regular'&&auraNear(z,0x17))m*=1.2;if(z.turbo>0)m*=1.2;return m}
+function abilOnHit(z,tgt,dm){let extra=0;for(const a of z.ab||[]){if(a.t===0x28&&Math.random()<.25){extra+=dm;floatB('Double!',tgt.x,tgt.y+95,'#ffd36b')}if(a.t===0x27&&!tgt.boss&&Math.random()<.2){tgt.stun=1.5;floatB('Stunned!',tgt.x,tgt.y+95,'#9fd0ff')}}return extra}
+function abilDefend(z,dm){if(z.block>0){z.block--;floatB('Blocked!',z.x,z.y+90,'#9fd0ff');sfx('block.wav',.5);return 0}if(auraNear(z,0x18)||(z.ab||[]).some(a=>a.t===0x18))dm*=.75;return Math.round(dm)}
+function abilSpeed(z){return z.turbo>0?2:1}
+function abilTick(dt){for(const z of B.zs){if(z.turbo>0)z.turbo-=dt}for(const k in B.abCD)B.abCD[k]=Math.max(0,B.abCD[k]-dt);B.abT=(B.abT||0)-dt;if(B.abT<=0){B.abT=.4;renderAbilities()}}
+function abilUser(a){return B.zs.find(z=>z.state!=='dead'&&z.state!=='grabbed'&&(z.ab||[]).includes(a))}
+function liveEnemies(boss){return B.es.filter(e=>e.state!=='dead'&&e.state!=='wait'&&(boss||!e.boss))}
+function useAbility(t){const a=ABBY[t];if(!B||B.over||B.abCD[t]>0||(B.abUsed[t]&&a.once))return;const z=abilUser(a);if(!z)return;
+  B.abCD[t]=a.cd;B.abUsed[t]=1;floatB(a.n+'!',z.x,z.y+110,'#fff');const dmg=m=>Math.round(z.str*10*m);
+  const hit=(e,m,stun)=>{const d=dmg(m);e.hp-=d;e.hurt=.3;floatB(d,e.x,e.y+70,'#fff');if(stun&&!e.boss)e.stun=stun};
+  switch(t){
+  case 0x1e:{const mini=mkBZombie({name:'Zombie',id:-1});mini.x=z.x;mini.mini=1;mini.max=mini.hp=Math.round(mini.max*.6);mini.ab=[];B.zs.push(mini);sfx('resurrect.wav',.5);break}
+  case 0x1d:{const d=B.dead.filter(o=>!o.turned&&o.z.id!==-1).pop();if(!d){floatB('Nobody to revive',z.x,z.y+90,'#ccc');B.abUsed[t]=0;B.abCD[t]=0;return}B.dead.splice(B.dead.indexOf(d),1);d.state='walk';d.hp=Math.round(d.max*.6);d.dead=0;sfx('resurrect.wav');B.fx.push({t:0,x:d.x,y:d.y,kind:'boom'});break}
+  case 0x1f:{const [e]=nearest(z,B.es,120);if(e){hit(e,3,2.5);sfx('punch.wav')}break}
+  case 0x20:{for(const e of liveEnemies(true))if(Math.abs(e.x-z.x)<110){hit(e,2.2,1.5);if(!e.boss)e.x+=24}B.fx.push({t:0,x:z.x,y:z.y,kind:'boom'});sfx('thud.wav');break}
+  case 0x21:case 0x22:{for(const e of liveEnemies(t===0x22))if(e.x>z.x)hit(e,t===0x22?3:2.5);B.fx.push({t:0,x:BW,y:z.y,kind:'zap',from:[z.x+10,z.y+50],col:'255,60,60'});sfx('alienLaser.wav');break}
+  case 0x23:case 0x24:{for(const e of liveEnemies(t===0x24))if(Math.abs(e.x-z.x)<120)hit(e,t===0x24?6:5,2.5);B.fx.push({t:0,x:z.x,y:z.y,kind:'boom'});z.hp=0;sfx('explosion.wav');break}
+  case 0x25:z.turbo=7;sfx('charge.wav',.5);break;
+  case 0x26:z.block=3;break;
+  case 0x29:{const w=B.zs.filter(o=>o.state!=='dead'&&o.state!=='grabbed').sort((p,q)=>p.hp/p.max-q.hp/q.max)[0];if(w){const h=Math.round(w.max*.4);w.hp=Math.min(w.max,w.hp+h);floatB('+'+h,w.x,w.y+80,'#7f7')}sfx('resurrect.wav',.4);break}
+  case 0x2a:for(const w of B.zs)if(w.state!=='dead'&&w.state!=='grabbed'){const h=Math.round(w.max*.3);w.hp=Math.min(w.max,w.hp+h);floatB('+'+h,w.x,w.y+80,'#7f7')}sfx('resurrect.wav',.5);break}
+  renderAbilities()}
+function renderAbilities(){const el=$('abil');if(!el)return;if(!B||B.over){el.innerHTML='';return}B.abCD=B.abCD||{};B.abUsed=B.abUsed||{};
+  const acts=abilOwned().filter(a=>a.k==='act'&&(B.zs.some(z=>(z.ab||[]).includes(a))||B.queue.some(z=>zHas(z,a))));
+  const key=acts.map(a=>a.t).join(',');if(el.dataset.k!==key){el.dataset.k=key;el.innerHTML=acts.map(a=>`<button class="ab" data-t="${a.t}" title="${esc(a.n+': '+a.d)}"><img src="${iu(a.ic)}" alt=""><span class="cd"></span></button>`).join('');
+    for(const b of el.querySelectorAll('.ab'))b.onclick=ev=>{ev.stopPropagation();useAbility(+b.dataset.t)}}
+  for(const b of el.querySelectorAll('.ab')){const a=ABBY[+b.dataset.t];const im=b.querySelector('img'),u=iu(a.ic);if(im.getAttribute('src')!==u)im.src=u;const ready=!!abilUser(a)&&!(B.abCD[a.t]>0)&&!(a.once&&B.abUsed[a.t]);b.disabled=!ready;b.querySelector('.cd').textContent=B.abCD[a.t]>0&&!a.once?Math.ceil(B.abCD[a.t]):(a.once&&B.abUsed[a.t]?'✓':'')}}
+function abilList(Bx){tip(Bx,'Win invasions to unlock abilities. Old McDonnell gives tier 1 abilities, the City tier 2, Pirates tier 3 and Ninjas tier 4. Active abilities show up as buttons during a fight.',true);
+  for(const a of ABIL){const has=(S.abil||[]).includes(a.t);card(Bx,{icon:iu(a.ic),name:a.n+' — '+a.z,info:(has?'':'Locked · ')+a.d+(a.k==='act'?' (tap in battle)':a.k==='aura'?' (nearby)':' (always on)')+' · tier '+a.tier,lock:has?null:'?'})}}
 
 /* =========================================================
    INPUT, LOOP, BOOT
