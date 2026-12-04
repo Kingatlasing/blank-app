@@ -488,7 +488,7 @@ function newGoal(){const tier=clamp(Math.floor(((S.lvl||1)-1)/3),0,2);const g=pi
 function goalText(){if(!S.goal)return '';const g=GOALS.find(z=>z.id===S.goal.id);const n=g.money?money(S.goal.n):S.goal.n;return g.txt.replace('{n}',n);}
 function goalProg(){return Math.min(S.goal?S.goal.n:0,(S.today||{})[S.goal?S.goal.k:'']||0);}
 function track(k,v){if(!S)return;S.today=S.today||{};S.today[k]=(S.today[k]||0)+(v===undefined?1:v);
-  if(S.goal&&!S.goal.done&&S.goal.k===k&&S.today[k]>=S.goal.n){S.goal.done=true;addXP(S.goal.xp);S.bonusPts=(S.bonusPts||0)+S.goal.pts;toast('DAILY GOAL DONE! +'+S.goal.xp+' XP +1 PERK POINT','#7ae582');SFX.coin();}}
+  if(S.goal&&!S.goal.done&&S.goal.k===k&&S.today[k]>=S.goal.n){S.goal.done=true;addXP(S.goal.xp);S.bonusPts=(S.bonusPts||0)+S.goal.pts;toast('DAILY GOAL DONE! +'+S.goal.xp+' XP +1 PERK COIN','#7ae582');SFX.coin();}}
 
 // ---- META: perks kept between runs ----
 const META_KEY='allin_meta_v1';
@@ -507,19 +507,21 @@ const PERKS=[
   {id:'kit',name:'STARTER KIT',max:1,cost:[3],icon:'BAR',desc:'START EVERY RUN OWNING SCRATCH ALL AND THE STRATEGY CARD.'},
   {id:'charm',name:'LUCKY CHARM',max:1,cost:[8],icon:'CROWN',desc:'YOUR FIRST SCRATCHER EACH DAY GETS TWO DRAWS. YOU KEEP THE BETTER ONE.'},
 ];
-function runPoints(s){const fund=s.fund/SURGERY;return Math.max(1,Math.floor((s.lvl||1)*2+fund*25+s.day/3+(s.over==='saved'?10:0)+(s.bonusPts||0)));}
-function awardRun(){if(!S||S.awarded)return 0;S.awarded=true;const p=runPoints(S);META.pts+=p;META.runs++;META.best=Math.max(META.best,S.fund);saveMeta();save();return p;}
+function runCoins(s){const fund=s.fund/SURGERY;const parts=[['LEVEL '+(s.lvl||1)+' REACHED',(s.lvl||1)*2],['SURGERY FUND '+Math.round(fund*100)+'%',Math.floor(fund*25)],['SURVIVED '+s.day+' DAYS',Math.floor(s.day/3)],['DAILY GOALS DONE',s.bonusPts||0]];if(s.over==='saved')parts.push(['SAVED MOM!',10]);
+  const tot=Math.max(1,parts.reduce((a,p)=>a+p[1],0));return {parts,tot};}
+function runPoints(s){return runCoins(s).tot;}
+function awardRun(){if(!S||S.awarded)return 0;S.awarded=true;S.coinBreak=runCoins(S).parts;const p=runPoints(S);META.pts+=p;META.runs++;META.best=Math.max(META.best,S.fund);saveMeta();save();return p;}
 function openPerks(back){
   modal={draw(){const B=mbox(470,PORT?H-12:262);const {x,y,w,h}=B;panel(x,y,w,h,'PERKS - KEPT FOREVER');
-    T('PERK POINTS: '+META.pts,x+8,y+17,'#ffd23f');T('RUNS: '+META.runs,x+w-8,y+17,'#9fd0ff',{align:'r',small:true});
-    T('EARN POINTS EVERY RUN, EVEN WHEN YOU FAIL. PERKS APPLY TO YOUR NEXT RUN.',x+w/2,y+27,'#a89ccf',{align:'c',small:true});
+    ctx.drawImage(coinSpr(),x+8,y+17);T('PERK COINS: '+META.pts,x+18,y+17,'#ffd23f');T('RUNS: '+META.runs,x+w-8,y+17,'#9fd0ff',{align:'r',small:true});
+    T('EARN PERK COINS EVERY RUN, EVEN WHEN YOU FAIL. PERKS LAST FOREVER.',x+w/2,y+27,'#a89ccf',{align:'c',small:true});
     const cols=PORT?1:2,n=PERKS.length,rows=Math.ceil(n/cols),gap=3;const cw=Math.floor((w-12-(cols-1)*gap)/cols),ch=Math.floor((h-60-(rows-1)*gap)/rows);
     PERKS.forEach((p,i)=>{const bx=x+6+(i%cols)*(cw+gap),by=y+35+Math.floor(i/cols)*(ch+gap);const lv=perkLv(p.id),maxed=lv>=p.max;const cost=maxed?0:p.cost[lv];
       ctx.fillStyle=maxed?'#1b3a24':'#241d3a';ctx.fillRect(bx,by,cw,ch);ctx.drawImage(symImg(p.icon),bx+2,by+Math.max(0,(ch-24)/2|0),Math.min(28,ch*1.15),Math.min(24,ch-1));
       T(p.name+(p.max>1?' '+lv+'/'+p.max:''),bx+32,by+2,'#fff',{small:!PORT});
       wrap(p.desc,cw-32-62,true).slice(0,ch>=26?2:1).forEach((l,k)=>T(l,bx+32,by+11+k*7,'#a89ccf',{small:true}));
       if(maxed)T('OWNED',bx+cw-32,by+ch/2-3,'#7ae582',{align:'c'});
-      else btn(bx+cw-60,by+Math.max(1,(ch-16)/2|0),56,Math.min(16,ch-2),cost+' PTS',()=>{if(META.pts<cost)return;META.pts-=cost;META.perks[p.id]=lv+1;saveMeta();SFX.win();toast('PERK UNLOCKED: '+p.name,'#ffd23f');},{c:'#6a1b9a',dis:META.pts<cost,small:true});});
+      else btn(bx+cw-60,by+Math.max(1,(ch-16)/2|0),56,Math.min(16,ch-2),cost+' COINS',()=>{if(META.pts<cost)return;META.pts-=cost;META.perks[p.id]=lv+1;saveMeta();SFX.win();toast('PERK UNLOCKED: '+p.name,'#ffd23f');},{c:'#6a1b9a',dis:META.pts<cost,small:true});});
     btn(x+w/2-34,y+h-20,68,17,'CLOSE',()=>{closeModal();if(back)back();},{c:'#444'});}};}
 // apply perks to a fresh run
 function applyPerks(s){
@@ -1402,7 +1404,7 @@ SC.title={noHud:true,
     const has=!!load();const bw=PORT?180:130,bh=PORT?26:20,by=Math.round(H*(PORT?0.40:0.46));
     btn(W/2-bw/2,by,bw,bh,'NEW GAME',()=>{wipe();S=newGame();go('intro');},{c:'#a3122e'});
     btn(W/2-bw/2,by+bh+6,bw,bh,has?'CONTINUE':'NO SAVE',()=>{S=load();if(!S)return;go('street','motel');},{c:'#2e7d32',dis:!has});
-    btn(W/2-bw/2,by+2*(bh+6),bw,bh,'PERKS ('+META.pts+' PTS)',()=>openPerks(),{c:'#6a1b9a'});
+    btn(W/2-bw/2,by+2*(bh+6),bw,bh,'PERKS ('+META.pts+' COINS)',()=>openPerks(),{c:'#6a1b9a'});
     T(PORT?'PORTRAIT MODE':'LANDSCAPE MODE',W/2,H-10,'#9a8fc0',{align:'c',small:true});
   }};
 
@@ -1681,7 +1683,9 @@ SC.over={noHud:true,enter(){this.t=0;wipeAfter=true;this.pts=awardRun();},
     wrap(E[1],W-20).forEach(l=>{T(l,W/2,y,'#e8e4ff',{align:'c'});y+=11;});y+=4;
     ['DAYS PLAYED: '+S.day,'TOTAL WAGERED: '+money(S.stats.wag),'TOTAL WON: '+money(S.stats.won),'BIGGEST WIN: '+money(S.stats.big),'CASH LEFT: '+money(S.cash)].forEach(l=>{T(l,W/2,y,'#a89ccf',{align:'c',small:true});y+=8;});
     if(o==='saved'){T('SCORE: '+(Math.round(S.cash)+Math.max(0,60-S.day)*1000).toLocaleString(),W/2,y+4,'#ffd23f',{align:'c'});}
-    T('+'+(this.pts||0)+' PERK POINTS  (YOU HAVE '+META.pts+')',W/2,H-(PORT?84:46),'#c9b3ff',{align:'c'});
+    const cb=S.coinBreak||[];const by0=H-(PORT?84:46)-(PORT?cb.length*8+4:0);
+    if(PORT)cb.forEach((p,i)=>{T(p[0],20,by0+i*8,'#a89ccf',{small:true});T('+'+p[1],W-20,by0+i*8,'#ffd23f',{small:true,align:'r'});});
+    ctx.drawImage(coinSpr(),W/2-textW('+'+(this.pts||0)+' PERK COINS  (YOU HAVE '+META.pts+')')/2-10,H-(PORT?84:46));T('+'+(this.pts||0)+' PERK COINS  (YOU HAVE '+META.pts+')',W/2,H-(PORT?84:46),'#ffd23f',{align:'c'});
     const bw=PORT?Math.floor((W-12)/2):110;btn(W/2-bw-2,H-(PORT?50:26),bw,20,'PERKS',()=>openPerks(),{c:'#6a1b9a'});btn(W/2+2,H-(PORT?50:26),bw,20,'PLAY AGAIN',()=>{wipe();S=newGame();go('intro');},{c:'#a3122e'});
   }};
 let wipeAfter=false;
