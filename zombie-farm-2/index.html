@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="claude:viewport-fit-sides" content="cover"><meta name="theme-color" content="#2c4a1c">
+<title>Zombie Farm 2</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<style>
+@font-face{font-family:Coop;src:url(coop.ttf)}
+:root{--wood:#7a4a24;--wood2:#5a3416;--paper:#f3e4bf;--ink:#3b2410;--green:#6fbf2a;--bg:#2c4a1c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:Coop,'Arial Rounded MT Bold',Arial,sans-serif;color:#fff;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;left:0;right:0;top:0;display:flex;gap:8px;padding:8px 10px;pointer-events:none;align-items:center;flex-wrap:wrap;z-index:5}
+.pill{pointer-events:auto;display:flex;align-items:center;gap:6px;background:linear-gradient(#4b2a10,#2e1906);border:2px solid #b9803f;border-radius:16px;padding:3px 12px 3px 4px;font-size:18px;text-shadow:0 2px 0 #000;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.pill img{height:26px}
+.xpbar{width:110px;height:12px;background:#2b1708;border-radius:6px;overflow:hidden;border:1px solid #000}
+.xpbar>div{height:100%;background:linear-gradient(#ffe36b,#e59a12);width:0}
+.tools{position:fixed;right:10px;bottom:10px;display:flex;gap:6px;z-index:5;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 20px)}
+.tb{width:58px;height:58px;border-radius:12px;border:3px solid #c88d47;background:linear-gradient(#8a5528,#5b3313);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;box-shadow:0 3px 0 #2b1606}
+.tb img{width:38px;height:38px;image-rendering:auto}
+.tb.on{border-color:#ffe66b;background:linear-gradient(#b0782f,#7d4a18);transform:translateY(-3px)}
+.tb span{position:absolute;bottom:-2px;left:0;right:0;font-size:10px;text-align:center;text-shadow:0 1px 0 #000,0 0 3px #000}
+.tb .badge{position:absolute;top:-6px;right:-6px;background:#d52a1a;border:2px solid #fff;border-radius:10px;font-size:11px;padding:0 5px;bottom:auto;left:auto}
+.tb.invade{width:auto;padding:0 14px;font-size:18px;background:linear-gradient(#d24a2a,#8c1e0c);border-color:#ffb36b}
+.seedbar{position:fixed;left:10px;bottom:10px;z-index:5;display:flex;align-items:center;gap:8px;background:rgba(40,22,8,.85);border:2px solid #b9803f;border-radius:12px;padding:4px 10px 4px 4px;font-size:14px}
+.seedbar img{width:40px;height:40px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:none;align-items:center;justify-content:center}
+.modal.show{display:flex}
+.panel{width:min(980px,96vw);max-height:92vh;display:flex;flex-direction:column;background:linear-gradient(#8a5528,#6a3d19);border:4px solid #c88d47;border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.6);overflow:hidden}
+.ptitle{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;font-size:26px;text-shadow:0 2px 0 #000;background:linear-gradient(#a96b33,#7a4a24);border-bottom:3px solid #4b2a10}
+.x{width:40px;height:40px;cursor:pointer}
+.tabs{display:flex;gap:4px;padding:6px 8px 0;flex-wrap:wrap}
+.tab{padding:6px 12px;border-radius:10px 10px 0 0;background:#4b2a10;cursor:pointer;font-size:15px;display:flex;gap:5px;align-items:center}
+.tab img{height:22px}
+.tab.on{background:var(--paper);color:var(--ink)}
+.pbody{background:var(--paper);color:var(--ink);padding:10px;overflow:auto;flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;align-content:start}
+.card{background:#fff8e4;border:2px solid #d4b07a;border-radius:10px;padding:6px;text-align:center;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:150px}
+.card:hover{border-color:#7a4a24}
+.card .ic{height:64px;display:flex;align-items:center;justify-content:center}
+.card .ic img,.card .ic canvas{max-height:64px;max-width:110px}
+.card b{font-size:14px;line-height:1.1}
+.card small{font-size:11px;color:#6b4a2a;font-family:Arial,sans-serif}
+.card .cost{display:flex;align-items:center;gap:3px;font-size:15px;color:#2d6b09}
+.card .cost img{height:18px}
+.card.locked{filter:grayscale(1);opacity:.6;cursor:default}
+.card .lock{position:absolute;top:4px;right:4px;font-size:12px;color:#fff;text-shadow:0 1px 0 #000;background:#7a4a24;border-radius:8px;padding:2px 7px;filter:none}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:rgba(30,15,4,.92);border:2px solid #c88d47;border-radius:12px;padding:8px 16px;font-size:17px;z-index:30;pointer-events:none;transition:opacity .4s;text-align:center;max-width:90vw}
+#title{position:fixed;inset:0;z-index:40;background:#000 center/cover no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:6vh;cursor:pointer}
+#title .logo{position:absolute;top:4vh;left:50%;transform:translateX(-50%);width:min(60vw,520px)}
+#title .go{font-size:clamp(22px,4vw,40px);text-shadow:0 3px 0 #000,0 0 12px #000;animation:pulse 1.2s infinite}
+#title .load{font-size:16px;text-shadow:0 2px 0 #000;margin-top:8px}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.btn{display:inline-block;padding:8px 18px;border-radius:12px;border:3px solid #ffd27a;background:linear-gradient(#7fd13a,#3f8a12);color:#fff;font-family:inherit;font-size:18px;text-shadow:0 2px 0 #000;cursor:pointer;box-shadow:0 3px 0 #1f4a06}
+.btn.red{background:linear-gradient(#e0532f,#962009);border-color:#ffb36b;box-shadow:0 3px 0 #4a0e03}
+.btn:disabled{filter:grayscale(1);opacity:.6;cursor:default}
+.stage{grid-column:1/-1;display:flex;gap:12px;align-items:center;background:#fff8e4;border:2px solid #d4b07a;border-radius:12px;padding:8px}
+.stage img.sb{width:200px;height:133px;object-fit:cover;border-radius:8px;border:2px solid #7a4a24}
+.stage .sinfo{flex:1;font-family:Arial,sans-serif;font-size:13px}
+.stage .sinfo b{font-family:Coop,Arial;font-size:20px;display:block}
+.stars{color:#e59a12;font-size:16px}
+.armyz{min-height:160px}
+.battlebar{position:fixed;left:0;right:0;top:0;display:none;justify-content:space-between;align-items:center;padding:8px 12px;z-index:6;pointer-events:none}
+.battlebar>*{pointer-events:auto}
+.rot{position:fixed;inset:0;background:#1d2e12;z-index:60;display:none;align-items:center;justify-content:center;text-align:center;font-size:22px;padding:20px}
+@media (orientation:portrait) and (max-width:700px){.rot{display:flex}}
+.tip{font-family:Arial,sans-serif;font-size:13px;color:#4b2a10;grid-column:1/-1}
+.mute{position:fixed;right:10px;top:8px;z-index:6}
+@media (max-height:500px){.tb{width:44px;height:44px;border-radius:9px}.tb img{width:28px;height:28px}.tb span{font-size:8px}.tb.invade{width:auto;font-size:12px;padding:0 6px}.invade img{width:24px!important;height:24px!important}.pill{font-size:14px}.pill img{height:20px}.xpbar{width:70px}.seedbar{font-size:11px;bottom:auto;top:46px}.seedbar img{width:30px;height:30px}.tools{gap:4px}.panel{max-height:96vh}.ptitle{font-size:20px;padding:4px 10px}.x{width:32px;height:32px}.card{min-height:120px}.stage img.sb{width:120px;height:80px}}
+.badge2{position:absolute;top:4px;left:4px;background:#d52a1a;color:#fff;border-radius:8px;font-size:11px;padding:1px 6px;font-family:Coop,Arial}
+.xpbar{position:relative}.xpbar span{position:absolute;inset:0;font-size:9px;line-height:12px;text-align:center;font-family:Arial;color:#fff;text-shadow:0 1px 0 #000}
+.hudbtn{pointer-events:auto;position:relative;width:44px;height:44px;border-radius:12px;border:2px solid #b9803f;background:linear-gradient(#4b2a10,#2e1906);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.hudbtn img{width:30px;height:30px}.hudbtn .qb{position:absolute;top:-6px;right:-6px;background:#d52a1a;border:2px solid #fff;border-radius:10px;font-size:11px;padding:0 5px}
+.btn.sm{font-size:13px;padding:3px 10px}.btn.ghost{background:linear-gradient(#a98a5a,#7a5a2a);border-color:#d4b07a;box-shadow:0 2px 0 #3a2610}
+.zinfo{grid-column:1/-1;display:flex;gap:16px;align-items:center;font-family:Arial,sans-serif;font-size:15px}
+.hudright{margin-left:auto;display:flex;gap:6px;pointer-events:none}
+.abil{display:flex;gap:6px}.abil .tb{width:auto;padding:0 10px;font-size:13px;height:44px}
+
+body.mopen .toast{bottom:auto;top:12px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud">
+  <div class="pill" title="Level"><img id="iLvl" alt=""><span id="lvl">1</span><div class="xpbar"><div id="xpf"></div><span id="xpt"></span></div></div>
+  <div class="pill" title="Gold"><img id="iGold" alt=""><span id="gold">0</span></div>
+  <div class="pill" title="Brains"><img id="iBrain" alt=""><span id="brains">0</span></div>
+  <div class="pill" title="Zombie army"><img id="iZomb" alt=""><span id="army">0</span></div>
+  <div class="hudright"><div class="hudbtn" id="bQuest" title="Quests"><img id="iQuest" alt=""><span class="qb" id="qBadge">0</span></div><div class="hudbtn" id="bOpt" title="Options"><img id="iOpt" alt=""></div></div>
+</div>
+<div class="seedbar" id="seedbar" style="display:none"><img id="seedImg" alt=""><div><div id="seedName"></div><small id="seedInfo" style="font-family:Arial;font-size:11px"></small></div></div>
+<div class="tools" id="tools"></div>
+<div class="battlebar" id="battlebar"><div class="pill" id="bInfo" style="padding:6px 14px"></div><div class="abil" id="abil"></div><button class="btn red" id="retreat">Retreat</button></div>
+<div class="modal" id="modal"><div class="panel"><div class="ptitle"><span id="mTitle"></span><img class="x" id="mClose" alt="Close"></div><div class="tabs" id="mTabs"></div><div class="pbody" id="mBody"></div></div></div>
+<div id="title"><img class="logo" id="tLogo" alt="Zombie Farm 2"><div class="go" id="tGo">Loading…</div><div class="load" id="tLoad"></div></div>
+<div class="rot">Turn your phone sideways to play 🧟</div>
+
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body></html>
