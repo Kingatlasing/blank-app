@@ -275,13 +275,14 @@ function newGame(){
     stats:{wag:0,won:0,big:0,hands:0,spins:0,scratched:0,days:1},
     visited:-1, gift:-1, texts:[], over:null, started:false, introSeen:false,
     seed:Math.floor(Math.random()*1e9), shoeSeed:0,
-    tod:0,
+    tod:0, xp:0, lvl:1, up:{}, today:{}, goal:null,
   };
   s.prog.hitAt=s.prog.val+Math.random()*(10000-s.prog.val);
   SCRATCH_DEFS.forEach(d=>{s.scr[d.id]=newRun(d);
     // runs start part-way sold so the board is interesting
     simScratchSales(s,d,Math.random()*0.5);});
   makeWeekBills(s,1);
+  applyPerks(s);
   s.texts=[{day:1,msg:"I'M SO SORRY ABOUT ALL THIS HONEY. DON'T YOU DARE GO GAMBLING. LOVE YOU. -MOM"}];
   return s;
 }
@@ -298,8 +299,8 @@ function clockStr(m){let h=Math.floor(m/60)%24,mm=Math.floor(m%60);const ap=h<12
 function unpaid(){return S.bills.filter(b=>!b.paid);}
 function dueSoon(){return S.bills.filter(b=>!b.paid&&b.due<=S.day+1);}
 
-function earn(n,why){S.cash+=n;S.stats.won+=n;if(n>S.stats.big)S.stats.big=n;if(n>0)logT('+'+money(n)+' '+(why||''));}
-function spend(n,wager){S.cash-=n;if(wager)S.stats.wag+=n;}
+function earn(n,why){S.cash+=n;S.stats.won+=n;if(n>S.stats.big)S.stats.big=n;if(n>0){logT('+'+money(n)+' '+(why||''));addXP(n*0.2);track('won',n);}}
+function spend(n,wager){S.cash-=n;if(wager){S.stats.wag+=n;addXP(n);if(sceneName==='bj'||sceneName==='slot')track('cas',n);}}
 function logT(m){S.log=S.log||[];S.log.unshift('D'+S.day+' '+clockStr(S.min)+' '+m);if(S.log.length>60)S.log.pop();}
 
 // ---- scratch print-run simulation ----
@@ -335,7 +336,7 @@ function adv(mins){
   if(before<19*60+30&&S.min>=19*60+30){runDraw('P3',S.day);runDraw('P4',S.day);toast('PICK 3 & PICK 4 RESULTS ARE IN','#7ae582');}
   const dw=dow(S.day);
   if((dw==='WED'||dw==='SAT')&&before<22*60&&S.min>=22*60){runDraw('ML',S.day);toast('MEGA LOTTO DRAWING IS IN!','#ffd23f');}
-  if(S.min>=28*60){ // 4 AM
+  if(S.min>=(hasUp('coffee')?30:28)*60){ // 4 AM (6 AM with coffee maker)
     toast('YOU PASSED OUT FROM EXHAUSTION...','#ff6b6b');
     endDay(true);
   }
@@ -355,29 +356,33 @@ let dayReport=null;
 function endDay(passedOut){
   const d=S.day;const rep={day:d,lines:[]};
   // food
-  const food=15;if(S.cash>=food){S.cash-=food;rep.lines.push(['FOOD & COFFEE',-food]);}else rep.lines.push(['SKIPPED MEALS (NO CASH)',0]);
+  const food=hasUp('meal')?8:15;if(S.cash>=food){S.cash-=food;rep.lines.push(['FOOD & COFFEE',-food]);}else rep.lines.push(['SKIPPED MEALS (NO CASH)',0]);
   // bills
   S.bills.forEach(b=>{if(b.paid)return;
     if(b.due===d){
-      if(b.rent){if(b.late){S.over='evicted';}else{b.amt+=35;b.due=d+2;b.late=1;rep.lines.push(['RENT LATE! +$35 FEE. PAY BY '+dow(d+2)+' OR EVICTED',0]);}}
+      if(b.rent){if(b.late&&perkLv('landlord')&&!S.usedLandlord){S.usedLandlord=true;b.paid=true;rep.lines.push(['FRIENDLY LANDLORD FORGAVE THE RENT!',0]);}else if(b.late){S.over='evicted';}else{b.amt+=35;b.due=d+2;b.late=1;rep.lines.push(['RENT LATE! +$35 FEE. PAY BY '+dow(d+2)+' OR EVICTED',0]);}}
       else if(b.treat){S.treatDue=true;rep.lines.push(["MISSED MOM'S TREATMENT!",0]);b.due=d+1;}
       else{b.amt+=15;b.due=d+3;if(b.name==='PHONE')S.phoneOff=true;if(b.name==='POWER')S.powerOff=true;rep.lines.push([b.name+' SHUT OFF (+$15)',0]);}
     } else if(b.due<d){ if(b.treat){b.due=d+1;} }
   });
   // mom
   const treated=!S.treatDue;
-  let dh=treated?-(0.9+Math.random()*0.8):-(3.5+Math.random()*1.5);
+  let dh=treated?-(0.7+Math.random()*0.6):-(3.5+Math.random()*1.5);
   if(S.visited===d)dh+=0.6;
   if(Math.random()<0.08){dh-=6;rep.lines.push(['MOM HAD A ROUGH NIGHT (-6)',0]);}
   S.health=clamp(S.health+dh,0,100);
   S.mood=clamp(S.mood+(S.visited===d?3:-4),0,100);
   if(S.health<=0)S.over='lost';
-  if(!S.over&&S.cash<1&&!S.bag.length&&!S.draws.some(t=>{const r=S.results[t.game+'-'+t.day];return !r||scoreDraw(t)>0;}))S.over='broke';
+  if(hasUp('vip')&&(S.today||{}).cas){const cb=Math.round(S.today.cas*0.02*100)/100;if(cb>0){S.cash+=cb;rep.lines.push(['VIP CASHBACK (2%)',cb]);}}
+  if(!S.over&&S.fund<SURGERY&&d>=deadline())S.over='late';
+  if(!S.over&&S.cash<1&&!S.bag.length&&!S.draws.some(t=>{const r=S.results[t.game+'-'+t.day];return !r||scoreDraw(t)>0;})){
+    if(perkLv('last')&&!S.usedLast){S.usedLast=true;S.cash+=500;rep.lines.push(['LAST CHANCE! YOU PAWNED YOUR OLD WATCH',500]);rep.last=true;}else S.over='broke';}
   runDraw('P3',d);runDraw('P4',d);if(dow(d)==='WED'||dow(d)==='SAT')runDraw('ML',d);
   npcDay();
   // new day
   S.day++;S.stats.days=S.day;
-  S.min=passedOut?11*60:8*60;
+  S.min=passedOut?11*60:(hasUp('coffee')?7*60:8*60);
+  newGoal();
   if((S.day-1)%7===0)makeWeekBills(S,S.day);
   // jackpot rollover handled at draw
   if(!S.phoneOff)S.texts.unshift({day:S.day,msg:momText()});
@@ -428,6 +433,113 @@ function boxWays(a){const f={};a.forEach(x=>f[x]=(f[x]||0)+1);let n=1;for(let i=
 function save(){if(!S)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
 function load(){try{const t=localStorage.getItem(SAVE_KEY);if(!t)return null;const s=JSON.parse(t);if(s&&s.v===1){SCRATCH_DEFS.forEach(d=>{if(!s.scr[d.id]){s.scr[d.id]=newRun(d);}});const keep=S;S=s;try{catchUpDraws();}catch(e){}S=keep;return s;}}catch(e){}return null;}
 function wipe(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
+
+// ================= LEVELS, UPGRADES, DAILY GOALS, PERKS (META) =================
+const DEADLINE_BASE=40;
+const LVL_XP=[0,0,200,600,1400,2800,5000,8500,13000,20000,30000];
+function lvlFor(xp){let l=1;for(let i=2;i<LVL_XP.length;i++)if(xp>=LVL_XP[i])l=i;return l;}
+function addXP(n){if(!S||n<=0)return;const before=S.lvl||1;S.xp=(S.xp||0)+n;S.lvl=lvlFor(S.xp);
+  if(S.lvl>before){toast('LEVEL UP! YOU ARE LEVEL '+S.lvl,'#7ae582');SFX.win();const nu=UPGRADES.filter(u=>u.lvl===S.lvl&&!S.up[u.id]);if(nu.length)setTimeout(()=>toast('NEW UPGRADE: '+nu[0].name,'#ffd23f'),900);}}
+function deadline(){return DEADLINE_BASE+5*perkLv('time');}
+
+// ---- in-run upgrades (bought with cash, unlocked by level) ----
+const UPGRADES=[
+  {id:'scratchAll',name:'SCRATCH ALL',lvl:2,cost:150,icon:'COIN',desc:'ADDS A SCRATCH ALL BUTTON THAT SWEEPS THE WHOLE TICKET FOR YOU.'},
+  {id:'meal',name:'MEAL PREP',lvl:2,cost:80,icon:'LEMON',desc:'FOOD DROPS FROM $15 TO $8 A NIGHT.'},
+  {id:'strategy',name:'STRATEGY CARD',lvl:2,cost:120,icon:'BAR',desc:'BLACKJACK SHOWS THE BEST BASIC-STRATEGY MOVE FOR EVERY HAND.'},
+  {id:'bus',name:'BUS PASS',lvl:3,cost:90,icon:'STAR',desc:'GET AROUND TOWN TWICE AS FAST. WALKING EATS HALF THE TIME.'},
+  {id:'coin',name:'LUCKY SILVER DOLLAR',lvl:3,cost:200,icon:'COIN',desc:'A BIGGER SCRATCHING COIN. CLEARS TICKETS MUCH FASTER.'},
+  {id:'app',name:'LOTTO APP',lvl:4,cost:250,icon:'BALL',desc:'CHECK AND CASH DRAW TICKETS FROM YOUR BAG, ANYWHERE.'},
+  {id:'insider',name:'SCRATCHER INSIDER',lvl:4,cost:400,icon:'DIAMOND',desc:'THE PRIZE BOARD SHOWS EACH GAME\'S CURRENT PAYBACK % SO YOU CAN HUNT HOT TICKETS.'},
+  {id:'coffee',name:'COFFEE MAKER',lvl:5,cost:180,icon:'BELL',desc:'STAY UP UNTIL 6AM BEFORE YOU PASS OUT, AND WAKE UP AT 7AM.'},
+  {id:'counter',name:'CARD COUNTING BOOK',lvl:5,cost:600,icon:'SEVEN',desc:'BLACKJACK SHOWS THE RUNNING COUNT AND TRUE COUNT. BET BIG WHEN IT\'S HOT.'},
+  {id:'vip',name:'VIP PLAYERS CARD',lvl:6,cost:1000,icon:'CROWN',desc:'THE CASINO PAYS BACK 2% OF EVERYTHING YOU BET THERE, EVERY NIGHT.'},
+  {id:'meter',name:'SLOT INSIDER',lvl:7,cost:1500,icon:'DIAMOND',desc:'SHOWS HOW CLOSE THE DIAMOND DEVIL JACKPOT IS TO DROPPING.'},
+];
+function hasUp(id){return !!(S&&S.up&&S.up[id]);}
+function openUpgrades(){
+  modal={draw(){const B=mbox(470,PORT?H-12:262);const {x,y,w,h}=B;panel(x,y,w,h,'UPGRADES - LEVEL '+(S.lvl||1));
+    const lv=S.lvl||1,nx=LVL_XP[lv+1];const xp=S.xp||0;const f=nx?(xp-LVL_XP[lv])/(nx-LVL_XP[lv]):1;
+    T('XP '+Math.floor(xp)+(nx?' / '+nx:' MAX'),x+8,y+17,'#9fd0ff',{small:true});ctx.fillStyle='#000';ctx.fillRect(x+90,y+17,w-98,6);ctx.fillStyle='#7ae582';ctx.fillRect(x+91,y+18,Math.round((w-100)*clamp(f,0,1)),4);
+    T('EARN XP BY BETTING AND WINNING, AND BY FINISHING DAILY GOALS.',x+w/2,y+26,'#a89ccf',{align:'c',small:true});
+    const cols=PORT?1:2,n=UPGRADES.length,rows=Math.ceil(n/cols),gap=3;const cw=Math.floor((w-12-(cols-1)*gap)/cols),ch=Math.floor((h-58-(rows-1)*gap)/rows);
+    UPGRADES.forEach((u,i)=>{const bx=x+6+(i%cols)*(cw+gap),by=y+34+Math.floor(i/cols)*(ch+gap);const own=hasUp(u.id),locked=lv<u.lvl;
+      ctx.fillStyle=own?'#1b3a24':locked?'#1a1626':'#241d3a';ctx.fillRect(bx,by,cw,ch);
+      ctx.drawImage(symImg(u.icon),bx+2,by+Math.max(0,(ch-24)/2|0),Math.min(28,ch*1.15),Math.min(24,ch-1));
+      T(u.name,bx+32,by+2,locked?'#6a6080':'#fff',{small:!PORT&&textW(u.name)>cw-110});
+      const d=wrap(u.desc,cw-32-(PORT?66:62),true);d.slice(0,ch>=26?2:1).forEach((l,k)=>T(l,bx+32,by+11+k*7,locked?'#5a5070':'#a89ccf',{small:true}));
+      const bw=PORT?60:56;if(own)T('OWNED',bx+cw-bw/2-4,by+ch/2-3,'#7ae582',{align:'c'});
+      else if(locked)T('LEVEL '+u.lvl,bx+cw-bw/2-4,by+ch/2-3,'#8a7aa0',{align:'c',small:true});
+      else btn(bx+cw-bw-4,by+Math.max(1,(ch-16)/2|0),bw,Math.min(16,ch-2),money(u.cost),()=>{if(S.cash<u.cost)return;S.cash-=u.cost;S.up[u.id]=1;SFX.cash();toast('UPGRADE: '+u.name,'#7ae582');save();},{c:'#2e7d32',dis:S.cash<u.cost,small:true});});
+    btn(x+w/2-34,y+h-20,68,17,'CLOSE',closeModal,{c:'#444'});}};}
+
+// ---- daily goals ----
+const GOALS=[
+  {id:'scr',txt:'SCRATCH {n} TICKETS',k:'scr',n:[5,8,12]},
+  {id:'hand',txt:'PLAY {n} BLACKJACK HANDS',k:'hands',n:[10,20,30]},
+  {id:'bjw',txt:'WIN {n} BLACKJACK HANDS',k:'bjw',n:[5,8,12]},
+  {id:'spin',txt:'SPIN THE SLOTS {n} TIMES',k:'spins',n:[20,40,60]},
+  {id:'lot',txt:'BUY {n} LOTTERY TICKETS',k:'lotto',n:[3,6,10]},
+  {id:'won',txt:'WIN {n} TOTAL TODAY',k:'won',n:[100,250,500],money:true},
+  {id:'visit',txt:'VISIT MOM',k:'visit',n:[1,1,1]},
+  {id:'scw',txt:'HIT {n} WINNING SCRATCHERS',k:'scw',n:[2,4,6]},
+];
+function newGoal(){const tier=clamp(Math.floor(((S.lvl||1)-1)/3),0,2);const g=pick(GOALS);S.goal={id:g.id,k:g.k,n:g.n[tier],done:false,xp:120+60*(S.lvl||1),pts:1};S.today={};}
+function goalText(){if(!S.goal)return '';const g=GOALS.find(z=>z.id===S.goal.id);const n=g.money?money(S.goal.n):S.goal.n;return g.txt.replace('{n}',n);}
+function goalProg(){return Math.min(S.goal?S.goal.n:0,(S.today||{})[S.goal?S.goal.k:'']||0);}
+function track(k,v){if(!S)return;S.today=S.today||{};S.today[k]=(S.today[k]||0)+(v===undefined?1:v);
+  if(S.goal&&!S.goal.done&&S.goal.k===k&&S.today[k]>=S.goal.n){S.goal.done=true;addXP(S.goal.xp);S.bonusPts=(S.bonusPts||0)+S.goal.pts;toast('DAILY GOAL DONE! +'+S.goal.xp+' XP +1 PERK POINT','#7ae582');SFX.coin();}}
+
+// ---- META: perks kept between runs ----
+const META_KEY='allin_meta_v1';
+let META={pts:0,perks:{},runs:0,best:0};
+function loadMeta(){try{const t=localStorage.getItem(META_KEY);if(t){const m=JSON.parse(t);if(m&&typeof m.pts==='number')META=Object.assign({pts:0,perks:{},runs:0,best:0},m);}}catch(e){}}
+function saveMeta(){try{localStorage.setItem(META_KEY,JSON.stringify(META));}catch(e){}}
+function perkLv(id){return (META.perks&&META.perks[id])||0;}
+const PERKS=[
+  {id:'last',name:'LAST CHANCE',max:1,cost:[5],icon:'COIN',desc:'ONCE PER RUN, IF YOU ARE TOTALLY BROKE WITH NOTHING LEFT TO SCRATCH OR CASH, YOU PAWN YOUR OLD WATCH FOR $500.'},
+  {id:'cash',name:'NEST EGG',max:3,cost:[3,5,8],icon:'COIN',desc:'START EVERY RUN WITH +$250 MORE CASH PER LEVEL.'},
+  {id:'time',name:'SURGEON ON CALL',max:2,cost:[4,7],icon:'STAR',desc:'THE SURGERY DEADLINE MOVES 5 DAYS LATER PER LEVEL.'},
+  {id:'heart',name:'STRONG HEART',max:2,cost:[4,7],icon:'CHERRY',desc:'MOM STARTS WITH +8 HEALTH PER LEVEL.'},
+  {id:'landlord',name:'FRIENDLY LANDLORD',max:1,cost:[4],icon:'BELL',desc:'ONE MISSED RENT PER RUN IS FORGIVEN INSTEAD OF EVICTION.'},
+  {id:'insure',name:'INSURANCE APPEAL',max:1,cost:[6],icon:'DIAMOND',desc:"MOM'S WEEKLY TREATMENT COSTS $300 INSTEAD OF $400."},
+  {id:'vet',name:'VETERAN GAMBLER',max:2,cost:[3,6],icon:'SEVEN',desc:'START AT LEVEL 2 (THEN LEVEL 3) WITH THOSE UPGRADES UNLOCKED.'},
+  {id:'kit',name:'STARTER KIT',max:1,cost:[3],icon:'BAR',desc:'START EVERY RUN OWNING SCRATCH ALL AND THE STRATEGY CARD.'},
+  {id:'charm',name:'LUCKY CHARM',max:1,cost:[8],icon:'CROWN',desc:'YOUR FIRST SCRATCHER EACH DAY GETS TWO DRAWS. YOU KEEP THE BETTER ONE.'},
+];
+function runPoints(s){const fund=s.fund/SURGERY;return Math.max(1,Math.floor((s.lvl||1)*2+fund*25+s.day/3+(s.over==='saved'?10:0)+(s.bonusPts||0)));}
+function awardRun(){if(!S||S.awarded)return 0;S.awarded=true;const p=runPoints(S);META.pts+=p;META.runs++;META.best=Math.max(META.best,S.fund);saveMeta();save();return p;}
+function openPerks(back){
+  modal={draw(){const B=mbox(470,PORT?H-12:262);const {x,y,w,h}=B;panel(x,y,w,h,'PERKS - KEPT FOREVER');
+    T('PERK POINTS: '+META.pts,x+8,y+17,'#ffd23f');T('RUNS: '+META.runs,x+w-8,y+17,'#9fd0ff',{align:'r',small:true});
+    T('EARN POINTS EVERY RUN, EVEN WHEN YOU FAIL. PERKS APPLY TO YOUR NEXT RUN.',x+w/2,y+27,'#a89ccf',{align:'c',small:true});
+    const cols=PORT?1:2,n=PERKS.length,rows=Math.ceil(n/cols),gap=3;const cw=Math.floor((w-12-(cols-1)*gap)/cols),ch=Math.floor((h-60-(rows-1)*gap)/rows);
+    PERKS.forEach((p,i)=>{const bx=x+6+(i%cols)*(cw+gap),by=y+35+Math.floor(i/cols)*(ch+gap);const lv=perkLv(p.id),maxed=lv>=p.max;const cost=maxed?0:p.cost[lv];
+      ctx.fillStyle=maxed?'#1b3a24':'#241d3a';ctx.fillRect(bx,by,cw,ch);ctx.drawImage(symImg(p.icon),bx+2,by+Math.max(0,(ch-24)/2|0),Math.min(28,ch*1.15),Math.min(24,ch-1));
+      T(p.name+(p.max>1?' '+lv+'/'+p.max:''),bx+32,by+2,'#fff',{small:!PORT});
+      wrap(p.desc,cw-32-62,true).slice(0,ch>=26?2:1).forEach((l,k)=>T(l,bx+32,by+11+k*7,'#a89ccf',{small:true}));
+      if(maxed)T('OWNED',bx+cw-32,by+ch/2-3,'#7ae582',{align:'c'});
+      else btn(bx+cw-60,by+Math.max(1,(ch-16)/2|0),56,Math.min(16,ch-2),cost+' PTS',()=>{if(META.pts<cost)return;META.pts-=cost;META.perks[p.id]=lv+1;saveMeta();SFX.win();toast('PERK UNLOCKED: '+p.name,'#ffd23f');},{c:'#6a1b9a',dis:META.pts<cost,small:true});});
+    btn(x+w/2-34,y+h-20,68,17,'CLOSE',()=>{closeModal();if(back)back();},{c:'#444'});}};}
+// apply perks to a fresh run
+function applyPerks(s){
+  s.cash+=250*perkLv('cash');s.health=Math.min(95,s.health+8*perkLv('heart'));
+  const v=perkLv('vet');if(v){s.xp=LVL_XP[v+1];s.lvl=v+1;}
+  if(perkLv('kit')){s.up.scratchAll=1;s.up.strategy=1;}
+  if(perkLv('insure'))s.bills.forEach(b=>{if(b.treat)b.amt=300;});
+}
+
+// ---- blackjack helpers: hi-lo count + basic strategy ----
+function hiLo(r){const v=cardVal(r);return v<=6?1:v>=10?-1:0;}
+function basicMove(h,up,canDbl,canSplit){const t=handTotal(h.cards);const u=cardVal(up.r);const d=u===11?11:u;
+  if(canSplit){const r=cardVal(h.cards[0].r);
+    if(r===11||r===8)return 'SPLIT';if(r===9&&![7,10,11].includes(d))return 'SPLIT';if((r===2||r===3||r===7)&&d<=7)return 'SPLIT';if(r===6&&d<=6)return 'SPLIT';if(r===4&&(d===5||d===6))return 'SPLIT';}
+  if(t.soft&&h.cards.length>=2){const o=t.t-11;
+    if(t.t>=20)return 'STAND';if(t.t===19)return d===6&&canDbl?'DOUBLE':'STAND';
+    if(t.t===18){if(d>=3&&d<=6&&canDbl)return 'DOUBLE';if(d<=8)return 'STAND';return 'HIT';}
+    if(t.t===17)return d>=3&&d<=6&&canDbl?'DOUBLE':'HIT';if(t.t>=15)return d>=4&&d<=6&&canDbl?'DOUBLE':'HIT';return d>=5&&d<=6&&canDbl?'DOUBLE':'HIT';void o;}
+  const n=t.t;if(n>=17)return 'STAND';if(n>=13)return d<=6?'STAND':'HIT';if(n===12)return d>=4&&d<=6?'STAND':'HIT';
+  if(n===11)return canDbl?'DOUBLE':'HIT';if(n===10)return d<=9&&canDbl?'DOUBLE':'HIT';if(n===9)return d>=3&&d<=6&&canDbl?'DOUBLE':'HIT';return 'HIT';}
 
 // ================= SHARED ART HELPERS =================
 const WORLD_W=1720;
@@ -1037,26 +1149,29 @@ function mbox(w,h){w=Math.min(w,W-8);h=Math.min(h,H-8);return {x:Math.round((W-w
 
 // ---------- HUD ----------
 function drawHUD(){
+  if(!S.goal)newGoal();
   ctx.fillStyle='#0a0814';ctx.fillRect(0,0,W,HUD_H);ctx.fillStyle='#2a2140';ctx.fillRect(0,HUD_H-1,W,1);ctx.fillStyle='#d9b45a';ctx.fillRect(0,HUD_H,W,1);
   const nb=S.bag.length+S.draws.filter(d=>!d.claimed).length,due=dueSoon().length;
   const hc=S.health>60?'#3ddc84':S.health>30?'#ffc93c':'#ff4d4d';
   const bar=(x,y,w,f,c,bg)=>{ctx.fillStyle='#000';ctx.fillRect(x,y,w+2,7);ctx.fillStyle=bg;ctx.fillRect(x+1,y+1,w,5);ctx.fillStyle=c;ctx.fillRect(x+1,y+1,Math.round(w*clamp(f,0,1)),5);ctx.fillStyle=shade(c,0.4);ctx.fillRect(x+1,y+1,Math.round(w*clamp(f,0,1)),1);};
   if(!PORT){
-    T('DAY '+S.day+' '+dow(S.day),4,3,'#ffe9a8');T(clockStr(S.min),70,3,'#9fd0ff');T(money(S.cash),126,3,S.cash<100?'#ff6b6b':'#7ae582');
-    const bx=W-138,hb=Math.floor((bx-206-9-24-8)/2);ctx.drawImage(ICONS.heart,206,3);bar(215,3,hb,S.health/100,hc,'#3a0d14');
+    const dl=deadline()-S.day;T('D'+S.day+'/'+deadline()+' '+dow(S.day),4,3,dl<=5?'#ff8a8a':'#ffe9a8');T(clockStr(S.min),70,3,'#9fd0ff');T(money(S.cash),126,3,S.cash<100?'#ff6b6b':'#7ae582');
+    btn(W-172,1,32,11,'LV'+(S.lvl||1),()=>openUpgrades(),{c:UPGRADES.some(u=>u.lvl<=(S.lvl||1)&&!hasUp(u.id)&&S.cash>=u.cost)?'#b8860b':'#2e5d3a',small:true});
+    const bx=W-138,hb=Math.floor((bx-34-206-9-24-8)/2);ctx.drawImage(ICONS.heart,206,3);bar(215,3,hb,S.health/100,hc,'#3a0d14');
     T('FUND',215+hb+6,4,'#c9b3ff',{small:true});bar(215+hb+24,3,hb,S.fund/SURGERY,'#a77bff','#1c1433');
     btn(bx,1,36,11,'BAG'+(nb?' '+nb:''),()=>openBag(),{c:'#4a3a7a',small:true});
     btn(bx+38,1,36,11,'BILLS'+(due?'!':''),()=>openBills(),{c:due?'#a32626':'#3a5a7a',small:true});
     btn(bx+76,1,30,11,'MSG',()=>openPhone(),{c:'#2a6a4a',small:true});
     btn(bx+108,1,28,11,muted?'SND-':'SND+',()=>{muted=!muted;},{c:'#333',small:true});
   }else{
-    T('DAY '+S.day+' '+dow(S.day),4,3,'#ffe9a8');T(clockStr(S.min),W/2-4,3,'#9fd0ff',{align:'c'});T(money(S.cash),W-4,3,S.cash<100?'#ff6b6b':'#7ae582',{align:'r'});
-    ctx.drawImage(ICONS.heart,3,16);bar(12,16,44,S.health/100,hc,'#3a0d14');
-    T('$',62,17,'#c9b3ff',{small:true});bar(66,16,36,S.fund/SURGERY,'#a77bff','#1c1433');
-    btn(108,13,42,12,'BAG'+(nb?' '+nb:''),()=>openBag(),{c:'#4a3a7a',small:true});
-    btn(152,13,42,12,'BILLS'+(due?'!':''),()=>openBills(),{c:due?'#a32626':'#3a5a7a',small:true});
-    btn(196,13,34,12,'MSG',()=>openPhone(),{c:'#2a6a4a',small:true});
-    btn(232,13,34,12,muted?'SND-':'SND+',()=>{muted=!muted;},{c:'#333',small:true});
+    const dl=deadline()-S.day;T('DAY '+S.day+'/'+deadline(),4,3,dl<=5?'#ff8a8a':'#ffe9a8');T(clockStr(S.min),W/2-4,3,'#9fd0ff',{align:'c'});T(money(S.cash),W-4,3,S.cash<100?'#ff6b6b':'#7ae582',{align:'r'});
+    ctx.drawImage(ICONS.heart,3,16);bar(12,16,38,S.health/100,hc,'#3a0d14');
+    T('$',54,17,'#c9b3ff',{small:true});bar(58,16,32,S.fund/SURGERY,'#a77bff','#1c1433');
+    btn(95,13,30,12,'LV'+(S.lvl||1),()=>openUpgrades(),{c:UPGRADES.some(u=>u.lvl<=(S.lvl||1)&&!hasUp(u.id)&&S.cash>=u.cost)?'#b8860b':'#2e5d3a',small:true});
+    btn(127,13,38,12,'BAG'+(nb?' '+nb:''),()=>openBag(),{c:'#4a3a7a',small:true});
+    btn(167,13,38,12,'BILLS'+(due?'!':''),()=>openBills(),{c:due?'#a32626':'#3a5a7a',small:true});
+    btn(207,13,30,12,'MSG',()=>openPhone(),{c:'#2a6a4a',small:true});
+    btn(239,13,28,12,muted?'SND-':'SND+',()=>{muted=!muted;},{c:'#333',small:true});
   }
 }
 
@@ -1088,6 +1203,7 @@ function openPhone(){
     ctx.fillStyle='#000';ctx.fillRect(x-2,y-2,w+4,h+4);ctx.fillStyle='#2b2b33';ctx.fillRect(x,y,w,h);ctx.fillStyle='#0f1420';ctx.fillRect(x+6,y+14,w-12,h-40);
     ctx.fillStyle='#444';ctx.fillRect(x+w/2-14,y+5,28,3);
     T('MOM',x+w/2,y+18,'#7ae582',{align:'c'});
+    if(S.goal){ctx.fillStyle=S.goal.done?'#1b3a24':'#2a2140';ctx.fillRect(x+8,y+h-38,w-16,14);T((S.goal.done?'DONE: ':'GOAL: ')+goalText()+' '+goalProg()+'/'+S.goal.n,x+w/2,y+h-34,S.goal.done?'#7ae582':'#ffd23f',{align:'c',small:true});}
     if(S.phoneOff){T('PHONE SHUT OFF',x+w/2,y+60,'#ff6b6b',{align:'c'});T('PAY THE PHONE BILL',x+w/2,y+72,'#aaa',{align:'c',small:true});}
     else{let yy=y+30;S.texts.slice(0,8).forEach(t=>{const ls=wrap(t.msg,w-30,false);const bh=ls.length*9+8;if(yy+bh>y+h-28)return;ctx.fillStyle='#2e6b4a';ctx.fillRect(x+10,yy,w-24,bh);ls.forEach((l,i)=>T(l,x+13,yy+3+i*9,'#eafff0'));T('DAY '+t.day,x+w-16,yy+bh-6,'#8fd',{small:true,align:'r'});yy+=bh+4;});
       if(!S.texts.length)T('NO MESSAGES',x+w/2,y+60,'#666',{align:'c'});}
@@ -1117,7 +1233,8 @@ function openBag(){catchUpDraws();let tab=0;
         else{T(nm+' '+(t.type||''),x+10,yy,'#fff',{small:true});T(dow(t.day)+' D'+t.day,x+w-10,yy,'#aaa',{small:true,align:'r'});
           T(t.nums.join(t.game==='ML'?'-':'')+(t.mega?' M'+t.mega:''),x+10,yy+7,'#ffd23f',{small:true});T(st[0],x+w-10,yy+7,st[1],{small:true,align:'r'});}
       });
-      wrap('CASH WINNERS AT THE QUIK-STOP OR WITH CHECK TICKETS IN YOUR MOTEL ROOM.',w-16,true).forEach((l,i)=>T(l,x+w/2,y+h-34+i*7,'#a89ccf',{align:'c',small:true}));
+      if(hasUp('app'))btn(x+w-96,y+h-20,88,16,'CASH NOW (APP)',()=>{closeModal();cashTickets('app');},{c:'#b8860b',small:true});
+      wrap(hasUp('app')?'LOTTO APP: CASH WINNERS FROM ANYWHERE.':'CASH WINNERS AT THE QUIK-STOP OR WITH CHECK TICKETS IN YOUR MOTEL ROOM.',w-16,true).forEach((l,i)=>T(l,x+w/2,y+h-34+i*7,'#a89ccf',{align:'c',small:true}));
     }
     btn(x+w/2-34,y+h-20,68,16,'CLOSE',closeModal);}};}
 
@@ -1167,8 +1284,8 @@ SC.street={
     let mv=0;if(keys['ArrowLeft']||keys['a']||keys['A'])mv=-1;if(keys['ArrowRight']||keys['d']||keys['D'])mv=1;
     if(mv){player.tx=null;player.enterOnArrive=null;}
     if(player.tx!==null){const d=player.tx-player.x;if(Math.abs(d)<0.5){player.x=player.tx;player.tx=null;if(player.enterOnArrive){const p=player.enterOnArrive;player.enterOnArrive=null;enterPlace(p);}}else mv=Math.sign(d);}
-    if(mv){const sp=player.run?200:90;let step=mv*sp*dt;if(player.tx!==null&&Math.abs(step)>Math.abs(player.tx-player.x))step=player.tx-player.x;const nx=clamp(player.x+step,12,WORLD_W-12);const moved=Math.abs(nx-player.x);player.x=nx;player.dir=mv;player.anim+=dt*(player.run?14:8);player.acc=(player.acc||0)+moved;
-      while(player.acc>=10){player.acc-=10;adv(1);}}
+    if(mv){const sp=(player.run?200:90)*(hasUp('bus')?1.8:1);let step=mv*sp*dt;if(player.tx!==null&&Math.abs(step)>Math.abs(player.tx-player.x))step=player.tx-player.x;const nx=clamp(player.x+step,12,WORLD_W-12);const moved=Math.abs(nx-player.x);player.x=nx;player.dir=mv;player.anim+=dt*(player.run?14:8);player.acc=(player.acc||0)+moved;
+      const per=hasUp('bus')?20:10;while(player.acc>=per){player.acc-=per;adv(1);}}
     else{player.anim=0;player.run=false;}
     NPCS.forEach(n=>{n.x+=n.dir*n.sp*dt;n.a+=dt*6;if(n.x<0||n.x>WORLD_W){n.dir*=-1;}if(Math.random()<0.002)n.dir*=-1;});
     if(Math.random()<dt*0.5&&traffic.length<5){const lane=Math.random()<0.5?0:1;traffic.push({c:Math.floor(Math.random()*CARS.length),lane,x:lane?WORLD_W+60:-60,sp:(70+Math.random()*60)*(lane?-1:1)});}
@@ -1198,7 +1315,7 @@ function drawGuide(top){
     btn(x,y,i===list.length-1&&list.length%2?W-8:bw,bh,(here&&pl.open?'ENTER ':'')+lbl,()=>{if(here)enterPlace(pl);else walkTo(pl,true);},{c:col});});
   const info=[];const due=dueSoon();if(due.length)info.push(['BILLS DUE SOON: '+due.map(b=>b.name).join(', '),'#ff8a8a']);
   info.push(['MEGA JACKPOT '+moneyS(S.jackpot)+' - NEXT DRAW '+dow(nextDrawDay('ML')),'#ffd23f']);
-  info.push(['DIAMOND DEVIL METER '+money(Math.floor(S.prog.val)),'#4fc3f7']);
+  info.push(['DIAMOND DEVIL METER '+money(Math.floor(S.prog.val)),'#4fc3f7']);if(S.goal)info.unshift([(S.goal.done?'GOAL DONE: ':'TODAY: ')+goalText()+' ('+goalProg()+'/'+S.goal.n+')',S.goal.done?'#7ae582':'#c9b3ff']);
   const iy=top+20+4*(bh+gap)+2;info.forEach((l,i)=>{if(iy+i*9<H-4)T(l[0],W/2,iy+i*9,l[1],{align:'c',small:true});});
 }
 
@@ -1285,6 +1402,7 @@ SC.title={noHud:true,
     const has=!!load();const bw=PORT?180:130,bh=PORT?26:20,by=Math.round(H*(PORT?0.40:0.46));
     btn(W/2-bw/2,by,bw,bh,'NEW GAME',()=>{wipe();S=newGame();go('intro');},{c:'#a3122e'});
     btn(W/2-bw/2,by+bh+6,bw,bh,has?'CONTINUE':'NO SAVE',()=>{S=load();if(!S)return;go('street','motel');},{c:'#2e7d32',dis:!has});
+    btn(W/2-bw/2,by+2*(bh+6),bw,bh,'PERKS ('+META.pts+' PTS)',()=>openPerks(),{c:'#6a1b9a'});
     T(PORT?'PORTRAIT MODE':'LANDSCAPE MODE',W/2,H-10,'#9a8fc0',{align:'c',small:true});
   }};
 
@@ -1293,7 +1411,7 @@ SC.intro={noHud:true,
   enter(){this.page=0;this.t=0;},
   draw(dt){this.t+=dt;ctx.fillStyle='#06040e';ctx.fillRect(0,0,W,H);
     const pages=[
-      {img:'mom',text:"THREE DAYS AGO, MOM COLLAPSED AT THE DINER. ST. MERCY SAYS HER HEART NEEDS SURGERY. COST: $50,000. INSURANCE: DENIED."},
+      {img:'mom',text:"THREE DAYS AGO, MOM COLLAPSED AT THE DINER. ST. MERCY SAYS HER HEART NEEDS SURGERY. COST: $50,000, PAID BY DAY "+deadline()+". INSURANCE: DENIED."},
       {img:'doctor',text:"DR. OKAFOR: 'WEEKLY TREATMENTS WILL KEEP HER STABLE FOR NOW. $400 EVERY SUNDAY. BUT SHE WON'T GET BETTER WITHOUT SURGERY.'"},
       {img:null,text:"YOU HAVE $1,000, A WEEKLY MOTEL ROOM, A PILE OF BILLS, AND NO JOB. THE ONLY THING YOU'VE EVER BEEN GOOD AT IS LUCK."},
       {img:null,text:"WIN MONEY ONLY BY BETTING: SCRATCH-OFFS, LOTTERY, BLACKJACK AND SLOTS. PAY YOUR BILLS. KEEP MOM'S TREATMENTS GOING. FILL THE SURGERY FUND BEFORE IT'S TOO LATE."},
@@ -1497,12 +1615,12 @@ SC.hosp={
   info(hx,hy,wide){const w=wide?W-12:96;const st=S.health>70?['STABLE','#7ae582']:S.health>45?['FAIR','#ffd23f']:S.health>25?['SERIOUS','#ff9a3c']:['CRITICAL','#ff4d4d'];
     const wl=weeksLeft();const est='EST. TIME: '+(wl>14?Math.round(wl/7)+' WEEKS':Math.max(1,Math.round(wl))+' DAYS');
     if(!wide){ctx.fillStyle='rgba(10,20,20,0.8)';ctx.fillRect(hx,hy,96,52);T('CONDITION',hx+4,hy+4,'#9fd0ff',{small:true});
-      T(st[0],hx+4,hy+12,st[1]);T('HEALTH '+Math.round(S.health)+'%',hx+4,hy+23,'#fff',{small:true});T(est,hx+4,hy+31,'#ffb0b0',{small:true});
+      T(st[0],hx+4,hy+12,st[1]);T('SURGERY BY DAY '+deadline(),hx+4,hy+23,'#fff',{small:true});T(est,hx+4,hy+31,'#ffb0b0',{small:true});
       T(S.treatDue?'TREATMENT OVERDUE!':'TREATMENT CURRENT',hx+4,hy+39,S.treatDue?'#ff4d4d':'#7ae582',{small:true});
       const fy=hy+56;ctx.fillStyle='rgba(20,10,40,0.85)';ctx.fillRect(hx,fy,96,24);T('SURGERY FUND',hx+4,fy+3,'#c9b3ff',{small:true});ctx.fillStyle='#000';ctx.fillRect(hx+4,fy+10,88,6);ctx.fillStyle='#a77bff';ctx.fillRect(hx+5,fy+11,Math.round(86*S.fund/SURGERY),4);T(money(S.fund)+'/'+moneyS(SURGERY),hx+4,fy+18,'#fff',{small:true});return;}
     T('CONDITION: ',hx,hy,'#9fd0ff');T(st[0],hx+66,hy,st[1]);T(Math.round(S.health)+'%',W-8,hy,'#fff',{align:'r'});
     ctx.fillStyle='#000';ctx.fillRect(hx,hy+10,w,6);ctx.fillStyle=st[1];ctx.fillRect(hx+1,hy+11,Math.round((w-2)*S.health/100),4);
-    T(est,hx,hy+20,'#ffb0b0',{small:true});T(S.treatDue?'TREATMENT OVERDUE!':'TREATMENT CURRENT',W-8,hy+20,S.treatDue?'#ff4d4d':'#7ae582',{small:true,align:'r'});
+    T(est+'  -  SURGERY BY DAY '+deadline(),hx,hy+20,'#ffb0b0',{small:true});T(S.treatDue?'TREATMENT OVERDUE!':'TREATMENT CURRENT',W-8,hy+20,S.treatDue?'#ff4d4d':'#7ae582',{small:true,align:'r'});
     T('SURGERY FUND',hx,hy+32,'#c9b3ff');T(money(S.fund)+' / '+moneyS(SURGERY),W-8,hy+32,'#fff',{align:'r'});
     ctx.fillStyle='#000';ctx.fillRect(hx,hy+42,w,6);ctx.fillStyle='#a77bff';ctx.fillRect(hx+1,hy+43,Math.round((w-2)*S.fund/SURGERY),4);
   },
@@ -1529,7 +1647,7 @@ SC.hosp={
     const beat=((TT%period)/period)<0.2;if(beat){ctx.drawImage(ICONS.heart,mx+mw-14,my+12);}
     if(beat&&!this.lastBeat&&!muted)tone(988,0.05,'sine',0.012);this.lastBeat=beat;
   }};
-function visitMom(){S.visited=S.day;adv(45);S.mood=Math.min(100,S.mood+8);
+function visitMom(){S.visited=S.day;track('visit');adv(45);S.mood=Math.min(100,S.mood+8);
   const h=S.health;const lines=h>70?["YOU LOOK TIRED, BABY. ARE YOU SLEEPING?","I FEEL STRONGER TODAY. THE NURSE SAYS MY NUMBERS ARE UP."]:h>45?["I'M OKAY. REALLY.","PROMISE ME YOU'RE NOT DOING ANYTHING CRAZY FOR THIS MONEY."]:h>25?["IT'S HARD TO BREATHE SOME NIGHTS.","WHATEVER HAPPENS... I'M PROUD OF YOU."]:["*SHE SQUEEZES YOUR HAND WEAKLY*","STAY A LITTLE LONGER... PLEASE."];
   modal={draw(){const B=mbox(340,PORT?260:160);const {x,y,w,h}=B;panel(x,y,w,h,'MOM');
     let ty;if(PORT){ctx.drawImage(PORTRAITS.momSmile,x+w/2-44,y+18,88,100);ty=y+124;}else{ctx.drawImage(PORTRAITS.momSmile,x+8,y+18,66,75);ty=y+24;}
@@ -1550,19 +1668,21 @@ function openFund(){let amt=100;
     btn(x+12+hw,y+h-26,hw,20,'CLOSE',closeModal,{c:'#444'});}};}
 
 // ================= ENDINGS =================
-SC.over={noHud:true,enter(){this.t=0;wipeAfter=true;},
+SC.over={noHud:true,enter(){this.t=0;wipeAfter=true;this.pts=awardRun();},
   draw(dt){this.t+=dt;const o=S.over;ctx.fillStyle=o==='saved'?'#0b1a12':'#0a0508';ctx.fillRect(0,0,W,H);
     const E={saved:['SHE MADE IT.','THE SURGERY WAS A SUCCESS. MOM IS COMING HOME.','#7ae582'],
       lost:["YOU WERE TOO LATE.",'MOM PASSED AWAY ON DAY '+S.day+'. THE MONITOR WENT QUIET.','#ff6b6b'],
       evicted:['EVICTED.','YOU MISSED RENT TWICE. YOUR THINGS ARE ON THE CURB.','#ffb84a'],
-      broke:['BUSTED.','NO CASH. NO TICKETS. NOTHING LEFT TO BET.','#ff6b6b']}[o]||['GAME OVER','','#fff'];
+      broke:['BUSTED.','NO CASH. NO TICKETS. NOTHING LEFT TO BET.','#ff6b6b'],
+      late:['OUT OF TIME.','DAY '+deadline()+' CAME AND THE SURGERY FUND WAS SHORT. THE SURGEON WENT TO ANOTHER PATIENT.','#ffb84a']}[o]||['GAME OVER','','#fff'];
     const top=PORT?Math.round(H*0.1):16;
     if(o!=='saved')ctx.globalAlpha=0.5;ctx.drawImage(o==='saved'?PORTRAITS.momSmile:PORTRAITS.mom,W/2-44,top,88,100);ctx.globalAlpha=1;
     let y=top+108;T(E[0],W/2,y,E[2],{align:'c',sc:2});y+=22;
     wrap(E[1],W-20).forEach(l=>{T(l,W/2,y,'#e8e4ff',{align:'c'});y+=11;});y+=4;
     ['DAYS PLAYED: '+S.day,'TOTAL WAGERED: '+money(S.stats.wag),'TOTAL WON: '+money(S.stats.won),'BIGGEST WIN: '+money(S.stats.big),'CASH LEFT: '+money(S.cash)].forEach(l=>{T(l,W/2,y,'#a89ccf',{align:'c',small:true});y+=8;});
     if(o==='saved'){T('SCORE: '+(Math.round(S.cash)+Math.max(0,60-S.day)*1000).toLocaleString(),W/2,y+4,'#ffd23f',{align:'c'});}
-    btn(W/2-60,H-(PORT?50:26),120,20,'PLAY AGAIN',()=>{wipe();S=newGame();go('intro');},{c:'#a3122e'});
+    T('+'+(this.pts||0)+' PERK POINTS  (YOU HAVE '+META.pts+')',W/2,H-(PORT?84:46),'#c9b3ff',{align:'c'});
+    const bw=PORT?Math.floor((W-12)/2):110;btn(W/2-bw-2,H-(PORT?50:26),bw,20,'PERKS',()=>openPerks(),{c:'#6a1b9a'});btn(W/2+2,H-(PORT?50:26),bw,20,'PLAY AGAIN',()=>{wipe();S=newGame();go('intro');},{c:'#a3122e'});
   }};
 let wipeAfter=false;
 
@@ -1673,13 +1793,13 @@ function openScratchShop(){let sel=0,qty=1;
       const bw=Math.floor((w-16-8)/3);btn(x+6,cy+26,bw,22,'BUY',()=>buyScratch(d,qty,false),{c:'#2e7d32',dis:S.cash<cost});btn(x+10+bw,cy+26,bw,22,'BUY & PLAY',()=>buyScratch(d,qty,true),{c:'#c2185b',dis:S.cash<cost});btn(x+14+2*bw,cy+26,bw,22,'CLOSE',closeModal,{c:'#444'});}
   }};}
 function buyScratch(d,qty,play){const cost=d.price*qty;if(S.cash<cost)return;spend(cost,true);let first=S.bag.length;
-  for(let k=0;k<qty;k++)S.bag.push({g:d.id,out:drawScratch(d.id),seed:Math.floor(Math.random()*1e9)});SFX.cash();adv(1);toast('BOUGHT '+qty+' x '+d.name,'#ffd23f');save();
+  for(let k=0;k<qty;k++){let out=drawScratch(d.id);if(perkLv('charm')&&S.charmDay!==S.day){S.charmDay=S.day;const o2=drawScratch(d.id);if(o2>out){out=o2;}toast('LUCKY CHARM: TWO DRAWS, KEPT THE BEST','#ffd23f');}S.bag.push({g:d.id,out,seed:Math.floor(Math.random()*1e9)});}SFX.cash();adv(1);toast('BOUGHT '+qty+' x '+d.name,'#ffd23f');save();
   if(play){closeModal();go('scratch',first);}}
 
 // ---------- prize board ----------
 function openBoard(){let pg=0;modal={draw(){const B=mbox(470,PORT?H-12:262);const {x,y,w,h}=B;const per=PORT?12:6,pages=Math.ceil(SCRATCH_DEFS.length/per);pg=Math.min(pg,pages-1);panel(x,y,w,h,'TOP PRIZES REMAINING'+(pages>1?' ('+(pg+1)+'/'+pages+')':''));
   const list=SCRATCH_DEFS.slice(pg*per,pg*per+per);const rh=Math.min(PORT?44:36,Math.floor((h-48)/per));
-  wrap('FIXED PRINT RUNS: WHEN BIG PRIZES ARE LEFT AND MOST TICKETS ARE SOLD, YOUR ODDS GO UP.',w-12,true).slice(0,2).forEach((l,i)=>T(l,x+w/2,y+16+i*6,'#a89ccf',{align:'c',small:true}));
+  wrap(hasUp('insider')?'INSIDER: PAYBACK OVER 100% MEANS THE REMAINING TICKETS ARE PAYING OUT MORE THAN THEY COST.':'FIXED PRINT RUNS: BIG PRIZES LEFT + MOST TICKETS SOLD = BETTER ODDS. BUY SCRATCHER INSIDER TO SEE PAYBACK %.',w-12,true).slice(0,2).forEach((l,i)=>T(l,x+w/2,y+16+i*6,'#a89ccf',{align:'c',small:true}));
   list.forEach((d,i)=>{const r=S.scr[d.id];const yy=y+28+i*rh;ctx.fillStyle=i%2?'#241d3a':'#1f1932';ctx.fillRect(x+4,yy,w-8,rh-1);
     ctx.drawImage(ticketThumb(d.id),x+6,yy+Math.max(0,(rh-24)/2|0));
     const sold=1-r.left/d.run;let ev=0;d.tiers.forEach((t,k)=>ev+=t[0]*r.tiers[k]);ev/=r.left;const pct=ev/d.price*100;const pc=pct>=100?'#7ae582':pct>=70?'#ffd23f':'#ff8a8a';
@@ -1688,8 +1808,8 @@ function openBoard(){let pg=0;modal={draw(){const B=mbox(470,PORT?H-12:262);cons
       ctx.fillStyle='#000';ctx.fillRect(x+50,yy+18,60,4);ctx.fillStyle='#4fc3f7';ctx.fillRect(x+51,yy+19,Math.round(58*sold),2);
       for(let k=0;k<3;k++){const ti=nt-1-k;const left=r.tiers[ti],tot=d.tiers[ti][1];const xx=x+170+k*80;
         T(moneyS(d.tiers[ti][0]),xx,yy+4,'#7ae582',{small:true});T(left+' OF '+tot,xx,yy+12,left?'#fff':'#ff6b6b',{small:true});}
-      T('PAYBACK',x+w-34,yy+4,'#a89ccf',{small:true,align:'c'});T(pct.toFixed(0)+'%',x+w-34,yy+12,pc,{align:'c'});}
-    else{T(d.name,x+50,yy+3,'#fff',{small:true});T('$'+d.price+'  '+Math.round(sold*100)+'% SOLD',x+50,yy+11,'#9fd0ff',{small:true});T(pct.toFixed(0)+'%',x+w-8,yy+4,pc,{align:'r'});T('PAYBACK',x+w-8,yy+13,'#a89ccf',{small:true,align:'r'});
+      T('PAYBACK',x+w-34,yy+4,'#a89ccf',{small:true,align:'c'});T(hasUp('insider')?pct.toFixed(0)+'%':'??',x+w-34,yy+12,hasUp('insider')?pc:'#6a6080',{align:'c'});}
+    else{T(d.name,x+50,yy+3,'#fff',{small:true});T('$'+d.price+'  '+Math.round(sold*100)+'% SOLD',x+50,yy+11,'#9fd0ff',{small:true});T(hasUp('insider')?pct.toFixed(0)+'%':'??',x+w-8,yy+4,hasUp('insider')?pc:'#6a6080',{align:'r'});T('PAYBACK',x+w-8,yy+13,'#a89ccf',{small:true,align:'r'});
       let s='';for(let k=0;k<3;k++){const ti=nt-1-k;s+=moneyS(d.tiers[ti][0])+':'+r.tiers[ti]+'/'+d.tiers[ti][1]+'  ';}T(s,x+50,yy+19,'#7ae582',{small:true});}
   });
   if(pages>1){btn(x+8,y+h-20,80,17,'< PREV',()=>pg=(pg+pages-1)%pages,{c:'#3a2a60'});btn(x+w-88,y+h-20,80,17,'NEXT >',()=>pg=(pg+1)%pages,{c:'#3a2a60'});}
@@ -1707,7 +1827,7 @@ function openPick(){const st={g:'P3',nums:[0,0,0],slot:0,type:'STRAIGHT',bet:1,q
   const buy=()=>{const n=st.nums.length;const cost=st.bet*st.qty;if(S.cash<cost)return;const ways=boxWays(st.nums);if(st.mode==='same'&&st.type==='BOX'&&ways===1)return;
     spend(cost,true);const day=nextDrawDay(st.g);const seen=new Set();let made=0;
     for(let k=0;k<st.qty;k++){let nums;if(st.mode==='same')nums=st.nums.slice();else{let g2=0;do{nums=[...Array(n)].map(()=>ri(0,9));g2++;}while((seen.has(nums.join(''))||(st.type==='BOX'&&boxWays(nums)===1))&&g2<200);seen.add(nums.join(''));}
-      S.draws.push({game:st.g,day,nums,type:st.type,bet:st.bet});made++;}
+      S.draws.push({game:st.g,day,nums,type:st.type,bet:st.bet});made++;}track('lotto',made);
     SFX.cash();adv(1);st.flash=1;toast(made+' '+(st.g==='P3'?'PICK 3':'PICK 4')+' TICKET'+(made>1?'S':'')+' PRINTED'+(st.mode==='diff'?' (ALL DIFFERENT)':''),'#7ae582');save();};
   modal={key(k){if(/^[0-9]$/.test(k)){st.nums[st.slot]=+k;st.slot=(st.slot+1)%st.nums.length;st.mode='same';}if(k==='Escape')closeModal();},
   draw(dt){const B=mbox(PORT?W-8:470,PORT?H-12:262);const {x,y,w,h}=B;panel(x,y,w,h,'DAILY PICK 3 / PICK 4');const P=PORT,bh=P?22:15;
@@ -1769,12 +1889,12 @@ function openMega(){const st={sel:[],mega:0,qty:1,mode:'same',flash:0};
     const ok=st.mode==='diff'||(st.sel.length===5&&st.mega>0);const cost=2*st.qty;const fw=Math.floor((w-20)/2);
     btn(x+8,y+h-(P?28:24),fw,P?24:20,'BUY '+st.qty+' FOR '+money(cost),()=>{if(S.cash<cost||!ok)return;spend(cost,true);const day=nextDrawDay('ML');const seen=new Set();
       for(let k=0;k<st.qty;k++){let nums,mega;if(st.mode==='same'){nums=st.sel.slice().sort((a,b)=>a-b);mega=st.mega;}else{let g=0;do{nums=rnd5();mega=ri(1,12);g++;}while(seen.has(nums.join('-')+'M'+mega)&&g<50);seen.add(nums.join('-')+'M'+mega);}
-        S.draws.push({game:'ML',day,nums,mega,bet:2});}
+        S.draws.push({game:'ML',day,nums,mega,bet:2});}track('lotto',st.qty);
       SFX.cash();adv(1);st.flash=1;toast(st.qty+' MEGA TICKET'+(st.qty>1?'S':'')+' FOR '+dow(day)+(st.mode==='diff'?' (ALL DIFFERENT)':''),'#ffd23f');save();},{c:st.flash>0?'#7ae582':'#2e7d32',dis:!ok||S.cash<cost});
     btn(x+12+fw,y+h-(P?28:24),fw,P?24:20,'DONE',closeModal,{c:'#444'});}};}
 
 // ---------- cash draw tickets ----------
-function cashTickets(where){catchUpDraws();let total=0,wins=0,checked=0;const home=where==='motel';
+function cashTickets(where){catchUpDraws();let total=0,wins=0,checked=0;const home=where==='motel'||where==='app';
   S.draws.forEach(t=>{if(t.claimed)return;const r=S.results[t.game+'-'+t.day];if(!r)return;const v=scoreDraw(t);t.claimed=true;checked++;if(v>0){total+=v;wins++;}});
   S.draws=S.draws.filter(t=>!t.claimed);
   const pend=S.draws.filter(t=>!S.results[t.game+'-'+t.day]).length;
@@ -2054,7 +2174,7 @@ SC.scratch={
   },
   pointer(type,x,y){if(!SCR||SCR.done||SCR.auto)return;if(type==='down'||type==='drag'){this.scr(x,y);}if(type==='up')SCR.last=null;},
   scr(x,y){const lx=x-TK.x,ly=y-TK.y;if(lx<-6||ly<-6||lx>TK.w+6||ly>TK.h+6){SCR.last=null;return;}const g=SCR.latex.getContext('2d');g.globalCompositeOperation='destination-out';g.fillStyle='#000';
-    const from=SCR.last||[lx,ly];const dist=Math.hypot(lx-from[0],ly-from[1]);const steps=Math.max(1,Math.ceil(dist/2));const br=PORT?6:5;
+    const from=SCR.last||[lx,ly];const dist=Math.hypot(lx-from[0],ly-from[1]);const steps=Math.max(1,Math.ceil(dist/2));const br=(PORT?6:5)+(hasUp('coin')?3:0);
     for(let s=0;s<=steps;s++){const px=from[0]+(lx-from[0])*s/steps,py=from[1]+(ly-from[1])*s/steps;
       for(let j=-br;j<=br;j++)for(let i=-br-1;i<=br+1;i++){if(i*i/((br+1)*(br+1))+j*j/(br*br)<=1&&Math.random()<0.93)g.fillRect(Math.round(px+i),Math.round(py+j),1,1);}}
     g.globalCompositeOperation='source-over';SCR.last=[lx,ly];
@@ -2069,7 +2189,7 @@ SC.scratch={
       if(force||cleared/tot>0.55){SCR.rev[i]=true;g.clearRect(a.x,a.y,a.w,a.h);if(!force)this.onReveal(i);}else all=false;});
     if(all&&!SCR.done)this.finish();},
   autoReveal(){if(SCR.done||SCR.auto)return;SCR.auto={list:SCR.areas.map((a,i)=>i).filter(i=>!SCR.rev[i]),t:0,cur:-1};},
-  finish(){SCR.done=true;const prize=SCR.tk.out;S.bag.splice(SCR.idx,1);S.stats.scratched++;adv(1);
+  finish(){SCR.done=true;const prize=SCR.tk.out;S.bag.splice(SCR.idx,1);S.stats.scratched++;adv(1);track('scr');if(prize>0)track('scw');
     SCR.count={t:0,dur:prize>0?Math.min(2.2,0.6+Math.log10(prize+1)/2.5):0};
     if(prize>0){earn(prize,SCR.def.name);SCR.res='WIN '+money(prize)+'!';if(prize>=1000)toast('HUGE WIN! '+money(prize),'#ffd23f');
       if(prize>=SCR.def.price*20){SCR.shower=2.5;SCR.shake=8;}}
@@ -2132,7 +2252,7 @@ SC.scratch={
     // live winnings strip
     const liveTxt=SCR.done?'':(SCR.live>0?'WINNINGS SO FAR: '+money(SCR.live):'SCRATCH TO PLAY');
     if(liveTxt){if(PORT)T(liveTxt,W/2,by-14,SCR.live>0?'#ffd23f':'#ffe9a8',{align:'c',ol:'#1a0a04'});else T(liveTxt,W/2,by+6,SCR.live>0?'#ffd23f':'#ffe9a8',{align:'c',small:SCR.live<=0});}
-    if(!SCR.done){btn(4,by,PORT?(W-12)/2:70,bh,'BACK',()=>go(this.back||'gas'),{c:'#444',dis:!!SCR.auto});btn(PORT?W/2+2:W-94,by,PORT?(W-12)/2:90,bh,'SCRATCH ALL',()=>this.autoReveal(),{c:'#6a4ab0',dis:!!SCR.auto});}
+    if(!SCR.done){btn(4,by,PORT?(W-12)/2:70,bh,'BACK',()=>go(this.back||'gas'),{c:'#444',dis:!!SCR.auto});if(hasUp('scratchAll'))btn(PORT?W/2+2:W-94,by,PORT?(W-12)/2:90,bh,'SCRATCH ALL',()=>this.autoReveal(),{c:'#6a4ab0',dis:!!SCR.auto});else btn(PORT?W/2+2:W-110,by,PORT?(W-12)/2:106,bh,'SCRATCH ALL: LV2',()=>openUpgrades(),{c:'#3a3350',small:!PORT});}
     else{const win=SCR.tk.out>0;const a=Math.min(1,(TT-SCR.tdone)*3);
       let shown=SCR.res;if(win&&SCR.count){const k=Math.min(1,SCR.count.t/Math.max(0.01,SCR.count.dur));shown='WIN '+money(Math.round(SCR.tk.out*(1-Math.pow(1-k,3))))+'!';}
       const bw=Math.min(250,TK.w-16),bx=W/2-bw/2,yb=TK.y+4;const pulse=win?1+0.04*Math.sin(TT*10):1;ctx.globalAlpha=a;
@@ -2283,23 +2403,24 @@ function buildBJTable(hi,L){
 }
 SC.bj={
   enter(cfg){this.cfg=cfg;this.st='bet';this.bet=0;this.last=0;this.hands=[];this.dealer=[];this.anim=[];this.msg='PLACE YOUR BET';this.insur=0;
-    if(!BJ.shoe||BJ.hi!==cfg.hi){BJ.shoe=newShoe(6);BJ.used=0;BJ.hi=cfg.hi;BJ.disc=0;}
+    if(!BJ.shoe||BJ.hi!==cfg.hi){BJ.shoe=newShoe(6);BJ.used=0;BJ.hi=cfg.hi;BJ.disc=0;BJ.rc=0;}
     this.dealerImg=cfg.hi?PORTRAITS.dealer2:PORTRAITS.dealer;},
   draw1(){},
-  deal(){const c=BJ.shoe.pop();BJ.used++;return c;},
+  deal(down){const c=BJ.shoe.pop();BJ.used++;if(!down)BJ.rc=(BJ.rc||0)+hiLo(c.r);return c;},
+  flipHole(){const c=this.dealer[1];if(c&&c.down){c.down=false;BJ.rc=(BJ.rc||0)+hiLo(c.r);}},
   start(){if(this.bet<this.cfg.min||this.bet>S.cash)return;spend(this.bet,true);this.last=this.bet;
     this.hands=[{cards:[],bet:this.bet,done:false}];this.dealer=[];this.res=null;
-    const h=this.hands[0];const q=[()=>h.cards.push(this.deal()),()=>this.dealer.push(this.deal()),()=>h.cards.push(this.deal()),()=>{const c=this.deal();c.down=true;this.dealer.push(c);}];
+    const h=this.hands[0];const q=[()=>h.cards.push(this.deal()),()=>this.dealer.push(this.deal()),()=>h.cards.push(this.deal()),()=>{const c=this.deal(true);c.down=true;this.dealer.push(c);}];
     this.st='dealing';this.q=q;this.qt=0;this.after=()=>this.afterDeal();},
   afterDeal(){const up=this.dealer[0];
     if(up.r==='A'&&S.cash>=this.hands[0].bet/2){this.st='insurance';this.msg='INSURANCE?';return;}
     this.peek();},
   peek(){const up=this.dealer[0];const h=this.hands[0];
-    if((up.r==='A'||cardVal(up.r)===10)&&isBJ(this.dealer)){this.dealer[1].down=false;SFX.flip();
+    if((up.r==='A'||cardVal(up.r)===10)&&isBJ(this.dealer)){this.flipHole();SFX.flip();
       if(this.insur){earn(this.insur*3,'INSURANCE');}
       if(isBJ(h.cards)){S.cash+=h.bet;this.finish('PUSH - BOTH BLACKJACK');}else this.finish('DEALER BLACKJACK');return;}
     if(this.insur)this.msg='NO DEALER BLACKJACK. INSURANCE LOST.';
-    if(isBJ(h.cards)){const w=h.bet*2.5;earn(w,'BLACKJACK');S.cash+=0;this.dealer[1].down=false;SFX.win();this.finish('BLACKJACK! +'+money(h.bet*1.5));return;}
+    if(isBJ(h.cards)){const w=h.bet*2.5;earn(w,'BLACKJACK');track('bjw');this.flipHole();SFX.win();this.finish('BLACKJACK! +'+money(h.bet*1.5));return;}
     this.st='play';this.hi=0;if(!this.insur)this.msg='';},
   cur(){return this.hands[this.hi];},
   hit(){const h=this.cur();h.cards.push(this.deal());SFX.card();const t=handTotal(h.cards).t;if(t>21){h.done=true;h.bust=true;this.next();}else if(t===21||(h.splitAce)){h.done=true;this.next();}},
@@ -2311,7 +2432,7 @@ SC.bj={
   next(){while(this.hi<this.hands.length&&this.hands[this.hi].done)this.hi++;
     if(this.hi<this.hands.length){const h=this.cur();if(h.cards.length===1){h.cards.push(this.deal());if(handTotal(h.cards).t===21)h.done=true;this.next();}return;}
     // dealer plays
-    this.dealer[1].down=false;SFX.flip();
+    this.flipHole();SFX.flip();
     if(this.hands.every(h=>h.bust)){this.settle();return;}
     this.st='dealer';this.q=[];const play=()=>{const t=handTotal(this.dealer).t;if(t<17){this.dealer.push(this.deal());SFX.card();this.q.push(play);}};this.q.push(play);this.qt=0.5;this.after=()=>this.settle();},
   settle(){const d=handTotal(this.dealer).t;let net=0;const parts=[];
@@ -2321,14 +2442,14 @@ SC.bj={
       else if(t===d){S.cash+=h.bet;r='PUSH';}
       else{r='LOSE';net-=h.bet;}
       h.res=r;parts.push(r);});
-    if(net>0)SFX.win();else if(net<0)SFX.lose();else SFX.chip();
+    if(net>0){SFX.win();track('bjw');}else if(net<0)SFX.lose();else SFX.chip();
     this.finish((d>21?'DEALER BUSTS. ':'DEALER '+d+'. ')+(net>0?'YOU WIN '+money(net):net<0?'YOU LOSE '+money(-net):'PUSH'));},
-  finish(m){this.st='done';this.msg=m;this.insur=0;S.stats.hands++;adv(2);this.bet=0;
+  finish(m){this.st='done';this.msg=m;this.insur=0;S.stats.hands++;track('hands');adv(2);this.bet=0;
     if(BJ.shoe.length<312*0.25){this.reshuffle=true;}save();},
   update(dt){if(this.st==='dealing'||this.st==='dealer'){this.qt-=dt;if(this.qt<=0){if(this.q.length){const f=this.q.shift();f();SFX.card();this.qt=0.32;}else{this.st='x';this.after();}}}},
   key(k){if(this.st==='play'){if(k==='h')this.hit();if(k==='s')this.stand();if(k==='d')this.dbl();}if((this.st==='bet'||this.st==='done')&&(k===' '||k==='Enter'))this.go2();},
   go2(){if(this.st==='done'){this.newRound();}if(this.st==='bet'&&this.bet>=this.cfg.min)this.start();},
-  newRound(){if(this.reshuffle){BJ.shoe=newShoe(6);BJ.used=0;this.reshuffle=false;toast('DEALER SHUFFLES A NEW SHOE','#9fd0ff');}this.st='bet';this.hands=[];this.dealer=[];this.msg='PLACE YOUR BET';this.bet=0;},
+  newRound(){if(this.reshuffle){BJ.shoe=newShoe(6);BJ.used=0;BJ.rc=0;this.reshuffle=false;toast('DEALER SHUFFLES A NEW SHOE','#9fd0ff');}this.st='bet';this.hands=[];this.dealer=[];this.msg='PLACE YOUR BET';this.bet=0;},
   draw(dt){const L=bjLayout();const tbl=lazy('bj'+(this.cfg.hi?'h':'m')+W+'x'+H,()=>buildBJTable(this.cfg.hi,L));
     ctx.drawImage(tbl,0,0);
     ctx.drawImage(this.dealerImg,W/2-44,L.dealerY,88,100);
@@ -2350,6 +2471,10 @@ SC.bj={
     if(this.st==='bet')drawStack(this.bet,W/2,L.circY+6,10);
     if(this.msg){const sm=textW(this.msg)>W-12;const w=textW(this.msg,{small:sm})+10;ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(W/2-w/2,L.msgY,w,11);T(this.msg,W/2,L.msgY+(sm?3:2),'#ffffff',{align:'c',small:sm});}
     T('TABLE '+money(this.cfg.min)+'-'+money(this.cfg.max),6,HUD_H+4,'#e8d080',{small:true});
+    if(hasUp('counter')){const rc=BJ.rc||0,dk=Math.max(0.5,BJ.shoe.length/52),tc=rc/dk;const hot=tc>=2;ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(W-86,HUD_H+2,82,20);
+      T('RUNNING '+(rc>0?'+':'')+rc,W-82,HUD_H+4,'#fff',{small:true});T('TRUE '+(tc>0?'+':'')+tc.toFixed(1)+(hot?' BET BIG!':tc<=-1?' BET SMALL':''),W-82,HUD_H+12,hot?'#7ae582':tc<=-1?'#ff8a8a':'#ffd23f',{small:true});}
+    if(hasUp('strategy')&&this.st==='play'){const h=this.cur();const can2=h.cards.length===2;const mv=basicMove(h,this.dealer[0],can2&&S.cash>=h.bet&&!h.splitAce,can2&&cardVal(h.cards[0].r)===cardVal(h.cards[1].r)&&this.hands.length<4&&S.cash>=h.bet);
+      const s='STRATEGY: '+mv;const w=textW(s)+8;ctx.fillStyle='#1b3a24';ctx.fillRect(W/2-w/2,L.msgY+13,w,11);T(s,W/2,L.msgY+15,'#7ae582',{align:'c'});}
     // controls
     const C=PORT?{bh:26,row1:H-62,row2:H-32}:{bh:18,row1:H-22,row2:H-22};
     const row=(y,items)=>{const n2=items.length,gap=4,bw=PORT?Math.floor((W-8-(n2-1)*gap)/n2):Math.min(84,Math.floor((W*0.6-(n2-1)*gap)/n2));const x0=PORT?4:W-4-n2*bw-(n2-1)*gap;items.forEach((it,i)=>btn(x0+i*(bw+gap),y,bw,C.bh,it[0],it[1],it[2]));};
@@ -2411,7 +2536,7 @@ SC.slot={
   enter(id){this.id=id;this.m=SLOTS[id];this.bet=this.m.bets[0];this.strips=this.m.reels.map(reelStrip);this.vis=this.m.reels.map((w,i)=>shuffleSeeded(visualStrip(w),i+3));
     this.pos=[0,0,0];this.spinning=false;this.stopT=[0,0,0];this.res=['BLANK','BLANK','BLANK'];this.win=0;this.lever=0;this.auto=0;
     this.disp=this.vis.map((v,i)=>({off:Math.floor(Math.random()*v.length)*28,target:0,v:0,stopped:true}));},
-  spin(){if(this.spinning||S.cash<this.bet)return;spend(this.bet,true);S.stats.spins++;this.win=0;this.lever=1;SFX.coin();
+  spin(){if(this.spinning||S.cash<this.bet)return;spend(this.bet,true);S.stats.spins++;track('spins');this.win=0;this.lever=1;SFX.coin();
     let jackpot=false;
     if(this.m.prog){S.prog.val+=this.bet*0.10;if(S.prog.val>=S.prog.hitAt)jackpot=true;}
     // outcome by virtual reels
@@ -2440,7 +2565,8 @@ SC.slot={
     let py=cy+73;const colw=Math.floor((cw-36)/2);const pays=this.m.pays.slice(0,6);pays.forEach((pr,i)=>{const x=cx+18+(i%2)*colw,y=py+Math.floor(i/2)*12;
       [0,1,2].forEach(k=>{const s=pr[k]==='ANYBAR'?'BAR':pr[k];ctx.drawImage(symImg(s),x+k*14,y,14,12);});T(String(pr[3]*this.bet),x+48,y+3,'#ffd23f',{small:true});});
     T('1 CHERRY 2X  -  2 CHERRIES 5X',cx+cw/2,py+36,'#ff8a8a',{small:true,align:'c'});
-    if(this.m.prog){ctx.fillStyle='#000';ctx.fillRect(cx+cw/2-70,cy+42,140,20);T(money(Math.floor(S.prog.val*100)/100),cx+cw/2,cy+44,'#ff3030',{align:'c'});T('MUST HIT BY $10,000',cx+cw/2,cy+54,'#7ae582',{small:true,align:'c'});}
+    if(this.m.prog){ctx.fillStyle='#000';ctx.fillRect(cx+cw/2-70,cy+42,140,20);T(money(Math.floor(S.prog.val*100)/100),cx+cw/2,cy+44,'#ff3030',{align:'c'});T('MUST HIT BY $10,000',cx+cw/2,cy+54,'#7ae582',{small:true,align:'c'});
+      if(hasUp('meter')){const heat=clamp((S.prog.val-2500)/Math.max(1,S.prog.hitAt-2500)+(Math.sin(TT*0.7)*0.04),0,1);ctx.fillStyle='#000';ctx.fillRect(cx+cw/2-70,cy+63,140,6);ctx.fillStyle=heat>0.85?'#ff3030':heat>0.6?'#ffd23f':'#4fc3f7';ctx.fillRect(cx+cw/2-69,cy+64,Math.round(138*heat),4);}}
     const [rx,ry,rw,rh]=A.win;const reelW=Math.floor(rw/3);
     for(let i=0;i<3;i++){const x=rx+i*reelW;ctx.save();ctx.beginPath();ctx.rect(x+1,ry,reelW-2,rh);ctx.clip();
       const g=ctx.createLinearGradient(0,ry,0,ry+rh);g.addColorStop(0,'#8a8a8a');g.addColorStop(0.25,'#f4f4f0');g.addColorStop(0.5,'#ffffff');g.addColorStop(0.75,'#f4f4f0');g.addColorStop(1,'#8a8a8a');ctx.fillStyle=g;ctx.fillRect(x,ry,reelW,rh);
@@ -2477,7 +2603,7 @@ function boot(){
   icon('heart',HEART,{'#':'#ff4d6d'});
   buildPortraits();buildStreet();buildCars();buildNeon();
   PSPR=spriteSet({skin:'#e0ac69',hair:'#2b1a10',hairStyle:'short',top:'#5a6270',pants:'#2f4a6e',shoes:'#f0f0f0',hood:true,zip:true});
-  fit();
+  fit();loadMeta();
   S=load();
   go('title');
   requestAnimationFrame(frame);
