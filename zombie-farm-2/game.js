@@ -396,10 +396,10 @@ function farmTap(sx,sy){const [wx,wy]=s2w(sx,sy);const [tx,ty]=w2t(wx,wy);const 
     if(o&&o.t==='plot'){if(o.st==='unplowed'||o.st==='hole')plowPlot(o);else toast('Already plowed');return}
     if(o)return;const x=Math.round(tx-1),y=Math.round(ty-1);if(occupied(x,y,2,2)){sfx('bonk.wav');return}
     if(!pay(plowCost(),false))return;const p={id:S.uid++,t:'plot',x,y,w:2,h:2,st:'unplowed'};S.objs.push(p);if(plowCost()){const [cx,cy]=t2w(x+1,y+1);floatText('-'+plowCost()+' gold',cx,cy-20,'#ffd36b')}queueAction(p,'plow');F.queue[F.queue.length-1]&&(F.queue[F.queue.length-1].isNew=true);dirty();return}
-  if(!o)return;// multi / plant on empty ground does nothing
+  if(!o){if(tool==='multi'||tool==='plant')toast('Pick the Plow tool to plow new soil');return}// only the Plow tool makes plots
   if(o.t==='plot'){const st=plotState(o,now);
     if(st==='ready'){if(o.zomb&&S.army.length>=armyMax()){toast('Yer zombie army is full ('+armyMax()+')! Store some in a Mausoleum or sell some.');sfx('bonk.wav');return}queueAction(o,'harvest');return}
-    if(st==='unplowed'||st==='hole'){if(tool==='multi'||tool==='plant')plowPlot(o);return}
+    if(st==='unplowed'||st==='hole'){toast('Pick the Plow tool to plow this soil');return}
     if(st==='plowed'){plant(o);return}
     const left=(o.t0+o.dur-now)/1000;toast((o.crop||o.zomb)+' ready in '+fmtTime(left));return}
   if(o.t==='decor')useDecor(o)}
