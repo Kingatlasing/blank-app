@@ -275,7 +275,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 /* the artifact viewer's security policy blocks fetch() of data: URLs, which is how three.js reads the base64 buffer
    inside these .json glTF files; so decode the buffer here and hand three.js an in-memory .glb instead */
 function b64(s){const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
-async function loadOne(url){const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);const j=await r.json();
+async function loadOne(url){const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);const j=await r.json();return parseG(j);}
+function parseG(j){
  const bin=b64(j.buffers[0].uri.split(',')[1]);delete j.buffers[0].uri;j.buffers[0].byteLength=bin.length;
  const js=new TextEncoder().encode(JSON.stringify(j));const jl=(js.length+3)&~3,bl=(bin.length+3)&~3;
  const out=new Uint8Array(12+8+jl+8+bl);const dv=new DataView(out.buffer);
@@ -599,7 +600,7 @@ function weightedMenu(){const n=SAVE.unlocked;const w=[];for(let i=0;i<n;i++)w.p
 /* ===== Restaurant engine: runs El Fuego, Stuffolini's, Kung Fusion, Chez Haute and the Diner from data decoded
    out of the Android game (recipe_*_defs, ingredient_defs, restaurant scene scripts and kitchen models). ===== */
 const RM=(location.hash.match(/^#r-([a-z]+)$/)||[])[1]||null;
-let RD=null;const RST={};
+let RD=null;const RST={};const UIB={};const U=n=>UIB[n]||('ui/'+n+'.webp');
 const BOARD_TAP=['dice','slice','chop','carve','filet','mash','pestle','stamp','ravioli_cut','shoot','cut','peel'];
 const BOARD_SIDE=['grate','spread','toss','mix','roll'];
 const kindOf=I=>!I?null:(!I.vessel||I.vessel==='cuttingboard'||I.vessel==='mixing_bowl')?'board':I.vessel==='deep_fryer'?'fryer':I.vessel==='griddle'?'griddle':'burner';
@@ -607,12 +608,18 @@ const gestOf=I=>I.prep==='leaf'?'down':BOARD_SIDE.includes(I.prep)?'side':(I.pre
 const isPass=I=>I&&I.next&&(kindOf(I)==='board'?!(I.n>0):!(I.pt>0));
 const nmIng=k=>k.replace(/_(drop|done|part\d|fold|cook|saute|grill|fry|bake|boil|steam|dice|slice|grate|mash|dredge|pour|leaf)\b/g,'').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
 function rSave(){SAVE.rest=SAVE.rest||{};return SAVE.rest[RM]=SAVE.rest[RM]||{day:1,unlocked:3,coins:0};}
-function rModelFor(item){const I=RD.ing[item.k];const ms=(I.models||[]).filter((v,i,a)=>a.indexOf(v)===i);if(!ms.length)return null;
+function rModelFor(item){const I=RD.ing[item.k];const all=I.models||[];const ms=all.filter((v,i,a)=>a.indexOf(v)===i);if(!ms.length)return null;
+ if(all.length>=3&&all.every(m=>m.startsWith('u_')||m==='dumplingpot')){/* pot contents: fill stages, last one burnt */
+  if(item.p>0.88&&all[3])return all[3];return all[item.p<0.2?0:item.p<0.4?1:2];}
  const want=item.p>0.88?['burnt','burned']:item.p>0.4?['cooked','done','prepared']:['raw','partial',''];
  for(const w of want){const m=ms.find(x=>w?x.includes(w):true);if(m)return m;}return ms[0];}
-function rSetModel(item){const key=rModelFor(item);if(item.cur===key)return;item.cur=key;item.grp.clear();
- if(!key||!T['ing_'+key]){const g=new THREE.Mesh(new THREE.BoxGeometry(.2,.08,.2),new THREE.MeshBasicMaterial({color:0xd9a441}));g.position.y=.04;item.grp.add(g);return;}
- const m=inst('ing_'+key);m.scale.setScalar(1.15);item.grp.add(m);}
+const VES={skillet_pan:['vessel_skillet_aluminum',.05],pot_large:['vessel_pot_large_aluminum',.16],steamer:['vessel_pot_steamer',.16],deep_fryer:['deep_fryer',.1]};
+function rVessel(item){const I=RD.ing[item.k];let v=VES[I.vessel];if(I.vessel==='skillet_pan'&&RM==='asian')v=['vessel_skillet_wok',.06];
+ if(item.vk===(v&&v[0]))return;item.vk=v&&v[0];if(item.ves){item.grp.remove(item.ves);item.ves=null;}item.food.position.y=0;
+ if(v&&T['ing_'+v[0]]){item.ves=inst('ing_'+v[0]);item.ves.scale.setScalar(1.1);item.grp.add(item.ves);item.food.position.y=v[1];}}
+function rSetModel(item){if(!item.food){item.food=new THREE.Group();item.grp.add(item.food);}rVessel(item);const key=rModelFor(item);if(item.cur===key)return;item.cur=key;item.food.clear();
+ if(!key||!T['ing_'+key]){const g=new THREE.Mesh(new THREE.BoxGeometry(.2,.08,.2),new THREE.MeshBasicMaterial({color:0xd9a441}));g.position.y=.04;item.food.add(g);return;}
+ const m=inst('ing_'+key);m.scale.setScalar(1.15);item.food.add(m);}
 function rStation(kind){const opts=kind==='board'?['board']:kind==='fryer'?['fryer']:kind==='griddle'?['griddle1','griddle2']:['burner1','burner2'];return opts.find(s=>RD.stations[s]&&!G.st[s])||null;}
 function rNewOrder(){const rs=rSave();const pool=RD.menu.slice(0,Math.min(rs.unlocked,RD.menu.length));const m=pick(pool);
  const o={id:Math.random(),m,items:m.cook.map(k=>({k,state:'todo',g:0,pt:0})),wait:0,P:110+m.cook.length*14,ready:false,table:1+Math.floor(Math.random()*6)};
@@ -643,12 +650,12 @@ function rServe(o){if(!o||!o.ready)return;const g=o.items.reduce((a,x)=>a+x.g,0)
 function rRemoveOrder(o){G.orders=G.orders.filter(x=>x!==o);for(const s in G.st)if(G.st[s].o===o)rRemove(G.st[s]);if(G.act===o)G.act=G.orders[0]||null;rHud();}
 function rHud(){if(G.mode!=='play')return;const rs=rSave();
  $('coinn').textContent=SAVE.coins;$('daypill').textContent=RD.name+' · Day '+rs.day+' · '+(G.left+G.orders.length)+' customers left';
- $('reel').innerHTML=G.orders.map((o,i)=>`<button class="mini ${o===G.act?'on':''} ${o.ready?'ready':''}" data-i="${i}"><span class="mt">${fmt(o.m.name)}</span></button>`).join('');
+ $('reel').innerHTML=G.orders.map((o,i)=>`<button class="mini ${o===G.act?'on':''} ${o.ready?'ready':''}" data-i="${i}">${o.m.icon?`<img class="m" src="${U(o.m.icon)}" alt="" onerror="this.remove()">`:''}<span class="mt">${fmt(o.m.name)}</span></button>`).join('');
  [...$('reel').children].forEach(b=>b.onclick=()=>{G.act=G.orders[+b.dataset.i];sfx('rest_misc_ticketzoom',.5);rHud();});
  const o=G.act;$('ticket').hidden=!o;$('happy').hidden=!o;
- if(o){$('tk_pic').hidden=true;$('tk_name').textContent=o.m.name;
+ if(o){$('tk_pic').hidden=!o.m.pic;if(o.m.pic)$('tk_pic').src=U(o.m.pic);$('tk_name').textContent=o.m.name;
   $('tk_rows').innerHTML=o.items.map((x,i)=>{const cls=x.state==='todo'?'todo':x.state==='cook'?'cook':'done';const I=RD.ing[x.k];
-   const ic=x.state==='plated'?I.icon_p:I.icon_u;return `<button class="row ${cls}" data-i="${i}">${ic?`<img src="ui/${ic}.webp" alt="" onerror="this.remove()">`:''}${fmt(nmIng(x.k))}<span class="g">${x.state==='plated'?'✓ '+GN[gradeOf(x.g)]:x.state==='cook'?'cooking':''}</span></button>`;}).join('');
+   const ic=x.state==='plated'?I.icon_p:I.icon_u;return `<button class="row ${cls}" data-i="${i}">${ic?`<img src="${U(ic)}" alt="" onerror="this.remove()">`:''}${fmt(nmIng(x.k))}<span class="g">${x.state==='plated'?'✓ '+GN[gradeOf(x.g)]:x.state==='cook'?'cooking':''}</span></button>`;}).join('');
   [...$('tk_rows').children].forEach(b=>b.onclick=()=>rDrop(o,+b.dataset.i));}
  const nav=RNAV.filter(s=>RD.stations[s]);$('navname').textContent=RD.stations[G.view]?RD.stations[G.view].name:'';$('dots').innerHTML=nav.map(s=>`<i class="${s===G.view?'on':G.st[s]?'busy':''}"></i>`).join('');
  $('bellb').hidden=!G.orders.find(x=>x.ready);}
@@ -682,8 +689,8 @@ function rCheckEnd(){if(G.mode!=='play'||G.left>0||G.orders.length)return;G.mode
 function rStartDay(){const rs=rSave();G.mode='play';G.left=Math.min(4+rs.day,10);G.spawnT=1.5;G.dayStats={served:0,coins:0,lost:0,grades:[0,0,0,0]};
  $('hud').hidden=false;$('day').hidden=true;$('title').hidden=true;playMusic(pick(RD.music));rView('board');rHud();}
 function rShowDay(nu){const rs=rSave();G.mode='dayscreen';$('title').hidden=true;$('hud').hidden=true;$('day').hidden=false;$('day_t').textContent=RD.name+' · Day '+rs.day;camTo('KitchenCam');
- $('menugrid').innerHTML=RD.menu.map((m,i)=>`<div class="${i<rs.unlocked?'':'lk'}">${i<rs.unlocked?fmt(m.name):'Locked'}</div>`).join('');
- const u=$('unl');u.hidden=!nu;if(nu){u.innerHTML=`<span>${fmt(D.txt.unlocked||'You Unlocked')}<br>${fmt(RD.menu[rs.unlocked-1].name)}!</span>`;sfx('rest_misc_winner',.6);}playMusic(RD.music[0]);}
+ $('menugrid').innerHTML=RD.menu.map((m,i)=>`<div class="${i<rs.unlocked?'':'lk'}"><img src="${i<rs.unlocked&&m.icon?U(m.icon):'ui/locked.webp'}" alt="">${i<rs.unlocked?fmt(m.name):'Locked'}</div>`).join('');
+ const u=$('unl');u.hidden=!nu;if(nu){u.innerHTML=`<img src="${U(RD.menu[rs.unlocked-1].pic)}" alt=""><span>${fmt(D.txt.unlocked||'You Unlocked')}<br>${fmt(RD.menu[rs.unlocked-1].name)}!</span>`;sfx('rest_misc_winner',.6);}playMusic(RD.music[0]);}
 function rGesture(dx,dy,small,by){const item=G.st[G.view];if(G.mode!=='play'||G.paused)return;const I=item&&RD.ing[item.k];
  if(Math.abs(dx)>60&&Math.abs(dx)>1.5*Math.abs(dy)&&!(I&&kindOf(I)==='board'&&gestOf(I)==='side'&&by<340)){rNav(dx<0?1:-1);return;}
  if(!item)return;
@@ -696,8 +703,10 @@ function rGesture(dx,dy,small,by){const item=G.st[G.view];if(G.mode!=='play'||G.
  if(item.n>=n)rAdvance(item);}
 async function restBoot(){$('titletag').textContent='Loading restaurant...';
  const r=await fetch('rest/'+RM+'.json');RD=await r.json();D.cams=Object.assign({},D.cams,RD.cams);
- const keys=[RD.kitchen,'utensil_knife_chef'];for(const k in RD.ing)for(const m of RD.ing[k].models||[])if(!keys.includes('ing_'+m))keys.push('ing_'+m);
- let n=0;await pool(keys,PHONE?2:4,async k=>{try{const g=await loadRetry('glb/'+k+'.json');T[k]=g.scene;prep(g.scene);}catch(e){if(k===RD.kitchen)FAILED.push(k);}
+ $('loadtxt').textContent='Loading '+RD.name+'...';let PK=null;for(let i=0;i<4&&!PK;i++){try{const r=await fetch('rest/'+RM+'.pack.json');if(r.ok)PK=await r.json();}catch(e){await wait(800);}}
+ if(PK){for(const n in PK.ui){const b=b64(PK.ui[n]);UIB[n]=URL.createObjectURL(new Blob([b],{type:'image/webp'}));}}
+ const keys=[RD.kitchen,'utensil_knife_chef'].concat(PK?Object.keys(PK.models):[]);
+ let n=0;await pool(keys,PHONE?2:4,async k=>{try{const g=PK&&PK.models[k]?await parseG(PK.models[k]):await loadRetry('glb/'+k+'.json');T[k]=g.scene;prep(g.scene);}catch(e){if(k===RD.kitchen)FAILED.push(k);}
   n++;$('loadfill').style.width=(100*n/keys.length)+'%';$('loadtxt').textContent='Loading '+RD.name+'... '+n+'/'+keys.length;});
  if(FAILED.length)showErr('Could not load: '+FAILED.join(', ')+'. Check your connection and reload.');
  kitchen=inst(RD.kitchen);scene.add(kitchen);scene.background=new THREE.Color(0x3a2a20);
