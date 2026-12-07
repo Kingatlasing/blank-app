@@ -1,0 +1,1299 @@
+[
+ {
+  "v": "@pratfall_defs",
+  "base": null,
+  "store": "91.1"
+ },
+ {
+  "v": "@restaurant_defs",
+  "base": null,
+  "store": "91.2"
+ },
+ {
+  "v": "@?dup",
+  "base": null,
+  "store": "91.3"
+ },
+ {
+  "v": "@?dup",
+  "base": null,
+  "store": "91.4"
+ },
+ {
+  "v": 38,
+  "base": null,
+  "store": "91.5"
+ },
+ {
+  "v": 1,
+  "base": null,
+  "store": "91.6"
+ },
+ {
+  "v": 5,
+  "base": null,
+  "store": "91.7"
+ },
+ {
+  "v": 5,
+  "base": null,
+  "store": "91.8"
+ },
+ {
+  "v": {
+   "elements": {
+    "dynamic_instance": {
+     "model_category": "@characters",
+     "model_name": "@Ped_Generic_Male",
+     "model_variation": "@Generic00",
+     "casts_shadows": true
+    },
+    "animation": {
+     "model_category": "@characters",
+     "model_name": "@Ped_Generic_Male",
+     "model_variation": "@Generic00"
+    },
+    "movement_logic": {
+     "default_logic": "waypoint_mover"
+    },
+    "waypoint_mover": {},
+    "waypoint_nav": {
+     "path": "Ped_Path01",
+     "dir": "forward",
+     "resolution": 0.25
+    },
+    "state_machine": {
+     "file": "@fsm/fsm_customer",
+     "state_default": "State_Walking",
+     "state_idle": "State_Walking"
+    },
+    "linear_projectile": {
+     "max_speed": 2.0,
+     "update_facing": true
+    },
+    "blob_shadow": {
+     "ray_test_length": 3.0,
+     "large_dist": 1.0,
+     "small_dist": 0.25,
+     "large_radius": 0.75,
+     "small_radius": 0.33,
+     "lift": 0.1,
+     "intensity": 0.3,
+     "angle_fudge": 0.25
+    }
+   }
+  },
+  "base": null,
+  "store": "91.9"
+ },
+ {
+  "v": {
+   "elements": {
+    "dynamic_instance": {
+     "model_category": "@characters",
+     "model_name": "@Ped_Generic_Male",
+     "model_variation": "@Generic01",
+     "casts_shadows": true
+    },
+    "animation": {
+     "model_category": "@characters",
+     "model_name": "@Ped_Generic_Male",
+     "model_variation": "@Generic01"
+    }
+   }
+  },
+  "base": "95.9",
+  "store": "91.43"
+ },
+ {
+  "v": {
+   "elements": {
+    "dynamic_instance": {
+     "model_category": "@characters",
+     "model_name": "@Ped_Generic_Male",
+     "model_variation": "@Generic03",
+     "casts_shadows": true
+    },
+    "animation": {
+     "model_category": "@characters",
+     "model_name": "@Ped_Generic_Male",
+     "model_variation": "@Generic03"
+    }
+   }
+  },
+  "base": "95.9",
+  "store": "91.44"
+ },
+ {
+  "v": {
+   "name": "@generic",
+   "truck_cam_speed": 1.0,
+   "delivery_cost": 40,
+   "delivery_cost_gold": 1,
+   "jackpot_win_pct": 50,
+   "menuboard": {
+    "text_color": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "text_hilite_color": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu_prices": [
+     0,
+     50,
+     100,
+     3
+    ],
+    "hilite_scale": 0.9,
+    "text_hilite_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "upgrade_prices": [
+    3,
+    50,
+    100,
+    3,
+    50
+   ],
+   "upgrade_prices_iph": [
+    100,
+    50,
+    6,
+    6,
+    6
+   ],
+   "upgrade_gold_prices_iph": [
+    4,
+    2,
+    10,
+    10,
+    10
+   ],
+   "newspaper_data": {
+    "intro_m": "@UI/interface/newspaper/Photo_RestaurantNormal_MaleChef",
+    "fc_approve_m": "intro_m",
+    "fc_rejects_m": "intro_m",
+    "burned_down_m": "intro_m",
+    "chef_special_m": "intro_m",
+    "upgraded_m": "intro_m",
+    "good_day_m": "chef_special_m",
+    "bad_day_m": "fc_rejects_m",
+    "intro_f": "intro_m",
+    "fc_approve_f": "fc_approve_m",
+    "fc_rejects_f": "fc_rejects_m",
+    "burned_down_f": "burned_down_m",
+    "chef_special_f": "chef_special_m",
+    "upgraded_f": "upgraded_m",
+    "good_day_f": "chef_special_f",
+    "bad_day_f": "fc_rejects_f",
+    "intro_headline": "str:intro_headline",
+    "approve_headline": "str:approve_headline",
+    "reject_headline": "str:reject_headline",
+    "burned_headline": "str:burned_headline",
+    "special_headline": "str:special_headline",
+    "upgrade_headline": "str:upgrade_headline",
+    "good_day_headline": "str:good_day_headline",
+    "bad_day_headline": "str:bad_day_headline",
+    "equipment": "@UI/interface/newspaper/NewsWords_Equip",
+    "equip_high": "@UI/interface/newspaper/NewsWords_EquipHigh",
+    "kitchen_help": "@UI/interface/newspaper/NewsWords_Kitchen_Help",
+    "kitchen_help_high": "@UI/interface/newspaper/NewsWords_Kitchen_HelpHigh",
+    "restaurant_upgrades": [
+     50,
+     100,
+     3
+    ],
+    "hilite_scale": 0.65,
+    "hilite_offset": [
+     0,
+     -0.05,
+     0
+    ]
+   },
+   "doors": {
+    "hilite_scale": 1.0,
+    "hilite_offset": [
+     0,
+     0,
+     -1.0
+    ],
+    "text_hilite_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "phonebooth": {
+    "hilite_scale": 1.0,
+    "text_hilite_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "delivery_truck": {
+    "type": "driver",
+    "delivery_guy": {
+     "name": "Characters",
+     "elements": {
+      "dynamic_instance": {
+       "model_category": "@Ped_DeliveryGuy",
+       "model_name": "@?dup",
+       "casts_shadows": true,
+       "receives_shadows": true
+      },
+      "animation": {
+       "model_category": "@Ped_DeliveryGuy",
+       "model_name": "@?dup",
+       "always_update": true
+      },
+      "state_machine": {
+       "file": "@fsm/fsm_deliveryguy",
+       "state_default": "state_idle",
+       "state_idle": "state_idle"
+      },
+      "anim_update": {},
+      "blob_shadow": {
+       "ray_test_length": 3.0,
+       "large_dist": 1.0,
+       "small_dist": 0.25,
+       "large_radius": 0.75,
+       "small_radius": 0.33,
+       "lift": 0.1,
+       "intensity": 0.3,
+       "angle_fudge": 0.25
+      }
+     }
+    },
+    "fake_ned": {
+     "elements": {
+      "static_instance": {
+       "model_category": "@Ped_DeliveryGuy",
+       "model_name": "@Delivery_Truck_Driver",
+       "casts_shadows": true,
+       "receives_shadows": true
+      }
+     }
+    },
+    "elements": {
+     "dynamic_instance": {
+      "model_category": "@Ped_DeliveryGuy",
+      "model_name": "@Delivery_Truck",
+      "receives_shadows": true
+     },
+     "state_machine": {
+      "file": "@fsm/fsm_delivery_truck",
+      "state_default": "State_Driving",
+      "state_idle": "State_Driving"
+     },
+     "animation": {
+      "model_category": "@Ped_DeliveryGuy",
+      "model_name": "@Delivery_Truck"
+     },
+     "waypoint_mover": {
+      "distance_threshold": 0.6
+     },
+     "movement_logic": {
+      "default_logic": "waypoint_mover"
+     },
+     "waypoint_nav": {
+      "path": "Delivery_Enter_Path",
+      "dir": "forward",
+      "resolution": 0.2
+     },
+     "chef_linear_physics": {
+      "max_speed": 5.0,
+      "update_facing": true,
+      "flatten_facing": true,
+      "smooth_turning": true
+     },
+     "bounds_collision": {
+      "shape": "sphere",
+      "radius": 1.0,
+      "offset": [
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "dynamic_sound": {
+      "bank": "delivery_truck",
+      "sound": "car_loop",
+      "play": false
+     }
+    },
+    "spindle": {
+     "labels": [
+      "Chicken",
+      "Cow",
+      "Cheese",
+      "Fish",
+      "Veggie",
+      "Blank",
+      "Chicken",
+      "Cow",
+      "Cheese",
+      "Fish",
+      "Veggie",
+      "Blank"
+     ],
+     "elements": {
+      "dynamic_instance": {
+       "model_category": "@Ped_DeliveryGuy",
+       "model_name": "@Delivery_Truck",
+       "model_variation": "@JackpotWheel_01",
+       "receives_shadows": true
+      }
+     }
+    }
+   },
+   "pratfall": {
+    "ground_level": 0.0,
+    "plane_dist": 10.5,
+    "launch_angles": [
+     [
+      [
+       -2,
+       10,
+       0
+      ],
+      [
+       5,
+       13,
+       0
+      ]
+     ],
+     [
+      [
+       -6,
+       10,
+       0
+      ],
+      [
+       6,
+       13,
+       0
+      ]
+     ],
+     [
+      [
+       -5,
+       10,
+       0
+      ],
+      [
+       2,
+       13,
+       0
+      ]
+     ]
+    ]
+   },
+   "newspaper": {
+    "name": "paperboys_newspaper",
+    "elements": {
+     "dynamic_instance": {
+      "model_category": "@MapObjects/UI",
+      "model_name": "@UI_Newspaper",
+      "model_variation": 95.4,
+      "?a2": 0.0,
+      "?8d": 0
+     },
+     "?0e": "3ds",
+     "46.0": 85.0,
+     "4.0": "@diner_plain"
+    }
+   },
+   "84.0": 2.0,
+   "@diner": "?=",
+   "receives_shadows": true
+  },
+  "base": null,
+  "store": "91.45"
+ },
+ {
+  "v": {
+   "name": "@fastfood"
+  },
+  "base": "95.45",
+  "store": "b1.168"
+ },
+ {
+  "v": {
+   "name": "@diner",
+   "upgrade_prices": [
+    75,
+    25,
+    3,
+    50,
+    25
+   ],
+   "upgrade_prices_iph": [
+    25,
+    0,
+    11,
+    100,
+    0
+   ],
+   "upgrade_gold_prices_iph": [
+    1,
+    0,
+    6,
+    3,
+    0
+   ],
+   "menuboard": {
+    "text_color": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu_prices": [
+     0,
+     25,
+     50,
+     75
+    ],
+    "text_hilite_offset": [
+     0,
+     0.25,
+     0
+    ]
+   },
+   "newspaper_data": {
+    "intro_m": "@UI/interface/newspaper/Photo_RestaurantFire_Diner_MaleChef",
+    "fc_approve_m": "intro_m",
+    "fc_rejects_m": "intro_m",
+    "burned_down_m": "@cleanup_m",
+    "UI/interface/newspaper/Photo_RestaurantUpgrade_Diner_MaleChef": "@rats_m",
+    "UI/interface/newspaper/Photo_RestaurantRats_Diner_MaleChef": "@UI/interface/newspaper/Photo_RestaurantNormal_Diner_FemaleChef",
+    "chef_special_m": "intro_m",
+    "upgraded_m": "intro_m",
+    "good_day_m": "chef_special_m",
+    "bad_day_m": "fc_rejects_m",
+    "intro_f": "@UI/interface/newspaper/Photo_RestaurantFire_Diner_FemaleChef",
+    "fc_approve_f": "intro_f",
+    "fc_rejects_f": "intro_f",
+    "burned_down_f": "@cleanup_f",
+    "UI/interface/newspaper/Photo_RestaurantUpgrade_Diner_FemaleChef": "@?dup",
+    "rats_f": "@?dup",
+    "chef_special_f": "intro_f",
+    "upgraded_f": "intro_f",
+    "good_day_f": "chef_special_f",
+    "bad_day_f": "fc_rejects_f",
+    "intro_headline": "str:intro_headline",
+    "approve_headline": "str:approve_headline",
+    "reject_headline": "str:reject_headline",
+    "burned_headline": "str:burned_headline",
+    "special_headline": "str:special_headline",
+    "upgrade_headline": "str:upgrade_headline",
+    "good_day_headline": "str:good_day_headline",
+    "bad_day_headline": "str:bad_day_headline"
+   },
+   "phonebooth": {
+    "text_hilite_offset": [
+     0,
+     0.5,
+     0
+    ]
+   },
+   "pratfall": {
+    "ground_level": -0.617,
+    "UI/interface/newspaper/Photo_RestaurantRats_Diner_FemaleChef": [
+     0,
+     5,
+     10,
+     20
+    ]
+   },
+   "specials": {
+    "required": [
+     [
+      "fried_chicken",
+      "black_pepper_chicken"
+     ],
+     [
+      "hamburger",
+      "bbq_burger"
+     ],
+     [
+      "Macaroni_and_Cheese",
+      "spicy_mac_and_cheese"
+     ],
+     [
+      "hamburger",
+      "onion_burger"
+     ]
+    ],
+    "additional": [
+     [
+      "hamburger",
+      "jalapeno_burger"
+     ],
+     [
+      "Omelet",
+      "tex_mex_omelet"
+     ],
+     [
+      "pancakes",
+      "cinammon_pancakes"
+     ],
+     [
+      "Chili_Con_Carne",
+      "alarm_chili_con_carne"
+     ]
+    ]
+   }
+  },
+  "base": "95.45",
+  "store": "b1.169"
+ },
+ {
+  "v": {
+   "name": "@mexican",
+   "delivery_cost": 40,
+   "delivery_cost_gold": 1,
+   "jackpot_win_pct": 50,
+   "menuboard": {
+    "text_color": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu_prices": [
+     0,
+     50,
+     100,
+     3
+    ]
+   },
+   "upgrade_prices": [
+    3,
+    75,
+    7,
+    100,
+    50
+   ],
+   "upgrade_prices_iph": [
+    50,
+    0,
+    6,
+    9,
+    0
+   ],
+   "upgrade_gold_prices_iph": [
+    2,
+    0,
+    7,
+    4,
+    0
+   ],
+   "newspaper_data": {
+    "intro_m": "@UI/interface/newspaper/Photo_RestaurantNormal_Mexican_MaleChef",
+    "fc_approve_m": "intro_m",
+    "fc_rejects_m": "intro_m",
+    "burned_down_m": "@UI/interface/newspaper/Photo_RestaurantFire_Mexican_MaleChef",
+    "UI/interface/newspaper/Photo_RestaurantUpgrade_Diner_MaleChef": "@UI/interface/newspaper/Photo_RestaurantUpgrade_Mexican_MaleChef",
+    "UI/interface/newspaper/Photo_RestaurantRats_Diner_MaleChef": "@UI/interface/newspaper/Photo_RestaurantRats_Mexican_MaleChef",
+    "chef_special_m": "intro_m",
+    "upgraded_m": "intro_m",
+    "good_day_m": "chef_special_m",
+    "bad_day_m": "fc_rejects_m",
+    "intro_f": "@UI/interface/newspaper/Photo_RestaurantNormal_Mexican_FemaleChef",
+    "fc_approve_f": "intro_f",
+    "fc_rejects_f": "intro_f",
+    "burned_down_f": "@UI/interface/newspaper/Photo_RestaurantFire_Mexican_FemaleChef",
+    "UI/interface/newspaper/Photo_RestaurantUpgrade_Diner_FemaleChef": "@UI/interface/newspaper/Photo_RestaurantUpgrade_Mexican_FemaleChef",
+    "rats_f": "@?dup",
+    "chef_special_f": "intro_f",
+    "upgraded_f": "intro_f",
+    "good_day_f": "chef_special_f",
+    "bad_day_f": "fc_rejects_f",
+    "intro_headline": "str:intro_headline",
+    "approve_headline": "str:approve_headline",
+    "reject_headline": "str:reject_headline",
+    "burned_headline": "str:burned_headline",
+    "special_headline": "str:special_headline",
+    "upgrade_headline": "str:upgrade_headline",
+    "good_day_headline": "str:good_day_headline",
+    "bad_day_headline": "str:bad_day_headline"
+   },
+   "pratfall": {
+    "UI/interface/newspaper/Photo_RestaurantRats_Diner_FemaleChef": [
+     0,
+     10,
+     20,
+     40
+    ]
+   },
+   "specials": {
+    "required": [
+     [
+      "UI/interface/newspaper/Photo_RestaurantRats_Mexican_FemaleChef",
+      "tacos"
+     ],
+     [
+      "garlic_tacos",
+      "carne_asada"
+     ],
+     [
+      "carne_ensebollada",
+      "burritos"
+     ],
+     [
+      "burrito_sonora",
+      "chimichangas"
+     ]
+    ],
+    "additional": [
+     [
+      "Chimi_Con_Chile",
+      "nachos"
+     ],
+     [
+      "mediterranean_nachos",
+      "fajitas"
+     ],
+     [
+      "fajitas_sin_carne",
+      "enchiladas"
+     ],
+     [
+      "enchiladas_aromatico",
+      "tamale"
+     ]
+    ]
+   }
+  },
+  "base": "95.45",
+  "store": "b1.175"
+ },
+ {
+  "v": {
+   "name": "@italian",
+   "menuboard": {
+    "text_color": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu_prices": [
+     0,
+     75,
+     3,
+     16
+    ]
+   },
+   "delivery_cost": 40,
+   "delivery_cost_gold": 1,
+   "jackpot_win_pct": 50,
+   "upgrade_prices": [
+    16,
+    125,
+    450.0,
+    3,
+    75
+   ],
+   "upgrade_prices_iph": [
+    75,
+    0,
+    24,
+    7,
+    0
+   ],
+   "upgrade_gold_prices_iph": [
+    3,
+    0,
+    8,
+    5,
+    0
+   ],
+   "newspaper_data": {
+    "intro_m": "@UI/interface/newspaper/Photo_RestaurantNormal_Italian_MaleChef",
+    "fc_approve_m": "intro_m",
+    "fc_rejects_m": "intro_m",
+    "burned_down_m": "@UI/interface/newspaper/Photo_RestaurantFire_Italian_MaleChef",
+    "UI/interface/newspaper/Photo_RestaurantUpgrade_Diner_MaleChef": "@UI/interface/newspaper/Photo_RestaurantUpgrade_Italian_MaleChef",
+    "UI/interface/newspaper/Photo_RestaurantRats_Diner_MaleChef": "@UI/interface/newspaper/Photo_RestaurantRats_Italian_MaleChef",
+    "chef_special_m": "intro_m",
+    "upgraded_m": "intro_m",
+    "good_day_m": "chef_special_m",
+    "bad_day_m": "fc_rejects_m",
+    "intro_f": "@UI/interface/newspaper/Photo_RestaurantNormal_Italian_FemaleChef",
+    "fc_approve_f": "intro_f",
+    "fc_rejects_f": "intro_f",
+    "burned_down_f": "@UI/interface/newspaper/Photo_RestaurantFire_Italian_FemaleChef",
+    "UI/interface/newspaper/Photo_RestaurantUpgrade_Diner_FemaleChef": "@UI/interface/newspaper/Photo_RestaurantUpgrade_Italian_FemaleChef",
+    "rats_f": "@?dup",
+    "chef_special_f": "intro_f",
+    "upgraded_f": "intro_f",
+    "good_day_f": "chef_special_f",
+    "bad_day_f": "fc_rejects_f",
+    "intro_headline": "str:intro_headline",
+    "approve_headline": "str:approve_headline",
+    "reject_headline": "str:reject_headline",
+    "burned_headline": "str:burned_headline",
+    "special_headline": "str:special_headline",
+    "upgrade_headline": "str:upgrade_headline",
+    "good_day_headline": "str:good_day_headline",
+    "bad_day_headline": "str:bad_day_headline"
+   },
+   "pratfall": {
+    "UI/interface/newspaper/Photo_RestaurantRats_Diner_FemaleChef": [
+     0,
+     20,
+     40,
+     80
+    ]
+   },
+   "specials": {
+    "required": [
+     [
+      "UI/interface/newspaper/Photo_RestaurantRats_Italian_FemaleChef",
+      "spaghetti_and_meatballs"
+     ],
+     [
+      "spaghetti_pomadoro",
+      "ravioli"
+     ],
+     [
+      "ravioli_with_basil",
+      "italian_wedding_soup"
+     ],
+     [
+      "zuppa_italiana",
+      "pasta_carbonara"
+     ]
+    ],
+    "additional": [
+     [
+      "carbonara_yeehaw",
+      "chicken_parmesan"
+     ],
+     [
+      "herbal_chicken",
+      "calamari"
+     ],
+     [
+      "calamari_di_port_abello",
+      "Gnocchi_with_Bolognese"
+     ],
+     [
+      "UI/interface/newspaper/Photo_RestaurantRats_Italian_FemaleChef",
+      "Gnocchi_with_sweet_Bolognese"
+     ]
+    ]
+   }
+  },
+  "base": "95.45",
+  "store": "b1.192"
+ },
+ {
+  "v": {
+   "name": "@worldclass",
+   "menuboard": {
+    "text_color": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu_prices": [
+     0,
+     125,
+     11,
+     20
+    ]
+   },
+   "upgrade_prices": [
+    20,
+    16,
+    24,
+    11,
+    125
+   ],
+   "upgrade_prices_iph": [
+    125,
+    0,
+    1250.0,
+    6,
+    0
+   ],
+   "upgrade_gold_prices_iph": [
+    5,
+    0,
+    10,
+    7,
+    0
+   ],
+   "truck_cam_speed": 1.0,
+   "delivery_cost": 40,
+   "delivery_cost_gold": 1,
+   "jackpot_win_pct": 50,
+   "newspaper_data": {
+    "intro_m": "@UI/interface/newspaper/Photo_RestaurantNormal_Italian_MaleChef",
+    "fc_approve_m": "intro_m",
+    "fc_rejects_m": "intro_m",
+    "burned_down_m": "@UI/interface/newspaper/Photo_RestaurantFire_Worldclass_MaleChef",
+    "UI/interface/newspaper/Photo_RestaurantUpgrade_Diner_MaleChef": "@UI/interface/newspaper/Photo_RestaurantUpgrade_Worldclass_MaleChef",
+    "UI/interface/newspaper/Photo_RestaurantRats_Diner_MaleChef": "@UI/interface/newspaper/Photo_RestaurantRats_Worldclass_MaleChef",
+    "chef_special_m": "intro_m",
+    "upgraded_m": "intro_m",
+    "good_day_m": "chef_special_m",
+    "bad_day_m": "fc_rejects_m",
+    "intro_f": "@UI/interface/newspaper/Photo_RestaurantNormal_Italian_FemaleChef",
+    "fc_approve_f": "intro_f",
+    "fc_rejects_f": "intro_f",
+    "burned_down_f": "@?dup",
+    "UI/interface/newspaper/Photo_RestaurantUpgrade_Diner_FemaleChef": "@UI/interface/newspaper/Photo_RestaurantUpgrade_Worldclass_MaleChef",
+    "rats_f": "@UI/interface/newspaper/Photo_RestaurantRats_Worldclass_MaleChef",
+    "chef_special_f": "intro_f",
+    "upgraded_f": "intro_f",
+    "good_day_f": "chef_special_f",
+    "bad_day_f": "fc_rejects_f",
+    "intro_headline": "str:intro_headline",
+    "approve_headline": "str:approve_headline",
+    "reject_headline": "str:reject_headline",
+    "burned_headline": "str:burned_headline",
+    "special_headline": "str:special_headline",
+    "upgrade_headline": "str:upgrade_headline",
+    "good_day_headline": "str:good_day_headline",
+    "bad_day_headline": "str:bad_day_headline"
+   },
+   "doors": {
+    "text_hilite_offset": [
+     -1.25,
+     1.0,
+     0
+    ]
+   },
+   "specials": {
+    "required": [
+     [
+      "UI/interface/newspaper/Photo_RestaurantFire_Worldclass_FemaleChef",
+      "filet_mignon"
+     ],
+     [
+      "aromatic_beef",
+      "surf_and_turf"
+     ],
+     [
+      "volcanic_island",
+      "roast_duck"
+     ],
+     [
+      "peking_duck",
+      "prime_rib"
+     ]
+    ],
+    "additional": [
+     [
+      "blackened_cajun_prime_rib",
+      "chicken_liver_pate"
+     ],
+     [
+      "floral_pate",
+      "beef_stroganoff"
+     ],
+     [
+      "beef_and_caper_stroganoff",
+      "veal_stew"
+     ],
+     [
+      "veal_brassica_stew",
+      "swordfish"
+     ]
+    ]
+   },
+   "pratfall": {
+    "ground_level": 0.0,
+    "plane_dist": -10.5,
+    "launch_angles": [
+     [
+      [
+       0,
+       9,
+       0
+      ],
+      [
+       3,
+       12,
+       0
+      ]
+     ],
+     [
+      [
+       -3,
+       9,
+       0
+      ],
+      [
+       3,
+       12,
+       0
+      ]
+     ],
+     [
+      [
+       -3,
+       9,
+       0
+      ],
+      [
+       0,
+       12,
+       0
+      ]
+     ]
+    ],
+    "UI/interface/newspaper/Photo_RestaurantRats_Diner_FemaleChef": [
+     0,
+     40,
+     80,
+     160.0
+    ]
+   }
+  },
+  "base": "95.45",
+  "store": "b1.208"
+ },
+ {
+  "v": {
+   "name": "@asian",
+   "upgrade_prices": [
+    7,
+    175.0,
+    600.0,
+    9,
+    100
+   ],
+   "upgrade_prices_iph": [
+    100,
+    0,
+    1000.0,
+    400.0,
+    0
+   ],
+   "upgrade_gold_prices_iph": [
+    4,
+    0,
+    9,
+    6,
+    0
+   ],
+   "delivery_cost": 40,
+   "delivery_cost_gold": 1,
+   "jackpot_win_pct": 50,
+   "menuboard": {
+    "text_color": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu_prices": [
+     0,
+     100,
+     9,
+     7
+    ],
+    "text_hilite_offset": [
+     0,
+     0.25,
+     0
+    ]
+   },
+   "newspaper_data": {
+    "intro_m": "@UI/interface/newspaper/Photo_RestaurantFire_Diner_MaleChef",
+    "fc_approve_m": "intro_m",
+    "fc_rejects_m": "intro_m",
+    "burned_down_m": "@cleanup_m",
+    "UI/interface/newspaper/Photo_RestaurantUpgrade_Diner_MaleChef": "@UI/interface/newspaper/Photo_RestaurantUpgrade_Asian_MaleChef",
+    "UI/interface/newspaper/Photo_RestaurantRats_Diner_MaleChef": "@UI/interface/newspaper/Photo_RestaurantRats_Asian_MaleChef",
+    "chef_special_m": "intro_m",
+    "upgraded_m": "intro_m",
+    "good_day_m": "chef_special_m",
+    "bad_day_m": "fc_rejects_m",
+    "intro_f": "@UI/interface/newspaper/Photo_RestaurantFire_Diner_FemaleChef",
+    "fc_approve_f": "intro_f",
+    "fc_rejects_f": "intro_f",
+    "burned_down_f": "@cleanup_f",
+    "UI/interface/newspaper/Photo_RestaurantUpgrade_Diner_FemaleChef": "@UI/interface/newspaper/Photo_RestaurantUpgrade_Asian_FemaleChef",
+    "rats_f": "@UI/interface/newspaper/Photo_RestaurantRats_Asian_FemaleChef",
+    "chef_special_f": "intro_f",
+    "upgraded_f": "intro_f",
+    "good_day_f": "chef_special_f",
+    "bad_day_f": "fc_rejects_f",
+    "intro_headline": "str:intro_headline",
+    "approve_headline": "str:approve_headline",
+    "reject_headline": "str:reject_headline",
+    "burned_headline": "str:burned_headline",
+    "special_headline": "str:special_headline",
+    "upgrade_headline": "str:upgrade_headline",
+    "good_day_headline": "str:good_day_headline",
+    "bad_day_headline": "str:bad_day_headline"
+   },
+   "phonebooth": {
+    "text_hilite_offset": [
+     0,
+     0.5,
+     0
+    ]
+   },
+   "pratfall": {
+    "ground_level": -0.617,
+    "UI/interface/newspaper/Photo_RestaurantRats_Diner_FemaleChef": [
+     0,
+     30,
+     60,
+     120
+    ]
+   },
+   "specials": {
+    "required": [
+     [
+      "chicken_stir_fry",
+      "roundhouse_chicken"
+     ],
+     [
+      "pho",
+      "what_the_pho"
+     ],
+     [
+      "salmon_steak",
+      "salmon_zap"
+     ],
+     [
+      "orange_chicken",
+      "karate_chicken"
+     ]
+    ],
+    "additional": [
+     [
+      "Tofu_Fried_Rice",
+      "candied_tofu"
+     ],
+     [
+      "Lettuce_Wraps",
+      "texas_wraps"
+     ],
+     [
+      "Egg_Rolls",
+      "spring_rolls"
+     ],
+     [
+      "Fortune_Cookies",
+      "Misfortune_Cookies"
+     ]
+    ]
+   },
+   "delivery_truck": {
+    "type": "driver",
+    "delivery_guy": {
+     "name": "Characters",
+     "elements": {
+      "dynamic_instance": {
+       "model_category": "@Ped_DeliveryGuy",
+       "model_name": "@?dup",
+       "casts_shadows": true,
+       "receives_shadows": true
+      },
+      "animation": {
+       "model_category": "@Ped_DeliveryGuy",
+       "model_name": "@?dup",
+       "always_update": true
+      },
+      "state_machine": {
+       "file": "@fsm/fsm_deliveryguy",
+       "state_default": "state_idle",
+       "state_idle": "state_idle"
+      },
+      "anim_update": {},
+      "blob_shadow": {
+       "ray_test_length": 3.0,
+       "large_dist": 1.0,
+       "small_dist": 0.25,
+       "large_radius": 0.75,
+       "small_radius": 0.33,
+       "lift": 0.1,
+       "intensity": 0.3,
+       "angle_fudge": 0.25
+      }
+     }
+    },
+    "fake_ned": {
+     "elements": {
+      "static_instance": {
+       "model_category": "@Ped_DeliveryGuy",
+       "model_name": "@Delivery_Truck_Driver",
+       "casts_shadows": true,
+       "receives_shadows": true
+      }
+     }
+    },
+    "elements": {
+     "dynamic_instance": {
+      "model_category": "@Ped_DeliveryGuy",
+      "model_name": "@Delivery_Truck",
+      "receives_shadows": true
+     },
+     "state_machine": {
+      "file": "@fsm/fsm_delivery_truck",
+      "state_default": "State_Driving",
+      "state_idle": "State_Driving"
+     },
+     "animation": {
+      "model_category": "@Ped_DeliveryGuy",
+      "model_name": "@Delivery_Truck"
+     },
+     "waypoint_mover": {
+      "distance_threshold": 0.6
+     },
+     "movement_logic": {
+      "default_logic": "waypoint_mover"
+     },
+     "waypoint_nav": {
+      "path": "Delivery_Enter_Path",
+      "dir": "forward",
+      "resolution": 0.2
+     },
+     "chef_linear_physics": {
+      "max_speed": 2.7,
+      "update_facing": true,
+      "flatten_facing": true,
+      "smooth_turning": true
+     },
+     "bounds_collision": {
+      "shape": "sphere",
+      "radius": 1.0,
+      "offset": [
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     "dynamic_sound": {
+      "bank": "delivery_truck",
+      "sound": "car_loop",
+      "play": false
+     }
+    },
+    "spindle": {
+     "labels": [
+      "Chicken",
+      "Cow",
+      "Cheese",
+      "Fish",
+      "Veggie",
+      "Blank",
+      "Chicken",
+      "Cow",
+      "Cheese",
+      "Fish",
+      "Veggie",
+      "Blank"
+     ],
+     "elements": {
+      "dynamic_instance": {
+       "model_category": "@Ped_DeliveryGuy",
+       "model_name": "@Delivery_Truck",
+       "model_variation": "@JackpotWheel_01",
+       "receives_shadows": true
+      }
+     }
+    }
+   }
+  },
+  "base": "95.45",
+  "store": "b1.225"
+ },
+ {
+  "v": [
+   "farmersmarket_lines",
+   "farmersmarket_lines",
+   "blackmarket_lines",
+   "blackmarket_lines"
+  ],
+  "base": null,
+  "store": "b1.242"
+ },
+ {
+  "v": [
+   "tipline_lines",
+   "food_critic_phone_lines",
+   "market_lines"
+  ],
+  "base": null,
+  "store": "b1.245"
+ },
+ {
+  "v": {
+   "name": "paperboy",
+   "elements": {
+    "dynamic_instance": {
+     "model_category": "@Ped_DeliveryGuy",
+     "model_name": "@Ped_Paperboy",
+     "casts_shadows": true,
+     "receives_shadows": true
+    },
+    "animation": {
+     "model_category": "@Ped_DeliveryGuy",
+     "model_name": "@Ped_Paperboy"
+    },
+    "linear_projectile": {
+     "max_speed": 0.0,
+     "update_facing": true
+    },
+    "movement_logic": {
+     "default_logic": "waypoint_mover"
+    },
+    "waypoint_mover": {
+     "distance_threshold": 0.9
+    },
+    "waypoint_nav": {
+     "path": "Pratfall_Vehicle_Path",
+     "dir": "forward",
+     "resolution": 0.25
+    },
+    "state_machine": {
+     "file": "@fsm/fsm_paperboy",
+     "state_default": "State_Riding",
+     "state_idle": "state_idle"
+    },
+    "blob_shadow": {
+     "ray_test_length": 5.0,
+     "large_dist": 2.0,
+     "small_dist": 0.25,
+     "large_radius": 0.9,
+     "small_radius": 0.65,
+     "lift": 0.1,
+     "intensity": 0.3,
+     "angle_fudge": 1.0
+    },
+    "dynamic_sound": {
+     "sound": "bike",
+     "play": true
+    }
+   }
+  },
+  "base": null,
+  "store": "b1.249"
+ },
+ {
+  "v": 11.0,
+  "base": null,
+  "store": null
+ }
+]

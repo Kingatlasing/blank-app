@@ -1,0 +1,233 @@
+[
+ {
+  "v": {
+   "locked": true,
+   "restaurant": "diner",
+   "effect": "cost",
+   "onion_powder": 1
+  },
+  "base": null,
+  "store": "91.1"
+ },
+ {
+  "v": {
+   "gold_cost": 20,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.8"
+ },
+ {
+  "v": {
+   "gold_cost": 18,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.11"
+ },
+ {
+  "v": {
+   "gold_cost": 16,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.12"
+ },
+ {
+  "v": {
+   "gold_cost": 12,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.13"
+ },
+ {
+  "v": {
+   "gold_cost": 20,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.14"
+ },
+ {
+  "v": {
+   "gold_cost": 18,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.15"
+ },
+ {
+  "v": {
+   "gold_cost": 16,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.16"
+ },
+ {
+  "v": {
+   "gold_cost": 12,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.17"
+ },
+ {
+  "v": {
+   "gold_cost": 20,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.18"
+ },
+ {
+  "v": {
+   "gold_cost": 18,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.19"
+ },
+ {
+  "v": {
+   "gold_cost": 16,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.20"
+ },
+ {
+  "v": {
+   "gold_cost": 12,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.21"
+ },
+ {
+  "v": {
+   "gold_cost": 20,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.22"
+ },
+ {
+  "v": {
+   "gold_cost": 18,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.23"
+ },
+ {
+  "v": {
+   "gold_cost": 16,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.24"
+ },
+ {
+  "v": {
+   "gold_cost": 12,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.25"
+ },
+ {
+  "v": {
+   "gold_cost": 20,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.26"
+ },
+ {
+  "v": {
+   "gold_cost": 18,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.27"
+ },
+ {
+  "v": {
+   "gold_cost": 16,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.28"
+ },
+ {
+  "v": {
+   "gold_cost": 12,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.29"
+ },
+ {
+  "v": {
+   "gold_cost": 20,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.30"
+ },
+ {
+  "v": {
+   "gold_cost": 18,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.31"
+ },
+ {
+  "v": {
+   "gold_cost": 16,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.32"
+ },
+ {
+  "v": {
+   "gold_cost": 12,
+   "onion_powder": 20,
+   "cumin": 1
+  },
+  "base": "95.1",
+  "store": "91.33"
+ },
+ {
+  "v": 11.0,
+  "base": null,
+  "store": null
+ }
+]

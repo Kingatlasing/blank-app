@@ -1,0 +1,159 @@
+[
+ {
+  "v": [
+   [
+    true,
+    true,
+    true
+   ],
+   [
+    true,
+    true,
+    true
+   ],
+   [
+    true,
+    true,
+    true
+   ],
+   [
+    true,
+    true,
+    true
+   ]
+  ],
+  "base": null,
+  "store": "91.1"
+ },
+ {
+  "v": {
+   "name": "crowd_pleaser",
+   "cost": -1,
+   "cost_gold": 2
+  },
+  "base": null,
+  "store": "91.2"
+ },
+ {
+  "v": {
+   "name": "speed_guy",
+   "cost": 50,
+   "cost_gold": 1
+  },
+  "base": null,
+  "store": "91.6"
+ },
+ {
+  "v": {
+   "name": "knifeskills_guy",
+   "cost": 25,
+   "cost_gold": 1
+  },
+  "base": null,
+  "store": "91.7"
+ },
+ {
+  "v": {
+   "name": "grill_guy",
+   "cost": -1,
+   "cost_gold": 1
+  },
+  "base": null,
+  "store": "91.8"
+ },
+ {
+  "v": {
+   "name": "precision_guy",
+   "cost": 50,
+   "cost_gold": 1
+  },
+  "base": null,
+  "store": "91.9"
+ },
+ {
+  "v": {
+   "name": "dough_boy",
+   "cost": 50,
+   "cost_gold": 1
+  },
+  "base": null,
+  "store": "91.10"
+ },
+ {
+  "v": {
+   "name": "espritdecorps_guy",
+   "cost": 100,
+   "cost_gold": 1
+  },
+  "base": null,
+  "store": "91.11"
+ },
+ {
+  "v": {
+   "name": "pushthespecial_guy",
+   "cost": -1,
+   "cost_gold": 2
+  },
+  "base": null,
+  "store": "91.12"
+ },
+ {
+  "v": {
+   "name": "spice_guy",
+   "cost": -1,
+   "cost_gold": 2
+  },
+  "base": null,
+  "store": "91.13"
+ },
+ {
+  "v": {
+   "name": "fry_guy",
+   "cost": 100,
+   "cost_gold": 1
+  },
+  "base": null,
+  "store": "91.14"
+ },
+ {
+  "v": {
+   "name": "prodigy",
+   "cost": -1,
+   "cost_gold": 2
+  },
+  "base": null,
+  "store": "91.15"
+ },
+ {
+  "v": {
+   "name": "monkey",
+   "cost": -1,
+   "cost_gold": 2
+  },
+  "base": null,
+  "store": "91.16"
+ },
+ {
+  "v": {
+   "name": "assistant_manager_windowed",
+   "cost": 0,
+   "cost_gold": 5
+  },
+  "base": null,
+  "store": "91.17"
+ },
+ {
+  "v": {
+   "name": "assistant_manager",
+   "cost": 0,
+   "cost_gold": 5
+  },
+  "base": null,
+  "store": "91.18"
+ },
+ {
+  "v": 11.0,
+  "base": null,
+  "store": null
+ }
+]

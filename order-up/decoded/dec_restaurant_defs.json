@@ -1,0 +1,551 @@
+[
+ {
+  "v": "@assistant_defs",
+  "base": null,
+  "store": "91.7"
+ },
+ {
+  "v": "@gesture_defs",
+  "base": null,
+  "store": "91.8"
+ },
+ {
+  "v": "@util",
+  "base": null,
+  "store": "91.9"
+ },
+ {
+  "v": "@IsTStoreBuild",
+  "base": null,
+  "store": "91.10"
+ },
+ {
+  "v": "@new_cost",
+  "base": null,
+  "store": "91.11"
+ },
+ {
+  "v": [
+   [
+    2,
+    2,
+    0,
+    0
+   ],
+   [
+    3,
+    2,
+    0,
+    0
+   ],
+   [
+    2,
+    3,
+    0,
+    0
+   ],
+   [
+    2,
+    2,
+    1,
+    0
+   ],
+   [
+    3,
+    2,
+    1,
+    0
+   ],
+   [
+    2,
+    3,
+    1,
+    0
+   ],
+   [
+    3,
+    3,
+    1,
+    0
+   ],
+   [
+    3,
+    2,
+    2,
+    0
+   ],
+   [
+    2,
+    3,
+    2,
+    0
+   ],
+   [
+    2,
+    2,
+    3,
+    0
+   ],
+   [
+    3,
+    2,
+    3,
+    0
+   ],
+   [
+    1,
+    3,
+    2,
+    1
+   ],
+   [
+    2,
+    3,
+    2,
+    1
+   ],
+   [
+    2,
+    2,
+    3,
+    1
+   ],
+   [
+    1,
+    3,
+    3,
+    1
+   ],
+   [
+    1,
+    3,
+    2,
+    2
+   ],
+   [
+    2,
+    3,
+    2,
+    2
+   ],
+   [
+    1,
+    4,
+    2,
+    2
+   ],
+   [
+    0,
+    3,
+    2,
+    3
+   ],
+   [
+    0,
+    2,
+    3,
+    3
+   ],
+   [
+    1,
+    2,
+    3,
+    3
+   ],
+   [
+    1,
+    3,
+    4,
+    2
+   ],
+   [
+    0,
+    2,
+    4,
+    3
+   ],
+   [
+    0,
+    2,
+    3,
+    4
+   ],
+   [
+    1,
+    2,
+    3,
+    4
+   ],
+   [
+    0,
+    3,
+    3,
+    4
+   ],
+   [
+    0,
+    2,
+    4,
+    4
+   ],
+   [
+    0,
+    2,
+    3,
+    5
+   ],
+   [
+    0,
+    2,
+    2,
+    6
+   ],
+   [
+    0,
+    2,
+    1,
+    7
+   ],
+   [
+    0,
+    1,
+    2,
+    7
+   ]
+  ],
+  "base": null,
+  "store": "91.17"
+ },
+ {
+  "v": {},
+  "base": null,
+  "store": "91.18"
+ },
+ {
+  "v": {},
+  "base": null,
+  "store": "91.19"
+ },
+ {
+  "v": {
+   "Fish_Sticks": [
+    "Chili_Con_Carne",
+    "Cold_Sandwich",
+    "French_Onion_Soup",
+    "fried_chicken",
+    "Steak_and_Eggs",
+    "Country_Fried_Steak",
+    "Roast_Chicken_Diner",
+    "bbq_burger",
+    "spicy_mac_and_cheese",
+    "onion_burger",
+    "jalapeno_burger",
+    "tex_mex_omelet",
+    "cinammon_pancakes",
+    "alarm_chili_con_carne",
+    "black_pepper_chicken",
+    "base_recipes",
+    "customer_sets",
+    "set1",
+    "meat_lover",
+    "sugar_lover"
+   ],
+   "salty_sam": [
+    "Chili_Con_Carne",
+    "Cold_Sandwich",
+    "French_Onion_Soup",
+    "fried_chicken",
+    "Steak_and_Eggs",
+    "Country_Fried_Steak",
+    "Roast_Chicken_Diner",
+    "bbq_burger",
+    "spicy_mac_and_cheese",
+    "onion_burger",
+    "jalapeno_burger",
+    "tex_mex_omelet",
+    "French_Onion_Soup",
+    "Chili_Con_Carne",
+    "French_Onion_Soup",
+    "French_Onion_Soup",
+    "fried_chicken",
+    "Cold_Sandwich",
+    "Country_Fried_Steak",
+    "spicy_mac_and_cheese"
+   ],
+   "aromatic_lover": {
+    "diet_guy": [
+     "generic_00",
+     "generic_03",
+     "generic_04",
+     "generic_05",
+     "daylength",
+     "max_decay_time",
+     "max_rat_spawn_chance",
+     "max_inspector_spawn_chance",
+     "cleanup_silver_cost"
+    ]
+   },
+   "cleanup_gold_cost": 0.01,
+   "rats_silver_cost": 20,
+   "rats_gold_cost": 100,
+   "fire_silver_cost": 100,
+   "fire_gold_cost": 95.3,
+   "11.0": 4,
+   "1": "?0e",
+   "mexican": 2,
+   "tacos": 95.3
+  },
+  "base": null,
+  "store": "91.20"
+ },
+ {
+  "v": {
+   "Fish_Sticks": [
+    "chile_relleno",
+    "chimichangas",
+    "tortilla_soup",
+    "tamale",
+    "enchiladas",
+    "carne_asada",
+    "fajitas",
+    "garlic_tacos",
+    "carne_ensebollada",
+    "burrito_sonora",
+    "Chimi_Con_Chile",
+    "mediterranean_nachos",
+    "fajitas_sin_carne",
+    "enchiladas_aromatico",
+    "sweet_tamale",
+    "price",
+    "gold_price",
+    "italian",
+    "Bruschetta",
+    "Pizza"
+   ],
+   "salty_sam": [
+    "chile_relleno",
+    "chimichangas",
+    "tortilla_soup",
+    "tamale",
+    "enchiladas",
+    "carne_asada",
+    "fajitas",
+    "garlic_tacos",
+    "carne_ensebollada",
+    "burrito_sonora",
+    "Chimi_Con_Chile",
+    "mediterranean_nachos",
+    "chile_relleno",
+    "Chimi_Con_Chile",
+    "tamale",
+    "fajitas",
+    "enchiladas",
+    "mediterranean_nachos",
+    "burrito_sonora",
+    "carne_ensebollada"
+   ],
+   "Spaghetti_and_Meatballs": 95.3,
+   "11.0": 4,
+   "1": "?0e",
+   "Calamari": 25,
+   "cleanup_gold_cost": 0.01,
+   "rats_silver_cost": 20,
+   "rats_gold_cost": 100,
+   "fire_silver_cost": 100,
+   "fire_gold_cost": 95.3,
+   "mexican": 3
+  },
+  "base": null,
+  "store": "91.64"
+ },
+ {
+  "v": {
+   "Fish_Sticks": [
+    "Italian_Wedding_Soup",
+    "Roast_Chicken",
+    "Ravioli",
+    "Risotto",
+    "Chicken_Parmesan",
+    "Gnocchi_with_Bolognese",
+    "Pasta_Carbonara",
+    "spaghetti_pomadoro",
+    "ravioli_with_basil",
+    "zuppa_italiana",
+    "carbonara_yeehaw",
+    "herbal_chicken",
+    "calamari_di_port_abello",
+    "Gnocchi_with_sweet_Bolognese",
+    "spaghetti_veggie_meatballs",
+    "worldclass",
+    "Ceviche",
+    "Veal_Stew",
+    "Roast_Duck",
+    "Lamb_Kabobs"
+   ],
+   "salty_sam": [
+    "Italian_Wedding_Soup",
+    "Roast_Chicken",
+    "Ravioli",
+    "Risotto",
+    "Chicken_Parmesan",
+    "Gnocchi_with_Bolognese",
+    "Pasta_Carbonara",
+    "spaghetti_pomadoro",
+    "ravioli_with_basil",
+    "zuppa_italiana",
+    "carbonara_yeehaw",
+    "herbal_chicken",
+    "Ravioli",
+    "spaghetti_pomadoro",
+    "Gnocchi_with_Bolognese",
+    "herbal_chicken",
+    "zuppa_italiana",
+    "Risotto",
+    "carbonara_yeehaw",
+    "Ravioli"
+   ],
+   "Spaghetti_and_Meatballs": 95.3,
+   "11.0": 1,
+   "1": "?0e",
+   "Calamari": 50,
+   "cleanup_gold_cost": 0.01,
+   "rats_silver_cost": 20,
+   "rats_gold_cost": 100,
+   "fire_silver_cost": 100,
+   "fire_gold_cost": 95.3,
+   "mexican": 4
+  },
+  "base": null,
+  "store": "91.87"
+ },
+ {
+  "v": {
+   "Fish_Sticks": [
+    "Shrimp_Tempura",
+    "Chicken_Liver_Pate",
+    "Swordfish",
+    "Filet_Mignon",
+    "Fugu",
+    "Prime_Rib",
+    "Surf_and_Turf",
+    "aromatic_beef",
+    "volcanic_island",
+    "peking_duck",
+    "blackened_cajun_prime_rib",
+    "floral_pate",
+    "beef_and_caper_stroganoff",
+    "veal_brassica_stew",
+    "herb_crusted_swordfish",
+    "asian",
+    "chicken_stir_fry",
+    "vegetable_tempura",
+    "spicy_tuna_roll",
+    "pho"
+   ],
+   "salty_sam": [
+    "Shrimp_Tempura",
+    "Chicken_Liver_Pate",
+    "Swordfish",
+    "Filet_Mignon",
+    "Fugu",
+    "Prime_Rib",
+    "Surf_and_Turf",
+    "aromatic_beef",
+    "volcanic_island",
+    "peking_duck",
+    "blackened_cajun_prime_rib",
+    "floral_pate",
+    "volcanic_island",
+    "floral_pate",
+    "Swordfish",
+    "blackened_cajun_prime_rib",
+    "Surf_and_Turf",
+    "Fugu",
+    "Chicken_Liver_Pate",
+    "aromatic_beef"
+   ],
+   "Spaghetti_and_Meatballs": 95.3,
+   "11.0": 2,
+   "1": "?0e",
+   "Calamari": 1,
+   "cleanup_gold_cost": 0.01,
+   "rats_silver_cost": 20,
+   "rats_gold_cost": 100,
+   "fire_silver_cost": 100,
+   "fire_gold_cost": 95.3,
+   "mexican": 6
+  },
+  "base": null,
+  "store": "91.108"
+ },
+ {
+  "v": {
+   "Fish_Sticks": [
+    "dumplings",
+    "Tofu_Fried_Rice",
+    "Lettuce_Wraps",
+    "Pork_Katsu",
+    "Egg_Rolls",
+    "orange_chicken",
+    "Fortune_Cookies",
+    "roundhouse_chicken",
+    "what_the_pho",
+    "salmon_zap",
+    "candied_tofu",
+    "texas_wraps",
+    "spring_rolls",
+    "karate_chicken",
+    "misfortune_cookies",
+    "fortified_chef",
+    "io",
+    "std:io",
+    "verify",
+    "print"
+   ],
+   "salty_sam": [
+    "dumplings",
+    "Tofu_Fried_Rice",
+    "Lettuce_Wraps",
+    "Pork_Katsu",
+    "Egg_Rolls",
+    "orange_chicken",
+    "Fortune_Cookies",
+    "roundhouse_chicken",
+    "what_the_pho",
+    "salmon_zap",
+    "candied_tofu",
+    "texas_wraps",
+    "dumplings",
+    "Pork_Katsu",
+    "Egg_Rolls",
+    "Fortune_Cookies",
+    "roundhouse_chicken",
+    "salmon_zap",
+    "candied_tofu",
+    "texas_wraps"
+   ],
+   "Spaghetti_and_Meatballs": 95.3,
+   "11.0": 3,
+   "1": "?0e",
+   "Calamari": 100,
+   "cleanup_gold_cost": 0.01,
+   "rats_silver_cost": 20,
+   "rats_gold_cost": 100,
+   "fire_silver_cost": 100,
+   "fire_gold_cost": 95.3,
+   "mexican": 5
+  },
+  "base": null,
+  "store": "b1.129"
+ },
+ {
+  "v": {},
+  "base": null,
+  "store": "b1.150"
+ },
+ {
+  "v": 11.0,
+  "base": null,
+  "store": null
+ }
+]

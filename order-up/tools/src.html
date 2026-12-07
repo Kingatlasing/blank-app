@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Order Up 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: an arcade cooking game, loud and bright
+   IDEA the original Order Up!! To Go kitchen, rebuilt from the game's own files
+   PICTURE the decoded 3D Burger Face kitchen fills the screen; HUD art is the game's own
+   COLOUR sky #8fc6ec, ticket cream #fbf6e1, burger red #d8261c, cheese #ffc21a, ink #2a1608
+   TYPE Lilita One display + Nunito
+   LAYOUT 956x440 landscape stage scaled to the phone; rotated when held upright */
+:root{color-scheme:light;--sky:#8fc6ec;--cream:#fbf6e1;--red:#d8261c;--cheese:#ffc21a;--ink:#2a1608;--green:#3dbb3a}
+:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#120c06;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{position:fixed;left:0;top:0;overflow:hidden;background:var(--sky)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage{position:absolute;left:0;top:0;width:956px;height:440px;transform-origin:0 0;pointer-events:none;font-family:"Nunito",system-ui,sans-serif;color:var(--ink)}
+#stage *{pointer-events:auto}
+.d{font-family:"Lilita One","Arial Black",sans-serif;letter-spacing:.01em}
+.out{color:#fff;text-shadow:0 2px 0 #2a1608,2px 0 0 #2a1608,-2px 0 0 #2a1608,0 -2px 0 #2a1608,2px 2px 0 #2a1608}
+#stage .layer{position:absolute;inset:0;pointer-events:none}
+[hidden]{display:none!important}
+/* buttons */
+.btn{position:relative;border:0;background:url(ui/btn.webp) center/100% 100% no-repeat;width:220px;height:52px;font:24px "Lilita One",sans-serif;color:#fff;text-shadow:0 2px 0 #8a3c00;cursor:pointer;padding:0 0 4px}
+.btn:active{transform:translateY(2px) scale(.98)}
+.btn.sm{width:150px;height:40px;font-size:18px}
+/* title */
+#title{background:linear-gradient(90deg,rgba(18,12,6,.55),rgba(18,12,6,0) 60%)}
+#logo{position:absolute;left:44px;top:26px;width:330px}
+#bfsticker{position:absolute;right:40px;bottom:30px;width:150px;transform:rotate(6deg)}
+#titlebtns{position:absolute;left:96px;top:290px;display:flex;flex-direction:column;gap:10px}
+#titletag{position:absolute;left:52px;top:262px;font-size:15px;color:#fff;font-weight:900;text-shadow:0 1px 2px #000}
+#loadbar{position:absolute;left:96px;top:310px;width:220px;height:16px;border-radius:9px;background:#2a1608;border:3px solid #fff}
+#loadfill{height:100%;width:0;background:var(--cheese);border-radius:6px}
+#loadtxt{position:absolute;left:96px;top:334px;color:#fff;font-weight:900;font-size:14px;text-shadow:0 1px 2px #000}
+/* hud */
+#hud .pill{position:absolute;display:flex;align-items:center;gap:6px;background:rgba(42,22,8,.78);border:2px solid #fff;border-radius:18px;padding:2px 12px 2px 6px;color:#fff;font:20px "Lilita One",sans-serif}
+#coins{right:58px;top:8px}
+#coins img{height:22px}
+#daypill{right:58px;top:46px;font-size:15px!important}
+#pauseb{position:absolute;right:10px;top:8px;width:40px;height:40px;border:0;background:url(ui/pause.webp) center/contain no-repeat;cursor:pointer}
+#reel{position:absolute;left:8px;top:6px;display:flex;gap:6px}
+.mini{position:relative;width:52px;height:70px;border:0;padding:0;background:url(ui/miniticket.webp) center/100% 100% no-repeat;cursor:pointer}
+.mini img.m{position:absolute;left:7px;top:22px;width:38px}
+.mini img.f{position:absolute;right:-6px;bottom:-6px;width:24px}
+.mini.on{filter:drop-shadow(0 0 4px #ffe15a) drop-shadow(0 0 3px #ffe15a);transform:translateY(3px)}
+.mini.ready::after{content:"✓";position:absolute;left:3px;top:3px;font:16px "Lilita One";color:var(--green)}
+#ticket{position:absolute;left:8px;top:84px;width:196px;padding:10px 10px 8px;background:var(--cream);border-radius:4px 4px 10px 4px;box-shadow:0 3px 0 rgba(0,0,0,.25);background-image:repeating-linear-gradient(transparent 0 25px,#e7c9b9 25px 26px)}
+#ticket::before{content:"";position:absolute;right:30px;top:0;bottom:0;width:1px;background:#e1a9a0}
+#tk_head{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+#tk_pic{width:62px;height:46px;object-fit:contain}
+#tk_name{font:16px/1.05 "Lilita One",sans-serif;color:var(--red)}
+.row{display:flex;align-items:center;gap:6px;height:40px;border:0;background:none;width:100%;padding:0 2px;text-align:left;font:800 13px/1.1 Nunito,sans-serif;color:var(--ink);cursor:pointer;border-radius:6px}
+.row img{width:46px;height:34px;object-fit:contain}
+.row .g{margin-left:auto;font:13px "Lilita One";color:var(--green)}
+.row.todo:hover,.row.todo.hint{background:rgba(255,193,26,.35)}
+.row.todo.hint{animation:pulse 1s infinite}
+.row.cook{opacity:.75}
+.row.cook .g{color:#c47300}
+.row.off{opacity:.35;pointer-events:none}
+@keyframes pulse{50%{background:rgba(255,193,26,.75)}}
+#tk_temp{display:flex;align-items:center;gap:6px;margin-top:2px;font:800 12px Nunito;color:#7a5a3a}
+#tk_temp i{flex:1;height:8px;border-radius:5px;background:linear-gradient(90deg,#3a8ee8,#3dbb3a 45%,#e8402a)}
+#tk_temp b{width:10px;height:14px;border-radius:3px;background:#2a1608;position:relative}
+#happy{position:absolute;left:162px;top:92px;width:38px}
+#meterbox{position:absolute;left:330px;top:10px;width:300px;height:80px}
+#meterimg{position:absolute;left:0;top:0;width:300px}
+#needle{position:absolute;top:-6px;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid #ffd400;filter:drop-shadow(0 2px 0 #2a1608);margin-left:-11px}
+#metertxt{position:absolute;left:0;right:0;top:58px;text-align:center;font-size:16px}
+#pips{position:absolute;left:0;right:0;top:20px;display:flex;justify-content:center;gap:8px}
+#pips i{width:22px;height:22px;border-radius:50%;border:3px solid #fff;background:rgba(42,22,8,.5)}
+#pips i.on{background:var(--cheese)}
+#gest{position:absolute;left:640px;top:150px;width:96px;opacity:.85;pointer-events:none;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+#ring{position:absolute;border-radius:50%;border:5px solid #fff;pointer-events:none;box-shadow:0 0 0 2px #2a1608}
+#ringt{position:absolute;border-radius:50%;border:4px dashed #3dbb3a;pointer-events:none}
+#pour{position:absolute;left:640px;top:130px;width:34px;height:170px;border:3px solid #fff;border-radius:10px;background:rgba(42,22,8,.55);overflow:hidden}
+#pourfill{position:absolute;left:0;right:0;bottom:0;background:#6b3a1a}
+#pourline{position:absolute;left:-2px;right:-2px;height:3px;background:#3dbb3a;bottom:85%;box-shadow:0 0 0 1px #fff}
+#acts{position:absolute;right:12px;bottom:58px;display:flex;flex-direction:column;gap:8px;align-items:center}
+#plateb,#trashb{border:0;cursor:pointer;background:center/contain no-repeat}
+#plateb{width:104px;height:78px;background-image:url(ui/plate.webp)}
+#trashb{width:76px;height:60px;background-image:url(ui/trash.webp)}
+#plateb.dis{filter:grayscale(1);opacity:.5}
+#plateb.glow,#bellb.glow{animation:glow 0.8s infinite alternate}
+@keyframes glow{to{filter:drop-shadow(0 0 10px #ffe15a) drop-shadow(0 0 6px #fff)}}
+#nav{position:absolute;left:300px;right:300px;bottom:6px;display:flex;align-items:center;justify-content:center;gap:10px}
+#nav button{width:70px;height:34px;border:0;cursor:pointer;background:url(ui/swipe_bottom.webp) no-repeat;background-size:200% 100%}
+#navr{background-position:100% 0!important}
+#navname{min-width:150px;text-align:center;font-size:18px}
+#dots{position:absolute;left:0;right:0;bottom:-2px;display:flex;justify-content:center;gap:5px;pointer-events:none}
+#dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.5)}
+#dots i.on{background:#fff}
+#dots i.busy{background:var(--cheese)}
+#bellb{position:absolute;left:378px;bottom:52px;width:200px}
+#toast{position:absolute;left:0;right:0;top:118px;text-align:center;font-size:30px;pointer-events:none;transition:opacity .3s}
+/* talk + tips */
+#say{position:absolute;left:220px;right:130px;bottom:14px;min-height:84px;background:#fff;border:3px solid #2a1608;border-radius:18px;padding:10px 16px 10px 16px;box-shadow:0 4px 0 rgba(0,0,0,.3);cursor:pointer;z-index:5}
+#say h4{margin:0 0 2px;font:15px "Lilita One";color:var(--red)}
+#say p{margin:0;font:800 15px/1.3 Nunito,sans-serif}
+#say small,.tap{display:block;text-align:right;font:12px "Lilita One";color:#9a7b5c;margin-top:4px}
+#tip{position:absolute;left:250px;top:76px;width:456px;background:var(--cream);border:4px solid #2a1608;border-radius:16px;padding:14px 18px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.3);cursor:pointer;z-index:6}
+#tip img{max-width:240px;max-height:150px;display:block;margin:0 auto 8px}
+#tip p{margin:0;font:800 17px/1.3 Nunito,sans-serif}
+.c1{color:#7d8794}.c3{color:var(--green)}.c6{color:#d79b00}
+#veil{position:absolute;inset:0;background:rgba(18,12,6,.25);z-index:4}
+/* overlays */
+#restlist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.rbtn small{display:block;font:700 12px Nunito,sans-serif;opacity:.85}.mini .mt{display:block;font:800 11px Nunito,sans-serif;color:#3a2010;padding:4px;line-height:1.1}
+.panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(18,12,6,.55);z-index:8}
+.card{position:relative;background:var(--cream);border:4px solid #2a1608;border-radius:18px;padding:18px 24px;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.35)}
+#reveal .card{width:440px}
+#rv_pic{width:170px}
+#rv_badge{position:absolute;right:30px;top:36px;width:120px;transform:rotate(8deg)}
+#rv_name{font-size:26px;color:var(--red)}
+#rv_lines{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;margin:8px 0;font:800 14px Nunito;text-align:left}
+#rv_coins{font-size:30px;display:flex;align-items:center;justify-content:center;gap:8px}
+#rv_coins img{height:30px}
+#day .card{width:560px}
+#menugrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0 14px;background:#1d140c;border:6px solid #b38a4a;border-radius:6px;padding:10px}
+#menugrid div{background:rgba(255,255,255,.06);border-radius:6px;padding:4px;font:700 10px/1.1 Nunito;color:#fff}
+#menugrid img{width:100%;height:46px;object-fit:contain}
+#menugrid .lk img{opacity:.45;filter:grayscale(1)}
+#unl{display:flex;align-items:center;gap:12px;justify-content:center;font-size:20px;color:var(--red);margin-bottom:8px}
+#unl img{height:60px}
+#eod .card{width:460px;background:#14233f url(ui/eod.webp) center/cover;color:#fff;border-color:#f2c65a}
+#eod h2{margin:0 0 8px;font-size:40px}
+.stat{display:flex;justify-content:space-between;font:900 17px Nunito;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.3)}
+#pausep .card{display:flex;flex-direction:column;gap:10px;align-items:center}
+#confirm .card{width:420px}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="gl"></canvas>
+<div id="stage">
+ <div id="title" class="layer">
+  <img id="logo" src="ui/logo.webp" alt="Order Up!! To Go">
+  <div id="titletag">Burger Face drive-thru, rebuilt in 3D from the original game files</div>
+  <div id="loadbar"><div id="loadfill"></div></div>
+  <div id="loadtxt">Loading...</div>
+  <div id="titlebtns" hidden>
+   <button class="btn" id="b_play">Play</button>
+   <button class="btn sm" id="b_tut">Tutorial</button>
+   <button class="btn sm" id="b_rest">Restaurants</button>
+   <button class="btn sm" id="b_new">New Game</button>
+  </div>
+  <img id="bfsticker" src="ui/bf_sticker.webp" alt="">
+ </div>
+ <div id="hud" class="layer" hidden>
+  <div id="reel"></div>
+  <div id="ticket" hidden>
+   <div id="tk_head"><img id="tk_pic" alt=""><div id="tk_name" class="d"></div></div>
+   <div id="tk_rows"></div>
+   <div id="tk_temp"><span>Temp</span><i></i><b></b></div>
+  </div>
+  <img id="happy" alt="" hidden>
+  <div class="pill" id="coins"><img src="ui/coin.webp" alt=""><span id="coinn">0</span></div>
+  <div class="pill d" id="daypill">Day 1</div>
+  <button id="pauseb" aria-label="Pause"></button>
+  <div id="meterbox" hidden><img id="meterimg" src="ui/meter.webp" alt=""><div id="needle"></div><div id="pips"></div><div id="metertxt" class="d out"></div></div>
+  <img id="gest" alt="" hidden>
+  <div id="ring" hidden></div><div id="ringt" hidden></div>
+  <div id="pour" hidden><div id="pourfill"></div><div id="pourline"></div></div>
+  <div id="acts" hidden><button id="plateb" aria-label="Plate"></button><button id="trashb" aria-label="Trash"></button></div>
+  <img id="bellb" src="ui/btn.webp" alt="" hidden>
+  <div id="nav"><button id="navl" aria-label="Previous station"></button><div id="navname" class="d out"></div><button id="navr" aria-label="Next station"></button><div id="dots"></div></div>
+  <div id="toast" class="d out"></div>
+ </div>
+ <div id="veil" hidden></div>
+ <div id="say" hidden><h4>Assistant Manager</h4><p id="saytxt"></p><small>Tap Screen to Continue</small></div>
+ <div id="tip" hidden><img id="tipimg" alt=""><p id="tiptxt"></p><span class="tap">Tap Screen to Continue</span></div>
+ <div id="reveal" class="panel" hidden><div class="card"><img id="rv_pic" alt=""><img id="rv_badge" alt=""><div id="rv_name" class="d"></div><div id="rv_lines"></div><div id="rv_coins" class="d"><img src="ui/coin.webp" alt=""><span id="rv_c"></span></div><span class="tap">Tap Screen to Continue</span></div></div>
+ <div id="day" class="panel" hidden><div class="card"><div class="d" style="font-size:34px;color:var(--red)" id="day_t">Day 1</div><div id="unl" class="d" hidden></div><div id="menugrid"></div><button class="btn" id="b_start">Start Day</button></div></div>
+ <div id="eod" class="panel" hidden><div class="card"><h2 class="d out">End of Day!</h2><div id="eodstats"></div><br><button class="btn" id="b_next">Continue</button></div></div>
+ <div id="pausep" class="panel" hidden><div class="card"><div class="d" style="font-size:30px">Paused</div><button class="btn" id="b_res">Resume</button><button class="btn sm" id="b_mus">Music: On</button><button class="btn sm" id="b_quit">Quit to Title</button></div></div>
+ <div id="confirm" class="panel" hidden><div class="card"><p style="font:800 17px Nunito">Start a new game? Your coins, days and unlocked menu items will be reset.</p><button class="btn sm" id="c_yes">Reset</button> <button class="btn sm" id="c_no">Cancel</button></div></div>
+</div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+const D=__DATA__;
+const $=id=>document.getElementById(id);
+const app=$('app'),stage=$('stage'),cv=$('gl');
+/* ---------- layout: landscape stage, rotated when the phone is upright ---------- */
+let AW=956,AH=440,S=1,OX=0,OY=0,ROT=false;
+/* visible status line: any startup problem is written on screen instead of leaving a blank page */
+function showErr(msg){let e=$('errbox');if(!e){e=document.createElement('div');e.id='errbox';e.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#fff;color:#2a1608;border:3px solid #d8261c;border-radius:10px;padding:8px 12px;font:700 14px/1.3 Nunito,system-ui,sans-serif;max-height:40vh;overflow:auto';document.body.appendChild(e);}
+ const p=document.createElement('div');p.textContent=String(msg).slice(0,300);e.appendChild(p);}
+addEventListener('error',e=>showErr('Error: '+(e.message||e)));
+addEventListener('unhandledrejection',e=>showErr('Error: '+((e.reason&&e.reason.message)||e.reason)));
+const PHONE=Math.min(screen.width,screen.height)<600;
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:!PHONE,powerPreference:'high-performance'});}
+catch(e){showErr('This device or view could not start 3D graphics (WebGL). Try opening the game in Safari or Chrome.');throw e;}
+renderer.setPixelRatio(Math.min(devicePixelRatio,PHONE?1.5:2));renderer.outputColorSpace=THREE.SRGBColorSpace;
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();showErr('3D graphics were reset by the device (it may be low on memory). Reload the page to continue.');});
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fc6ec);
+const cam=new THREE.PerspectiveCamera(34,2,0.1,200);
+function layout(){const vw=innerWidth||document.documentElement.clientWidth,vh=innerHeight||document.documentElement.clientHeight;if(!vw||!vh)return;ROT=vh>vw;AW=ROT?vh:vw;AH=ROT?vw:vh;
+ app.style.width=AW+'px';app.style.height=AH+'px';app.style.transform=ROT?'rotate(90deg) translateY(-100%)':'none';app.style.transformOrigin='0 0';
+ renderer.setSize(AW,AH,false);cam.aspect=AW/AH;cam.updateProjectionMatrix();
+ S=Math.min(AW/956,AH/440);OX=(AW-956*S)/2;OY=(AH-440*S)/2;stage.style.transform=`translate(${OX}px,${OY}px) scale(${S})`;}
+addEventListener('resize',layout);layout();
+try{new ResizeObserver(layout).observe(document.documentElement);}catch(e){}
+setInterval(()=>{const vw=innerWidth,vh=innerHeight;if(vw&&vh&&(Math.max(vw,vh)!==AW||Math.min(vw,vh)!==AH))layout();},1000);
+const toApp=e=>ROT?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY};
+/* ---------- save ---------- */
+const KEY='orderup3d.save';
+const fresh=()=>({coins:0,day:1,tut:false,unlocked:1,served:{},total:0,perfect:0,music:true});
+let SAVE=fresh();try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)SAVE=Object.assign(fresh(),s);}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(SAVE));}catch(e){}};
+/* ---------- audio ---------- */
+const AU='audio/';let music=null,vo=null;const loops={};
+function sfx(n,v=.8){try{const a=new Audio(AU+n+'.mp3');a.volume=v;a.play().catch(()=>{});return a;}catch(e){}}
+function loop(n,on,v=.5){if(on&&!loops[n]){const a=new Audio(AU+n+'.mp3');a.loop=true;a.volume=v;a.play().catch(()=>{});loops[n]=a;}else if(!on&&loops[n]){loops[n].pause();delete loops[n];}}
+function playMusic(n){if(music&&music._n===n)return;if(music)music.pause();music=null;if(!SAVE.music)return;music=new Audio(AU+n+'.mp3');music._n=n;music.loop=true;music.volume=.35;music.play().catch(()=>{});}
+function playVO(n){if(vo)vo.pause();vo=null;if(!D.vo.includes(n))return null;vo=new Audio(AU+n+'.mp3');vo.volume=1;vo.play().catch(()=>{});return vo;}
+/* ---------- data ---------- */
+const ING={
+ beef_patty_drop:{st:'grill',flip:1,T:7,m:'hamburgerpatty',s:['raw','partial','cooked','burnt'],r:'beef_patty_raw',d:'beef_patty_prepared',n:'Burger Patty',sc:1,fall:'rest_fall_patty'},
+ girthburger_drop:{st:'grill',flip:1,T:9,m:'hamburgerpatty',s:['raw','partial','cooked','burnt'],r:'beef_patty_raw',d:'beef_patty_prepared',n:'Girth Patty',sc:1.3,fall:'rest_fall_patty'},
+ slider_drop:{st:'grill',flip:1,T:5,m:'hamburgerpatty',s:['raw','partial','cooked','burnt'],r:'beef_patty_raw',d:'beef_patty_prepared',n:'Slider Patty',sc:.7,fall:'rest_fall_patty'},
+ bacon_grill:{st:'grill',flip:1,T:6,m:'bacon',s:['raw','raw','cooked','burnt'],r:'bacon_raw',d:'bacon_cooked',n:'Bacon',sc:.9,fall:'rest_fall_patty'},
+ steak_fry_drop:{st:'grill',flip:1,T:8,m:'steak',s:['raw','raw','cooked','burned'],r:'beef_steak_raw',d:'steak_prepared',n:'Steak',sc:1,fall:'rest_fall_patty'},
+ egg_crack:{st:'grill',flip:1,T:5,m:'egg_overeasy',s:['raw','raw','cooked','burned'],r:'egg_whole',d:'cooked_egg_prepared',n:'Egg',sc:1,fall:'eggcrack'},
+ pancake_batter_pour:{st:'grill',flip:1,T:6,m:'pancake',s:['batter','partial','perfect','burnt'],r:'batter_raw',d:'pancake_prepared',n:'Pancake',sc:1,fall:'rest_fall_eggpourout'},
+ potato_julienned_fry:{st:'fryer',T:9,m:'potato_frenchfry',s:['raw','raw','cooked','burnt'],r:'french_fries_raw',d:'french_fries_prepared',n:'French Fries',sc:.55},
+ filet_o_face_fry:{st:'fryer',T:10,m:'filetoface_fry',s:['raw','raw','cooked','burnt'],r:'fish_sticks_raw',d:'fish_sticks_prepared',n:'Fish Filet',sc:.55},
+ choker_fry:{st:'fryer',T:10,m:'filetoface_fry',s:['raw','raw','cooked','burnt'],r:'beef_steak_breaded',d:'beef_steak_breaded_browned',n:'Choker Fry',sc:.55},
+ lettuce_leaf:{st:'board',mode:'leaf',k:4,m:'lettuce',r:'lettuce_leaf_whole',d:'lettuce_leaf_leafed',n:'Lettuce',sc:1.2},
+ tomato_drop:{st:'board',mode:'slice',k:7,m:'tomato_drop',r:'tomato_whole',d:'tomato_sliced',n:'Tomato',sc:1.2,fall:'rest_fall_tomato'},
+ cheese_grate:{st:'board',mode:'grate',k:8,m:null,r:'cheese_raw',d:'grated_cheese_prepared',n:'Cheese',sc:1},
+ soda_brown:{st:'soda',mode:'pour',tap:1,m:'cup_cola',r:'drink_brown',d:'drink_done',n:'Drink-Drink',col:'#5b2a12'},
+ soda_purple:{st:'soda',mode:'pour',tap:2,m:'cup_purple',r:'drink_purple',d:'drink_done',n:'Dr. Purple',col:'#7a2fa0'},
+ soda_clear:{st:'soda',mode:'pour',tap:3,m:'cup_clear',r:'drink_clear',d:'drink_done',n:'Thru',col:'#cfe9c0'},
+};
+const R=Object.fromEntries(D.recipes.map(r=>[r.name,r]));
+const MENU=[
+ {id:'hamburger',v:['facewich'],dish:'bag'},
+ {id:'facewich',v:['facewich1','facewich2','facewich3'],dish:'bagcombo'},
+ {id:'double_facewich',v:['double_facewich1','double_facewich2','double_facewich3'],dish:'bagcombo'},
+ {id:'filet_o_face',v:['filet_o_face'],dish:'filetoface'},
+ {id:'bacon_facewich',v:['bacon_facewich1','bacon_facewich2','bacon_facewich3'],dish:'bagcombo'},
+ {id:'sliders',v:['sliders1','sliders2','sliders3'],dish:'sliders'},
+ {id:'steakburger',v:['steakburger1','steakburger2','steakburger3'],dish:'steakburger'},
+ {id:'girthburger',v:['girthburger'],dish:'girthburger'},
+ {id:'mcmouthwich',v:['mcmouthwich'],dish:'mcmouthwich'},
+ {id:'saladface',v:['saladface'],dish:'saladface'},
+ {id:'choker',v:['choker1','choker2','choker3'],dish:'choker'},
+ {id:'quenchbuster',v:['quenchbuster'],dish:'quenchbuster'},
+];
+MENU.forEach(m=>{const r=R[m.v[0]];m.pic='ui/'+r.ticket+'.webp';m.icon='ui/'+r.icon+'.webp';m.name=(D.names[m.id==='hamburger'?'hamburger':m.v[0]]||[])[1]||(D.names[m.v[0]]||[])[0];});
+MENU[0].pic='ui/picture_hamburger.webp';MENU[0].icon='ui/icon_hamburger.webp';MENU[0].name='Hamburger & Fries';
+const fmt=s=>String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\/c(\d)(.*?)\/c0/g,'<b class="c$1">$2</b>');
+/* ---------- assets ---------- */
+const loader=new GLTFLoader();const T={};
+const MODELS=['kitchen','lettuce_leafed','ui_bells_diner','utensil_knife_chef','foranimation_spatula',
+ ...['raw','partial','cooked','burnt'].map(s=>'hamburgerpatty_'+s),...['raw','cooked','burnt'].map(s=>'potato_frenchfry_'+s),...['raw','cooked','burnt'].map(s=>'bacon_'+s),
+ ...['raw','cooked','burned'].map(s=>'steak_'+s),...['raw','cooked','burnt'].map(s=>'filetoface_fry_'+s),...['raw','cooked','burned'].map(s=>'egg_overeasy_'+s),
+ ...['batter','partial','perfect','burnt'].map(s=>'pancake_'+s),'lettuce','tomato_drop','cup_clear','cup_purple','cup_cola',
+ ...['bag','bagcombo','filetoface','mcmouthwich','girthburger','sliders','steakburger','choker','quenchbuster','saladface'].map(s=>'dishes_menu_fastfood_'+s)];
+function prep(root){root.traverse(o=>{if(o.isMesh){const m=o.material;o.material=new THREE.MeshBasicMaterial({map:m.map||null,vertexColors:!!o.geometry.attributes.color,side:THREE.DoubleSide,alphaTest:m.alphaTest||0,color:m.map?0xffffff:(m.color||0xcccccc)});}});return root;}
+const FAILED=[];
+/* phones refuse many large downloads at once: load a few at a time, retrying each file */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+/* the artifact viewer's security policy blocks fetch() of data: URLs, which is how three.js reads the base64 buffer
+   inside these .json glTF files; so decode the buffer here and hand three.js an in-memory .glb instead */
+function b64(s){const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
+async function loadOne(url){const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);const j=await r.json();
+ const bin=b64(j.buffers[0].uri.split(',')[1]);delete j.buffers[0].uri;j.buffers[0].byteLength=bin.length;
+ const js=new TextEncoder().encode(JSON.stringify(j));const jl=(js.length+3)&~3,bl=(bin.length+3)&~3;
+ const out=new Uint8Array(12+8+jl+8+bl);const dv=new DataView(out.buffer);
+ dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,out.length,true);
+ dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);out.fill(0x20,20,20+jl);out.set(js,20);
+ dv.setUint32(20+jl,bl,true);dv.setUint32(24+jl,0x004E4942,true);out.set(bin,28+jl);
+ return new Promise((res,rej)=>loader.parse(out.buffer,'',res,rej));}
+async function loadRetry(url,tries=4){for(let i=0;;i++){try{return await loadOne(url);}catch(e){if(i>=tries-1)throw e;await wait(600*(i+1));}}}
+async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<items.length){const k=items[i++];await fn(k);}}));}
+async function loadAll(){let n=0;const tot=MODELS.length+CHARS.length;
+ await pool(MODELS,PHONE?2:4,async k=>{try{const g=await loadRetry('glb/'+k+'.json');T[k]=prep(g.scene);}catch(e){FAILED.push(k);}
+  n++;$('loadfill').style.width=(100*n/tot)+'%';$('loadtxt').textContent=`Loading kitchen... ${n}/${tot}`;});}
+const inst=k=>T[k]?T[k].clone(true):new THREE.Group();
+/* ---------- skinned characters (decoded skeletons, animations, face flipbooks) ---------- */
+const CHARS=['anim_deep_fryer','anim_lettuce','anim_tomato_drop','anim_tomato_whole','anim_knife','char_am','char_car','char_ped_generic00','char_ped_generic04','char_ped_generic05','char_ped_generic08'];const CH={};
+async function loadChars(){let n=MODELS.length;const tot=MODELS.length+CHARS.length;await pool(CHARS,PHONE?1:3,async k=>{let g;try{g=await loadRetry('glb/'+k+'.json');}catch(e){FAILED.push(k);return;}
+  n++;$('loadfill').style.width=(100*n/tot)+'%';$('loadtxt').textContent=`Loading characters... ${n}/${tot}`;
+  const jobs=[];g.scene.traverse(o=>{if(o.isMesh){const m=o.material;const nm=new THREE.MeshBasicMaterial({map:m.map||null,vertexColors:!!o.geometry.attributes.color,side:THREE.DoubleSide,alphaTest:m.alphaTest||0,transparent:m.transparent,depthWrite:!m.transparent});
+   const fl=m.userData&&m.userData.flip;if(fl){nm.userData.flip=fl;jobs.push(Promise.all(fl.tex.map(i=>g.parser.getDependency('texture',i))).then(t=>{nm.userData.ftex=t;}));o.renderOrder=3;}
+   o.material=nm;o.frustumCulled=false;}});
+  await Promise.all(jobs);CH[k]={scene:g.scene,anims:g.animations};});}
+function makeChar(k){const c=CH[k];if(!c)return null;const root=SkeletonUtils.clone(c.scene);const faces=[];
+ root.traverse(o=>{if(o.isMesh&&o.material.userData.flip){const src=o.material;const m=src.clone();m.userData={flip:src.userData.flip,ftex:src.userData.ftex};o.material=m;faces.push(m);}});
+ const mixer=new THREE.AnimationMixer(root);let cur=null;
+ const ch={root,mixer,faces,talkT:-1,phase:Math.random()*4000,
+  play(name,loop=true,fade=.25){const clip=c.anims.find(a=>a.name===name);if(!clip)return 0;const a=mixer.clipAction(clip);a.reset();a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce);a.clampWhenFinished=!loop;if(cur&&cur!==a)a.crossFadeFrom(cur,fade,false);a.play();cur=a;return clip.duration;}};
+ CHARLIST.push(ch);return ch;}
+const CHARLIST=[];
+function flipFrame(keys,t,n){for(const k of keys){if(k[1]>t)return k[0]%n;}return keys[keys.length-1][0]%n;}
+function faceStep(now){for(const ch of CHARLIST){for(const m of ch.faces){const f=m.userData.flip,tx=m.userData.ftex;if(!tx)continue;const ks=f.keys.filter(k=>k[1]>0);const tot=ks.length?ks[ks.length-1][1]:1;let i=f.rest;
+   if(f.kind==='eyes')i=flipFrame(ks,(now+ch.phase)%tot,tx.length);else if(ch.talkT>=0)i=flipFrame(ks,ch.talkT%tot,tx.length);
+   if(m.map!==tx[i]){m.map=tx[i];m.needsUpdate=true;}}}}
+let MGR=null;const MGRPOS=new THREE.Vector3(0.6,0,1.7);
+function talkStart(){if(!MGR)return;MGR.talkT=0;MGR.play('talk');}
+function talkStop(){if(!MGR)return;MGR.talkT=-1;MGR.play('idle');}
+/* ---------- world ---------- */
+const STN={
+ soda:{name:'Soda Fountain',pos:[-2.31,0.5,-0.6],hl:'soda2_highlight'},
+ board:{name:'Cutting Board',pos:[-0.47,0.58,-0.92],cam:'cutting_area_cam',hl:'cutting_area_highlight'},
+ fryer1:{name:'Fryer',pos:[0.92,0.5,-0.85],cam:'fryer_cam',hl:'fryer_highlight'},
+ fryer2:{name:'Fryer 2',pos:[1.73,0.5,-0.85],cam:'fryer2_cam',hl:'fryer2_highlight'},
+ grill1:{name:'Griddle',pos:[2.98,0.53,-0.86],cam:'griddle_01_cam',hl:'griddle_01_highlight'},
+ grill2:{name:'Griddle 2',pos:[3.79,0.53,-0.86],cam:'griddle_02_cam',hl:'griddle_02_highlight'},
+};
+const NAV=['soda','board','fryer1','fryer2','grill1','grill2'];
+const SODAX={1:-2.76,2:-2.31,3:-1.86};
+const HL={};let kitchen,bell;const baskets={};
+function wallTex(){const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');
+ g.fillStyle='#efe3c4';g.fillRect(0,0,256,256);g.fillStyle='#b8322a';g.fillRect(0,196,256,60);
+ for(let x=0;x<256;x+=32){g.fillStyle=(x/32)%2?'#e9e9e2':'#2a2622';g.fillRect(x,180,32,16);}
+ g.strokeStyle='rgba(0,0,0,.08)';for(let y=0;y<180;y+=36){g.beginPath();g.moveTo(0,y);g.lineTo(256,y);g.stroke();}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
+function buildWalls(){/* node 'Walls' bounds: x -4.95..6.19, y 0..5, z -2.05..3.64; drive-thru window between the red pillars x 0.21..4.5, y 0.91..3.66 */
+ const X0=-4.95,X1=6.19,Z0=-2.05,Z1=3.64,H=5,tex=wallTex();
+ const mat=(w)=>{const t=tex.clone();t.needsUpdate=true;t.repeat.set(w/2.2,1);return new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide});};
+ const grp=new THREE.Group();
+ const back=new THREE.Shape([new THREE.Vector2(X0,0),new THREE.Vector2(X1,0),new THREE.Vector2(X1,H),new THREE.Vector2(X0,H)]);
+ back.holes.push(new THREE.Path([new THREE.Vector2(0.21,0.91),new THREE.Vector2(0.21,3.66),new THREE.Vector2(4.5,3.66),new THREE.Vector2(4.5,0.91)]));
+ const bg=new THREE.ShapeGeometry(back);const uv=bg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)-X0)/(X1-X0),uv.getY(i)/H);
+ const bm=new THREE.Mesh(bg,mat(X1-X0));bm.position.z=Z0;grp.add(bm);
+ const side=(x,rot)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(Z1-Z0,H),mat(Z1-Z0));m.position.set(x,H/2,(Z0+Z1)/2);m.rotation.y=rot;grp.add(m);};
+ side(X0,Math.PI/2);side(X1,-Math.PI/2);
+ /* every wall is solid from both sides; the front wall and ceiling are lifted away only while the camera is
+    outside the room (the intro and kitchen overview shots look in from there, as in the original) */
+ const fr=new THREE.Mesh(new THREE.PlaneGeometry(X1-X0,H),mat(X1-X0));fr.position.set((X0+X1)/2,H/2,Z1);fr.rotation.y=Math.PI;grp.add(fr);
+ const ce=new THREE.Mesh(new THREE.PlaneGeometry(X1-X0,Z1-Z0),new THREE.MeshBasicMaterial({color:0xe8ddc2,side:THREE.DoubleSide}));ce.position.set((X0+X1)/2,H,(Z0+Z1)/2);ce.rotation.x=Math.PI/2;grp.add(ce);
+ scene.add(grp);CUT={fr,ce,X0,X1,Z0,Z1,H};}
+let CUT=null;
+function buildWorld(){kitchen=inst('kitchen');scene.add(kitchen);buildWalls();
+ kitchen.traverse(o=>{if(o.isMesh||o.children.length){const nm=o.name||'';const m=nm.match(/'([a-z0-9_]+_highlight)'/);if(m){(HL[m[1]]=HL[m[1]]||[]).push(o);o.visible=false;o.position.y+=0.05;o.renderOrder=5;o.traverse(c=>{if(c.isMesh){c.material.transparent=true;c.material.depthWrite=false;c.material.depthTest=false;}});}}});
+ for(const f of ['fryer1','fryer2']){const ch=makeChar('anim_deep_fryer');const p=STN[f].pos;const b=ch?ch.root:inst('deep_fryer');b.position.set(p[0],0.27,p[2]-0.05);b.scale.setScalar(.62);scene.add(b);
+  baskets[f]=b;b.userData.ch=ch;b.userData.y=b.position.y;let food=null;b.traverse(o=>{if(o.name==='b2'&&!food)food=o;});b.userData.food=food;if(ch)ch.play('raised_idle');}
+ bell=inst('ui_bells_diner');bell.position.set(3.31,0.91,-2.38);bell.scale.setScalar(.45);scene.add(bell);}
+/* ---------- camera tween ---------- */
+const CV={p:new THREE.Vector3(),a:new THREE.Vector3(),f:34},CT={p:new THREE.Vector3(),a:new THREE.Vector3(),f:34};
+function camTo(name,snap){const c=D.cams[name];CT.p.set(...c.p);CT.a.set(...c.a);CT.f=c.f*0.92;if(snap){CV.p.copy(CT.p);CV.a.copy(CT.a);CV.f=CT.f;}}
+function camStep(dt){const k=1-Math.exp(-dt*7);CV.p.lerp(CT.p,k);CV.a.lerp(CT.a,k);CV.f+=(CT.f-CV.f)*k;cam.position.copy(CV.p);cam.fov=CV.f;cam.updateProjectionMatrix();cam.lookAt(CV.a);}
+/* ---------- game state ---------- */
+const G={mode:'title',paused:false,view:'grill1',st:{},orders:[],act:null,cars:[],leaving:[],spawnT:0,left:0,dayStats:null,allowed:null,tut:false};
+function stationCam(id){if(id==='soda'){const it=G.st.soda;return 'soda'+(it?ING[it.k].tap:2)+'_cam';}return STN[id].cam;}
+function setView(id){G.view=id;camTo(stationCam(id));sfx('misc_misc_mouseover',.4);renderHud();}
+function navStep(d){let i=NAV.indexOf(G.view)+d;i=(i+NAV.length)%NAV.length;setView(NAV[i]);}
+/* orders */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function newOrder(menuIdx){const m=MENU[menuIdx];const v=pick(m.v);const r=R[v];
+ const o={id:Math.random(),menu:m,mi:menuIdx,v,items:r.ing.map(k=>({k,state:'todo',g:0,pt:0})),wait:0,P:95+r.ing.length*10,car:null,ready:false};
+ const car=new THREE.Group();car.rotation.y=-Math.PI/2;car.position.set(18+G.cars.length*5,-0.12,-3.92);scene.add(car);o.car=car;G.cars.push(o);
+ o.vc=makeChar('char_car');o.dv=makeChar(pick(['char_ped_generic00','char_ped_generic04','char_ped_generic05','char_ped_generic08']));
+ for(const x of [o.vc,o.dv])if(x){car.add(x.root);x.play('idle');}
+ G.orders.push(o);if(!G.act)G.act=o;sfx('rest_misc_ticketappear');setTimeout(()=>sfx(pick(['rest_misc_horn2','rest_misc_horn3','rest_misc_horn4']),.5),900);renderHud();return o;}
+function freeStation(st){if(st==='grill')return ['grill1','grill2'].find(s=>!G.st[s]);if(st==='fryer')return ['fryer1','fryer2'].find(s=>!G.st[s]);return G.st[st]?null:st;}
+function drop(o,idx){const it=o.items[idx];if(it.state!=='todo')return;const I=ING[it.k];
+ if(G.allowed&&!G.allowed.includes(it.k)){toast('Not yet!');return;}
+ const s=freeStation(I.st);if(!s){toast(D.txt.station_occupied||'Station Occupied');sfx('misc_misc_mistake');return;}
+ const item={k:it.k,el:0,o,idx,s,p:0,side:0,sc:[],n:0,t:0,fill:0,flipA:0,ring:1,ready:false,grp:new THREE.Group(),cur:undefined};
+ const P=STN[s].pos;item.grp.position.set(P[0],P[1],P[2]);
+ if(I.st==='soda'){item.grp.position.set(SODAX[I.tap],0.56,-0.42);item.grp.scale.setScalar(.85);}
+ if(I.st==='fryer'){item.grp.position.set(P[0],0.43,P[2]);}
+ scene.add(item.grp);G.st[s]=item;it.state='cook';setModel(item);
+ if(I.st==='fryer'){basketDown(s,item);sfx('rest_fryer_basketshake',.6);}
+ if(I.fall)sfx(I.fall,.7);setView(s);emit('drop',it.k);}
+function setModel(item){const I=ING[item.k];let key=null;
+ if((I.mode==='leaf'||I.mode==='slice')&&CH[I.mode==='leaf'?'anim_lettuce':'anim_tomato_drop']){if(item.cur==='anim')return;item.cur='anim';item.grp.clear();
+  if(I.mode==='leaf'){const ch=makeChar('anim_lettuce');ch.root.scale.setScalar(1.5);ch.root.rotation.y=-Math.PI/2;item.grp.add(ch.root);item.anim=ch;item.mesh=ch.root;seq(ch,[['drop',false,.8],['idle',true]]);
+   /* lettuce_leaf_done: the pulled leaves pile up beside the head as lettuce_leafed */
+   const pile=inst('lettuce_leafed');let lm=null;CH.anim_lettuce.scene.traverse(o=>{if(o.isMesh&&o.material.map&&!lm)lm=o.material.map;});
+   /* the leafed pile's own texture slots decode to blank images; it shares the lettuce head's leaf texture */
+   pile.traverse(o=>{if(o.isMesh){o.material=new THREE.MeshBasicMaterial({map:lm,vertexColors:false,side:THREE.DoubleSide,alphaTest:.3});}});pile.scale.setScalar(.001);pile.position.set(.3,0,.12);item.grp.add(pile);item.pile=pile;}
+  else{const ch=makeChar('anim_tomato_drop');ch.root.scale.setScalar(1.45);ch.root.rotation.y=0;item.grp.add(ch.root);item.anim=ch;item.mesh=ch.root;ch.play('drop',false);
+   setTimeout(()=>{if(!G.st[item.s]||G.st[item.s]!==item)return;CHARLIST.splice(CHARLIST.indexOf(ch),1);item.grp.remove(ch.root);
+    const w=makeChar('anim_tomato_whole');w.root.scale.setScalar(1.45);w.root.rotation.y=0;item.grp.add(w.root);item.anim=w;item.mesh=w.root;w.play('idle');
+    if(item.n)w.play('slice0'+item.n+'_idle');showCut(item);},800);}
+  return;}
+ if(I.s){let st;if(I.st==='fryer'){st=item.p<0.45?0:item.p<0.88?2:3;}else if(item.side===0){st=item.p>0.95?3:0;}else{st=item.p<0.4?1:item.p<0.88?2:3;if(item.sc[0]!==undefined&&item.sc[0]<0.15&&item.p>0.5)st=3;}key=I.m+'_'+I.s[st];}
+ else key=I.m;
+ if(item.cur===key)return;item.cur=key;item.grp.clear();
+ if(!key){const g=new THREE.Mesh(new THREE.BoxGeometry(.32,.16,.2),new THREE.MeshBasicMaterial({color:0xf6c533}));g.position.y=.1;item.grp.add(g);item.mesh=g;return;}
+ const m=inst(key);m.scale.setScalar(I.sc||1);item.grp.add(m);item.mesh=m;}
+/* scoring */
+const sc=p=>Math.max(0,1-Math.abs(p-0.62)/0.38);
+/* perfect_time per ingredient, decoded from ingredient_defs.csl (string pool descrambled):
+   default 'ingredient' entry: perfect_time 24, assistant_time 15, time_range 4, bands excellent .5 / good .7 / ok .9 / poor 1.0.
+   *_drop entries hand off to the cooked entry (beef_patty, slider_patty, girthburger_patty: perfect_time 20);
+   bacon_grill 20; every deep_fryer item (fries, chicken_fry, choker_fry, filet_o_face_fry, fish_strips_fry) 30;
+   lettuce_leaf: 4 actions, timer 10; cheese_grate: 10 actions, timer 10; sodas: auto_cook, timer 12.25,
+   fill bands poor .20 / ok .45 / good .70 / excellent .95. */
+const PT={beef_patty_drop:20,slider_drop:20,girthburger_drop:20,bacon_grill:20,potato_julienned_fry:30,chicken_fry:30,choker_fry:30,filet_o_face_fry:30,fish_strips_fry:30};
+const SODA={timer:12.25,bands:[.2,.45,.7,.95]};
+const ptOf=k=>PT[k]||24;
+function timeGrade(item){const r=item.el/ptOf(item.k);return r<=.5?3:r<=.7?2:r<=.9?1:r<=1?0:-1;}
+const gradeOf=s=>s>=.85?3:s>=.65?2:s>=.4?1:0;
+const GN=['OK','Good','Great','Perfect'],GI=['g_ok','g_good','g_great','g_perfect'];
+function itemScore(item){const I=ING[item.k];
+ if(I.mode==='leaf'||I.mode==='grate'){const r=item.t/ptOf(item.k);return r<=.5?1:r<=.7?.8:r<=.9?.55:.3;}
+ if(I.mode==='slice')return item.sc.length?item.sc.reduce((a,b)=>a+b,0)/I.k:0;
+ if(I.mode==='pour'){if(item.fill>1.04)return 0.1;const f=item.fill,b=SODA.bands;return f>=b[3]?1:f>=b[2]?.8:f>=b[1]?.55:f>=b[0]?.3:0;}
+ if(I.flip){const a=item.sc[0]??0;const b=item.side?sc(item.p):0;return (a+b)/2;}
+ return sc(item.p);}
+function canPlate(item){const I=ING[item.k];if(I.mode==='leaf'||I.mode==='grate'||I.mode==='slice')return item.n>=I.k;if(I.mode==='pour')return item.fill>0.15;return true;}
+function plate(){const item=G.st[G.view];if(!item)return;if(!canPlate(item)){toast(D.txt.not_finished||'Not Finished!');sfx('misc_misc_mistake');return;}
+ let s=itemScore(item);const tg=G.tut?3:timeGrade(item);if(tg<gradeOf(s))s=[0.3,0.5,0.7,0.9][Math.max(0,tg)]*(tg<0?0.6:1);const it=item.o.items[item.idx];it.state='plated';it.g=s;it.pt=0;removeItem(item);sfx('rest_misc_platedown');
+ if(item.o.items.every(x=>x.state==='plated')){item.o.ready=true;sfx('rest_misc_poof',.6);}
+ emit('plate',item.k);renderHud();}
+function trash(){const item=G.st[G.view];if(!item)return;item.o.items[item.idx].state='todo';removeItem(item);sfx('itemtrash');emit('trash',item.k);renderHud();}
+function removeItem(item){if(ING[item.k].mode==='pour')loop('rest_soda_pour',false);if(item.grp.parent)item.grp.parent.remove(item.grp);delete G.st[item.s];if(item.anim)CHARLIST.splice(CHARLIST.indexOf(item.anim),1);
+ if(ING[item.k].st==='fryer'&&!item.raised)basketUp(item.s);if(ING[item.k].mode==='slice'){if(knife)knife.visible=false;if(item.cutLine)scene.remove(item.cutLine);}}
+/* fsm_deep_frying_pan: food drops into the raised basket (fooddrop), basket lowers into the oil (lowered, lowered_idle),
+   and when the food is done it rises again (raised, raised_idle) */
+function seq(ch,steps){let t=0;for(const [n,loop,d] of steps){setTimeout(()=>ch.play(n,loop),t*1000);t+=d||0;}}
+function basketDown(s,item){const b=baskets[s],ch=b.userData.ch;if(b.userData.food){item.grp.position.set(0,0,0);item.grp.rotation.set(0,0,0);item.grp.scale.setScalar(1/.62);b.userData.food.add(item.grp);}
+ if(ch)seq(ch,[['fooddrop',false,.47],['lowered',false,.47],['lowered_idle',true]]);}
+function basketUp(s){const ch=baskets[s].userData.ch;if(ch)seq(ch,[['raised',false,.47],['raised_idle',true]]);}
+function flip(){const item=G.st[G.view];if(!item||!ING[item.k].flip||item.side)return;item.sc[0]=sc(item.p);item.side=1;item.p=0;item.flipA=1;sfx('rest_spatula_flip');emit('flip');}
+/* serving */
+function tempOf(age){return age<25?2:age<50?1:0;}
+function serve(o){if(!o||!o.ready)return;G.paused=true;sfx('rest_misc_bell');
+ const avg=o.items.reduce((a,b)=>a+b.g,0)/o.items.length,g=gradeOf(avg),tp=Math.min(...o.items.map(x=>tempOf(x.pt)));
+ const coins=5+g+tp;SAVE.coins+=coins;SAVE.total+=coins;if(g===3)SAVE.perfect++;SAVE.served[o.menu.id]=(SAVE.served[o.menu.id]||0)+1;store();
+ G.dayStats.served++;G.dayStats.coins+=coins;G.dayStats.grades[g]++;
+ $('rv_pic').src=o.menu.pic;$('rv_badge').src='ui/'+GI[g]+'.webp';$('rv_name').textContent=o.menu.name;
+ $('rv_lines').innerHTML=o.items.map(x=>`<span>${fmt(ING[x.k].n)}</span><span style="color:${['#9a7b5c','#3a8ee8','#2f9b2c','#d79b00'][gradeOf(x.g)]}">${GN[gradeOf(x.g)]}</span>`).join('')+`<span>Temperature</span><span>${['Cold','Warm','Hot'][tp]}</span>`;
+ $('rv_c').textContent='+'+coins;$('reveal').hidden=false;sfx('rest_misc_platereveal');setTimeout(()=>sfx('misc_misc_coin0'+(1+Math.floor(Math.random()*5))),500);
+ camTo('drivethru_cam');G.revealO={o,g};
+ if(o.vc){o.vc.play('pickup',false);o.dv.play('pickup',false);setTimeout(()=>{o.dv&&o.dv.play(['verybad','bad','good','verygood'][g],false);},3900);}
+ o.leaveAt=performance.now()+(o.vc?8000:0);removeOrder(o,true);emit('reveal',g);}
+function removeOrder(o,served){G.orders=G.orders.filter(x=>x!==o);G.cars=G.cars.filter(x=>x!==o);if(!o.leaveAt)o.leaveAt=performance.now();G.leaving.push(o);
+ for(const s in G.st)if(G.st[s].o===o)removeItem(G.st[s]);
+ if(G.act===o)G.act=G.orders[0]||null;if(!served){G.dayStats.lost++;toast('Customer left!');sfx(pick(['rest_misc_horn2','rest_misc_horn4']));}
+ sfx('minigame_mini_deliver_cardriveaway',.4);renderHud();}
+$('reveal').onclick=()=>{$('reveal').hidden=true;G.paused=false;camTo(stationCam(G.view));emit('revealdone');checkDayEnd();};
+/* ---------- day flow ---------- */
+function startDay(){G.mode='play';G.left=G.tut?3:Math.min(4+SAVE.day,10);G.spawnT=1.5;G.dayStats={served:0,coins:0,lost:0,grades:[0,0,0,0]};
+ $('hud').hidden=false;$('day').hidden=true;playMusic('diner02');setView('grill1');renderHud();}
+function showDay(newUnlock){G.mode='dayscreen';$('title').hidden=true;$('hud').hidden=true;$('day').hidden=false;$('day_t').textContent='Day '+SAVE.day;camTo('KitchenCam');
+ $('menugrid').innerHTML=MENU.map((m,i)=>`<div class="${i<SAVE.unlocked?'':'lk'}"><img src="${i<SAVE.unlocked?m.icon:'ui/locked.webp'}" alt="">${i<SAVE.unlocked?fmt(m.name):'Locked'}</div>`).join('');
+ const u=$('unl');u.hidden=!newUnlock;if(newUnlock){const m=MENU[SAVE.unlocked-1];u.innerHTML=`<img src="${m.pic}" alt=""><span>${fmt(D.txt.unlocked||'You Unlocked')}<br>${fmt(m.name)}!</span>`;sfx('rest_misc_winner',.6);}
+ playMusic('maintheme');}
+$('b_start').onclick=()=>{sfx('misc_misc_buttonconfirm');startDay();};
+function checkDayEnd(){if(G.tut&&!G.tutMenu)return;if(G.mode!=='play'||G.left>0||G.orders.length||!$('reveal').hidden)return;endDay();}
+async function endDay(){G.mode='eod';const ds=G.dayStats;
+ if(G.tut){G.tut=false;SAVE.tut=true;store();$('hud').hidden=true;await say('tut_24');await tip(D.txt.tutorial_return_burgerface1,'silverpile');await say('tut_21');}
+ $('hud').hidden=true;playMusic('endofday_loop');
+ $('eodstats').innerHTML=[['Customers served',ds.served],['Customers lost',ds.lost],['Perfect meals',ds.grades[3]],['Great meals',ds.grades[2]],['Coins earned',ds.coins],['Total coins',SAVE.coins]].map(([a,b])=>`<div class="stat"><span>${a}</span><span>${b}</span></div>`).join('');
+ $('eod').hidden=false;camTo('Camera_Intro');}
+$('b_next').onclick=()=>{$('eod').hidden=true;SAVE.day++;let nu=false;if(SAVE.unlocked<MENU.length&&SAVE.day>2){SAVE.unlocked++;nu=true;}store();sfx('misc_misc_buttonconfirm');showDay(nu);};
+/* ---------- HUD ---------- */
+let toastT=0;function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;toastT=1.6;}
+function renderHud(){if(G.mode!=='play')return;
+ $('coinn').textContent=SAVE.coins;$('daypill').textContent=(G.tut?'Training':'Day '+SAVE.day)+' · '+(G.left+G.orders.length)+' cars left';
+ $('reel').innerHTML=G.orders.map((o,i)=>`<button class="mini ${o===G.act?'on':''} ${o.ready?'ready':''}" data-i="${i}"><img class="m" src="${o.menu.icon}" alt=""></button>`).join('');
+ [...$('reel').children].forEach(b=>b.onclick=()=>{G.act=G.orders[+b.dataset.i];sfx('rest_misc_ticketzoom',.5);renderHud();});
+ const o=G.act;$('ticket').hidden=!o;$('happy').hidden=!o||G.tut;
+ if(o){$('tk_pic').src=o.menu.pic;$('tk_name').textContent=o.menu.name;
+  $('tk_rows').innerHTML=o.items.map((x,i)=>{const I=ING[x.k],cls=x.state==='todo'?'todo':x.state==='cook'?'cook':'done',off=G.allowed&&x.state==='todo'&&!G.allowed.includes(x.k)?' off':'',hint=G.allowed&&x.state==='todo'&&G.allowed.includes(x.k)?' hint':'';
+   return `<button class="row ${cls}${off}${hint}" data-i="${i}"><img src="ui/icon_ticket_${x.state==='plated'?I.d:I.r}.webp" alt="">${fmt(I.n)}<span class="g">${x.state==='plated'?'✓ '+GN[gradeOf(x.g)]:x.state==='cook'?'cooking':''}</span></button>`;}).join('');
+  [...$('tk_rows').children].forEach(b=>b.onclick=()=>drop(o,+b.dataset.i));}
+ $('navname').textContent=STN[G.view].name;$('dots').innerHTML=NAV.map(s=>`<i class="${s===G.view?'on':G.st[s]?'busy':''}"></i>`).join('');
+ const rdy=G.orders.find(x=>x.ready);$('bellb').hidden=!rdy;}
+$('bellb').src='ui/btn.webp';
+const bellWrap=document.createElement('div');bellWrap.className='d';
+$('bellb').replaceWith((()=>{const b=document.createElement('button');b.id='bellb';b.className='btn glow';b.textContent=D.txt.ring_bell||'Ring the Bell!';b.hidden=true;b.onclick=()=>serve(G.orders.find(x=>x.ready));return b;})());
+$('plateb').onclick=plate;$('trashb').onclick=trash;$('navl').onclick=()=>navStep(-1);$('navr').onclick=()=>navStep(1);
+$('pauseb').onclick=()=>{G.paused=true;$('pausep').hidden=false;$('b_mus').textContent='Music: '+(SAVE.music?'On':'Off');};
+$('b_res').onclick=()=>{$('pausep').hidden=true;if($('say').hidden&&$('tip').hidden&&$('reveal').hidden)G.paused=false;};
+$('b_mus').onclick=()=>{SAVE.music=!SAVE.music;store();$('b_mus').textContent='Music: '+(SAVE.music?'On':'Off');if(!SAVE.music&&music){music.pause();music=null;}else playMusic('diner02');};
+$('b_quit').onclick=()=>{location.reload();};
+function frameHud(){const item=G.st[G.view],I=item&&ING[item.k];const mb=$('meterbox');
+ $('acts').hidden=!item;if(item)$('plateb').classList.toggle('dis',!canPlate(item));
+ $('plateb').classList.toggle('glow',!!item&&canPlate(item)&&(I.mode?item.n>=(I.k||0)&&I.mode!=='pour':item.p>0.5&&item.p<0.75&&(!I.flip||item.side)));
+ const meterMode=item&&!I.mode,pipMode=item&&(I.mode==='leaf'||I.mode==='slice'||I.mode==='grate');
+ mb.hidden=!(meterMode||pipMode);$('meterimg').hidden=!meterMode;$('needle').hidden=!meterMode;
+ if(meterMode){const p=Math.min(1,item.p),x=8+p*284;$('needle').style.left=x+'px';$('needle').style.top=(-8+14*Math.pow(2*p-1,2))+'px';$('metertxt').textContent=I.flip?(item.side?'Side 2':'Side 1'):(item.p>0.88?'Burnt!':'');$('pips').innerHTML='';}
+ if(pipMode){$('pips').innerHTML=Array.from({length:I.k},(_,i)=>`<i class="${i<item.n?'on':''}"></i>`).join('');$('metertxt').textContent=item.n>=I.k?(D.txt.done||'Done!'):I.n;}
+ let g=null;if(item){if(I.flip&&!item.side&&item.p>0.35)g='g_flip';else if(I.mode==='leaf'&&item.n<I.k)g='g_down';else if(I.mode==='grate'&&item.n<I.k)g=item.n%2?'g_left':'g_right';else if(I.mode==='slice'&&item.n<I.k)g='g_tap';}
+ const ge=$('gest');ge.hidden=!g;if(g&&ge.dataset.g!==g){ge.src='ui/'+g+'.webp';ge.dataset.g=g;}
+ const sl=item&&I.mode==='slice'&&item.n<I.k;$('ring').hidden=true;$('ringt').hidden=true;
+ if(sl){const v=cutWorld(item,item.n);v.y+=0.42;v.project(cam);const sx=((v.x+1)/2*AW-OX)/S,sy=((1-v.y)/2*AH-OY)/S;const r=18+item.ring*60;
+  Object.assign($('ring').style,{left:sx-r+'px',top:sy-r+'px',width:2*r+'px',height:2*r+'px'});Object.assign($('ringt').style,{left:sx-24+'px',top:sy-24+'px',width:'48px',height:'48px'});}
+ const pr=item&&I.mode==='pour';$('pour').hidden=!pr;if(pr){$('pourfill').style.height=Math.min(100,item.fill*100)+'%';$('pourfill').style.background=I.col;}
+ for(const k in HL)HL[k].forEach(o=>o.visible=false);
+ if(item){const hk=G.view==='soda'?'soda'+I.tap+'_highlight':STN[G.view].hl;(HL[hk]||[]).forEach(o=>{o.visible=true;o.traverse(c=>{if(c.isMesh)c.material.opacity=.55+.45*Math.sin(performance.now()/220);});});}
+ if(G.act&&!$('ticket').hidden){const ages=G.act.items.filter(x=>x.state==='plated').map(x=>x.pt);const a=ages.length?Math.max(...ages):0;$('tk_temp').querySelector('b').style.left=Math.max(0,96-a*1.9)+'px';
+  const f=G.act.wait/G.act.P;$('happy').src='ui/'+(f<.3?'happy_super':f<.5?'happy':f<.7?'happy_norm':f<.85?'happy_grumpy':'happy_angry')+'.webp';}}
+/* ---------- gestures ---------- */
+let down=null;
+const UI_SEL='button,.row,#ticket,#reel,.mini,#say,#tip,#veil,.panel,#nav,#acts,#bellb,#pauseb,#errbox';
+addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest(UI_SEL)){down=null;return;}const p=toApp(e);down={x:p.x,y:p.y,t:performance.now()};const item=G.st[G.view];
+ });
+addEventListener('pointerup',e=>{const item=G.st[G.view];
+ if(!down)return;const p=toApp(e),dx=(p.x-down.x)/S,dy=(p.y-down.y)/S,small=Math.hypot(dx,dy)<14;const by=(down.y-OY)/S;down=null;
+ if(RM)return rGesture(dx,dy,small,by);
+ if(G.mode!=='play'||G.paused)return;const I=item&&ING[item.k];
+ if(Math.abs(dx)>60&&Math.abs(dx)>1.5*Math.abs(dy)&&!(I&&I.mode==='grate'&&by<340)){navStep(dx<0?1:-1);emit('nav');return;}
+ if(!item)return;
+ if(I.flip&&dy<-40)return flip();
+ if(I.mode==='leaf'&&dy>40&&item.n<I.k){item.n++;sfx('rest_leafing_pull',.7);
+  if(item.anim){const n=item.n;seq(item.anim,[['leaf0'+n,false,.7],[n<I.k?'trans0'+n:'leaf0'+n,false,.6]]);}
+  if(item.pile){const f=item.n/I.k;item.pile.scale.setScalar(.6+.6*f);item.pile.position.y=0;}if(item.n>=I.k){sfx('misc_misc_buttonconfirm',.5);emit('leafdone');}return;}
+ if(I.mode==='grate'&&Math.abs(dx)>40&&item.n<I.k){item.n++;sfx('rest_grater_smooth',.6);item.mesh.scale.y*=.9;return;}
+ if(I.mode==='slice'&&small&&item.n<I.k&&item.anim&&CHARLIST.includes(item.anim)&&item.cutReady){item.sc.push(1-item.ring);item.n++;item.ring=1;sfx('rest_knife_tomatoslice');knifeChop(item);
+  const n=item.n;seq(item.anim,[['slice0'+n,false,.47],['slice0'+n+'_idle',true]]);setTimeout(()=>showCut(item),470);if(item.n>=I.k)emit('slicedone');return;}});
+let knife=null;
+/* tomato_whole model: 7 slices along its long axis; the cut for slice N sits at CUTS[N-1] (model units) */
+const CUTS=[-0.077,-0.052,-0.025,0.005,0.036,0.065,0.093];
+function cutWorld(item,n){const x=CUTS[Math.min(n,CUTS.length-1)]*1.45;/* the tomato lies along the board: model x = world x */
+ return new THREE.Vector3(item.grp.position.x+x,item.grp.position.y,item.grp.position.z);}
+function showCut(item){if(!G.st[item.s]||G.st[item.s]!==item)return;item.cutReady=true;
+ if(!item.cutLine){const m=new THREE.Mesh(new THREE.PlaneGeometry(.014,.34),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,depthTest:false}));m.renderOrder=9;m.rotation.x=-Math.PI/2;m.rotation.z=0;scene.add(m);item.cutLine=m;}
+ const l=item.cutLine;l.visible=item.n<ING[item.k].k;const p=cutWorld(item,item.n);l.position.set(p.x,p.y+.42,p.z);
+ if(!knife){knife=inst('utensil_knife_chef');knife.scale.setScalar(.6);scene.add(knife);}
+ knife.visible=item.n<ING[item.k].k;knife.position.set(p.x,p.y+.45,p.z);knife.userData.t=0;}
+function knifeChop(item){if(!knife)return;const p=cutWorld(item,item.n);knife.visible=true;knife.position.set(p.x,p.y+.45,p.z);knife.userData.t=.35;}
+/* ---------- tutorial ---------- */
+const evq=[];let waiter=null;
+const EV={};
+function emit(n,d){if(waiter&&waiter.f(n,d)){const w=waiter;waiter=null;w.r(d);}else if(G.tut)EV[n]={d};}
+const waitFor=f=>{if(typeof f!=='string')f=f.toString().match(/'(\w+)'/)[1];if(EV[f]){const d=EV[f].d;delete EV[f];return Promise.resolve(d);}return new Promise(r=>{waiter={f:n=>n===f,r};});};
+const clearEV=()=>{for(const k in EV)delete EV[k];};
+function modal(el){return new Promise(r=>{G.paused=true;$('veil').hidden=false;el.hidden=false;const done=()=>{el.hidden=true;$('veil').hidden=true;if($('reveal').hidden&&$('pausep').hidden)G.paused=false;r();};
+ const h=()=>{el.removeEventListener('click',h);$('veil').removeEventListener('click',h);sfx('misc_misc_mouseover',.4);done();};setTimeout(()=>{el.addEventListener('click',h);$('veil').addEventListener('click',h);},350);});}
+function mgrCam(){if(!MGR)return;const f=new THREE.Vector3(Math.sin(MGR.root.rotation.y),0,Math.cos(MGR.root.rotation.y));const head=MGRPOS.clone();head.y=1.45;CT.p.copy(head).addScaledVector(f,2.6).add(new THREE.Vector3(0,0.25,0));CT.a.copy(head).add(new THREE.Vector3(0,-0.3,0));CT.f=36;}
+function say(key){$('saytxt').innerHTML=fmt(D.subs[key]||'');const a=playVO(key);const back={p:CT.p.clone(),a:CT.a.clone(),f:CT.f};mgrCam();talkStart();
+ const stop=()=>talkStop();if(a)a.addEventListener('ended',stop);else setTimeout(stop,Math.min(6000,(D.subs[key]||'').length*55));
+ return modal($('say')).then(()=>{if(vo)vo.pause();talkStop();if(G.mode==='play')camTo(stationCam(G.view));else{CT.p.copy(back.p);CT.a.copy(back.a);CT.f=back.f;}});}
+function tip(text,img){$('tiptxt').innerHTML=fmt(text);const im=$('tipimg');im.hidden=!img;if(img)im.src='ui/'+img+'.webp';return modal($('tip'));}
+async function tutorial(){G.tut=true;G.allowed=[];G.mode='tutintro';$('title').hidden=true;playMusic('diner02');
+ camTo('Camera_Intro',true);camTo('KitchenCam');
+ await say('tut_01');await say('tut_02');await say('tut_03');camTo('KitchenCam');await say('tut_04');
+ G.mode='play';G.left=0;G.dayStats={served:0,coins:0,lost:0,grades:[0,0,0,0]};$('hud').hidden=false;
+ const o=newOrder(0);G.view='grill1';camTo('drivethru_cam');await sleep(1800);setView('grill1');
+ await say('tut_06');G.allowed=['beef_patty_drop'];renderHud();await tip(D.txt.tutorial_drag_cook1,'tut_ticket');
+ await say('tut_07');await waitFor(n=>n==='drop');
+ await say('tut_08');await tip(D.txt.tutorial_drag_cook2,'tut_griddle');await tip(D.txt.tutorial_drag_cook3,'tut_heat');await tip(D.txt.tutorial_drag_cook4,'tut_spatula');
+ await waitFor('flipready');await say('tut_11');await tip(D.txt.tutorial_flip1,'g_flip');await waitFor('flip');await tip(D.txt.tutorial_flip2);
+ await waitFor('cooked');await say('tut_17');await say('tut_19');await tip(D.txt.tutorial_plate_trash1,'plate');await tip(D.txt.tutorial_plate_trash2,'trash');
+ await waitFor(n=>n==='plate');
+ clearEV();G.allowed=['potato_julienned_fry'];renderHud();await say('new_task_01');await waitFor('drop');await say('personality_04');
+ await waitFor('fryready');await say('tut_12');await say('tut_18');await waitFor('plate');
+ clearEV();G.allowed=['tomato_drop'];renderHud();await say('new_task_03');await waitFor('drop');await say('tut_13');
+ await tip(D.txt.tutorial_tomato1,'tut_tom_thin');await tip(D.txt.tutorial_tomato2,'tut_tom_thin');await tip(D.txt.tutorial_tomato3,'tut_tom_wide');await waitFor('plate');
+ clearEV();G.allowed=['lettuce_leaf'];renderHud();await say('new_task_04');await waitFor('drop');await say('tut_14');await tip(D.txt.tutorial_lettuce1,'g_down');await tip(D.txt.tutorial_lettuce3,'g_down');
+ await waitFor('leafdone');await say('tut_15');await waitFor('plate');
+ clearEV();G.allowed=null;renderHud();await say('tut_20');const g=await waitFor('reveal');await waitFor('revealdone');
+ await say(g>=3?'game_comment_perfect_02':g>=2?'game_comment_good_01':g>=1?'game_comment_average_02':'game_comment_bad_02');
+ await say('tut_09');await say('tut_10');await tip(D.txt.tutorial_serve_customers1);await tip(D.txt.tutorial_serve_customers2);
+ await tip(D.txt.tip_of_day15a,'swipe_bottom');await tip(D.txt.tutorial_thermometer1,'tut_foodtemp');await tip(D.txt.tutorial_thermometer2);
+ G.left=3;G.spawnT=2;G.tutMenu=true;renderHud();}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* ---------- main loop ---------- */
+let last=performance.now();
+function tick(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+ if(!RM&&(G.mode==='title'||G.mode==='eod'||G.mode==='dayscreen')){const t=now/9000;CT.p.set(0.47+Math.sin(t)*2.2,4.6+Math.sin(t*1.3)*.4,8.6+Math.cos(t)*1.2);CT.a.set(0.9,0.9,-1);CT.f=31;}
+ if(G.mode==='play'&&!G.paused)(RM?rUpdate:update)(dt);
+ if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;}
+ if(knife&&knife.visible&&knife.userData.t>0){knife.userData.t-=dt;knife.position.y-=dt*0.6;}
+ G.cars.forEach((o,i)=>{const tx=2.5+i*4.6;o.car.position.x+=(tx-o.car.position.x)*Math.min(1,dt*1.6);if(o.vc&&Math.random()<dt/9){o.vc.play('fidget',false);o.dv.play('fidget',false);setTimeout(()=>{if(o.vc&&!o.gone){o.vc.play('idle');o.dv.play('idle');}},2800);}});
+ G.leaving=G.leaving.filter(o=>{if(now<o.leaveAt)return true;if(!o.gone){o.gone=1;if(o.vc){o.vc.play('out1',false);o.dv.play('out1',false);}}const c=o.car;c.position.x-=dt*9;if(c.position.x<-30){scene.remove(c);for(const x of [o.vc,o.dv]){const i=CHARLIST.indexOf(x);if(i>=0)CHARLIST.splice(i,1);}return false;}return true;});
+ for(const ch of CHARLIST){ch.mixer.update(dt);if(ch.talkT>=0)ch.talkT+=dt*1000;}faceStep(now);
+ if(bell)bell.rotation.y+=dt*(G.orders.some(o=>o.ready)?2:0);
+ camStep(dt);if(CUT){const c=cam.position,inside=c.x>CUT.X0&&c.x<CUT.X1&&c.z<CUT.Z1&&c.y<CUT.H;CUT.fr.visible=inside;CUT.ce.visible=inside;}if(G.mode==='play')(RM?rFrame:frameHud)();renderer.render(scene,cam);requestAnimationFrame(tick);}
+let sizz=0,fry=0;
+function update(dt){
+ if(!G.tut||G.tutMenu){G.spawnT-=dt;if(G.left>0&&G.spawnT<=0&&G.orders.length<3){G.left--;const idx=G.tut?0:weightedMenu();newOrder(idx);G.spawnT=G.tut?14:Math.max(9,22-SAVE.day);}}
+ let gr=0,fr=0;
+ for(const s in G.st){const it=G.st[s],I=ING[it.k];it.el+=dt;
+  if(!I.mode){if(!it.raised)it.p+=dt/I.T;if(I.st==='grill')gr++;else if(!it.raised)fr++;
+   if(I.st==='fryer'&&!it.raised&&it.p>=0.62){it.raised=true;it.p=0.62;basketUp(s);sfx('rest_fryer_basketshake',.6);emit('fryready');}
+   if(it.flipA>0){it.flipA=Math.max(0,it.flipA-dt*2.5);const a=it.flipA;it.grp.rotation.x=Math.PI*a*2*(a>.5?1-a:a);it.grp.position.y=STN[s].pos[1]+Math.sin(Math.PI*a)*.25;}
+   if(I.flip&&!it.side&&it.p>0.5&&!it.e1){it.e1=1;emit('flipready');}
+   if(I.flip&&it.side&&it.p>0.5&&!it.e2){it.e2=1;emit('cooked');}
+   if(!I.flip&&it.p>0.5&&!it.e1){it.e1=1;emit('fryready');}
+   if(G.tut&&it.p>0.9&&!G.tutMenu)it.p=0.9;
+   setModel(it);}
+  else{it.t+=dt;if(I.mode==='slice'){it.ring=(it.ring-dt*0.9+1)%1||1;
+   /* timing cue on the cut line itself: it closes in to the tomato's width; cut when it is tight and green */
+   if(it.cutLine){const r=it.ring;it.cutLine.scale.y=1+r*1.8;it.cutLine.material.color.setHex(r<0.18?0x3dbb3a:0xffffff);}}if(I.mode==='pour'&&it.fill<1.08){if(!it.pouring){it.pouring=true;loop('rest_soda_pour',true,.6);emit('pour');}it.fill+=dt/SODA.timer;if(it.fill>=1.08){it.pouring=false;loop('rest_soda_pour',false);}}}}
+ if(gr!==sizz){sizz=gr;loop('rest_misc_sizzle',gr>0,.35);}if(fr!==fry){fry=fr;loop('rest_fryer_oilfry',fr>0,.35);}
+ for(const o of G.orders){if(!G.tut)o.wait+=dt;o.items.forEach(x=>{if(x.state==='plated')x.pt+=dt;});if(o.wait>o.P){removeOrder(o,false);checkDayEnd();break;}}
+ checkDayEnd();}
+function weightedMenu(){const n=SAVE.unlocked;const w=[];for(let i=0;i<n;i++)w.push(i===n-1?2.5:1);const t=w.reduce((a,b)=>a+b);let r=Math.random()*t;for(let i=0;i<n;i++){r-=w[i];if(r<=0)return i;}return n-1;}
+/* ===== Restaurant engine: runs El Fuego, Stuffolini's, Kung Fusion, Chez Haute and the Diner from data decoded
+   out of the Android game (recipe_*_defs, ingredient_defs, restaurant scene scripts and kitchen models). ===== */
+const RM=(location.hash.match(/^#r-([a-z]+)$/)||[])[1]||null;
+let RD=null;const RST={};
+const BOARD_TAP=['dice','slice','chop','carve','filet','mash','pestle','stamp','ravioli_cut','shoot','cut','peel'];
+const BOARD_SIDE=['grate','spread','toss','mix','roll'];
+const kindOf=I=>!I?null:(!I.vessel||I.vessel==='cuttingboard'||I.vessel==='mixing_bowl')?'board':I.vessel==='deep_fryer'?'fryer':I.vessel==='griddle'?'griddle':'burner';
+const gestOf=I=>I.prep==='leaf'?'down':BOARD_SIDE.includes(I.prep)?'side':(I.prep==='fold'||I.prep==='dredge')?'swipe':'tap';
+const isPass=I=>I&&I.next&&(kindOf(I)==='board'?!(I.n>0):!(I.pt>0));
+const nmIng=k=>k.replace(/_(drop|done|part\d|fold|cook|saute|grill|fry|bake|boil|steam|dice|slice|grate|mash|dredge|pour|leaf)\b/g,'').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+function rSave(){SAVE.rest=SAVE.rest||{};return SAVE.rest[RM]=SAVE.rest[RM]||{day:1,unlocked:3,coins:0};}
+function rModelFor(item){const I=RD.ing[item.k];const ms=(I.models||[]).filter((v,i,a)=>a.indexOf(v)===i);if(!ms.length)return null;
+ const want=item.p>0.88?['burnt','burned']:item.p>0.4?['cooked','done','prepared']:['raw','partial',''];
+ for(const w of want){const m=ms.find(x=>w?x.includes(w):true);if(m)return m;}return ms[0];}
+function rSetModel(item){const key=rModelFor(item);if(item.cur===key)return;item.cur=key;item.grp.clear();
+ if(!key||!T['ing_'+key]){const g=new THREE.Mesh(new THREE.BoxGeometry(.2,.08,.2),new THREE.MeshBasicMaterial({color:0xd9a441}));g.position.y=.04;item.grp.add(g);return;}
+ const m=inst('ing_'+key);m.scale.setScalar(1.15);item.grp.add(m);}
+function rStation(kind){const opts=kind==='board'?['board']:kind==='fryer'?['fryer']:kind==='griddle'?['griddle1','griddle2']:['burner1','burner2'];return opts.find(s=>RD.stations[s]&&!G.st[s])||null;}
+function rNewOrder(){const rs=rSave();const pool=RD.menu.slice(0,Math.min(rs.unlocked,RD.menu.length));const m=pick(pool);
+ const o={id:Math.random(),m,items:m.cook.map(k=>({k,state:'todo',g:0,pt:0})),wait:0,P:110+m.cook.length*14,ready:false,table:1+Math.floor(Math.random()*6)};
+ G.orders.push(o);if(!G.act)G.act=o;sfx('rest_misc_ticketappear');rHud();return o;}
+function rDrop(o,idx){const it=o.items[idx];if(it.state!=='todo')return;let k=it.k;while(isPass(RD.ing[k]))k=RD.ing[k].next;
+ const s=rStation(kindOf(RD.ing[k]));if(!s){toast(D.txt.station_occupied||'Station Occupied');sfx('misc_misc_mistake');return;}
+ const P=RD.stations[s].pos;const item={k,root:it.k,o,idx,s,p:0,el:0,t:0,n:0,side:0,sc:[],grp:new THREE.Group(),cur:undefined,done:false};
+ item.grp.position.set(P[0],P[1]+.02,P[2]);scene.add(item.grp);G.st[s]=item;it.state='cook';rSetModel(item);sfx('rest_fall_patty',.5);rView(s);}
+const RNAV=['board','burner2','burner1','fryer','griddle1','griddle2'];
+function rView(s){if(!RD.stations[s])return;G.view=s;camTo(RD.stations[s].cam);sfx('misc_misc_mouseover',.4);rHud();}
+function rNav(d){const nav=RNAV.filter(s=>RD.stations[s]);let i=nav.indexOf(G.view)+d;i=(i+nav.length)%nav.length;rView(nav[i]);}
+function rAdvance(item){const I=RD.ing[item.k];let nx=I.next;while(nx&&isPass(RD.ing[nx])&&RD.ing[nx].next)nx=RD.ing[nx].next;
+ if(nx&&RD.ing[nx]&&kindOf(RD.ing[nx])===kindOf(I)&&(kindOf(I)!=='board'||RD.ing[nx].n>0)){item.k=nx;item.n=0;item.p=0;item.side=0;item.cur=undefined;rSetModel(item);sfx('misc_misc_buttonconfirm',.4);return;}
+ item.done=true;sfx('misc_misc_buttonconfirm',.5);}
+function rScore(item){const I=RD.ing[item.k];
+ if(kindOf(I)==='board'){const r=item.t/((I.pt||24)*1.2);return r<=.5?1:r<=.7?.8:r<=.9?.55:.3;}
+ const f=item.side?(item.sc[0]+sc(item.p))/2:sc(item.p);return I.auto?Math.max(f,.8):f;}
+function rCanPlate(item){const I=RD.ing[item.k];return kindOf(I)==='board'?item.done:item.p>0.3;}
+function rPlate(){const item=G.st[G.view];if(!item)return;if(!rCanPlate(item)){toast(D.txt.not_finished||'Not Finished!');sfx('misc_misc_mistake');return;}
+ const it=item.o.items[item.idx];it.state='plated';it.g=rScore(item);rRemove(item);sfx('rest_misc_platedown');
+ if(item.o.items.every(x=>x.state==='plated')){item.o.ready=true;sfx('rest_misc_poof',.6);}rHud();}
+function rTrash(){const item=G.st[G.view];if(!item)return;item.o.items[item.idx].state='todo';rRemove(item);sfx('itemtrash');rHud();}
+function rRemove(item){if(item.grp.parent)item.grp.parent.remove(item.grp);delete G.st[item.s];}
+function rServe(o){if(!o||!o.ready)return;const g=o.items.reduce((a,x)=>a+x.g,0)/o.items.length;const gi=gradeOf(g);
+ const coins=Math.round(o.m.price*6*(0.6+g*0.8)*(o.wait<o.P*0.5?1.2:1));const rs=rSave();rs.coins+=coins;SAVE.coins+=coins;store();
+ G.dayStats.served++;G.dayStats.coins+=coins;G.dayStats.grades[gi]++;sfx('rest_misc_bell');sfx('rest_misc_coins',.6);
+ toast(GN[gi]+'! +'+coins+' coins · Table '+o.table);rRemoveOrder(o);rCheckEnd();}
+function rRemoveOrder(o){G.orders=G.orders.filter(x=>x!==o);for(const s in G.st)if(G.st[s].o===o)rRemove(G.st[s]);if(G.act===o)G.act=G.orders[0]||null;rHud();}
+function rHud(){if(G.mode!=='play')return;const rs=rSave();
+ $('coinn').textContent=SAVE.coins;$('daypill').textContent=RD.name+' · Day '+rs.day+' · '+(G.left+G.orders.length)+' customers left';
+ $('reel').innerHTML=G.orders.map((o,i)=>`<button class="mini ${o===G.act?'on':''} ${o.ready?'ready':''}" data-i="${i}"><span class="mt">${fmt(o.m.name)}</span></button>`).join('');
+ [...$('reel').children].forEach(b=>b.onclick=()=>{G.act=G.orders[+b.dataset.i];sfx('rest_misc_ticketzoom',.5);rHud();});
+ const o=G.act;$('ticket').hidden=!o;$('happy').hidden=!o;
+ if(o){$('tk_pic').hidden=true;$('tk_name').textContent=o.m.name;
+  $('tk_rows').innerHTML=o.items.map((x,i)=>{const cls=x.state==='todo'?'todo':x.state==='cook'?'cook':'done';const I=RD.ing[x.k];
+   const ic=x.state==='plated'?I.icon_p:I.icon_u;return `<button class="row ${cls}" data-i="${i}">${ic?`<img src="ui/${ic}.webp" alt="" onerror="this.remove()">`:''}${fmt(nmIng(x.k))}<span class="g">${x.state==='plated'?'✓ '+GN[gradeOf(x.g)]:x.state==='cook'?'cooking':''}</span></button>`;}).join('');
+  [...$('tk_rows').children].forEach(b=>b.onclick=()=>rDrop(o,+b.dataset.i));}
+ const nav=RNAV.filter(s=>RD.stations[s]);$('navname').textContent=RD.stations[G.view]?RD.stations[G.view].name:'';$('dots').innerHTML=nav.map(s=>`<i class="${s===G.view?'on':G.st[s]?'busy':''}"></i>`).join('');
+ $('bellb').hidden=!G.orders.find(x=>x.ready);}
+function rFrame(){const item=G.st[G.view],I=item&&RD.ing[item.k];const mb=$('meterbox');
+ $('acts').hidden=!item;if(item){$('plateb').classList.toggle('dis',!rCanPlate(item));$('plateb').classList.toggle('glow',rCanPlate(item)&&(kindOf(I)==='board'||(item.p>0.5&&item.p<0.75)));}
+ const board=item&&kindOf(I)==='board';mb.hidden=!item;$('meterimg').hidden=!!board;$('needle').hidden=!!board;
+ if(item&&!board){const p=Math.min(1,item.p),x=8+p*284;$('needle').style.left=x+'px';$('needle').style.top=(-8+14*Math.pow(2*p-1,2))+'px';
+  $('metertxt').textContent=item.p>0.88?'Burnt!':(I.prep||'cook').replace(/^\w/,c=>c.toUpperCase())+(rFlips(I)?(item.side?' · Side 2':' · Side 1'):'');$('pips').innerHTML='';}
+ if(board){const n=I.n||1;$('pips').innerHTML=Array.from({length:Math.min(n,12)},(_,i)=>`<i class="${i<item.n?'on':''}"></i>`).join('');$('metertxt').textContent=item.done?(D.txt.done||'Done!'):(I.prep||'').replace(/^\w/,c=>c.toUpperCase());}
+ let g=null;if(item&&!item.done){if(board){const ge=gestOf(I);g=ge==='down'?'g_down':ge==='side'?(item.n%2?'g_left':'g_right'):ge==='swipe'?'g_down':'g_tap';}else if(rFlips(I)&&!item.side&&item.p>0.35)g='g_flip';}
+ const ge=$('gest');ge.hidden=!g;if(g&&ge.dataset.g!==g){ge.src='ui/'+g+'.webp';ge.dataset.g=g;}
+ $('ring').hidden=true;$('ringt').hidden=true;$('pour').hidden=true;
+ for(const k in HL)HL[k].forEach(o=>o.visible=false);
+ if(item){const hk=RD.stations[G.view].hl;(HL[hk]||[]).forEach(o=>{o.visible=true;o.traverse(c=>{if(c.isMesh)c.material.opacity=.18+.14*Math.sin(performance.now()/220);});});}
+ if(G.act&&!$('ticket').hidden){const f=G.act.wait/G.act.P;$('happy').src='ui/'+(f<.3?'happy_super':f<.5?'happy':f<.7?'happy_norm':f<.85?'happy_grumpy':'happy_angry')+'.webp';}}
+const rFlips=I=>I&&kindOf(I)==='griddle'&&!I.auto;
+let rSz=0,rFr=0;
+function rUpdate(dt){G.spawnT-=dt;if(G.left>0&&G.spawnT<=0&&G.orders.length<3){G.left--;rNewOrder();G.spawnT=Math.max(10,24-rSave().day);}
+ let gr=0,fr=0;
+ for(const s in G.st){const it=G.st[s],I=RD.ing[it.k];it.el+=dt;it.t+=dt;
+  if(kindOf(I)!=='board'){const pt=I.pt||20;if(!(I.auto&&it.p>=0.62))it.p+=dt*0.62/pt;if(I.auto&&it.p>0.62)it.p=0.62;
+   if(kindOf(I)==='fryer')fr++;else gr++;
+   if(it.flipA>0){it.flipA=Math.max(0,it.flipA-dt*2.5);const a=it.flipA;it.grp.rotation.x=Math.PI*a*2*(a>.5?1-a:a);it.grp.position.y=RD.stations[s].pos[1]+.02+Math.sin(Math.PI*a)*.25;}
+   rSetModel(it);}}
+ if(gr!==rSz){rSz=gr;loop('rest_misc_sizzle',gr>0,.35);}if(fr!==rFr){rFr=fr;loop('rest_fryer_oilfry',fr>0,.35);}
+ for(const o of G.orders){o.wait+=dt;if(o.wait>o.P){G.dayStats.lost++;toast('A customer left!');rRemoveOrder(o);break;}}
+ rCheckEnd();}
+function rCheckEnd(){if(G.mode!=='play'||G.left>0||G.orders.length)return;G.mode='eod';const ds=G.dayStats;$('hud').hidden=true;playMusic('endofday_loop');
+ $('eodstats').innerHTML=[['Customers served',ds.served],['Customers lost',ds.lost],['Perfect meals',ds.grades[3]],['Great meals',ds.grades[2]],['Coins earned',ds.coins],['Total coins',SAVE.coins]].map(([a,b])=>`<div class="stat"><span>${a}</span><span>${b}</span></div>`).join('');
+ $('eod').hidden=false;camTo('KitchenCam');}
+function rStartDay(){const rs=rSave();G.mode='play';G.left=Math.min(4+rs.day,10);G.spawnT=1.5;G.dayStats={served:0,coins:0,lost:0,grades:[0,0,0,0]};
+ $('hud').hidden=false;$('day').hidden=true;$('title').hidden=true;playMusic(pick(RD.music));rView('board');rHud();}
+function rShowDay(nu){const rs=rSave();G.mode='dayscreen';$('title').hidden=true;$('hud').hidden=true;$('day').hidden=false;$('day_t').textContent=RD.name+' · Day '+rs.day;camTo('KitchenCam');
+ $('menugrid').innerHTML=RD.menu.map((m,i)=>`<div class="${i<rs.unlocked?'':'lk'}">${i<rs.unlocked?fmt(m.name):'Locked'}</div>`).join('');
+ const u=$('unl');u.hidden=!nu;if(nu){u.innerHTML=`<span>${fmt(D.txt.unlocked||'You Unlocked')}<br>${fmt(RD.menu[rs.unlocked-1].name)}!</span>`;sfx('rest_misc_winner',.6);}playMusic(RD.music[0]);}
+function rGesture(dx,dy,small,by){const item=G.st[G.view];if(G.mode!=='play'||G.paused)return;const I=item&&RD.ing[item.k];
+ if(Math.abs(dx)>60&&Math.abs(dx)>1.5*Math.abs(dy)&&!(I&&kindOf(I)==='board'&&gestOf(I)==='side'&&by<340)){rNav(dx<0?1:-1);return;}
+ if(!item)return;
+ if(rFlips(I)&&dy<-40&&!item.side){item.sc[0]=sc(item.p);item.side=1;item.p=0;item.flipA=1;sfx('rest_misc_spatula',.6);return;}
+ if(kindOf(I)==='burner'&&!small){sfx('rest_misc_stir',.5);return;}
+ if(kindOf(I)!=='board'||item.done)return;const ge=gestOf(I),n=I.n||1;
+ const ok=ge==='tap'?small:ge==='down'?dy>40:ge==='side'?Math.abs(dx)>40:!small;if(!ok)return;
+ item.n++;sfx(ge==='tap'?'rest_knife_tomatoslice':ge==='down'?'rest_leafing_pull':ge==='side'?'rest_grater_smooth':'rest_misc_platedown',.6);
+ if(item.grp.children[0]){const c=item.grp.children[0];c.scale.y*=ge==='side'?.93:1;c.position.y=ge==='tap'?-.01:0;setTimeout(()=>c.position.y=0,90);}
+ if(item.n>=n)rAdvance(item);}
+async function restBoot(){$('titletag').textContent='Loading restaurant...';
+ const r=await fetch('rest/'+RM+'.json');RD=await r.json();D.cams=Object.assign({},D.cams,RD.cams);
+ const keys=[RD.kitchen,'utensil_knife_chef'];for(const k in RD.ing)for(const m of RD.ing[k].models||[])if(!keys.includes('ing_'+m))keys.push('ing_'+m);
+ let n=0;await pool(keys,PHONE?2:4,async k=>{try{const g=await loadRetry('glb/'+k+'.json');T[k]=g.scene;prep(g.scene);}catch(e){if(k===RD.kitchen)FAILED.push(k);}
+  n++;$('loadfill').style.width=(100*n/keys.length)+'%';$('loadtxt').textContent='Loading '+RD.name+'... '+n+'/'+keys.length;});
+ if(FAILED.length)showErr('Could not load: '+FAILED.join(', ')+'. Check your connection and reload.');
+ kitchen=inst(RD.kitchen);scene.add(kitchen);scene.background=new THREE.Color(0x3a2a20);
+ kitchen.traverse(o=>{const nm=o.name||'';if(/'(cutting_area|fryer2?|griddle_0\d|grill_0\d|soda\d)'/.test(nm)||/Downgrade|cobweb|'Web_/i.test(nm)){o.visible=false;return;}const m=nm.match(/'([a-z0-9_]+_highlight)'/);if(m){(HL[m[1]]=HL[m[1]]||[]).push(o);o.visible=false;o.position.y+=0.03;o.renderOrder=5;o.traverse(c=>{if(c.isMesh){c.material.transparent=true;c.material.depthWrite=false;c.material.depthTest=false;}});}});
+ camTo('KitchenCam',true);$('bfsticker').hidden=true;
+ $('logo').hidden=false;$('titletag').textContent=RD.name+' · decoded from the original Android game';$('loadbar').hidden=true;$('loadtxt').hidden=true;$('titlebtns').hidden=false;
+ $('b_play').textContent='Play '+RD.name;$('b_play').onclick=()=>{sfx('misc_misc_buttonconfirm');rShowDay(false);};
+ $('b_tut').textContent='Restaurants';$('b_tut').onclick=()=>{$('restp').hidden=false;};
+ $('b_start').onclick=()=>{sfx('misc_misc_buttonconfirm');rStartDay();};
+ $('b_next').onclick=()=>{$('eod').hidden=true;const rs=rSave();rs.day++;let nu=false;if(rs.unlocked<RD.menu.length){rs.unlocked++;nu=true;}store();sfx('misc_misc_buttonconfirm');rShowDay(nu);};
+ $('plateb').onclick=rPlate;$('trashb').onclick=rTrash;$('navl').onclick=()=>rNav(-1);$('navr').onclick=()=>rNav(1);
+ $('bellb').onclick=()=>rServe(G.orders.find(x=>x.ready));
+ G.view='board';window.__R={RD,G,rDrop,rPlate,rServe,rGesture,rNav};}
+/* restaurant picker (title screen) */
+function buildRestPicker(){const p=document.createElement('div');p.id='restp';p.className='panel';p.hidden=true;
+ const list=[['','Burger Face','Drive-thru (tutorial restaurant)'],['mexican','El Fuego','Mexican'],['italian',"Stuffolini's",'Italian'],['asian','Kung Fusion','Asian'],['worldclass','Chez Haute','World Class'],['diner','The Diner','Diner']];
+ p.innerHTML=`<div class="card"><div class="d" style="font-size:30px">Restaurants</div><div id="restlist">${list.map(([id,n,s])=>`<button class="btn sm rbtn" data-id="${id}">${n}<small>${s}</small></button>`).join('')}</div><button class="btn sm" id="restx">Back</button></div>`;
+ $('stage').appendChild(p);p.querySelectorAll('.rbtn').forEach(b=>b.onclick=()=>{sfx('misc_misc_buttonconfirm');location.hash=b.dataset.id?'r-'+b.dataset.id:'';location.reload();});
+ $('restx').onclick=()=>{p.hidden=true;};}
+
+/* ---------- title ---------- */
+function startGame(){sfx('misc_misc_buttonconfirm');if(!SAVE.tut)tutorial();else showDay(false);}
+$('b_play').onclick=startGame;
+$('b_tut').onclick=()=>{sfx('misc_misc_buttonconfirm');tutorial();};
+$('b_new').onclick=()=>{$('confirm').hidden=false;};
+$('c_no').onclick=()=>{$('confirm').hidden=true;};
+$('c_yes').onclick=()=>{SAVE=fresh();store();$('confirm').hidden=true;$('b_play').textContent='Play';sfx('misc_misc_menuback');};
+document.addEventListener('pointerdown',()=>{if(G.mode==='title'&&!music&&$('loadbar').hidden)playMusic(RM&&RD?RD.music[0]:'maintheme');},{once:false});
+(async()=>{buildRestPicker();$('b_rest').onclick=()=>{$('restp').hidden=false;};
+ if(RM){$('b_rest').hidden=true;$('b_new').hidden=true;requestAnimationFrame(tick);await restBoot();return;}
+ camTo('Camera_Intro',true);requestAnimationFrame(tick);await loadAll();$('loadtxt').textContent='Loading characters...';await loadChars();
+ if(FAILED.length)showErr('Could not load: '+FAILED.join(', ')+'. Check your connection and reload.');
+ buildWorld();
+ MGR=makeChar('char_am');if(MGR){MGR.root.position.copy(MGRPOS);MGR.root.rotation.y=0.12;MGR.root.scale.setScalar(.75);scene.add(MGR.root);MGR.play('idle');}
+ $('loadbar').hidden=true;$('loadtxt').hidden=true;$('titlebtns').hidden=false;$('b_play').textContent=SAVE.tut?'Continue':'Play';
+ window.__G=G;window.__api={camTo,CH,CHARLIST,MGR:()=>MGR,emit,HL,drop,plate,flip,serve,newOrder,setView,ING,MENU,SAVE};})();
+</script>
+<!--CLOUD-->
+</body>
+</html>

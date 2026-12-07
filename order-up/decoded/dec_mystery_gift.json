@@ -1,0 +1,74 @@
+[
+ {
+  "v": {
+   "type": "crc",
+   "list": [
+    {
+     "value": "gold",
+     "percentage": 80.0
+    },
+    {
+     "value": "double_silver",
+     "percentage": 20.0
+    }
+   ]
+  },
+  "base": null,
+  "store": "91.1"
+ },
+ {
+  "v": {
+   "type": "int",
+   "list": [
+    {
+     "value": 10,
+     "percentage": 70.0
+    },
+    {
+     "value": 30,
+     "percentage": 20.0
+    },
+    {
+     "value": 100,
+     "percentage": 5.25
+    },
+    {
+     "value": 300.0,
+     "percentage": 2.65
+    },
+    {
+     "value": 900.0,
+     "percentage": 1.5
+    },
+    {
+     "value": 2000.0,
+     "percentage": 0.6
+    }
+   ]
+  },
+  "base": null,
+  "store": "91.9"
+ },
+ {
+  "v": {
+   "type": "int",
+   "list": [
+    {
+     "value": 5,
+     "percentage": 75.0
+    },
+    {
+     "value": 15,
+     "percentage": 25.0
+    }
+   ]
+  },
+  "base": null,
+  "store": "91.11"
+ },
+ {
+  "v": 11.0,
+  "base": null,
+  "store": null
+ }
+]
