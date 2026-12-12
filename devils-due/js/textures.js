@@ -105,9 +105,23 @@ export function feltLayout() {
     ['odd', 'ODD', all.filter(n => n % 2 === 1)], ['high', '19-36', all.filter(n => n >= 19)],
   ];
   outs.forEach((o, i) => spots.push({ key: o[0], type: 'outside', nums: o[2], label: o[1], rect: [x0 + i * ow, yO, ow, 80] }));
+  // inside bets (invisible hot-spots on the lines between numbers), like Trust Your Gut
+  const N = (c, r) => c * 3 + (3 - r), T = 22;
+  const ins = (key, type, nums, cx, cy, w, h, label) => spots.push({ key, type, nums, label, rect: [cx - w / 2, cy - h / 2, w, h], inside: true });
+  for (let c = 0; c < 12; c++) for (let r = 0; r < 3; r++) {
+    if (c < 11) ins(`sh${c}_${r}`, 'split', [N(c, r), N(c + 1, r)], x0 + (c + 1) * cw, y0 + r * ch + ch / 2, T, ch * 0.55, `Split ${N(c, r)}/${N(c + 1, r)}`);
+    if (r < 2) ins(`sv${c}_${r}`, 'split', [N(c, r), N(c, r + 1)], x0 + c * cw + cw / 2, y0 + (r + 1) * ch, cw * 0.55, T, `Split ${N(c, r)}/${N(c, r + 1)}`);
+    if (c < 11 && r < 2) ins(`co${c}_${r}`, 'corner', [N(c, r), N(c + 1, r), N(c, r + 1), N(c + 1, r + 1)], x0 + (c + 1) * cw, y0 + (r + 1) * ch, T, T, `Corner ${N(c, r + 1)}-${N(c + 1, r)}`);
+  }
+  for (let c = 0; c < 12; c++) {
+    ins(`st${c}`, 'street', [3 * c + 1, 3 * c + 2, 3 * c + 3], x0 + c * cw + cw / 2, y0 + 3 * ch, cw * 0.55, T, `Street ${3 * c + 1}-${3 * c + 3}`);
+    if (c < 11) ins(`sl${c}`, 'sixline', [3 * c + 1, 3 * c + 2, 3 * c + 3, 3 * c + 4, 3 * c + 5, 3 * c + 6], x0 + (c + 1) * cw, y0 + 3 * ch, T, T, `Six Line ${3 * c + 1}-${3 * c + 6}`);
+  }
+  ins('top', 'topline', [0, 37, 1, 2, 3], x0, y0 + 3 * ch, T, T, 'Top Line 0-00-1-2-3');
+  ins('z00', 'split', [0, 37], 75, y0 + ch * 1.5, 50, T, 'Split 0/00');
   return spots;
 }
-export const SPOT_MULT = { straight: 35, column: 2, dozen: 2, outside: 1 };
+export const SPOT_MULT = { straight: 35, split: 17, street: 11, corner: 8, topline: 6, sixline: 5, column: 2, dozen: 2, outside: 1 };
 
 export function drawFelt(c, spots, mods) {
   const g = c.getContext('2d'); const { W, H } = FELT;
@@ -116,6 +130,7 @@ export function drawFelt(c, spots, mods) {
   g.fillStyle = fg; g.fillRect(0, 0, W, H);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const s of spots) {
+    if (s.inside) continue;
     const [x, y, w, h] = s.rect;
     let fill = null;
     if (s.type === 'straight') {
