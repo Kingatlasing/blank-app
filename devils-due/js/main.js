@@ -233,6 +233,7 @@ function showResult(r) {
 $('result').addEventListener('click', () => $('result').classList.remove('on'));
 
 // ---------------------------------------------------------------- build the world
+await loadArt(); // generated art first, so every surface uses it
 buildHell(G); buildAlley(G);
 const ORIGIN = new THREE.Vector3(0, 0, 0);
 G.games = {

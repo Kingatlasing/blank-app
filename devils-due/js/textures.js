@@ -1,5 +1,6 @@
 // Procedural textures drawn on canvases: grime, felt, wheel, chips, cards, dice, the Devil's CRT face.
 import * as THREE from 'three';
+import { ART, sheetCanvas, cellCanvas } from './art.js';
 
 export const RED_NUMS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 // American wheel order. 37 stands for "00".
@@ -34,7 +35,13 @@ function grime(g, w, h, amt, dark = '0,0,0') {
   g.putImageData(id, 0, 0);
 }
 
+function sheetT(i, rep, tint) {
+  const c = sheetCanvas(i); if (!c) return null;
+  let src = c; if (tint) { src = cv(512, 512); const g = src.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = tint; g.fillRect(0, 0, 512, 512); }
+  return tex(src, rep);
+}
 export function brickTex() {
+  const st = sheetT(0, [3, 1.5]); if (st) return st;
   const c = cv(512, 512), g = c.getContext('2d');
   g.fillStyle = '#1a0f0c'; g.fillRect(0, 0, 512, 512);
   const bh = 32, bw = 64;
@@ -50,12 +57,14 @@ export function brickTex() {
   return tex(c, [3, 1.5]);
 }
 export function metalTex(base = '#3b3d33', rust = true) {
+  const st = sheetT(rust ? 1 : 2); if (st) return st;
   const c = cv(256, 256), g = c.getContext('2d');
   g.fillStyle = base; g.fillRect(0, 0, 256, 256);
   grime(g, 256, 256, 120, rust ? '70,30,10' : '0,0,0');
   return tex(c);
 }
 export function floorTex() {
+  const st = sheetT(3, [6, 6]); if (st) return st;
   const c = cv(512, 512), g = c.getContext('2d');
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
     const v = 18 + rnd() * 16;
@@ -66,6 +75,7 @@ export function floorTex() {
   return tex(c, [6, 6]);
 }
 export function wetGroundTex() {
+  const st = sheetT(3, [4, 4], '#3a4a5a'); if (st) return st;
   const c = cv(512, 512), g = c.getContext('2d');
   g.fillStyle = '#0d0e10'; g.fillRect(0, 0, 512, 512);
   grime(g, 512, 512, 200, '0,0,0');
@@ -125,9 +135,9 @@ export const SPOT_MULT = { straight: 35, split: 17, street: 11, corner: 8, topli
 
 export function drawFelt(c, spots, mods) {
   const g = c.getContext('2d'); const { W, H } = FELT;
-  const fg = g.createLinearGradient(0, 0, 0, H);
-  fg.addColorStop(0, '#1f5a2c'); fg.addColorStop(1, '#14401f');
-  g.fillStyle = fg; g.fillRect(0, 0, W, H);
+  const fc = sheetCanvas(4, 512);
+  if (fc) { for (let x = 0; x < W; x += 512) for (let y = 0; y < H; y += 512) g.drawImage(fc, x, y); }
+  else { const fg = g.createLinearGradient(0, 0, 0, H); fg.addColorStop(0, '#1f5a2c'); fg.addColorStop(1, '#14401f'); g.fillStyle = fg; g.fillRect(0, 0, W, H); }
   g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const s of spots) {
     if (s.inside) continue;
@@ -193,6 +203,13 @@ const chipTexCache = {};
 export function chipTex(v) {
   if (chipTexCache[v]) return chipTexCache[v];
   const d = CHIP_DEF.find(x => x.v === v) || CHIP_DEF[0];
+  const idx = CHIP_DEF.indexOf(d);
+  if (ART.chips) { // generated chip face + the value in the middle
+    const c = cellCanvas(ART.chips, 4, 2, idx, 256, 256, 0.06), g = c.getContext('2d');
+    g.fillStyle = d.edge; g.font = '700 70px Oswald, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 6; g.fillText(v >= 1000 ? v / 1000 + 'K' : v, 128, 134);
+    return (chipTexCache[v] = tex(c));
+  }
   const c = cv(128, 128), g = c.getContext('2d');
   g.fillStyle = d.col; g.beginPath(); g.arc(64, 64, 64, 0, 7); g.fill();
   g.fillStyle = d.edge;
@@ -204,6 +221,7 @@ export function chipTex(v) {
 }
 export function chipEdgeTex(v) {
   const d = CHIP_DEF.find(x => x.v === v) || CHIP_DEF[0];
+  if (ART.chips) { const src = cellCanvas(ART.chips, 4, 2, CHIP_DEF.indexOf(d), 256, 256, 0.06); const c = cv(256, 24); c.getContext('2d').drawImage(src, 0, 12, 256, 22, 0, 0, 256, 24); return tex(c); }
   const c = cv(128, 16), g = c.getContext('2d');
   g.fillStyle = d.col; g.fillRect(0, 0, 128, 16);
   g.fillStyle = d.edge; for (let i = 0; i < 8; i++) g.fillRect(i * 16 + 4, 0, 8, 16);
@@ -213,38 +231,48 @@ export function chipEdgeTex(v) {
 // ---------- Cards ----------
 const SUITS = ['♠', '♥', '♦', '♣'];
 const cardCache = {};
+// generated card sheet (3 x 2): 0 back, 1 blank face, 2 jack, 3 queen, 4 king, 5 ace emblem
+export const CARD_PX = { W: 256, H: 490 };
+function cardBase(cell) {
+  const { W, H } = CARD_PX, c = cv(W, H), g = c.getContext('2d');
+  g.save(); roundRect(g, 0, 0, W, H, 18); g.clip();
+  const im = ART.cards;
+  if (im) { const cw = im.width / 3, ch = im.height / 2, ix = cw * 0.025, iy = ch * 0.012; g.drawImage(im, (cell % 3) * cw + ix, Math.floor(cell / 3) * ch + iy, cw - 2 * ix, ch - 2 * iy, 0, 0, W, H); }
+  else { g.fillStyle = cell ? '#efe4c8' : '#5a0f0b'; g.fillRect(0, 0, W, H); }
+  g.restore();
+  return [c, g];
+}
+function pip(g, txt, x, y, size, col) {
+  g.font = `700 ${size}px Oswald, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = size * 0.16; g.strokeStyle = 'rgba(239,228,200,.85)'; g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y);
+}
 export function cardTex(rank, suit) {
   const k = rank + '' + suit;
   if (cardCache[k]) return cardCache[k];
-  const c = cv(256, 356), g = c.getContext('2d');
-  g.fillStyle = '#efe4c8'; roundRect(g, 0, 0, 256, 356, 22); g.fill();
-  const id = g.getImageData(0, 0, 256, 356), d = id.data;
-  for (let i = 0; i < d.length; i += 4) { if (d[i + 3]) { const n = (Math.random() - 0.5) * 18; d[i] += n; d[i + 1] += n; d[i + 2] += n - 4; } }
-  g.putImageData(id, 0, 0);
-  g.strokeStyle = '#2a1a12'; g.lineWidth = 6; roundRect(g, 10, 10, 236, 336, 16); g.stroke();
-  const red = suit === 1 || suit === 2;
-  g.fillStyle = red ? '#a8231b' : '#1b1512';
+  const cell = rank === 1 ? 5 : rank === 11 ? 2 : rank === 12 ? 3 : rank === 13 ? 4 : 1;
+  const [c, g] = cardBase(cell), { W, H } = CARD_PX;
+  const col = (suit === 1 || suit === 2) ? '#a8231b' : '#1b1512';
   const R = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'][rank - 1];
-  g.font = '700 54px Oswald, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(R, 46, 50); g.font = '44px serif'; g.fillText(SUITS[suit], 46, 100);
-  g.save(); g.translate(210, 306); g.rotate(Math.PI); g.font = '700 54px Oswald, Impact, sans-serif'; g.fillText(R, 0, 0);
-  g.font = '44px serif'; g.fillText(SUITS[suit], 0, 50); g.restore();
-  if (rank > 10) {
-    g.font = '700 120px "Rubik Dirt", Impact, sans-serif'; g.fillText(R, 128, 180);
-    g.font = '28px serif'; g.fillText(rank === 13 ? '♛' : rank === 12 ? '♕' : '⚔', 128, 260);
-  } else { g.font = '140px serif'; g.fillText(SUITS[suit], 128, 186); }
+  // corner indices (both ends)
+  for (const flip of [0, 1]) {
+    g.save(); if (flip) { g.translate(W, H); g.rotate(Math.PI); }
+    pip(g, R, 36, 44, 50, col); g.font = '40px serif'; g.textAlign = 'center'; g.fillStyle = col; g.fillText(SUITS[suit], 36, 90);
+    g.restore();
+  }
+  if (rank >= 2 && rank <= 10) {
+    // classic pip layout on the blank parchment
+    const L = { 2: [[.5, .2], [.5, .8]], 3: [[.5, .2], [.5, .5], [.5, .8]], 4: [[.3, .2], [.7, .2], [.3, .8], [.7, .8]], 5: [[.3, .2], [.7, .2], [.5, .5], [.3, .8], [.7, .8]],
+      6: [[.3, .2], [.7, .2], [.3, .5], [.7, .5], [.3, .8], [.7, .8]], 7: [[.3, .2], [.7, .2], [.5, .35], [.3, .5], [.7, .5], [.3, .8], [.7, .8]],
+      8: [[.3, .2], [.7, .2], [.5, .35], [.3, .5], [.7, .5], [.5, .65], [.3, .8], [.7, .8]], 9: [[.3, .2], [.7, .2], [.3, .4], [.7, .4], [.5, .5], [.3, .6], [.7, .6], [.3, .8], [.7, .8]],
+      10: [[.3, .2], [.7, .2], [.5, .3], [.3, .4], [.7, .4], [.3, .6], [.7, .6], [.5, .7], [.3, .8], [.7, .8]] }[rank];
+    g.font = '58px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col;
+    for (const [x, y] of L) { g.save(); g.translate(x * W, (0.12 + y * 0.76) * H); if (y > 0.55) g.rotate(Math.PI); g.fillText(SUITS[suit], 0, 0); g.restore(); }
+  } else if (rank === 1) { g.font = '72px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(SUITS[suit], W / 2, H * 0.86); }
   return (cardCache[k] = tex(c));
 }
 export function cardBackTex() {
   if (cardCache.back) return cardCache.back;
-  const c = cv(256, 356), g = c.getContext('2d');
-  g.fillStyle = '#5a0f0b'; roundRect(g, 0, 0, 256, 356, 22); g.fill();
-  g.strokeStyle = '#e9b949'; g.lineWidth = 6; roundRect(g, 14, 14, 228, 328, 14); g.stroke();
-  g.strokeStyle = 'rgba(233,185,73,.35)'; g.lineWidth = 2;
-  for (let i = -356; i < 356; i += 18) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 356, 356); g.stroke(); g.beginPath(); g.moveTo(i + 356, 0); g.lineTo(i, 356); g.stroke(); }
-  g.fillStyle = '#5a0f0b'; g.beginPath(); g.arc(128, 178, 62, 0, 7); g.fill();
-  g.strokeStyle = '#e9b949'; g.lineWidth = 5; g.beginPath(); g.arc(128, 178, 62, 0, 7); g.stroke();
-  drawDevilHead(g, 128, 182, 44, 'grin', 0, true);
+  const [c] = cardBase(0);
   return (cardCache.back = tex(c));
 }
 function roundRect(g, x, y, w, h, r) {
@@ -274,7 +302,18 @@ function grimeLite(g, s) { for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(0,
 
 // ---------- Slot reel strip ----------
 export const SLOT_SYMS = ['666', 'fork', 'flame', 'skull', 'bell', 'coin'];
+// generated slot sheet (4 x 2): 0 flaming skull, 1 pitchfork, 2 horns, 3 goat coin, 4 fire seven, 5 black cat, 6 hourglass, 7 apple
+export const SLOT_CELL = { '666': 4, fork: 1, flame: 2, skull: 0, bell: 6, coin: 3 };
 export function drawSlotSymbol(g, sym, x, y, s) {
+  const im = ART.slots;
+  if (im && SLOT_CELL[sym] != null) {
+    const i = SLOT_CELL[sym], cw = im.width / 4, ch = im.height / 2, ins = 0.02;
+    g.drawImage(im, (i % 4) * cw + cw * ins, Math.floor(i / 4) * ch + ch * ins, cw * (1 - 2 * ins), ch * (1 - 2 * ins), x - s / 2, y - s / 2, s, s);
+    return;
+  }
+  return drawSlotSymbolOld(g, sym, x, y, s);
+}
+function drawSlotSymbolOld(g, sym, x, y, s) {
   g.save(); g.translate(x, y); g.textAlign = 'center'; g.textBaseline = 'middle';
   if (sym === '666') { g.fillStyle = '#ff3a22'; g.font = `700 ${s * 0.5}px "Rubik Dirt", Impact`; g.fillText('666', 0, 4); }
   else if (sym === 'fork') {

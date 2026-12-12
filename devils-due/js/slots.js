@@ -12,7 +12,7 @@ function stripTexture() {
   const c = document.createElement('canvas'); c.width = 256 * NS; c.height = 256; const g = c.getContext('2d');
   for (let i = 0; i < NS; i++) {
     g.fillStyle = i % 2 ? '#e9dfc4' : '#ddd0ae'; g.fillRect(i * 256, 0, 256, 256);
-    g.save(); g.translate(i * 256 + 128, 128); g.rotate(Math.PI / 2); drawSlotSymbol(g, SLOT_SYMS[i], 0, 0, 210); g.restore();
+    g.save(); g.translate(i * 256 + 128, 128); g.rotate(Math.PI / 2); drawSlotSymbol(g, SLOT_SYMS[i], 0, 0, 246); g.restore();
     g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(i * 256, 0, 3, 256);
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;

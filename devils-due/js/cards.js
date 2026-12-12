@@ -4,7 +4,7 @@ import { cardTex, cardBackTex, metalTex } from './textures.js';
 import { Betting } from './betting.js';
 import { sfx } from './audio.js';
 
-const CW = 0.12, CH = 0.168;
+const CW = 0.11, CH = 0.21;
 const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], SUITS = ['♠', '♥', '♦', '♣'];
 export const cardName = c => RANKS[c.r] + SUITS[c.s];
 
