@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { brickTex, metalTex, floorTex, wetGroundTex, neonTex, drawDevilHead, CRT, textTex } from './textures.js';
 
-export const ALLEY_X = 200;
+export const ALLEY_X = 0, ALLEY_Y = 60; // the crash site sits directly above the casino: you fall straight down into it
 
 export function makeDevil() {
   const g = new THREE.Group();
@@ -41,84 +41,89 @@ function chain(len, mat) {
   return g;
 }
 
+// One room, Trust Your Gut style: you sit at a single machine. The Devil deals from across the table,
+// his TV hangs behind him, the trinket wall + bell is on your left and the Coffer on your right.
 export function buildHell(G) {
   const hell = new THREE.Group(); G.scene.add(hell); G.hell = hell;
   const brick = brickTex(), metal = metalTex('#3b3d33');
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshStandardMaterial({ map: floorTex(), roughness: 0.85 }));
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; hell.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ map: floorTex(), roughness: 0.85 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.z = -1; floor.receiveShadow = true; hell.add(floor);
   const wallM = new THREE.MeshStandardMaterial({ map: brick, roughness: 0.9 });
-  const walls = [[0, 3.5, -9.5, 0], [0, 3.5, 12, Math.PI], [-10, 3.5, 1, Math.PI / 2], [10, 3.5, 1, -Math.PI / 2]];
-  walls.forEach(([x, y, z, r]) => { const w = new THREE.Mesh(new THREE.PlaneGeometry(26, 7), wallM); w.position.set(x, y, z); w.rotation.y = r; hell.add(w); });
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshStandardMaterial({ color: 0x0a0605 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = 7; hell.add(ceil);
-  // pipes
+  [[0, 3.5, -5.6, 0, 10], [0, 3.5, 4.2, Math.PI, 10], [-4.6, 3.5, -0.7, Math.PI / 2, 10], [4.6, 3.5, -0.7, -Math.PI / 2, 10]].forEach(([x, y, z, r, w]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 7), wallM); m.position.set(x, y, z); m.rotation.y = r; hell.add(m);
+  });
+  // ceiling only visible from below (so the camera can fall in through it)
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ color: 0x0a0605, side: THREE.BackSide }));
+  ceil.rotation.x = -Math.PI / 2; ceil.position.set(0, 7, -0.7); hell.add(ceil);
   const pipeM = new THREE.MeshStandardMaterial({ map: metal, metalness: 0.6, roughness: 0.5 });
-  for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 20, 10), pipeM); p.rotation.z = Math.PI / 2; p.position.set(0, 5.6 + i * 0.32, -9.25 + (i % 2) * 0.1); hell.add(p); }
-  for (let i = 0; i < 3; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 7, 8), pipeM); p.position.set(-9.7, 3.5, -6 + i * 4); hell.add(p); const q = p.clone(); q.position.x = 9.7; hell.add(q); }
+  for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 9.2, 10), pipeM); p.rotation.z = Math.PI / 2; p.position.set(0, 5.8 + i * 0.28, -5.4 + (i % 2) * 0.08); hell.add(p); }
+  for (const x of [-4.45, 4.45]) for (const z of [-4, 2.5]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 7, 8), pipeM); p.position.set(x, 3.5, z); hell.add(p); }
 
-  // lights
-  hell.add(new THREE.AmbientLight(0x5a3a30, 1.3));
-  hell.add(new THREE.HemisphereLight(0x7a3a2a, 0x100404, 0.6));
-  const key = new THREE.DirectionalLight(0xffb08a, 0.7); key.position.set(3, 10, 6); hell.add(key);
+  hell.add(new THREE.AmbientLight(0x5a3a30, 1.1));
+  hell.add(new THREE.HemisphereLight(0x7a3a2a, 0x100404, 0.5));
+  const key = new THREE.SpotLight(0xffd2a8, 28, 10, 0.6, 0.5, 1.3); key.position.set(0, 5.5, 0.4); key.target.position.set(0, 0.9, 0); hell.add(key); hell.add(key.target);
+  key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0005;
+  const lamp = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.4, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2a24, side: THREE.DoubleSide, metalness: 0.6 }));
+  lamp.position.set(0, 5.65, 0.4); hell.add(lamp);
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.2), new THREE.MeshBasicMaterial({ color: 0x111111 })); cord.position.set(0, 6.4, 0.4); hell.add(cord);
 
-  // CRT with the Devil
+  // the Devil's TV, behind the dealer
   G.crt = new CRT(512, 384);
-  const crtG = new THREE.Group(); crtG.position.set(0, 4.3, -8.4); hell.add(crtG);
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.6, 1.2), new THREE.MeshStandardMaterial({ map: metalTex('#33352c'), metalness: 0.5, roughness: 0.6 }));
+  const crtG = new THREE.Group(); crtG.position.set(0, 4.1, -5.0); hell.add(crtG);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.3, 1.0), new THREE.MeshStandardMaterial({ map: metalTex('#33352c'), metalness: 0.5, roughness: 0.6 }));
   crtG.add(frame);
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 2.17), new THREE.MeshBasicMaterial({ map: G.crt.tex }));
-  screen.position.z = 0.61; crtG.add(screen);
-  const hazard = textTex(['////////////////'], { w: 512, h: 64, bg: '#1a1a12', color: '#e9b949', font: '700 60px Oswald', scan: false });
-  const hz = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.15), new THREE.MeshBasicMaterial({ map: hazard.tex })); hz.position.set(0, -1.18, 0.61); crtG.add(hz);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.95), new THREE.MeshBasicMaterial({ map: G.crt.tex })); screen.position.z = 0.51; crtG.add(screen);
   const chainM = new THREE.MeshStandardMaterial({ color: 0x55554a, metalness: 0.9, roughness: 0.4 });
-  for (const x of [-1.2, 1.2]) { const ch = chain(18, chainM); ch.position.set(x, 2.7, 0); crtG.add(ch); }
-  const crtLight = new THREE.PointLight(0xff4a2a, 6, 9, 1.6); crtLight.position.set(0, 4, -6.8); hell.add(crtLight); G.crtLight = crtLight;
+  for (const x of [-1.1, 1.1]) { const ch = chain(14, chainM); ch.position.set(x, 2.4, 0); crtG.add(ch); }
+  const crtLight = new THREE.PointLight(0xff4a2a, 5, 8, 1.6); crtLight.position.set(0, 3.8, -3.6); hell.add(crtLight); G.crtLight = crtLight;
+  G.vaultPanel = textTex(['HOUSE VAULT', '50,000,000'], { w: 512, h: 128, bg: '#1a0805', color: '#ffb02a', font: '700 44px Oswald' });
+  const vp = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.5), new THREE.MeshBasicMaterial({ map: G.vaultPanel.tex })); vp.position.set(3.0, 4.6, -5.5); hell.add(vp);
 
-  // The Coffer (tithe machine)
-  const coffer = new THREE.Group(); coffer.position.set(0, 0, -7.4); hell.add(coffer); G.coffer = coffer;
-  const cbody = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.6, 0.9), new THREE.MeshStandardMaterial({ map: metalTex('#3a3c32'), metalness: 0.5, roughness: 0.6 }));
+  // dealer spot (the Devil stands here)
+  G.dealerSpot = new THREE.Vector3(0, 0, -1.7);
+  const dais = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 0.12, 24), new THREE.MeshStandardMaterial({ color: 0x1a0c08, roughness: 0.7 })); dais.position.set(0, 0.06, -1.8); hell.add(dais);
+
+  // The Coffer, on your right
+  const coffer = new THREE.Group(); coffer.position.set(3.7, 0, -0.2); coffer.rotation.y = -Math.PI / 2; hell.add(coffer); G.coffer = coffer;
+  const cbody = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 0.9), new THREE.MeshStandardMaterial({ map: metalTex('#3a3c32'), metalness: 0.5, roughness: 0.6 }));
   cbody.position.y = 0.8; coffer.add(cbody);
   G.cofferPanel = textTex(['TITHE', '0 / 0'], { w: 512, h: 256 });
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.6), new THREE.MeshBasicMaterial({ map: G.cofferPanel.tex })); panel.position.set(0, 1.18, 0.46); coffer.add(panel);
   const slot = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.3, 0.12), new THREE.MeshStandardMaterial({ map: textTex(['▼  PAY  ▼'], { w: 512, h: 128, bg: '#2a2410', color: '#e9b949', font: '700 70px Oswald', scan: false }).tex }));
   slot.position.set(0, 0.55, 0.48); coffer.add(slot);
-  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.06, 0.02), new THREE.MeshBasicMaterial({ color: 0xff3a1a })); mouth.position.set(0, 0.74, 0.47); coffer.add(mouth);
-  G.cofferHit = cbody; G.cofferView = { pos: new THREE.Vector3(0, 1.9, -4.9), look: new THREE.Vector3(0, 1.2, -7.4) };
+  G.cofferHit = cbody;
+  G.cofferView = { pos: new THREE.Vector3(1.3, 1.75, 0.9), look: new THREE.Vector3(3.7, 1.05, -0.2) };
 
-  // The Pawn (market)
-  const pawn = new THREE.Group(); pawn.position.set(-7.6, 0, -6.4); pawn.rotation.y = Math.PI / 4; hell.add(pawn); G.pawn = pawn;
-  const wood = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.8 });
-  const counter = new THREE.Mesh(new THREE.BoxGeometry(3, 1.1, 0.7), wood); counter.position.set(0, 0.55, 0.5); pawn.add(counter);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.6, 0.3), wood); back.position.set(0, 1.8, -0.6); pawn.add(back);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.3, 1.6), wood); roof.position.set(0, 3.5, 0); pawn.add(roof);
-  for (const x of [-1.55, 1.55]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.15, 3.4, 0.15), wood); p.position.set(x, 1.7, 0.75); pawn.add(p); }
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshBasicMaterial({ map: neonTex("MAMMON'S PAWN", '#ffcf3a'), transparent: true }));
-  sign.position.set(0, 3.95, 0.3); pawn.add(sign);
-  const bulbM = new THREE.MeshBasicMaterial({ color: 0xffd68a });
-  for (let i = 0; i < 14; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 4), bulbM); b.position.set(-1.6 + i * 0.246, 3.66, 0.82); pawn.add(b); }
-  G.pawnCages = [];
-  const glassM = new THREE.MeshStandardMaterial({ color: 0x9fc8c0, transparent: true, opacity: 0.18, roughness: 0.05 });
-  for (let i = 0; i < 4; i++) {
-    const cg = new THREE.Group(); cg.position.set(-1.05 + i * 0.7, 2.25, -0.1); pawn.add(cg);
-    const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.5, 12, 1, true), glassM); cg.add(cage);
-    const capT = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 12), chainM); capT.position.y = 0.27; cg.add(capT);
-    const capB = capT.clone(); capB.position.y = -0.27; cg.add(capB);
-    const ch = chain(6, chainM); ch.position.y = 0.8; cg.add(ch);
-    const item = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffffff })); item.scale.setScalar(0.32); cg.add(item);
-    G.pawnCages.push(item);
+  // The trinket wall + bell, on your left
+  const wall = new THREE.Group(); wall.position.set(-4.5, 0, -0.6); wall.rotation.y = Math.PI / 2; hell.add(wall); G.trinketWall = wall;
+  const board = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.3, 0.08), new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.85 }));
+  board.position.set(0, 2.35, 0.05); wall.add(board);
+  const holeM = new THREE.MeshBasicMaterial({ color: 0x120a06 });
+  for (let i = 0; i < 16; i++) for (let j = 0; j < 10; j++) { const h = new THREE.Mesh(new THREE.CircleGeometry(0.012, 6), holeM); h.position.set(-1.6 + i * 0.213, 1.3 + j * 0.22, 0.095); wall.add(h); }
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.6), new THREE.MeshBasicMaterial({ map: neonTex("MAMMON'S WALL", '#ffcf3a'), transparent: true }));
+  sign.position.set(0, 3.8, 0.12); wall.add(sign);
+  G.wallSlots = [];
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
+    const p = new THREE.Vector3(-1.2 + c * 0.8, 2.95 - r * 1.05, 0.12);
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 12, Math.PI), chainM); hook.position.copy(p).add(new THREE.Vector3(0, 0.33, 0)); hook.rotation.z = Math.PI; wall.add(hook);
+    G.wallSlots.push({ pos: p, group: null });
   }
-  const pl = new THREE.PointLight(0x4ad8ff, 3, 5); pl.position.set(0, 2.6, 0.8); pawn.add(pl);
-  G.pawnHit = counter; G.pawnHit2 = back;
-  const pv = new THREE.Vector3(0, 2.0, 3.0), pt = new THREE.Vector3(0, 1.8, -0.2);
-  G.pawnView = { pos: pawn.localToWorld(pv.clone()), look: pawn.localToWorld(pt.clone()) };
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 0.7), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.8 }));
+  counter.position.set(0, 0.5, 0.55); wall.add(counter);
+  G.bellSpot = { parent: wall, pos: new THREE.Vector3(0.75, 1.0, 0.6) };
+  G.servicesSpot = { parent: wall, pos: new THREE.Vector3(-0.6, 1.0, 0.6) };
+  const wl = new THREE.PointLight(0xffd68a, 3, 4); wl.position.set(-3.2, 3.2, -0.6); hell.add(wl);
+  G.wallView = { pos: new THREE.Vector3(-1.5, 2.0, 0.9), look: new THREE.Vector3(-4.5, 1.95, -0.6) };
+  G.devilView = { pos: new THREE.Vector3(0, 1.8, 1.7), look: new THREE.Vector3(0, 2.4, -2.5) };
 
-  // NO EXIT neon
-  const ne = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: neonTex('NO EXIT', '#ff3a22'), transparent: true }));
-  ne.position.set(9.9, 4.2, -2); ne.rotation.y = -Math.PI / 2; hell.add(ne);
-  const neL = new THREE.PointLight(0xff3a22, 3, 7); neL.position.set(9, 4.2, -2); hell.add(neL);
+  // NO EXIT neon on the back wall
+  const ne = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({ map: neonTex('NO EXIT', '#ff3a22'), transparent: true }));
+  ne.position.set(-3.0, 4.6, -5.55); hell.add(ne);
+  const neL = new THREE.PointLight(0xff3a22, 3, 6); neL.position.set(-3, 4.4, -5); hell.add(neL);
 
   // braziers
   G.flames = [];
-  for (const [x, z] of [[-8.5, 4], [8.5, 4], [-8.5, -3], [8.5, -6.5], [-3, 9], [3, 9]]) {
+  for (const [x, z] of [[-3.6, -4.6], [3.6, -4.6], [-3.9, 3.2], [3.9, 3.2]]) {
     const b = new THREE.Group(); b.position.set(x, 0, z); hell.add(b);
     const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.2, 1.2, 8), pipeM); stand.position.y = 0.6; b.add(stand);
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.25, 0.3, 12), pipeM); bowl.position.y = 1.3; b.add(bowl);
@@ -126,31 +131,20 @@ export function buildHell(G) {
     fl.position.y = 1.85; b.add(fl);
     const fl2 = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.6, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe05a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
     fl2.position.y = 1.7; b.add(fl2);
-    const l = new THREE.PointLight(0xff6a2a, 4, 8, 1.8); l.position.y = 2.1; b.add(l);
+    const l = new THREE.PointLight(0xff6a2a, 3.5, 7, 1.8); l.position.y = 2.1; b.add(l);
     G.flames.push({ fl, fl2, l, ph: Math.random() * 10 });
   }
-  // embers
-  const n = 260, pos = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 20; pos[i * 3 + 1] = Math.random() * 7; pos[i * 3 + 2] = (Math.random() - 0.5) * 20; }
+  // embers (also fill the shaft you fall down)
+  const n = 360, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 9; pos[i * 3 + 1] = Math.random() * 60; pos[i * 3 + 2] = (Math.random() - 0.5) * 9 - 0.7; }
   const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   G.embers = new THREE.Points(eg, new THREE.PointsMaterial({ color: 0xff7a2a, size: 0.05, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
   hell.add(G.embers);
-  hell.visible = false;
   return hell;
 }
 
-export function addTableLight(G, x, z) {
-  const s = new THREE.SpotLight(0xffd2a8, 18, 9, 0.55, 0.6, 1.4); s.position.set(x, 5.5, z); s.target.position.set(x, 0.9, z);
-  G.hell.add(s); G.hell.add(s.target);
-  const lamp = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.35, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2a24, side: THREE.DoubleSide, metalness: 0.6 }));
-  lamp.position.set(x, 5.6, z); G.hell.add(lamp);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe8c0 })); bulb.position.set(x, 5.45, z); G.hell.add(bulb);
-  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.4), new THREE.MeshBasicMaterial({ color: 0x111111 })); cord.position.set(x, 6.4, z); G.hell.add(cord);
-  return s;
-}
-
 export function buildAlley(G) {
-  const a = new THREE.Group(); a.position.x = ALLEY_X; G.scene.add(a); G.alley = a;
+  const a = new THREE.Group(); a.position.set(ALLEY_X, ALLEY_Y, 0); G.scene.add(a); G.alley = a;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ map: wetGroundTex(), roughness: 0.25, metalness: 0.5 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; a.add(ground);
   const wm = new THREE.MeshStandardMaterial({ map: brickTex(), roughness: 0.9, color: 0x8a8a9a });
@@ -181,7 +175,6 @@ export function buildAlley(G) {
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   G.rain = new THREE.Points(rg, new THREE.PointsMaterial({ color: 0x9ab0d0, size: 0.03, transparent: true, opacity: 0.6, depthWrite: false })); a.add(G.rain);
   // the devil
-  G.devil = makeDevil(); G.devil.position.set(0, 0, -1.45); G.devil.visible = false; a.add(G.devil);
   G.match = new THREE.PointLight(0xffa040, 0, 4); G.match.position.set(0.3, 1.5, -1.0); a.add(G.match);
   a.visible = false;
   return a;

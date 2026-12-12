@@ -103,6 +103,9 @@ export class Slots {
     if (this.betting.total() <= 0) { G.ui.toast('Bet first', 'Tap the green pad.'); return; }
     this.betting.commit(); this.phase = 'spin'; G.ui.actions([]); G.ui.chips(false); G.ui.info('Spinning...'); sfx.lever(); this.leverT = 0.5;
     this.result = [this.pick(), this.pick(), this.pick()];
+    // Luck: a losing line sometimes gets a second roll
+    const L = G.luck(); const isWin = r => { const a = r.map(i => SLOT_SYMS[i]); return (a[0] === a[1] && a[1] === a[2]) || a.filter(x => x === 'coin').length >= 2; };
+    if (L && !isWin(this.result) && Math.random() < L * 0.06) this.result = [this.pick(), this.pick(), this.pick()];
     this.reels.forEach((r, i) => {
       r.state = 'spin'; r.speed = 18 + i * 1.5; r.stopAt = 1.0 + i * 0.55; r.sym = this.result[i];
     });

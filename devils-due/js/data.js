@@ -2,8 +2,8 @@
 
 export const START_CHIPS = 150;
 export const ROUNDS_PER_DAY = 4;
-export const BET_LIMITS = [250, 600, 1500, 4000, 10000, 25000, 60000, 150000, 400000];
-export const LEVEL_COST = [3, 5, 8, 12, 18, 26, 36, 50];
+export const BET_LIMITS = [250, 600, 1500, 4000, 10000, 25000, 60000, 150000, 400000, 1000000, 2500000, 6000000];
+export const LEVEL_COST = [3, 5, 8, 12, 18, 26, 36, 50, 65, 80, 100];
 
 export const CONTRACTS = [
   { id: 'soul', title: 'Your Soul', prize: 'your soul back', days: 5, targets: [100, 220, 400, 650, 1000], reward: 6,
@@ -17,7 +17,54 @@ export const CONTRACTS = [
   { id: 'satan', title: "The Devil's Soul", prize: 'MY soul', days: 7, targets: [30000, 45000, 65000, 90000, 125000, 170000, 240000], reward: 14,
     pitch: "...My soul. Nobody has ever asked. Seven nights. Win, and you wear the horns. Lose, and you burn in my place forever." },
 ];
-export const CHOOSE_FROM = 2; // contract index from which the player picks the game
+export const CHOOSE_FROM = 2; // demand index from which the player picks the game
+
+// ---------------- The Devil's vault and his random demands ----------------
+export const VAULT_START = 20000000;          // the house bank: 20 million. Tithes do NOT refill it (they feed the furnace)
+export const VAULT_NERVOUS = [0.6, 0.35, 0.15]; // fractions where the Devil starts sweating
+const DEMAND_TITLES = [
+  ["Your Mother's Locket", 'the locket you were buried without'], ['A Day Topside', 'one sunrise back among the living'],
+  ["Cerberus' Collar", "the hellhound's spiked collar"], ["Judas' Thirty", 'the thirty pieces of silver'],
+  ['The Ninth Circle Keys', 'the keys to the Ninth Circle'], ['A Second Heartbeat', 'a heartbeat in a borrowed body'],
+  ["The Ferryman's Oar", "Charon's oar and his coin purse"], ["Lilith's Mirror", 'the mirror that shows true luck'],
+  ['A Seat at the Table', 'a seat on the infernal council'], ['The Brimstone Shares', "ten percent of the Brimstone's profits"],
+  ["Pandora's Box", 'the box nobody should open'], ['Your Name Back', 'your name, scratched off the damned list'],
+];
+// Random demand: k = how many demands you have already paid off.
+export function makeDemand(k, rnd = Math.random) {
+  const first = k === 0;
+  const pick = DEMAND_TITLES[Math.floor(rnd() * DEMAND_TITLES.length)];
+  const nights = first ? 4 : 3 + Math.floor(rnd() * 3);
+  const base = first ? 100 : Math.round(150 * Math.pow(2.35, k) * (0.85 + rnd() * 0.3));
+  const growth = 1.45 + rnd() * 0.25;
+  const nice = v => { const p = Math.pow(10, Math.max(1, Math.floor(Math.log10(v)) - 1)); return Math.round(v / p) * p; };
+  const targets = []; for (let i = 0; i < nights; i++) targets.push(nice(base * Math.pow(growth, i)));
+  const rewards = ['luck', 'slot', 'level', 'tokens', 'ballslot'];
+  return {
+    id: 'd' + k, k, title: first ? 'Your Soul' : pick[0], prize: first ? 'your soul, back in your own hands' : pick[1],
+    days: nights, targets, reward: 5 + k * 2, bonus: first ? 'luck' : rewards[Math.floor(rnd() * rewards.length)],
+    pitch: first ? "Your soul is in my vault, sinner. Want it back? Feed my Coffer every night for four nights."
+      : ["New deal. I'm feeling generous. Don't get used to it.", 'Again? Fine. The price goes up. It always goes up.', "You're bleeding my tables dry. So let's raise the stakes.", 'Here. Something shiny. Pay up, every night, or burn.'][Math.floor(rnd() * 4)],
+  };
+}
+export const BONUS_TEXT = { luck: '+1 permanent Luck', slot: '+1 memento hook', level: 'free bet-limit level', tokens: '+12 tokens', ballslot: '+1 roulette ball slot' };
+
+// ---------------- Perk limits ----------------
+// Every memento wears out. t: 'rounds' (rounds played), 'nights', or 'uses' (times it triggers).
+export const MEM_LIFE = {
+  rose: ['rounds', 12], tooth: ['rounds', 12], mirror: ['rounds', 12], finger: ['rounds', 12], cat: ['rounds', 8], knight: ['rounds', 10],
+  dozen: ['rounds', 10], watch: ['nights', 3], feather: ['nights', 3], key: ['nights', 2], charon: ['nights', 4], ink: ['uses', 4],
+  jar: ['nights', 3], amber: ['nights', 3], piggy: ['uses', 5], hourglass: ['nights', 3], policy: ['uses', 1], halo: ['uses', 3],
+  snake: ['rounds', 10], bone: ['uses', 6], thumb: ['rounds', 8], shovel: ['uses', 4], eye: ['rounds', 6], fork: ['rounds', 10],
+  flamecharm: ['rounds', 10], planchette: ['rounds', 10], crown: ['rounds', 8], goat: ['nights', 2],
+};
+export const lifeText = id => { const l = MEM_LIFE[id]; if (!l) return ''; return `${l[1]} ${l[0] === 'uses' ? (l[1] === 1 ? 'use' : 'uses') : l[0]}`; };
+// Luck boosts never wear out. Luck tilts every game a little in your favour (max +5).
+export const LUCK_MAX = 5;
+export const BOOSTS = [
+  { id: 'luck1', name: 'Luck +1', icon: '🍀', price: 6, luck: 1, desc: 'Permanent. Every game leans a little your way.' },
+  { id: 'luck2', name: 'Luck +2', icon: '🍀', price: 11, luck: 2, desc: 'Permanent. Every game leans your way.' },
+];
 
 // Rarity: c common, u uncommon, r rare, l legendary
 export const MEMENTOS = [

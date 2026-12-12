@@ -151,6 +151,7 @@ export class Roulette {
     G.ui.actions([]); G.ui.chips(false); G.ui.info('No more bets!');
     sfx.lever(); this.leverAnim = 0.6;
     G.flyTo(this.wheelView, this);
+    this.coveredIdx = WHEEL_ORDER.map((n, i) => this.anyCover(n) ? i : -1).filter(i => i >= 0);
     this.launch(G.equippedBalls());
   }
   launch(ballIds, keep) {
@@ -198,6 +199,12 @@ export class Roulette {
       b.rho -= Math.sign(b.rho) * (fr + 1.1 * Math.abs(b.rho)) * dt;
       if (b.target !== null && b.target !== undefined && Math.abs(b.rho) < 3.5) {
         const d = shortest(b.target * STEP - b.alpha); b.rho += Math.sign(d) * 1.1 * dt;
+      }
+      // Luck: a faint pull toward the nearest pocket you have money on
+      const L = this.G.luck();
+      if (L && this.coveredIdx && this.coveredIdx.length && Math.abs(b.rho) < 3) {
+        let best = 9; for (const ix of this.coveredIdx) { const d = shortest(ix * STEP - b.alpha); if (Math.abs(d) < Math.abs(best)) best = d; }
+        if (Math.abs(best) < STEP * 4) b.rho += Math.sign(best) * L * 0.12 * dt;
       }
       const prevA = b.alpha; b.alpha = wrapA(b.alpha + b.rho * dt);
       const pu = Math.floor(prevA / STEP - 0.5), nu = Math.floor(b.alpha / STEP - 0.5);

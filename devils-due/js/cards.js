@@ -116,7 +116,10 @@ export class Blackjack extends CardGame {
     G.ui.actions([{ label: 'Hit', cls: 'teal', fn: () => this.hit() }, { label: 'Stand', cls: 'go', fn: () => this.stand() }, { label: 'Double', dis: !canDouble, fn: () => this.double() }]);
   }
   hit() {
-    const G = this.G; G.ui.actions([]); const c = this.draw(); this.p.push(c); this.pm.push(this.deal(c, this.pPos(this.p.length - 1), true));
+    const G = this.G; G.ui.actions([]); let c = this.draw();
+    // Luck: a busting card sometimes slips back into the shoe
+    if (G.luck() && handValue([...this.p, c]).total > 21 && Math.random() < G.luck() * 0.06) { G.ui.toast('🍀 Luck!', 'The Devil fumbles the card'); c = this.draw(); }
+    this.p.push(c); this.pm.push(this.deal(c, this.pPos(this.p.length - 1), true));
     this.after(() => { const v = handValue(this.p).total; if (v > 21) { G.ui.info(`Bust with ${v}.`); this.reveal(() => this.settle()); } else if (v === 21) this.stand(); else this.playerTurn(); });
   }
   double() {
@@ -144,7 +147,7 @@ export class Blackjack extends CardGame {
     if (pv > 21) { why = `Bust (${pv})`; G.devilSay('Greedy. I like it.', 'laugh'); }
     else if (pbj && !dbj) { const m = 1.5 + G.mods.sum('bjPay'); ret = bet + Math.round(bet * m * f); why = `BLACKJACK pays ${m}:1`; G.devilSay('Tch.', 'angry'); }
     else if (dbj && !pbj) { why = 'The Devil has Blackjack'; G.devilSay('Twenty-one. Naturally.', 'laugh'); }
-    else if (dv > 21) { ret = bet + Math.round(bet * f) + (G.mods.sum('bustBonus') ? bet : 0); why = `Devil busts (${dv})${G.mods.sum('bustBonus') ? ' + Shovel bonus' : ''}`; G.devilSay('Hmph.', 'angry'); }
+    else if (dv > 21) { if (G.mods.sum('bustBonus')) G.useCharge('shovel'); ret = bet + Math.round(bet * f) + (G.mods.sum('bustBonus') ? bet : 0); why = `Devil busts (${dv})${G.mods.sum('bustBonus') ? ' + Shovel bonus' : ''}`; G.devilSay('Hmph.', 'angry'); }
     else if (pv > dv) { ret = bet + Math.round(bet * f); why = `${pv} beats ${dv}`; }
     else if (pv === dv) { ret = bet; why = `Push at ${pv}`; }
     else { why = `${dv} beats ${pv}`; G.devilSay(['Mine.', 'The house thanks you.'][Math.floor(Math.random() * 2)], 'grin'); }
@@ -234,7 +237,12 @@ export class Poker extends CardGame {
   }
   settle() {
     const G = this.G, bet = this.betting.total();
-    const r = rankHand(this.hand, G.mods.sum('tensPay')); this.drawPay(r);
+    let r = rankHand(this.hand, G.mods.sum('tensPay'));
+    // Luck: a dead hand sometimes gets its burned cards dealt again
+    if (r < 0 && G.luck() && !this.luckUsed && Math.random() < G.luck() * 0.07) {
+      this.luckUsed = true; G.ui.toast('🍀 Luck!', 'The Devil misdeals'); this.drawCards(); return;
+    }
+    this.luckUsed = false; this.drawPay(r);
     let ret = 0, lines = [];
     if (r >= 0) { const m = PAYS[r][1] + G.mods.sum('pokerMult'); ret = Math.round(bet * m * G.roundFactor()); lines.push(`${PAYS[r][0]}: ${bet} × ${m} = ${ret}`); if (r <= 2) G.devilSay('...How.', 'angry'); }
     else G.devilSay('Nothing. Like your future.', 'laugh');

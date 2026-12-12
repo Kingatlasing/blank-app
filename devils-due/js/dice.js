@@ -176,13 +176,19 @@ export class DiceTable {
     this.tray.clear();
     const style = G.state.diceStyle || 'bone'; const wf = style === 'blood' ? 6 : style === 'obsidian' ? 1 : 0;
     for (let i = 0; i < this.ndice; i++) this.tray.dice.push(this.tray.makeDie(style, wf, 0.1));
-    this.tray.throwDice(this.tray.dice, -1); this.rethrows = this.G.mods.sum('rethrow');
+    this.tray.throwDice(this.tray.dice, -1); this.rethrows = this.G.mods.sum('rethrow'); this.luckUsed = false;
   }
   update(dt) {
     if (this.tray.update(dt) && this.phase === 'roll') this.afterRoll();
   }
   afterRoll() {
-    const G = this.G; const v = this.tray.dice.map(d => d.value);
+    const G = this.G;
+    // Luck: sometimes the worst die tumbles over once more on its own
+    if (!this.luckUsed && G.luck() && Math.random() < G.luck() * 0.07) {
+      this.luckUsed = true; const worst = this.tray.dice.reduce((a, b) => (a.value <= b.value ? a : b));
+      G.ui.toast('🍀 Luck!', 'A die tumbles again'); this.tray.throwDice([worst], -1); this.tray.rolling = true; return;
+    }
+    const v = this.tray.dice.map(d => d.value);
     const s = v.reduce((a, b) => a + b, 0);
     if (this.rethrows > 0) {
       this.phase = 'pick';
@@ -194,7 +200,7 @@ export class DiceTable {
     this.resolve();
   }
   rethrowOne(d) {
-    this.rethrows--; this.tray.dice.forEach(x => this.G.interact.remove(x.inner)); d.inner.material.forEach(m => m.emissive.setHex(0));
+    this.rethrows--; this.G.useCharge('bone'); this.tray.dice.forEach(x => this.G.interact.remove(x.inner)); d.inner.material.forEach(m => m.emissive.setHex(0));
     this.phase = 'roll'; this.G.ui.actions([]); this.tray.throwDice([d], -1); this.tray.rolling = true;
   }
   resolve() {
@@ -216,9 +222,9 @@ export class DiceTable {
 
 // ------------------------------------------------------------------ the intro duel
 export class Duel {
-  constructor(G, parent, center) {
+  constructor(G, parent, center, opts = {}) {
     this.G = G; this.parent = parent;
-    this.tray = new DiceTray(G, parent, center, 1.1, 0.75, { felt: 0x2a1a12, wallColor: 0x4a3420, size: 0.085 });
+    this.tray = opts.tray || new DiceTray(G, parent, center, 1.1, 0.75, { felt: 0x2a1a12, wallColor: 0x4a3420, size: 0.085 });
     this.score = [0, 0]; this.round = 1;
   }
   start(onDone) {
