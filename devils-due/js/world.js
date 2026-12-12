@@ -6,8 +6,8 @@ export const ALLEY_X = 200;
 
 export function makeDevil() {
   const g = new THREE.Group();
-  const suit = new THREE.MeshStandardMaterial({ color: 0x070404, roughness: 0.95 });
-  const skin = new THREE.MeshStandardMaterial({ color: 0xb8261a, roughness: 0.45 });
+  const suit = new THREE.MeshBasicMaterial({ color: 0x040202 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0x5a0c08, roughness: 0.6 });
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.75, 16), suit); torso.position.y = 1.2; g.add(torso);
   const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), suit); shoulders.scale.set(1.25, 0.45, 0.8); shoulders.position.y = 1.55; g.add(shoulders);
   const shirt = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.4), new THREE.MeshStandardMaterial({ color: 0x8a0c08 })); shirt.position.set(0, 1.38, 0.205); g.add(shirt);
