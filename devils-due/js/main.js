@@ -8,6 +8,7 @@ import { Blackjack, Poker } from './cards.js';
 import { CHIP_DEF, emojiTex, WHEEL_ORDER } from './textures.js';
 import { initAudio, sfx, setMuted, isMuted } from './audio.js';
 import { chipMats } from './betting.js';
+import { loadArt, drawDevilPanel, trinketIcon, trinketURL, ART } from './art.js';
 import * as D from './data.js';
 
 const $ = id => document.getElementById(id);
@@ -384,6 +385,39 @@ function startNight() {
   } else setTimeout(() => { G.devilSay(`Night ${s.night + 1}. Pick your poison. Tithe is ${fmt(target())}.`); ui.toast(`Night ${s.night + 1}`, `Tithe ${fmt(target())} · ${s.roundsLeft} rounds · any table`); }, 700);
 }
 
+// ---------------------------------------------------------------- painted art hookup
+const memIdx = id => D.MEMENTOS.findIndex(m => m.id === id);
+function memIcon(id, emoji, size = 52) { const u = ART.trinkets && memIdx(id) >= 0 ? trinketURL(memIdx(id), 128) : null; return u ? `<img src="${u}" alt="" style="width:${size}px;height:${size}px;vertical-align:middle">` : emoji; }
+loadArt().then(() => {
+  if (ART.devil) {
+    G.crt.art = (g, mood, mouth, bob, W, H, t) => {
+      const shake = mood === 'laugh' ? Math.sin(t * 30) * 3 : 0;
+      return drawDevilPanel(g, mood, shake + Math.sin(t * 0.9) * 4, bob * 0.6 - mouth * 5, W, H, 1.02 + mouth * 0.025);
+    };
+    // replace the 3D head with a painted cutout (head, horns and shoulders) facing the camera
+    const d = G.devil.userData; d.oldHead.forEach(m => m.visible = false);
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512; const cg = c.getContext('2d');
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const cut = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+    cut.position.set(0, 1.78, 0.22); G.devil.add(cut); d.cutout = cut;
+    d.setMood = (mood, mouth = 0) => {
+      cg.clearRect(0, 0, 512, 512);
+      drawDevilPanel(cg, mood, 0, -mouth * 5, 512, 512, 1.0 + mouth * 0.02);
+      // black background of the painting -> transparent (luminance key), edges feathered
+      const id = cg.getImageData(0, 0, 512, 512), px = id.data;
+      for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) {
+        const i = (y * 512 + x) * 4, l = Math.max(px[i], px[i + 1], px[i + 2]);
+        let a = Math.min(1, Math.max(0, (l - 14) / 40));
+        const ex = Math.min(x, 511 - x) / 60, ey = (511 - y) / 90; a *= Math.min(1, ex, ey < 1 ? ey : 1);
+        px[i + 3] = a * 255;
+      }
+      cg.putImageData(id, 0, 0); tex.needsUpdate = true;
+    };
+    d.setMood('grin'); d.idle = true;
+  }
+  if (ART.trinkets) updateCages();
+});
+
 // ---------------------------------------------------------------- the Pawn (market)
 function rollOffers() {
   const s = G.state; const pool = D.MEMENTOS.filter(m => !s.mementos.includes(m.id));
@@ -403,7 +437,7 @@ function offerDef(o) {
 }
 function updateCages() {
   const offers = (G.state.offers || []).filter(o => o.startsWith('mem:')).slice(0, 4);
-  G.pawnCages.forEach((sp, i) => { const o = offers[i]; if (o) { sp.material.map = emojiTex(offerDef(o).icon); sp.material.needsUpdate = true; sp.visible = true; } else sp.visible = false; });
+  G.pawnCages.forEach((sp, i) => { const o = offers[i]; if (o) { const ic = ART.trinkets ? trinketIcon(memIdx(o.split(':')[1]), 256) : null; sp.material.map = ic ? new THREE.CanvasTexture(ic) : emojiTex(offerDef(o).icon); if (ic) sp.material.map.colorSpace = THREE.SRGBColorSpace; sp.material.needsUpdate = true; sp.visible = true; } else sp.visible = false; });
 }
 function openPawn() {
   const s = G.state; if (!s.offers) s.offers = rollOffers(); updateCages();
@@ -411,7 +445,7 @@ function openPawn() {
   const lvCost = D.LEVEL_COST[Math.min(s.level, D.LEVEL_COST.length - 1)];
   const rerollCost = 1 + s.rerolls;
   const canRedeal = !choosing() && !s.redealt && s.playedThisNight === 0;
-  const card = (o, i) => { const d = offerDef(o); const cant = s.tokens < d.price; return `<div class="card ${cant ? 'cant' : ''}" data-buy="${i}"><span class="price">${d.price}◉</span><div class="ic">${d.icon}</div><div class="t">${d.name}</div><span class="tag2">${d.tag}</span><div class="d">${d.desc}</div></div>`; };
+  const card = (o, i) => { const d = offerDef(o); const cant = s.tokens < d.price; return `<div class="card ${cant ? 'cant' : ''}" data-buy="${i}"><span class="price">${d.price}◉</span><div class="ic">${d.kind === 'mem' ? memIcon(d.id, d.icon, 64) : d.icon}</div><div class="t">${d.name}</div><span class="tag2">${d.tag}</span><div class="d">${d.desc}</div></div>`; };
   const mems = G.mods.list();
   ui.modal(`<div class="split"><h2 class="h" style="margin:0">Mammon's Pawn</h2><b class="num" style="color:#7fd8c8;font-size:22px">${s.tokens} ◉ tokens</b></div>
     <p style="color:var(--ash);font-size:13px">"Trinkets that bend luck, sinner. Everything has a price."</p>
@@ -423,7 +457,7 @@ function openPawn() {
       ${!choosing() ? `<button class="gold" data-rd ${!canRedeal || s.tokens < 3 ? 'disabled' : ''}>Redeal tonight's game (3◉)</button>` : ''}
     </div>
     <h3>Your mementos (${mems.length}/${s.memSlots})</h3>
-    <div class="inv">${mems.map(m => `<span title="${m.desc}">${m.icon} ${m.name} <a data-sell="${m.id}" style="color:#ff8a70;cursor:pointer">sell ${Math.floor(m.price / 2)}◉</a></span>`).join('') || '<span>none yet</span>'}</div>
+    <div class="inv">${mems.map(m => `<span title="${m.desc}">${memIcon(m.id, m.icon, 24)} ${m.name} <a data-sell="${m.id}" style="color:#ff8a70;cursor:pointer">sell ${Math.floor(m.price / 2)}◉</a></span>`).join('') || '<span>none yet</span>'}</div>
     <div class="row" style="margin-top:14px"><button data-close>Leave</button></div>`, el => {
     el.querySelectorAll('[data-buy]').forEach(c => c.onclick = () => buy(+c.dataset.buy));
     el.querySelector('[data-close]').onclick = () => { ui.closeModal(); goHub(); };
@@ -471,7 +505,7 @@ function openBag() {
     <div class="days">${c.targets.map((t, i) => `${i ? '<i class="dline"></i>' : ''}<div class="dnode ${i < s.night ? 'done' : i === s.night ? 'cur' : ''} ${i === c.days - 1 ? 'end' : ''}" title="${t}">${i + 1}</div>`).join('')}</div>
     <p style="text-align:center;font-size:13px;color:var(--ash)">Tithes: ${c.targets.map(fmt).join(' · ')}</p>
     <h3>Mementos (${s.mementos.length}/${s.memSlots})</h3>
-    ${G.mods.list().map(m => `<p><b>${m.icon} ${m.name}</b>: <span style="color:var(--ash)">${m.desc}</span></p>`).join('') || '<p style="color:var(--ash)">None. Visit the Pawn.</p>'}
+    ${G.mods.list().map(m => `<p>${memIcon(m.id, m.icon, 40)} <b>${m.name}</b>: <span style="color:var(--ash)">${m.desc}</span></p>`).join('') || '<p style="color:var(--ash)">None. Visit the Pawn.</p>'}
     <h3>Roulette balls (${s.ballSlots} slot${s.ballSlots > 1 ? 's' : ''}): ${G.equippedBalls().map(id => D.BALLS.find(b => b.id === id).icon).join(' ')}</h3>
     <div class="row" style="justify-content:flex-start">${ballsHtml}</div><p style="font-size:12px;color:var(--ash)">Tap a ball to put it in the next slot.</p>
     <h3>Dice</h3><div class="row" style="justify-content:flex-start">${s.ownedDice.map(id => `<button class="sm ${s.diceStyle === id ? 'teal' : ''}" data-dice="${id}">${D.DICE_STYLES.find(d => d.id === id).name}</button>`).join(' ')}</div>
@@ -651,7 +685,7 @@ function loop(now) {
     G.duel.update(dt);
     if (G.devil.visible) {
       G.devil.rotation.y = Math.sin(t * 0.7) * 0.08; G.devil.position.y = Math.sin(t * 1.3) * 0.01;
-      if (devilTalkT > 0) { devilTalkT -= dt; G.devil.userData.idle = false; if (Math.floor(t * 20) % 2) G.devil.userData.setMood(devilMood, Math.sin(t * 22) * 0.5 + 0.5); }
+      if (devilTalkT > 0) { devilTalkT -= dt; G.devil.userData.idle = false; if (Math.floor(t * 8) !== G.devil.userData.lastF) { G.devil.userData.lastF = Math.floor(t * 8); G.devil.userData.setMood(devilMood, Math.random()); } }
       else if (!G.devil.userData.idle) { G.devil.userData.idle = true; G.devil.userData.setMood('grin', 0); }
     }
   }

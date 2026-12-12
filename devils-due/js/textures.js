@@ -387,9 +387,11 @@ export class CRT {
       const mouth = this.talk > 0 ? (Math.sin(this.t * 22) * 0.5 + 0.5) : 0;
       if (this.talk > 0) this.talk -= dt;
       const bob = Math.sin(this.t * 1.7) * 4;
-      drawDevilHead(g, W / 2 + Math.sin(this.t * 0.9) * 6, H * 0.6 + bob, H * 0.3, this.mood, mouth);
-      // suit collar
-      g.fillStyle = '#0d0505'; g.beginPath(); g.moveTo(W * 0.2, H); g.lineTo(W * 0.38, H * 0.9); g.lineTo(W * 0.5, H * 0.98); g.lineTo(W * 0.62, H * 0.9); g.lineTo(W * 0.8, H); g.fill();
+      const painted = this.art && this.art(g, this.mood, mouth, bob, W, H, this.t);
+      if (!painted) {
+        drawDevilHead(g, W / 2 + Math.sin(this.t * 0.9) * 6, H * 0.6 + bob, H * 0.3, this.mood, mouth);
+        g.fillStyle = '#0d0505'; g.beginPath(); g.moveTo(W * 0.2, H); g.lineTo(W * 0.38, H * 0.9); g.lineTo(W * 0.5, H * 0.98); g.lineTo(W * 0.62, H * 0.9); g.lineTo(W * 0.8, H); g.fill();
+      }
     }
     // scanlines + roll bar
     g.fillStyle = 'rgba(0,0,0,.28)'; for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);

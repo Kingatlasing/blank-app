@@ -80,7 +80,12 @@ button.sm{font-size:12px;padding:6px 9px}
 #dlgHint{font-size:11px;color:var(--ash);text-align:right;margin-top:4px}
 
 /* Title */
-#title .logo{font-size:min(17vw,96px);line-height:.85;color:var(--blood);text-align:center;text-shadow:0 4px 0 #000,0 0 40px rgba(179,38,30,.6)}
+#title{background:radial-gradient(ellipse at 50% 35%,rgba(0,0,0,.25),rgba(0,0,0,.8) 75%),url(art/title.jpg) center/cover no-repeat,#070505}
+#title > div{height:100%;display:flex;flex-direction:column;justify-content:flex-start}
+#title .col{margin-top:auto}
+#title .tag{background:rgba(0,0,0,.55);padding:4px 10px;border-radius:3px;align-self:center}
+#title .col{padding-bottom:4vh}
+#title .logo{font-size:min(13vw,74px)!important;font-size:min(17vw,96px);line-height:.85;color:var(--blood);text-align:center;text-shadow:0 4px 0 #000,0 0 40px rgba(179,38,30,.6)}
 #title .tag{text-align:center;color:var(--ash);margin:10px 0 22px}
 #title .col{display:flex;flex-direction:column;gap:10px;align-items:center}
 #title .col button{min-width:230px;font-size:18px}

@@ -26,7 +26,8 @@ export function makeDevil() {
   const skull = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), skin); skull.position.set(0, 1.86, 0); skull.scale.set(1, 1.15, 0.9); g.add(skull);
   // glowing eyes
   const eyeM = new THREE.MeshBasicMaterial({ color: 0xffd34d });
-  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), eyeM); e.position.set(sx * 0.065, 1.92, 0.205); g.add(e); }
+  const eyes = []; for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), eyeM); e.position.set(sx * 0.065, 1.92, 0.205); g.add(e); eyes.push(e); }
+  g.userData.oldHead = [face, skull, neck, shoulders, ...eyes];
   const light = new THREE.PointLight(0xff3a1a, 2.5, 4, 2); light.position.set(0, 1.9, 0.6); g.add(light);
   g.userData.face = face; g.userData.faceCanvas = c; g.userData.faceTex = ft; g.userData.light = light;
   g.userData.setMood = (mood, mouth = 0) => { cg.clearRect(0, 0, 512, 640); drawDevilHead(cg, 256, 380, 200, mood, mouth); ft.needsUpdate = true; };
