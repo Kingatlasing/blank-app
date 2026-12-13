@@ -1,5 +1,6 @@
 // Roulette with a real (custom) physics ball: rim track -> cone with diamond deflectors -> rotating frets -> pocket.
 import * as THREE from 'three';
+import { dress, propURL, modelClone } from './models.js';
 import { FELT, feltLayout, drawFelt, drawWheel, WHEEL_ORDER, numLabel, numColor, SPOT_MULT, metalTex, CHIP_DEF } from './textures.js';
 import { Betting, makeChip } from './betting.js';
 import { BALLS } from './data.js';
@@ -21,6 +22,8 @@ export class Roulette {
     this.G = G; this.name = 'Roulette'; this.key = 'roulette';
     const g = this.group = new THREE.Group(); g.position.copy(pos); g.rotation.y = rotY; G.hell.add(g);
     this.buildTable(); this.buildWheel(); this.buildConsole();
+    dress(this.group, this.cabinetStand, propURL('roulette_cabinet'), { w: 2.45, h: 0.9, d: 2.55, z: -0.42, rotY: Math.PI / 2 });
+    dress(this.wheel, this.bowlStand, propURL('roulette_wheel'), { w: 2.45, h: 0.62, d: 2.45, y: -0.16 });
     this.balls = []; this.spinning = false; this.phase = 'bet'; this.lastBig = null; this.relaunchUsed = 0;
     this.view = { pos: new THREE.Vector3(0, 2.05, 1.5), look: new THREE.Vector3(0, 0.82, -0.35) };
     this.wheelView = { pos: new THREE.Vector3(0, 1.85, 0.05), look: new THREE.Vector3(0, 0.88, -1.0) };
@@ -33,6 +36,8 @@ export class Roulette {
     const top = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 2.2), metal); top.position.set(0, 0.84, -0.42); g.add(top); top.receiveShadow = true;
     const rim = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.06, 2.3), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.8 })); rim.position.set(0, 0.8, -0.42); g.add(rim);
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.8, 10), new THREE.MeshStandardMaterial({ map: metalTex('#2c2b25'), metalness: 0.5, roughness: 0.6 })); base.position.set(0, 0.4, -0.42); g.add(base);
+    // Meshy roulette cabinet (its wheel hole is on its +x end, so turn it to put the hole at the back by the wheel)
+    this.cabinetStand = [top, rim, base];
     const boltM = new THREE.MeshStandardMaterial({ color: 0x8a8670, metalness: 0.8, roughness: 0.3 });
     for (let i = 0; i < 12; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), boltM); b.position.set(-1.12 + i * 0.204, 0.905, 0.66); g.add(b); }
     for (let i = 0; i < 10; i++) { const z = 0.6 - i * 0.2; for (const x of [-1.16, 1.16]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), boltM); b.position.set(x, 0.905, z); g.add(b); } }
@@ -60,15 +65,17 @@ export class Roulette {
     const w = this.wheel = new THREE.Group(); w.position.set(0, 0.9, -1.0); w.scale.setScalar(WR); this.group.add(w);
     const prof = [[1.15, -0.05], [1.15, 0.22], [1.08, 0.25], [0.98, 0.2], [TRACK_R, 0.165], [FRET_OUT, 0.07], [0.78, 0.05]].map(p => new THREE.Vector2(p[0], p[1]));
     const bowl = new THREE.Mesh(new THREE.LatheGeometry(prof, 64), new THREE.MeshStandardMaterial({ map: metalTex('#4a4a3c'), color: 0x8a8a7a, roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide }));
-    w.add(bowl);
-    const ringOut = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.05, 8, 64), new THREE.MeshStandardMaterial({ map: metalTex('#3a3a30'), metalness: 0.6, roughness: 0.5 })); ringOut.rotation.x = Math.PI / 2; ringOut.position.y = 0.22; w.add(ringOut);
+    w.add(bowl); const bowlStand = [bowl];
+    const ringOut = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.05, 8, 64), new THREE.MeshStandardMaterial({ map: metalTex('#3a3a30'), metalness: 0.6, roughness: 0.5 })); ringOut.rotation.x = Math.PI / 2; ringOut.position.y = 0.22; w.add(ringOut); bowlStand.push(ringOut);
     const boltM = new THREE.MeshStandardMaterial({ color: 0x8a8670, metalness: 0.8, roughness: 0.3 });
-    for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, bb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), boltM); bb.position.set(Math.cos(a) * 1.16, 0.27, Math.sin(a) * 1.16); w.add(bb); }
+    for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, bb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), boltM); bb.position.set(Math.cos(a) * 1.16, 0.27, Math.sin(a) * 1.16); w.add(bb); bowlStand.push(bb); }
     const diaM = new THREE.MeshStandardMaterial({ color: 0xd8c58a, metalness: 0.9, roughness: 0.25 });
     for (let i = 0; i < 8; i++) {
       const a = i * Math.PI / 4, d = new THREE.Mesh(new THREE.OctahedronGeometry(0.035), diaM);
       d.scale.set(1.6, 0.5, 0.7); d.position.set(Math.cos(a) * DIAMOND_R, ySim(DIAMOND_R) + 0.012, Math.sin(a) * DIAMOND_R); d.rotation.y = -a; w.add(d);
     }
+    // Meshy wheel: the outer bowl and rim stay still; the game's own numbered ring (which the ball physics uses) spins inside it
+    this.bowlStand = bowlStand;
     const head = this.head = new THREE.Group(); w.add(head);
     this.wheelCanvas = document.createElement('canvas'); this.wheelCanvas.width = this.wheelCanvas.height = 1024;
     drawWheel(this.wheelCanvas, this.G.state.tableMods);
@@ -128,6 +135,7 @@ export class Roulette {
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.42), new THREE.MeshStandardMaterial({ color: 0x777766, metalness: 0.9, roughness: 0.3 })); shaft.position.y = 0.21; lever.add(shaft);
     const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0xc8211a, roughness: 0.35 })); knob.position.y = 0.46; lever.add(knob);
     lever.rotation.x = -0.3;
+    modelClone(propURL('lever'), 0.55, { base: true }).then(o => { if (!o) return; o.position.y = -0.07; lever.add(o); [shaft, knob].forEach(m => { m.material.transparent = true; m.material.opacity = 0; m.material.depthWrite = false; }); });
     [knob, shaft].forEach(m => G.interact.add(m, { onClick: () => this.spin(), enabled: () => this.on(), label: () => 'LEVER: pull to spin', hover: on => knob.material.emissive.setHex(on ? 0x553300 : 0) }));
     this.refreshConsole();
   }

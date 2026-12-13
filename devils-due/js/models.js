@@ -24,7 +24,9 @@ export async function modelClone(url, size, { base = false } = {}) {
 }
 export const trinketURL3D = id => `art/trinkets/${id}.glb`;
 export const propURL = id => `art/props/${id}.glb`;
-export const HAS_3D = new Set(['rose', 'tooth', 'mirror', 'finger', 'cat', 'knight', 'dozen', 'watch', 'feather', 'key', 'charon', 'jar', 'amber', 'piggy', 'hourglass', 'policy', 'halo', 'snake', 'bone', 'thumb', 'shovel', 'eye', 'fork', 'flamecharm', 'planchette', 'crown', 'goat']);
+export const HAS_3D = new Set(['rose', 'tooth', 'mirror', 'finger', 'cat', 'knight', 'dozen', 'watch', 'feather', 'key', 'charon', 'jar', 'amber', 'piggy', 'hourglass', 'policy', 'halo', 'snake', 'bone', 'thumb', 'shovel', 'eye', 'fork', 'flamecharm', 'planchette', 'crown', 'goat', 'ink']);
+export const itemURL = id => `art/items/${id}.glb`;
+export const ITEM_3D = { luck1: 'luck1', luck2: 'luck2', blood: 'blood', obsidian: 'obsidian', gildpocket: 'gildpocket', paintred: 'paintred', paintblack: 'paintblack', ballslot: 'ballslot', memslot: 'memslot', die3: 'die3', reel: 'reel' };
 
 // Replace code-built stand-in meshes with a Meshy model fitted to a box (w x h x d, base at y). Stand-ins hide once it loads.
 export async function dress(parent, standins, url, { w, h, d, x = 0, y = 0, z = 0, rotY = 0 }) {

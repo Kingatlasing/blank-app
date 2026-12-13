@@ -10,7 +10,7 @@ import { initAudio, sfx, setMuted, isMuted } from './audio.js';
 import { chipMats } from './betting.js';
 import { loadArt, drawDevilPanel, trinketIcon, trinketURL, ART } from './art.js';
 import { DevilActor, loadDevilAssets } from './devil3d.js';
-import { modelClone, trinketURL3D, HAS_3D, propURL, dress } from './models.js';
+import { modelClone, trinketURL3D, HAS_3D, propURL, dress, itemURL, ITEM_3D } from './models.js';
 import { TUTORIALS } from './tutorials.js';
 import * as D from './data.js';
 
@@ -256,11 +256,15 @@ loadDevilAssets().then(a => { G.devilAlley.useModel(a); G.devilHell.useModel(a);
 
 G.interact.add(G.cofferHit, { onClick: () => openCoffer(), enabled: () => ['table', 'coffer', 'wall'].includes(G.mode) && (!G.activeGame || G.activeGame.canLeave()), label: () => `THE COFFER: pay tonight's tithe (${fmt(G.state.paidToday)}/${fmt(target())})` });
 
-// ---------------------------------------------------------------- Meshy coffer (body + lid when the split model exists, else the whole chest)
+// ---------------------------------------------------------------- Meshy coffer: body + a hinged lid that opens when you pay
 { const cb = G.cofferHit; const panels = G.coffer.children.filter(c => c !== cb);
-  dress(G.coffer, [], propURL('coffer'), { w: 1.7, h: 1.3, d: 1.0 }).then(o => { if (!o) return; cb.material.transparent = true; cb.material.opacity = 0; cb.material.depthWrite = false; G.cofferModel = o;
-    panels.forEach(p => { if (p.geometry && p.geometry.parameters && p.geometry.parameters.width === 1.2) p.position.set(0, 1.62, 0.2); }); });
+  const hinge = G.cofferHinge = new THREE.Group(); hinge.position.set(0, 1.0, -0.5); G.coffer.add(hinge);
+  Promise.all([dress(G.coffer, [], propURL('coffer_body'), { w: 1.7, h: 1.0, d: 1.0 }), dress(hinge, [], propURL('coffer_lid'), { w: 1.0, h: 0.42, d: 1.74, z: 0.5, y: -0.02, rotY: Math.PI / 2 })]).then(([b, l]) => {
+    if (!b) return; cb.material.transparent = true; cb.material.opacity = 0; cb.material.depthWrite = false;
+    panels.forEach(p => { if (p.geometry && p.geometry.parameters && p.geometry.parameters.width === 1.2) p.position.set(0, 1.85, 0.1); });
+  });
 }
+G.openCoffer3D = () => { G.lidT = 2.2; };
 // ---------------------------------------------------------------- the trinket wall + bell
 const bell = new THREE.Group(); { const m = new THREE.MeshStandardMaterial({ color: 0xd9a531, metalness: 0.9, roughness: 0.25 });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), m); bell.add(dome);
@@ -314,9 +318,10 @@ function buildWall() {
     // Meshy 3D trinket if we have one; otherwise the ChatGPT-painted item card
     const card = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.7 }));
     g.add(card);
-    if (d.kind === 'mem' && HAS_3D.has(d.id)) {
+    const url3d = d.kind === 'mem' && HAS_3D.has(d.id) ? trinketURL3D(d.id) : d.kind === 'ball' ? itemURL('ballbox') : ITEM_3D[d.id] ? itemURL(ITEM_3D[d.id]) : null;
+    if (url3d) {
       card.material.opacity = 0; card.material.depthWrite = false;
-      modelClone(trinketURL3D(d.id), 0.46).then(m => { if (!m || slot.group !== g) return; m.position.z = 0.12; m.userData.spin = true; g.add(m); g.userData.model = m; });
+      modelClone(url3d, 0.46).then(m => { if (!m || slot.group !== g) return; m.position.z = 0.12; m.userData.spin = true; g.add(m); g.userData.model = m; });
     } else {
       const img = offerImage(d);
       if (img) new THREE.TextureLoader().load(img, t => { t.colorSpace = THREE.SRGBColorSpace; card.material.map = t; card.material.needsUpdate = true; });
@@ -480,6 +485,7 @@ function openCoffer() {
   });
 }
 function pay(amt) {
+  if (G.openCoffer3D) G.openCoffer3D();
   const s = G.state; if (amt <= 0) return; s.chips -= amt; s.paidToday += amt;
   const back = Math.round(amt * (0.1 + G.mods.sum('cashback'))); s.chips += back; sfx.chips(); sfx.coin();
   if (G.mods.sum('cashback')) G.useCharge('ink');
@@ -773,6 +779,7 @@ function loop(now) {
     if (G.trinketWall) G.wallSlots.forEach(s => { if (s.group) { s.group.rotation.z = Math.sin(t * 1.3 + s.group.userData.sw) * 0.04; if (s.group.userData.model) s.group.userData.model.rotation.y = Math.sin(t * 0.7 + s.group.userData.sw) * 0.6; } });
     rack.children.forEach(c => c.children.forEach(o => { if (o.userData.spin) o.rotation.y += dt * 0.6; }));
     rack.children.forEach((c, i) => { if (i) c.rotation.z = Math.sin(t * 1.7 + i) * 0.08; });
+    if (G.cofferHinge) { if (G.lidT > 0) G.lidT -= dt; const want = G.lidT > 0 ? -1.15 : 0; G.cofferHinge.rotation.x += (want - G.cofferHinge.rotation.x) * Math.min(1, dt * 6); }
     if (bellRing > 0) { bellRing -= dt; bell.rotation.z = Math.sin(bellRing * 60) * bellRing * 0.4; }
   }
   if (G.alley.visible) {

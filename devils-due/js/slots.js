@@ -1,6 +1,7 @@
 // "Inferno 666" slot machine: three physical reels with a pull lever.
 import * as THREE from 'three';
 import { SLOT_SYMS, drawSlotSymbol, metalTex, neonTex } from './textures.js';
+import { dress, propURL, modelClone } from './models.js';
 import { Betting } from './betting.js';
 import { sfx } from './audio.js';
 
@@ -25,28 +26,31 @@ export class Slots {
     const bodyM = new THREE.MeshStandardMaterial({ map: metalTex('#5a1410'), metalness: 0.5, roughness: 0.5 });
     const trimM = new THREE.MeshStandardMaterial({ color: 0xd9a531, metalness: 0.9, roughness: 0.3 });
     // hollow cabinet: lower box, top box, side pillars and a back panel, leaving a recess for the reels
+    const stand = []; // code stand-ins, hidden once the Meshy cabinet loads
     for (const [w, h, d, x, y, z] of [[1.0, 1.0, 0.7, 0, 0.5, 0], [1.0, 0.2, 0.7, 0, 1.6, 0], [0.09, 0.5, 0.7, -0.455, 1.25, 0], [0.09, 0.5, 0.7, 0.455, 1.25, 0], [1.0, 0.5, 0.06, 0, 1.25, -0.32]]) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bodyM); m.position.set(x, y, z); g.add(m);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bodyM); m.position.set(x, y, z); g.add(m); stand.push(m);
     }
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.7, 24, 1, false, 0, Math.PI), bodyM); top.rotation.z = Math.PI / 2; top.rotation.y = Math.PI / 2; top.position.set(0, 1.7, 0); g.add(top);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.7, 24, 1, false, 0, Math.PI), bodyM); top.rotation.z = Math.PI / 2; top.rotation.y = Math.PI / 2; top.position.set(0, 1.7, 0); g.add(top); stand.push(top);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.24), new THREE.MeshBasicMaterial({ map: neonTex('INFERNO 666', '#ff5a2a'), transparent: true }));
     sign.position.set(0, 1.92, 0.36); g.add(sign);
     // window
     const win = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.46, 0.02), new THREE.MeshStandardMaterial({ color: 0x110505 }));
     win.position.set(0, 1.25, 0.0); g.add(win);
     for (const [x, y, w, h] of [[0, 1.49, 0.9, 0.04], [0, 1.01, 0.9, 0.04], [-0.43, 1.25, 0.04, 0.52], [0.43, 1.25, 0.04, 0.52]]) {
-      const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), trimM); f.position.set(x, y, 0.37); g.add(f);
+      const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), trimM); f.position.set(x, y, 0.37); g.add(f); stand.push(f);
     }
     // dark bezel around the window so the reels look recessed
     const bez = new THREE.Shape(); bez.moveTo(-0.5, 0.95); bez.lineTo(0.5, 0.95); bez.lineTo(0.5, 1.55); bez.lineTo(-0.5, 1.55); bez.lineTo(-0.5, 0.95);
     const hole = new THREE.Path(); hole.moveTo(-0.41, 1.03); hole.lineTo(-0.41, 1.47); hole.lineTo(0.41, 1.47); hole.lineTo(0.41, 1.03); hole.lineTo(-0.41, 1.03); bez.holes.push(hole);
-    const bezel = new THREE.Mesh(new THREE.ShapeGeometry(bez), bodyM); bezel.position.z = 0.352; g.add(bezel);
+    const bezel = new THREE.Mesh(new THREE.ShapeGeometry(bez), bodyM); bezel.position.z = 0.352; g.add(bezel); stand.push(bezel);
     const reelLight = new THREE.PointLight(0xffe2b0, 1.1, 1.2); reelLight.position.set(0, 1.45, 0.6); g.add(reelLight);
     this.reels = []; const tex = stripTexture();
     for (let i = 0; i < 3; i++) {
       const pivot = new THREE.Group(); pivot.position.set((i - 1) * 0.26, 1.25, 0.12); pivot.rotation.z = Math.PI / 2; g.add(pivot);
       const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.24, 48, 1, true), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, side: THREE.DoubleSide, emissive: 0x0c0906, emissiveMap: tex }));
       pivot.add(reel);
+      // Meshy reel drum (brass end caps) spins with the strip; drum axis is its z, the strip's axis is its y
+      modelClone(propURL('reel_drum'), 0.5).then(o => { if (!o) return; const sz = o.userData.size; const k = 0.43 / Math.max(sz.x, sz.y); o.scale.set(k, k, 0.3 / sz.z); o.rotation.x = Math.PI / 2; reel.add(o); });
       this.reels.push({ mesh: reel, beta: this.betaFor(Math.floor(Math.random() * NS)), target: 0, speed: 0, stopAt: 0, state: 'idle', sym: 0 });
     }
     this.reels.forEach(r => r.mesh.rotation.y = r.beta);
@@ -69,7 +73,10 @@ export class Slots {
     const lv = this.lever = new THREE.Group(); lv.position.set(0.56, 1.1, 0.1); g.add(lv);
     const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5), trimM); sh.position.y = 0.25; lv.add(sh);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshStandardMaterial({ color: 0xc8211a, roughness: 0.3 })); ball.position.y = 0.52; lv.add(ball);
+    modelClone(propURL('lever'), 0.62, { base: true }).then(o => { if (!o) return; o.position.y = -0.08; lv.add(o); sh.material = sh.material.clone(); [sh, ball].forEach(m => { m.material.transparent = true; m.material.opacity = 0; m.material.depthWrite = false; }); });
     [sh, ball].forEach(m => G.interact.add(m, { onClick: () => this.spin(), enabled: () => G.activeGame === this && this.phase === 'bet', label: () => 'LEVER: pull to spin', hover: on => ball.material.emissive.setHex(on ? 0x553300 : 0) }));
+    // Meshy cabinet with an empty window: sized so the window sits around the reels
+    dress(g, stand, propURL('slot_cabinet'), { w: 1.25, h: 2.55, d: 0.85, z: -0.05 }).then(o => { if (o) { win.visible = true; } });
     this.view = { pos: new THREE.Vector3(0, 1.55, 1.75), look: new THREE.Vector3(0, 1.08, 0.2) };
     this.phase = 'bet';
   }
