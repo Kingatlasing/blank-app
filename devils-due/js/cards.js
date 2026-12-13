@@ -1,6 +1,7 @@
 // Card tables: Blackjack vs the Devil, and Devil's Draw (jacks-or-better draw poker).
 import * as THREE from 'three';
 import { cardTex, cardBackTex, metalTex } from './textures.js';
+import { dress, propURL } from './models.js';
 import { Betting } from './betting.js';
 import { sfx } from './audio.js';
 
@@ -48,16 +49,18 @@ function feltTable(G, parent, title, lines, color = '#1d4a26') {
   g.font = '700 26px Oswald'; g.fillText('BET', 512, 508);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const top = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 1.3), new THREE.MeshStandardMaterial({ map: metalTex('#2e2a22'), metalness: 0.4, roughness: 0.7 }));
-  top.position.y = 0.84; parent.add(top);
+  top.position.y = 0.84; parent.add(top); const parts = [top];
   const felt = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.17), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }));
   felt.rotation.x = -Math.PI / 2; felt.position.y = 0.892; parent.add(felt); felt.receiveShadow = true;
   const pad = new THREE.Mesh(new THREE.CircleGeometry(0.12, 24), new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0, depthWrite: false }));
   pad.rotation.x = -Math.PI / 2; pad.position.set(0, 0.895, (500 / 600 - 0.5) * 1.17); parent.add(pad);
   for (const [x, z] of [[-0.95, -0.5], [0.95, -0.5], [-0.95, 0.5], [0.95, 0.5]]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.8, 8), new THREE.MeshStandardMaterial({ color: 0x241a12 })); leg.position.set(x, 0.4, z); parent.add(leg);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.8, 8), new THREE.MeshStandardMaterial({ color: 0x241a12 })); leg.position.set(x, 0.4, z); parent.add(leg); parts.push(leg);
   }
   const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.28), new THREE.MeshStandardMaterial({ color: 0x2a0c08, roughness: 0.5 }));
   shoe.position.set(0.78, 0.95, -0.38); shoe.rotation.x = -0.2; parent.add(shoe);
+  // Meshy card table under the felt
+  dress(parent, parts, propURL('card_table'), { w: 2.45, h: 0.885, d: 1.5, z: -0.05 });
   return { pad, padPos: pad.position.clone() };
 }
 

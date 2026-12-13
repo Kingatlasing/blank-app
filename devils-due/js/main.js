@@ -10,7 +10,7 @@ import { initAudio, sfx, setMuted, isMuted } from './audio.js';
 import { chipMats } from './betting.js';
 import { loadArt, drawDevilPanel, trinketIcon, trinketURL, ART } from './art.js';
 import { DevilActor, loadDevilAssets } from './devil3d.js';
-import { modelClone, trinketURL3D, HAS_3D } from './models.js';
+import { modelClone, trinketURL3D, HAS_3D, propURL, dress } from './models.js';
 import { TUTORIALS } from './tutorials.js';
 import * as D from './data.js';
 
@@ -256,12 +256,19 @@ loadDevilAssets().then(a => { G.devilAlley.useModel(a); G.devilHell.useModel(a);
 
 G.interact.add(G.cofferHit, { onClick: () => openCoffer(), enabled: () => ['table', 'coffer', 'wall'].includes(G.mode) && (!G.activeGame || G.activeGame.canLeave()), label: () => `THE COFFER: pay tonight's tithe (${fmt(G.state.paidToday)}/${fmt(target())})` });
 
+// ---------------------------------------------------------------- Meshy coffer (body + lid when the split model exists, else the whole chest)
+{ const cb = G.cofferHit; const panels = G.coffer.children.filter(c => c !== cb);
+  dress(G.coffer, [], propURL('coffer'), { w: 1.7, h: 1.3, d: 1.0 }).then(o => { if (!o) return; cb.material.transparent = true; cb.material.opacity = 0; cb.material.depthWrite = false; G.cofferModel = o;
+    panels.forEach(p => { if (p.geometry && p.geometry.parameters && p.geometry.parameters.width === 1.2) p.position.set(0, 1.62, 0.2); }); });
+}
 // ---------------------------------------------------------------- the trinket wall + bell
 const bell = new THREE.Group(); { const m = new THREE.MeshStandardMaterial({ color: 0xd9a531, metalness: 0.9, roughness: 0.25 });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), m); bell.add(dome);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.02, 20), new THREE.MeshStandardMaterial({ color: 0x1a1a1a })); base.position.y = -0.005; bell.add(base);
   const knob = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), m); knob.position.y = 0.115; bell.add(knob);
   bell.position.copy(G.bellSpot.pos); G.bellSpot.parent.add(bell);
+  // Meshy bell; the simple dome stays as an invisible click target
+  modelClone(propURL('bell'), 0.3, { base: true }).then(o => { if (!o) return; o.position.y = -0.015; bell.add(o); m.transparent = true; m.opacity = 0; m.depthWrite = false; base.visible = false; });
   [dome, knob].forEach(o => G.interact.add(o, { onClick: ringBell, enabled: () => G.mode === 'wall', label: () => `BELL: new stock for ${1 + G.state.rerolls} token${G.state.rerolls ? 's' : ''}`, hover: on => m.emissive.setHex(on ? 0x332200 : 0) }));
 }
 const servicesPlaque = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');

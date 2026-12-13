@@ -1,5 +1,6 @@
 // Physics dice (cannon-es). Weighted dice really are weighted: the collision box is offset from the centre of mass.
 import * as THREE from 'three';
+import { dress, propURL } from './models.js';
 import * as CANNON from 'cannon-es';
 import { dieFaceTexs, metalTex } from './textures.js';
 import { Betting } from './betting.js';
@@ -21,10 +22,12 @@ export class DiceTray {
     // visuals
     const wallM = new THREE.MeshStandardMaterial({ color: opts.wallColor || 0x3a1a10, roughness: 0.6 });
     const feltM = new THREE.MeshStandardMaterial({ color: opts.felt || 0x5a1410, roughness: 0.95 });
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, d), feltM); floor.position.copy(center); floor.position.y -= 0.01; parent.add(floor); floor.receiveShadow = true;
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, d), feltM); floor.position.copy(center); floor.position.y -= 0.01; parent.add(floor); floor.receiveShadow = true; this.standins = [];
     const H = 0.14, T = 0.04;
     const walls = [[0, -d / 2 - T / 2, w + T * 2, T], [0, d / 2 + T / 2, w + T * 2, T], [-w / 2 - T / 2, 0, T, d], [w / 2 + T / 2, 0, T, d]];
-    for (const [x, z, sx, sz] of walls) { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, H, sz), wallM); m.position.set(center.x + x, center.y + H / 2, center.z + z); parent.add(m); }
+    for (const [x, z, sx, sz] of walls) { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, H, sz), wallM); m.position.set(center.x + x, center.y + H / 2, center.z + z); parent.add(m); this.standins.push(m); }
+    // Meshy dice tray around the play area (the physics walls stay where they are); keep the felt floor so dice read clearly
+    dress(parent, this.standins, propURL('dice_tray'), { w: w + 0.16, h: 0.2, d: d + 0.16, x: center.x, y: center.y - 0.04, z: center.z });
     // physics (world space)
     parent.updateMatrixWorld(true);
     const q = new THREE.Quaternion(); parent.getWorldQuaternion(q); this.q = q;
@@ -126,6 +129,7 @@ export class DiceTable {
     top.position.y = 0.84; g.add(top);
     const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 0.8, 8), new THREE.MeshStandardMaterial({ map: metalTex('#2a2a24'), metalness: 0.5 }));
     pedestal.position.y = 0.4; g.add(pedestal);
+    dress(g, [top, pedestal], propURL('card_table'), { w: 2.5, h: 0.86, d: 1.55, z: -0.05 });
     g.updateMatrixWorld(true);
     this.tray = new DiceTray(G, g, new THREE.Vector3(0, 0.92, -0.35), 1.3, 0.55);
     this.view = { pos: new THREE.Vector3(0, 1.95, 1.5), look: new THREE.Vector3(0, 1.08, -0.7) };

@@ -25,3 +25,13 @@ export async function modelClone(url, size, { base = false } = {}) {
 export const trinketURL3D = id => `art/trinkets/${id}.glb`;
 export const propURL = id => `art/props/${id}.glb`;
 export const HAS_3D = new Set(['rose', 'tooth', 'mirror', 'finger', 'cat', 'knight', 'dozen', 'watch', 'feather', 'key', 'charon', 'jar', 'amber', 'piggy', 'hourglass', 'policy', 'halo', 'snake', 'bone', 'thumb', 'shovel', 'eye', 'fork', 'flamecharm', 'planchette', 'crown', 'goat']);
+
+// Replace code-built stand-in meshes with a Meshy model fitted to a box (w x h x d, base at y). Stand-ins hide once it loads.
+export async function dress(parent, standins, url, { w, h, d, x = 0, y = 0, z = 0, rotY = 0 }) {
+  const src = await loadModel(url); if (!src) return null;
+  const m = src.clone(true); const box = new THREE.Box3().setFromObject(m); const s = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
+  const piv = new THREE.Group(); piv.rotation.y = rotY; piv.position.set(x, y, z);
+  const sx = w / s.x, sy = h / s.y, sz = d / s.z; m.scale.set(sx, sy, sz); m.position.set(-c.x * sx, -box.min.y * sy, -c.z * sz);
+  piv.add(m); parent.add(piv); (standins || []).forEach(o => o && (o.visible = false));
+  return piv;
+}
