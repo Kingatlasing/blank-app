@@ -1,6 +1,6 @@
 // Roulette with a real (custom) physics ball: rim track -> cone with diamond deflectors -> rotating frets -> pocket.
 import * as THREE from 'three';
-import { dress, propURL, modelClone } from './models.js';
+import { dress, propURL, modelClone, loadModel } from './models.js';
 import { FELT, feltLayout, drawFelt, drawWheel, WHEEL_ORDER, numLabel, numColor, SPOT_MULT, metalTex, CHIP_DEF } from './textures.js';
 import { Betting, makeChip } from './betting.js';
 import { BALLS } from './data.js';
@@ -13,7 +13,9 @@ const POCKET_R = 0.655, FRET_IN = 0.5, FRET_OUT = 0.79, DIAMOND_R = 0.865, TRACK
 
 function wrapA(a) { a %= Math.PI * 2; return a < 0 ? a + Math.PI * 2 : a; }
 function shortest(a) { a = wrapA(a); return a > Math.PI ? a - Math.PI * 2 : a; }
-function ySim(r) { if (r >= TRACK_R) return 0.165; if (r >= FRET_OUT) return 0.07 + (r - FRET_OUT) / (TRACK_R - FRET_OUT) * 0.095; return 0.07; }
+function ySim(r) { if (r >= 0.805) return 0.165 - (TRACK_R - Math.min(r, TRACK_R)) * 0.12; if (r >= FRET_OUT) return 0.07 + (r - FRET_OUT) / (0.805 - FRET_OUT) * 0.08; return 0.07; }
+const G_SIM = 9.81 / WR; // gravity in wheel units
+const kickUp = h => Math.sqrt(2 * G_SIM * h); // launch speed that lifts the ball h wheel-units
 
 export class Roulette {
   // Trust Your Gut layout: felt nearest you, wheel behind it, a console between them with the bet-limit LED,
@@ -23,7 +25,7 @@ export class Roulette {
     const g = this.group = new THREE.Group(); g.position.copy(pos); g.rotation.y = rotY; G.hell.add(g);
     this.buildTable(); this.buildWheel(); this.buildConsole();
     dress(this.group, this.cabinetStand, propURL('roulette_cabinet'), { w: 2.45, h: 0.9, d: 2.55, z: -0.42, rotY: Math.PI / 2 });
-    dress(this.wheel, this.bowlStand, propURL('roulette_wheel'), { w: 2.45, h: 0.62, d: 2.45, y: -0.16 });
+    this.fitMeshyWheel();
     this.balls = []; this.spinning = false; this.phase = 'bet'; this.lastBig = null; this.relaunchUsed = 0;
     this.view = { pos: new THREE.Vector3(0, 2.05, 1.5), look: new THREE.Vector3(0, 0.82, -0.35) };
     this.wheelView = { pos: new THREE.Vector3(0, 1.85, 0.05), look: new THREE.Vector3(0, 0.88, -1.0) };
@@ -95,6 +97,52 @@ export class Roulette {
     const plate = new THREE.Mesh(new THREE.CircleGeometry(FRET_IN * WR * 0.92, 48), new THREE.MeshBasicMaterial({ map: this.centerT })); plate.rotation.x = -Math.PI / 2; plate.position.set(0, 0.946, -1.0); this.group.add(plate);
     this.plate = plate; this.drawCenter('', '');
     this.phi = 0; this.omega = 0.6;
+  }
+  // Meshy wheel fitted to the game wheel: its pocket ring (50-71% of its radius) sits exactly over the numbered ring
+  // (FRET_IN..FRET_OUT) and its rim top at the ball track height. The rotor part spins with the numbers, the bowl stays still.
+  async fitMeshyWheel() {
+    const src = await loadModel(propURL('roulette_wheel')); if (!src) return;
+    const m = src.clone(true); m.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(m); const c = box.getCenter(new THREE.Vector3()); const sz = box.getSize(new THREE.Vector3());
+    const R = Math.max(sz.x, sz.z) / 2, H = sz.y;
+    const k = (FRET_OUT / 0.71) / R;                       // model units -> sim units (pocket ring outer edge = FRET_OUT)
+    const kh = 0.7 / H, y0 = 0.165 - 0.35 * 0.7;             // rim top (35% of height) at the ball track
+    const rotor = new THREE.Group(), bowl = new THREE.Group();
+    m.traverse(o => {
+      if (!o.isMesh) return; const g = o.geometry.index ? o.geometry : o.geometry; const pos = g.attributes.position; const idx = g.index;
+      const wm = o.matrixWorld; const v = new THREE.Vector3(); const tri = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+      const inner = [], outer = []; const nTri = idx ? idx.count / 3 : pos.count / 3;
+      for (let t = 0; t < nTri; t++) {
+        let cx = 0, cz = 0; for (let j = 0; j < 3; j++) { const vi = idx ? idx.getX(t * 3 + j) : t * 3 + j; v.fromBufferAttribute(pos, vi).applyMatrix4(wm); cx += v.x; cz += v.z; }
+        const r = Math.hypot(cx / 3 - c.x, cz / 3 - c.z) / R; const list = r < 0.715 ? inner : outer;
+        for (let j = 0; j < 3; j++) list.push(idx ? idx.getX(t * 3 + j) : t * 3 + j);
+      }
+      for (const [list, grp] of [[inner, rotor], [outer, bowl]]) {
+        if (!list.length) continue; const ng = g.clone(); ng.setIndex(list); const mesh = new THREE.Mesh(ng, o.material); mesh.castShadow = true; mesh.receiveShadow = true;
+        mesh.applyMatrix4(wm); grp.add(mesh);
+      }
+    });
+    for (const grp of [rotor, bowl]) { grp.scale.set(k, kh, k); grp.position.set(-c.x * k, y0 - box.min.y * kh, -c.z * k); }
+    const rotorPivot = new THREE.Group(); rotorPivot.add(rotor); this.head.add(rotorPivot); this.wheel.add(bowl);
+    this.bowlStand.forEach(o => o.visible = false);
+    if (this.plate) this.plate.visible = false;           // the Meshy turret covers the centre; the result shows in the banner
+    this.meshyWheel = { rotor, bowl, k, R, c };
+  }
+  // camera tracks the ball: loosely while it races round the rim, then right down on it when it drops into a pocket
+  followBall() {
+    const G = this.G; const c = this.wheel.getWorldPosition(new THREE.Vector3()); const bp = new THREE.Vector3();
+    const view = G.curView;
+    setTimeout(() => {
+      if (G.curView !== view) return;
+      G.camFollow = () => {
+        if (G.activeGame !== this || !this.balls.length) return null;
+        const b = this.balls[0]; b.mesh.getWorldPosition(bp);
+        const done = this.balls.every(x => x.done);
+        if (done) return { pos: bp.clone().add(new THREE.Vector3(0, 0.3, 0.22)), look: bp.clone() };
+        const mid = c.clone().lerp(bp, 0.45);
+        return { pos: mid.clone().add(new THREE.Vector3(0, 0.62, 0.5)), look: mid };
+      };
+    }, 750);
   }
   drawCenter(a, b, col = '#7dff8a') {
     const g = this.centerC.getContext('2d'); g.fillStyle = '#0d1a0f'; g.fillRect(0, 0, 256, 256);
@@ -178,7 +226,7 @@ export class Roulette {
   }
   kick() {
     if (this.phase !== 'spin' || this.kicked) return; this.kicked = true; sfx.clack(); sfx.lever();
-    this.balls.forEach(b => { if (b.done) return; if (b.state === 'pocket') { b.rho += (Math.random() - 0.5) * 6; b.hop = 0.08; } else { b.w *= 0.8 + Math.random() * 0.4; b.vr += (Math.random() - 0.3) * 0.6; b.hop = 0.06; } });
+    this.balls.forEach(b => { if (b.done) return; if (b.state === 'pocket') { b.rho += (Math.random() - 0.5) * 6; b.vy = kickUp(0.08); } else { b.w *= 0.8 + Math.random() * 0.4; b.vr += (Math.random() - 0.3) * 0.6; b.vy = kickUp(0.06); } });
     this.G.devilSay(['Hey! Hands off my table!', 'Kick it again and I kick YOU.', 'Rude.'][Math.floor(Math.random() * 3)], 'angry');
     this.shakeT = 0.4; this.G.ui.actions([]);
   }
@@ -232,7 +280,7 @@ export class Roulette {
     G.ui.actions([{ label: 'Kick the table', fn: () => this.kick() }]); G.ui.chips(false); G.ui.info('No more bets! (Kick the table once to nudge the ball, if you dare.)');
     this.drawCenter('', '');
     sfx.lever(); this.leverAnim = 0.6;
-    G.flyTo(this.wheelView, this);
+    G.flyTo(this.wheelView, this, 0.7); this.followBall();
     this.coveredIdx = WHEEL_ORDER.map((n, i) => this.anyCover(n) ? i : -1).filter(i => i >= 0);
     this.launch(G.equippedBalls());
   }
@@ -243,7 +291,7 @@ export class Roulette {
       const def = BALLS.find(b => b.id === id) || BALLS[0];
       const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.034, 18, 12), new THREE.MeshStandardMaterial({ color: def.col, roughness: 0.25, metalness: def.id === 'gold' ? 0.8 : 0.05, emissive: def.id === 'ember' ? 0x551100 : def.id === 'ghost' ? 0x224455 : 0 }));
       mesh.castShadow = true; this.wheel.add(mesh);
-      const b = { def, mesh, r: TRACK_R, th: Math.random() * Math.PI * 2, w: -(12.5 + Math.random() * 3.5), vr: 0, state: 'rim', alpha: 0, rho: 0, hop: 0, delay: i * 0.35, done: false, num: null, target: null };
+      const b = { def, mesh, r: TRACK_R, th: Math.random() * Math.PI * 2, w: -(12.5 + Math.random() * 3.5), vr: 0, state: 'rim', alpha: 0, rho: 0, hop: 0, vy: 0, hz: 0, delay: i * 0.35, done: false, num: null, target: null };
       if (def.magnet) b.target = this.magnetTarget();
       if (def.heavy) b.w *= 0.9;
       this.balls.push(b);
@@ -271,10 +319,10 @@ export class Roulette {
       if (pr >= DIAMOND_R && b.r < DIAMOND_R) {
         const near = Math.abs(shortest(b.th - Math.round(b.th / (Math.PI / 4)) * (Math.PI / 4)));
         if (near < 0.1) {
-          b.vr = 0.25 + Math.random() * (heavy ? 0.25 : 0.65); b.w *= 0.45 + Math.random() * 0.5; b.hop = heavy ? 0.03 : 0.07; sfx.clack();
+          b.vr = 0.25 + Math.random() * (heavy ? 0.25 : 0.65); b.w *= 0.45 + Math.random() * 0.5; b.vy = Math.max(b.vy || 0, kickUp(heavy ? 0.03 : 0.07)); sfx.clack();
         }
       }
-      if (b.r < FRET_OUT) { b.state = 'pocket'; b.alpha = wrapA(b.th - this.phi); b.rho = b.w - this.omega; b.hop = 0.05; sfx.clack(); }
+      if (b.r < FRET_OUT) { b.state = 'pocket'; b.alpha = wrapA(b.th - this.phi); b.rho = b.w - this.omega; b.vy = Math.max(b.vy || 0, kickUp(0.05)); sfx.clack(); }
     } else if (b.state === 'pocket') {
       b.r += (POCKET_R - b.r) * Math.min(1, 6 * dt);
       const fr = heavy ? 2.4 : 1.5;
@@ -291,20 +339,26 @@ export class Roulette {
       const prevA = b.alpha; b.alpha = wrapA(b.alpha + b.rho * dt);
       const pu = Math.floor(prevA / STEP - 0.5), nu = Math.floor(b.alpha / STEP - 0.5);
       if (pu !== nu && Math.abs(b.rho) > 0.05) {
-        if (Math.abs(b.rho) > (heavy ? 3.2 : 2.3)) { b.rho *= heavy ? 0.6 : 0.72; b.hop = Math.min(0.09, Math.abs(b.rho) * 0.012); }
-        else { b.alpha = prevA; b.rho = -b.rho * (heavy ? 0.2 : 0.42); b.hop = 0.02; }
+        if (Math.abs(b.rho) > (heavy ? 3.2 : 2.3)) { b.rho *= heavy ? 0.6 : 0.72; b.vy = Math.max(b.vy || 0, kickUp(Math.min(0.09, Math.abs(b.rho) * 0.012))); }
+        else { b.alpha = prevA; b.rho = -b.rho * (heavy ? 0.2 : 0.42); b.vy = Math.max(b.vy || 0, kickUp(0.02)); }
         sfx.clack();
       }
       if (Math.abs(b.rho) < 0.22) {
         b.rho = 0; const idx = Math.round(b.alpha / STEP) % N; const c = idx * STEP;
         b.alpha += shortest(c - b.alpha) * Math.min(1, 5 * dt);
-        if (Math.abs(shortest(c - b.alpha)) < 0.004 && b.hop < 0.002) { b.done = true; b.num = WHEEL_ORDER[(idx + N) % N]; sfx.clack(); }
+        if (Math.abs(shortest(c - b.alpha)) < 0.004 && (b.hz || 0) < 0.002 && Math.abs(b.vy || 0) < 0.05) { b.done = true; b.num = WHEEL_ORDER[(idx + N) % N]; sfx.clack(); }
       }
       b.th = b.alpha + this.phi;
     }
-    b.hop = Math.max(0, b.hop - dt * 0.35);
-    const y = ySim(b.r) + 0.034 + Math.abs(Math.sin(performance.now() * 0.02)) * b.hop;
+    // vertical: gravity, bounces off the surface with restitution (heavier balls bounce less)
+    b.vy = (b.vy || 0) - G_SIM * dt; b.hz = (b.hz || 0) + b.vy * dt;
+    if (b.hz <= 0) { b.hz = 0; if (b.vy < -0.6) { b.vy = -b.vy * (heavy ? 0.25 : 0.45); if (b.vy > 0.9) sfx.clack(); } else b.vy = 0; }
+    const y = ySim(b.r) + 0.034 + b.hz;
+    const px = b.mesh.position.x, pz = b.mesh.position.z;
     b.mesh.position.set(Math.cos(b.th) * b.r, y, Math.sin(b.th) * b.r);
+    // roll the ball by the distance it travelled (axis perpendicular to its motion)
+    const dx = b.mesh.position.x - px, dz = b.mesh.position.z - pz, dist = Math.hypot(dx, dz);
+    if (dist > 1e-5 && dist < 0.5) b.mesh.rotateOnWorldAxis(new THREE.Vector3(dz, 0, -dx).normalize(), dist / 0.034);
   }
   update(dt) {
     this.omega = Math.max(0.35, this.omega - 0.03 * dt);
@@ -373,7 +427,7 @@ export class Roulette {
     } else this.finish();
   }
   relaunch() {
-    this.canRelaunch = false; this.kicked = false; this.G.useRelaunch(); this.refreshConsole(); this.phase = 'spin'; this.G.ui.actions([{ label: 'Kick the table', fn: () => this.kick() }]); this.G.ui.info('Relaunching...'); sfx.lever(); this.drawCenter('', '');
+    this.canRelaunch = false; this.kicked = false; this.G.useRelaunch(); this.refreshConsole(); this.phase = 'spin'; this.G.ui.actions([{ label: 'Kick the table', fn: () => this.kick() }]); this.G.ui.info('Relaunching...'); sfx.lever(); this.followBall(); this.drawCenter('', '');
     this.launch(this.G.equippedBalls());
   }
   finish() {

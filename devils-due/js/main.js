@@ -98,7 +98,7 @@ function portraitAdjust(v) {
 function applyCam(v) { if (!v) return; const p = portraitAdjust(v); camera.position.copy(p.pos); camLook.copy(p.look); camera.lookAt(camLook); }
 G.flyTo = (view, game, dur = 1.0, ease = 'io') => {
   const v = game ? { pos: game.group.localToWorld(view.pos.clone()), look: game.group.localToWorld(view.look.clone()) } : view;
-  G.curView = v; const p = portraitAdjust(v);
+  G.curView = v; G.camFollow = null; const p = portraitAdjust(v);
   camFrom.pos.copy(camera.position); camFrom.look.copy(camLook); camTo.pos.copy(p.pos); camTo.look.copy(p.look); G.camT = 0; camDur = dur; camEase = ease;
 };
 function updateCam(dt) {
@@ -107,6 +107,7 @@ function updateCam(dt) {
     const e = camEase === 'in' ? k * k * k : k < 0.5 ? 4 * k ** 3 : 1 - Math.pow(-2 * k + 2, 3) / 2;
     camera.position.lerpVectors(camFrom.pos, camTo.pos, e); camLook.lerpVectors(camFrom.look, camTo.look, e);
   }
+  if (G.camFollow && G.camT >= 1) { const f = G.camFollow(); if (f) { const k = Math.min(1, dt * 4); camera.position.lerp(f.pos, k); camLook.lerp(f.look, k); } }
   const t = performance.now() / 1000, sw = G.mode === 'intro' ? 0.03 : 0.006;
   camera.lookAt(camLook.x + Math.sin(t * 0.5) * sw, camLook.y + Math.sin(t * 0.7) * sw, camLook.z);
 }
@@ -190,8 +191,8 @@ ui.refresh = () => {
   $('luckV').textContent = s.luck ? `🍀${s.luck}` : '';
   if (demand()) {
     const t = target(); $('tgtV').textContent = `${fmt(s.paidToday)}/${fmt(t)}`; $('tgtM').style.width = Math.min(100, s.paidToday / t * 100) + '%';
-    $('dayV').textContent = `${s.night + 1}/${demand().days}`; $('rndV').textContent = s.roundsLeft;
-    const p = G.cofferPanel; if (p) { const g = p.ctx; g.fillStyle = '#0b1a0e'; g.fillRect(0, 0, 512, 256); g.fillStyle = s.paidToday >= t ? '#ffd34d' : '#7dff8a'; g.textAlign = 'center'; g.font = '700 38px Oswald'; g.fillText(`NIGHT ${s.night + 1} OF ${demand().days}  ·  ${s.roundsLeft} ROUNDS`, 256, 60); g.font = '700 80px Oswald'; g.fillText(`${fmt(s.paidToday)} / ${fmt(t)}`, 256, 150); g.font = '700 34px Oswald'; g.fillText(s.paidToday >= t ? 'TITHE PAID' : 'TITHE DUE', 256, 215); g.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 0; y < 256; y += 4) g.fillRect(0, y, 512, 2); p.tex.needsUpdate = true; }
+    $('dayV').textContent = `R${(s.k || 0) + 1} · ${s.night + 1}/${demand().days}`; $('rndV').textContent = s.roundsLeft;
+    const p = G.cofferPanel; if (p) { const g = p.ctx; g.fillStyle = '#0b1a0e'; g.fillRect(0, 0, 512, 256); g.fillStyle = s.paidToday >= t ? '#ffd34d' : '#7dff8a'; g.textAlign = 'center'; g.font = '700 38px Oswald'; g.fillText(`DAY ${s.night + 1} OF ${demand().days}  ·  ${s.roundsLeft} BETS`, 256, 60); g.font = '700 80px Oswald'; g.fillText(`${fmt(s.paidToday)} / ${fmt(t)}`, 256, 150); g.font = '700 34px Oswald'; g.fillText(s.paidToday >= t ? 'TITHE PAID' : 'TITHE DUE', 256, 215); g.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 0; y < 256; y += 4) g.fillRect(0, y, 512, 2); p.tex.needsUpdate = true; }
   }
   const vp = G.vaultPanel; if (vp) { const g = vp.ctx; g.fillStyle = '#1a0805'; g.fillRect(0, 0, 512, 128); const f = Math.max(0, s.vault) / D.VAULT_START; g.fillStyle = f < 0.15 ? '#ff3a22' : f < 0.35 ? '#ff8a2a' : '#ffb02a'; g.textAlign = 'center'; g.font = '700 30px Oswald'; g.fillText("THE DEVIL'S VAULT", 256, 40); g.font = '700 54px Oswald'; g.fillText(Math.max(0, Math.round(s.vault)).toLocaleString('en-US'), 256, 100); vp.tex.needsUpdate = true; }
   ui.betLine();
@@ -254,7 +255,7 @@ G.devil = G.devilAlley.fallback; // painted-head hookup target (legacy)
 const activeDevil = () => (G.alley.visible && !G.hell.visibleOnly && G.mode !== 'table' && G.devilAlley.root.visible && camera.position.y > AY - 5) ? G.devilAlley : G.devilHell;
 loadDevilAssets().then(a => { G.devilAlley.useModel(a); G.devilHell.useModel(a); });
 
-G.interact.add(G.cofferHit, { onClick: () => openCoffer(), enabled: () => ['table', 'coffer', 'wall'].includes(G.mode) && (!G.activeGame || G.activeGame.canLeave()), label: () => `THE COFFER: pay tonight's tithe (${fmt(G.state.paidToday)}/${fmt(target())})` });
+G.interact.add(G.cofferHit, { onClick: () => openCoffer(), enabled: () => ['table', 'coffer', 'wall'].includes(G.mode) && (!G.activeGame || G.activeGame.canLeave()), label: () => `THE COFFER: pay today's goal (${fmt(G.state.paidToday)}/${fmt(target())})` });
 
 // ---------------------------------------------------------------- Meshy coffer: body + a hinged lid that opens when you pay
 { const cb = G.cofferHit; const panels = G.coffer.children.filter(c => c !== cb);
@@ -280,7 +281,7 @@ const servicesPlaque = (() => { const c = document.createElement('canvas'); c.wi
   g.fillStyle = '#e9b949'; g.textAlign = 'center'; g.font = '700 54px Oswald'; g.fillText('SERVICES', 256, 100); g.font = '600 32px Oswald'; g.fillText('level up · redeal · bag', 256, 170);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.3), new THREE.MeshBasicMaterial({ map: t })); m.position.copy(G.servicesSpot.pos).add(new THREE.Vector3(0, 0.16, 0)); m.rotation.x = -0.5; G.servicesSpot.parent.add(m);
-  G.interact.add(m, { onClick: openServices, enabled: () => G.mode === 'wall', label: 'Services: level up your bet limit, redeal tonight\'s game' });
+  G.interact.add(m, { onClick: openServices, enabled: () => G.mode === 'wall', label: 'Services: level up your bet limit, redeal today\'s game' });
   return m; })();
 const memIdx = id => D.MEMENTOS.findIndex(m => m.id === id);
 function memIcon(id, emoji, size = 52) { const u = ART.trinkets && memIdx(id) >= 0 ? trinketURL(memIdx(id), 128) : null; return u ? `<img src="${u}" alt="" style="width:${size}px;height:${size}px;vertical-align:middle">` : emoji; }
@@ -405,8 +406,8 @@ function backToTable() {
   const s = G.state; G.mode = 'table'; const g = G.games[s.tonight]; G.activeGame = g; showOnly(s.tonight);
   G.devilHell.root.position.x = s.tonight === 'slots' ? 1.25 : 0; G.devilHell.root.rotation.y = s.tonight === 'slots' ? -0.35 : 0;
   G.flyTo(g.view, g); ui.hud(true); g.enter(); ui.refresh();
-  if (s.roundsLeft <= 0 && !s.nightPaid) { ui.info(`<b>Out of rounds.</b> Feed the Coffer ${fmt(target() - s.paidToday)} more or burn.`); ui.chips(false); ui.actions([{ label: 'Coffer ▶', cls: 'go', fn: () => look('coffer') }]); }
-  else if (s.roundsLeft <= 0 && s.nightPaid) { ui.chips(false); ui.actions([{ label: 'End Night', cls: 'gold', fn: endNight }]); }
+  if (s.roundsLeft <= 0 && !s.nightPaid) { ui.info(`<b>Out of bets.</b> Feed the Coffer ${fmt(target() - s.paidToday)} more or burn.`); ui.chips(false); ui.actions([{ label: 'Coffer ▶', cls: 'go', fn: () => look('coffer') }]); }
+  else if (s.roundsLeft <= 0 && s.nightPaid) { ui.chips(false); ui.actions([{ label: 'End Day', cls: 'gold', fn: endNight }]); }
   else if (!s.tutSeen[s.tonight]) tutorial(s.tonight);
 }
 function tutorial(k, force) {
@@ -417,14 +418,14 @@ function tutorial(k, force) {
   dialog(lines, () => backToTable());
 }
 function chooseGame() {
-  ui.modal(`<h2 class="h">Pick tonight's table</h2><p style="color:var(--ash)">You've earned it. The Devil will bring whichever table you want.</p>
+  ui.modal(`<h2 class="h">Pick today's table</h2><p style="color:var(--ash)">You've earned it. The Devil will bring whichever table you want.</p>
     <div class="cards">${Object.keys(GAME_NAMES).map(k => `<div class="card" data-g="${k}"><div class="t">${GAME_NAMES[k]}</div><div class="d">${{ roulette: 'Ball, wheel, 35 to 1.', dice: 'Physics dice. Over, under, doubles.', slots: 'Pull the lever. Three 666 pays 120x.', blackjack: 'Beat the Devil to 21.', poker: 'Jacks or better draw poker.' }[k]}</div></div>`).join('')}</div>`, el => {
     el.querySelectorAll('[data-g]').forEach(c => c.onclick = () => { ui.closeModal(); G.state.tonight = c.dataset.g; G.devilSay(`${GAME_NAMES[c.dataset.g].toLowerCase()}. Bold.`); activeDevil().play('point', { once: true }); backToTable(); });
   });
 }
 
 // ---------------------------------------------------------------- rounds
-G.canPlayRound = () => { const s = G.state; if (s.roundsLeft <= 0) { ui.toast('No rounds left tonight'); return false; } return true; };
+G.canPlayRound = () => { const s = G.state; if (s.roundsLeft <= 0) { ui.toast('No bets left today'); return false; } return true; };
 G.resolveRound = r => {
   const s = G.state, M = G.mods; s.chips += r.ret; s.roundsLeft--; s.stats.rounds++; s.playedThisNight++;
   const net = r.ret - r.bet; const extra = [];
@@ -442,15 +443,36 @@ G.resolveRound = r => {
   wear('rounds');
   showResult({ ...r, lines: [...(r.lines || []), ...extra] });
   checkNerves(); ui.refresh();
+  // your bet stays on the table for the next round (taken from your chips again), unless you can't cover it
+  const g0 = G.activeGame;
+  setTimeout(() => { if (g0 && g0 === G.activeGame && g0.betting && s.roundsLeft > 0 && G.mode === 'table') { const r2 = g0.betting.rebet(); if (r2 === 'short') ui.toast('Bet cleared', "You don't have enough chips to cover the same bet."); } }, 0);
   setTimeout(afterRound, 600);
 };
+function brokeCheck() {
+  const s = G.state, g = G.activeGame; const onTable = g && g.betting ? g.betting.total() : 0;
+  if (s.chips + onTable > 0 || s.nightPaid || G.mode !== 'table') return false;
+  // out of chips with the goal unpaid: last chances, or burn
+  const memo = G.mods.list()[0]; const pawn = memo ? Math.max(30, memo.price * 15) : 0;
+  ui.chips(false); ui.actions([]);
+  activeDevil().play('laugh'); G.devilSay('Broke already? Oh, this is my favorite part.', 'laugh');
+  ui.modal(`<h2 class="h">Out of chips</h2><p>You have nothing left to bet and today's goal of <b>${fmt(target())}</b> isn't met.</p>
+    ${memo ? `<p>Pawn your <b>${memo.name}</b> to Mammon for <b>${pawn} chips</b>?</p>` : ''}
+    ${s.tokens >= 3 ? `<p>Or beg the Devil for a loan: <b>3 tokens</b> for <b>40 chips</b>.</p>` : ''}
+    <div class="row">${memo ? '<button class="go" data-p>Pawn it</button>' : ''}${s.tokens >= 3 ? '<button class="gold" data-l>Beg (3◉)</button>' : ''}<button data-d>Accept your fate</button></div>`, el => {
+    const p = el.querySelector('[data-p]'); if (p) p.onclick = () => { ui.closeModal(); s.mementos = s.mementos.filter(m => m !== memo.id); delete s.memLife[memo.id]; s.chips += pawn; refreshRack(); ui.refresh(); G.devilSay('Mammon thanks you.'); afterRound(); };
+    const l = el.querySelector('[data-l]'); if (l) l.onclick = () => { ui.closeModal(); s.tokens -= 3; s.chips += 40; ui.refresh(); G.devilSay('A loan. From me. You will regret this.', 'grin'); afterRound(); };
+    el.querySelector('[data-d]').onclick = () => { ui.closeModal(); damned(); };
+  });
+  return true;
+}
 function afterRound() {
   const s = G.state, g = G.activeGame;
   if (s.vault <= 0 && !s.finalStake) { finalOffer(); return; }
   if (g && G.mode === 'table' && g.view) G.flyTo(g.view, g, 0.8); // pull back out to the betting view
+  if (brokeCheck()) return;
   if (s.roundsLeft > 0) { if (g && G.mode === 'table') g.enter(); return; }
-  if (s.nightPaid) { ui.info('Last round done. End the night.'); ui.chips(false); ui.actions([{ label: 'End Night', cls: 'gold', fn: endNight }]); return; }
-  ui.info(`Out of rounds. You owe the Coffer ${fmt(target() - s.paidToday)}.`); ui.chips(false);
+  if (s.nightPaid) { ui.info('Last bet done. End the day.'); ui.chips(false); ui.actions([{ label: 'End Day', cls: 'gold', fn: endNight }]); return; }
+  ui.info(`Out of bets. You owe the Coffer ${fmt(target() - s.paidToday)}.`); ui.chips(false);
   ui.actions([{ label: 'Coffer ▶', cls: 'go', fn: () => look('coffer') }]);
 }
 function checkNerves() {
@@ -479,7 +501,7 @@ function openCoffer() {
     <div class="split"><span>The Devil's vault</span><b class="num" style="color:#ffb02a">${Math.max(0, Math.round(s.vault)).toLocaleString('en-US')}</b></div>
     <p style="color:var(--ash);font-size:13px">Kickback: ${cb}% of every payment comes back as chips. Pay early and every unused round earns ${3 + G.mods.sum('leftoverTokens')} tokens.</p>
     <div class="row" style="justify-content:flex-start;margin-top:10px">${opts.map((o, i) => `<button class="${i ? '' : 'go'}" data-pay="${o[1]}" ${o[1] <= 0 ? 'disabled' : ''}>${o[0]}</button>`).join('')}
-    ${s.nightPaid ? '<button class="gold" data-end="1">End Night</button>' : ''}<button data-close="1">Back to the table</button></div>`, el => {
+    ${s.nightPaid ? '<button class="gold" data-end="1">End Day</button>' : ''}<button data-close="1">Back to the table</button></div>`, el => {
     el.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => pay(+b.dataset.pay));
     el.querySelector('[data-close]').onclick = () => { ui.closeModal(); if (!checkDoom()) backToTable(); };
     const e = el.querySelector('[data-end]'); if (e) e.onclick = () => { ui.closeModal(); endNight(); };
@@ -492,10 +514,10 @@ function pay(amt) {
   if (G.mods.sum('cashback')) G.useCharge('ink');
   ui.closeModal(); ui.refresh(); ui.toast(`Paid ${fmt(amt)}`, `Kickback +${fmt(back)} chips`);
   if (s.paidToday >= target() && !s.nightPaid) {
-    s.nightPaid = true; G.devilSay('Paid in full. For tonight.', 'grin'); ui.refresh();
+    s.nightPaid = true; G.devilSay('Paid in full. For today.', 'grin'); ui.refresh();
     if (s.roundsLeft > 0) {
-      ui.modal(`<h2 class="h">Tithe paid!</h2><p>You still have <b>${s.roundsLeft}</b> rounds.</p><p>End the night now for <b>+${s.roundsLeft * (3 + G.mods.sum('leftoverTokens'))} tokens</b>, or keep gambling those rounds and bleed the Devil's vault.</p>
-        <div class="row"><button class="gold" data-end>End night (+tokens)</button><button data-keep>Keep gambling</button></div>`, el => {
+      ui.modal(`<h2 class="h">Chip goal paid!</h2><p>You still have <b>${s.roundsLeft}</b> bets.</p><p>End the day now for <b>+${s.roundsLeft * (3 + G.mods.sum('leftoverTokens'))} tokens</b>, or keep gambling those bets and bleed the Devil's vault.</p>
+        <div class="row"><button class="gold" data-end>End day (+tokens)</button><button data-keep>Keep gambling</button></div>`, el => {
         el.querySelector('[data-end]').onclick = () => { ui.closeModal(); endNight(); };
         el.querySelector('[data-keep]').onclick = () => { ui.closeModal(); backToTable(); };
       });
@@ -509,7 +531,7 @@ function checkDoom() {
   if (s.chips > 0) return false;
   if (G.mods.has('policy')) {
     G.useCharge('policy'); s.roundsLeft += 2; s.chips += 50;
-    ui.toast('Life Insurance pays out!', '+2 rounds, +50 chips. The policy burns up.'); G.devilSay('Insurance?! In HELL?', 'angry'); ui.refresh(); backToTable(); return true;
+    ui.toast('Life Insurance pays out!', '+2 bets, +50 chips. The policy burns up.'); G.devilSay('Insurance?! In HELL?', 'angry'); ui.refresh(); backToTable(); return true;
   }
   damned(); return true;
 }
@@ -520,15 +542,15 @@ function endNight() {
   const tk = c.reward + lt + M.sum('nightTokens');
   s.tokens += tk; s.chips += interest; wear('nights');
   const lastNight = s.night + 1 >= c.days;
-  ui.modal(`<h2 class="h">Night ${s.night + 1} survived</h2>
+  ui.modal(`<h2 class="h">Day ${s.night + 1} survived</h2>
     <div class="split"><span>Tithe paid</span><b>${fmt(s.paidToday)}</b></div>
     <div class="split"><span>Devil's tip</span><b style="color:#7fd8c8">+${c.reward} tokens</b></div>
-    ${lt ? `<div class="split"><span>${leftover} unused rounds</span><b style="color:#7fd8c8">+${lt} tokens</b></div>` : ''}
+    ${lt ? `<div class="split"><span>${leftover} unused bets</span><b style="color:#7fd8c8">+${lt} tokens</b></div>` : ''}
     ${M.sum('nightTokens') ? `<div class="split"><span>Coin of Charon</span><b style="color:#7fd8c8">+${M.sum('nightTokens')} tokens</b></div>` : ''}
     ${interest ? `<div class="split"><span>Soul Jar interest</span><b style="color:var(--gold)">+${fmt(interest)} chips</b></div>` : ''}
     <div class="split"><span>The Devil's vault</span><b style="color:#ffb02a">${Math.max(0, Math.round(s.vault)).toLocaleString('en-US')}</b></div>
-    <p>${lastNight ? `That was the last night. <b>${c.title}</b> is yours.` : `Next tithe: <b>${fmt(c.targets[s.night + 1])}</b>`}</p>
-    <div class="row"><button class="go" data-n>${lastNight ? 'Claim it' : 'Next night'}</button></div>`, el => {
+    <p>${lastNight ? `That was the last day. <b>${c.title}</b> is yours.` : `Next tithe: <b>${fmt(c.targets[s.night + 1])}</b>`}</p>
+    <div class="row"><button class="go" data-n>${lastNight ? 'Claim it' : 'Next day'}</button></div>`, el => {
     el.querySelector('[data-n]').onclick = () => { ui.closeModal(); s.night++; if (lastNight) demandComplete(); else fade(true, () => { startNight(); fade(false); }, 500); };
   });
 }
@@ -536,15 +558,16 @@ function startNight() {
   const s = G.state; s.roundsLeft = D.ROUNDS_PER_DAY + G.mods.sum('extraRounds'); s.paidToday = 0; s.relaunchUsed = 0; s.haloUsed = false; s.nightPaid = false;
   s.rerolls = 0; s.redealt = false; s.playedThisNight = 0; s.offers = rollOffers();
   G.mode = 'table'; ui.hud(true); refreshRack();
-  if (!choosing()) { const keys = Object.keys(G.games).filter(k => k !== s.lastGame || Math.random() < 0.25); s.tonight = keys[Math.floor(Math.random() * keys.length)]; }
+  if (s.k === 0 && s.night === 0) s.tonight = 'roulette'; // your first day in the casino is always roulette
+  else if (!choosing()) { const keys = Object.keys(G.games).filter(k => k !== s.lastGame || Math.random() < 0.25); s.tonight = keys[Math.floor(Math.random() * keys.length)]; }
   s.lastGame = s.tonight; save();
   G.crt.static = 0.6; sfx.doom();
   if (!choosing()) {
     backToTable();
     setTimeout(() => {
-      G.crtMsg([{ t: 'TONIGHT', font: '700 54px Oswald', color: '#e8dcc0' }, { t: GAME_NAMES[s.tonight], font: '400 70px "Rubik Dirt"', color: '#ff5a2a' }], 3.5);
-      G.devilSay(`Night ${s.night + 1}. Tonight you play ${GAME_NAMES[s.tonight].toLowerCase()}. Tithe is ${fmt(target())}.`); activeDevil().play('point', { once: true });
-      ui.toast(`Night ${s.night + 1}: ${GAME_NAMES[s.tonight]}`, `Tithe ${fmt(target())} · ${s.roundsLeft} rounds`);
+      G.crtMsg([{ t: 'TODAY', font: '700 54px Oswald', color: '#e8dcc0' }, { t: GAME_NAMES[s.tonight], font: '400 70px "Rubik Dirt"', color: '#ff5a2a' }], 3.5);
+      G.devilSay(`Day ${s.night + 1}. Today you play ${GAME_NAMES[s.tonight].toLowerCase()}. Tithe is ${fmt(target())}.`); activeDevil().play('point', { once: true });
+      ui.toast(`Day ${s.night + 1}: ${GAME_NAMES[s.tonight]}`, `Chip goal ${fmt(target())} · ${s.roundsLeft} bets`);
     }, 600);
   } else { backToTable(); setTimeout(chooseGame, 500); }
 }
@@ -556,7 +579,7 @@ function openServices() {
   ui.modal(`<div class="split"><h2 class="h" style="margin:0">Services</h2><b class="num" style="color:#7fd8c8;font-size:22px">${s.tokens} ◉</b></div>
     <div class="row" style="justify-content:flex-start;margin-top:10px">
       <button class="teal" data-lv ${s.tokens < lvCost || s.level >= D.BET_LIMITS.length - 1 ? 'disabled' : ''}>Raise bet limit to ${fmt(D.BET_LIMITS[Math.min(s.level + 1, D.BET_LIMITS.length - 1)])} (${lvCost}◉)</button>
-      ${!choosing() ? `<button class="gold" data-rd ${!canRedeal || s.tokens < 3 ? 'disabled' : ''}>Redeal tonight's game (3◉)</button>` : ''}
+      ${!choosing() ? `<button class="gold" data-rd ${!canRedeal || s.tokens < 3 ? 'disabled' : ''}>Redeal today's game (3◉)</button>` : ''}
       <button data-bag>Bag & settings</button><button data-x>Back</button></div>`, el => {
     el.querySelector('[data-x]').onclick = () => ui.closeModal();
     el.querySelector('[data-bag]').onclick = () => { ui.closeModal(); openBag(); };
@@ -632,11 +655,11 @@ function fallToHell() {
 function offerDemand(k) {
   const c = D.makeDemand(k); G.mode = 'contract'; ui.hud(false);
   G.flyTo(G.devilView, null, 1.2); G.crt.mood = 'grin'; G.crt.talk = 3; G.devilHell.play('point', { once: true });
-  ui.modal(`<h2 class="h">The Devil demands: ${c.title}</h2>
+  ui.modal(`<p style="text-align:center;color:var(--gold);letter-spacing:2px;margin:0">ROUND ${k + 1} OF ${D.TOTAL_ROUNDS}</p><h2 class="h">The Devil demands: ${c.title}</h2>
     <p style="font-style:italic">"${c.pitch}"</p>
     <div class="days">${c.targets.map((t, i) => `${i ? '<i class="dline"></i>' : ''}<div class="dnode ${i === c.days - 1 ? 'end' : ''}">${i + 1}</div>`).join('')}</div>
-    <p style="text-align:center">${c.days} nights. Nightly tithes: <b>${c.targets.map(fmt).join(' · ')}</b></p>
-    <p style="text-align:center;color:var(--ash)">${k < D.CHOOSE_FROM ? 'The Devil picks your game each night.' : '<b style="color:var(--gold)">You pick your game each night.</b>'} Miss one tithe and you burn forever.</p>
+    <p style="text-align:center">${c.days} days. Daily chip goals: <b>${c.targets.map(fmt).join(' · ')}</b></p>
+    <p style="text-align:center;color:var(--ash)">${k < D.CHOOSE_FROM ? 'The Devil picks your game each day.' : '<b style="color:var(--gold)">You pick your game each day.</b>'} Miss one tithe and you burn forever.</p>
     <p style="text-align:center">Prize: <b style="color:var(--gold)">${c.prize}</b> + <b>${D.BONUS_TEXT[c.bonus]}</b></p>
     <p style="text-align:center;color:var(--ash);font-size:13px">Every chip you win comes out of the Devil's vault (${Math.max(0, Math.round(G.state.vault)).toLocaleString('en-US')}). Empty it and he has nothing left to bet but himself.</p>
     <div class="row"><button class="go" data-sign style="font-size:18px">Sign in blood</button></div>`, el => {
@@ -652,12 +675,13 @@ function demandComplete() {
   if (s.k === 1) lines.push({ who: 'you', text: 'So I can go?' }, { who: 'devil', text: "Go where? You're dead, genius. But my tables like you. So here's another deal." });
   else if (s.k === D.CHOOSE_FROM) lines.push({ who: 'devil', text: "You've earned a little respect. From now on YOU pick the table." });
   else lines.push({ who: 'devil', text: ['Another one. The price goes up.', "Don't get comfortable.", 'You think you can bleed me dry? Cute.'][Math.floor(Math.random() * 3)] });
-  dialog(lines, () => { if (s.vault <= 0) finalOffer(); else offerDemand(s.k); });
+  if (s.k >= D.TOTAL_ROUNDS) lines.push({ who: 'devil', text: "That was the fourth. ...Fine. FINE. One last game. Everything on the table.", mood: 'angry' });
+  dialog(lines, () => { if (s.vault <= 0 || s.k >= D.TOTAL_ROUNDS) finalOffer(); else offerDemand(s.k); });
 }
 function finalOffer() {
   const s = G.state; s.finalStake = 'pending'; G.mode = 'story'; ui.hud(false); $('panel').style.display = 'none';
   G.flyTo(G.devilView, null, 1.2); G.devilHell.nervous = true; G.devilHell.play('nervous'); sfx.doom();
-  G.crtMsg([{ t: 'VAULT', font: '700 60px Oswald', color: '#e8dcc0' }, { t: 'EMPTY', font: '400 90px "Rubik Dirt"', color: '#ff3a22' }], 8);
+  G.crtMsg(s.vault <= 0 ? [{ t: 'VAULT', font: '700 60px Oswald', color: '#e8dcc0' }, { t: 'EMPTY', font: '400 90px "Rubik Dirt"', color: '#ff3a22' }] : [{ t: 'FINAL', font: '700 60px Oswald', color: '#e8dcc0' }, { t: 'GAME', font: '400 90px "Rubik Dirt"', color: '#ff3a22' }], 8);
   dialog([
     { who: 'devil', text: "...That's. That's everything. The vault is empty.", mood: 'angry' },
     { who: 'devil', text: 'Nobody has ever... no. No, no. We are not done.' },

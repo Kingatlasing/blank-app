@@ -1,7 +1,8 @@
 // Contracts, shop items and story text.
 
 export const START_CHIPS = 150;
-export const ROUNDS_PER_DAY = 4;
+export const ROUNDS_PER_DAY = 8; // bets you get each day
+export const TOTAL_ROUNDS = 4;   // four deals (rounds) with the Devil, then the final game
 export const BET_LIMITS = [250, 600, 1500, 4000, 10000, 25000, 60000, 150000, 400000, 1000000, 2500000, 6000000];
 export const LEVEL_COST = [3, 5, 8, 12, 18, 26, 36, 50, 65, 80, 100];
 
@@ -34,7 +35,7 @@ const DEMAND_TITLES = [
 export function makeDemand(k, rnd = Math.random) {
   const first = k === 0;
   const pick = DEMAND_TITLES[Math.floor(rnd() * DEMAND_TITLES.length)];
-  const nights = first ? 4 : 3 + Math.floor(rnd() * 3);
+  const nights = first ? 4 : 4 + Math.floor(rnd() * 2); // every deal runs 4-5 days
   const base = first ? 100 : Math.round(150 * Math.pow(2.35, k) * (0.85 + rnd() * 0.3));
   const growth = 1.45 + rnd() * 0.25;
   const nice = v => { const p = Math.pow(10, Math.max(1, Math.floor(Math.log10(v)) - 1)); return Math.round(v / p) * p; };
@@ -43,7 +44,7 @@ export function makeDemand(k, rnd = Math.random) {
   return {
     id: 'd' + k, k, title: first ? 'Your Soul' : pick[0], prize: first ? 'your soul, back in your own hands' : pick[1],
     days: nights, targets, reward: 5 + k * 2, bonus: first ? 'luck' : rewards[Math.floor(rnd() * rewards.length)],
-    pitch: first ? "Your soul is in my vault, sinner. Want it back? Feed my Coffer every night for four nights."
+    pitch: first ? "Your soul is in my vault, sinner. Want it back? Hit my chip goal and feed my Coffer every day for four days."
       : ["New deal. I'm feeling generous. Don't get used to it.", 'Again? Fine. The price goes up. It always goes up.', "You're bleeding my tables dry. So let's raise the stakes.", 'Here. Something shiny. Pay up, every night, or burn.'][Math.floor(rnd() * 4)],
   };
 }

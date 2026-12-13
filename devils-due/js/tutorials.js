@@ -3,12 +3,12 @@ const d = (text, mood) => ({ who: 'devil', text, mood });
 export const TUTORIALS = {
   basics: [
     d('Listen close, sinner, because I only explain things once. Well. Once per table.'),
-    d('Every night I hand you a few ROUNDS and name a TITHE. That number up top that says Owed.'),
-    d('Win chips at my table, then feed them into the COFFER on your right before your rounds run out.'),
-    d('Pay early and I tip you TOKENS for every round you did not use. Tokens buy trinkets off MAMMON\'S WALL on your left.'),
-    d('Trinkets bend luck, but they wear out. Rounds, nights, uses. Ring the bell on the wall to see new stock, for a price.'),
+    d('Every DAY I hand you a set number of BETS and name a CHIP GOAL. That number up top that says Goal.'),
+    d('Win chips at my table, then feed them into the COFFER on your right before your bets run out. Meet the goal every day for 4 or 5 days to win the deal.'),
+    d('Pay early and I tip you TOKENS for every bet you did not use. Tokens buy trinkets off MAMMON\'S WALL on your left.'),
+    d('Trinkets bend luck, but they wear out. Bets, days, uses. Ring the bell on the wall to see new stock, for a price.'),
     d('Luck boosts never wear out. Collect enough and even I start sweating.'),
-    d('Miss a tithe and you burn. Forever. Win enough and my vault runs dry. Not that it ever will.', 'laugh'),
+    d('Miss a day\'s goal and you burn. Forever. Win enough and my vault runs dry. Not that it ever will.', 'laugh'),
     d('Tap the arrows at the bottom to look at the Wall or the Coffer. Now. Let us play.'),
   ],
   roulette: [
@@ -16,7 +16,7 @@ export const TUTORIALS = {
     d('Pick a chip value at the bottom, then tap the felt to stack it. Tap again to add more.'),
     d('A single number pays 35 to 1. Dozens and columns pay 2 to 1. Red, black, odd, even, high and low pay 1 to 1.'),
     d('Pull the LEVER to launch the ball. It really rolls, it really bounces. I do not cheat at roulette. Much.'),
-    d('Lose a spin and you may RELAUNCH once a night: same bets, new ball. More balls and gold pockets are for sale on the Wall.'),
+    d('Lose a spin and you may RELAUNCH once a day: same bets, new ball. More balls and gold pockets are for sale on the Wall.'),
   ],
   dice: [
     d('Hellbones. You throw the dice, I take your money.'),

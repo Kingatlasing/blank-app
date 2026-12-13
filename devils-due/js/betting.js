@@ -29,7 +29,7 @@ export class Betting {
   }
   total() { return Object.values(this.bets).reduce((a, b) => a + b, 0); }
   place(key, amount) {
-    if (this.locked) return false;
+    if (this.locked || !this.spots[key]) return false;
     const G = this.G; amount = amount || G.denom;
     const lim = G.betLimit();
     if (this.total() + amount > lim) { amount = lim - this.total(); if (amount <= 0) { G.ui.toast('Bet limit reached', `Lv ${G.state.level + 1} limit is ${lim}. Level up at the Pawn.`); return false; } }
@@ -49,7 +49,7 @@ export class Betting {
     this.history = []; sfx.chips(); this.G.ui.refresh(); this.G.onBetChange && this.G.onBetChange();
   }
   repeat() {
-    if (this.locked || !this.last) return;
+    if (this.locked || !this.last || this.total() > 0) return; // bet already back on the table
     for (const [k, v] of Object.entries(this.last)) this.place(k, v);
   }
   allIn(key) {
@@ -57,6 +57,14 @@ export class Betting {
     if (room > 0) this.place(key, room);
   }
   commit() { this.last = { ...this.bets }; this.locked = true; }
+  // put the last bet back on the table after a round (chips come out of your stack again). 'short' if you can't cover it.
+  rebet() {
+    if (this.locked || !this.last || this.total() > 0) return 'none';
+    const need = Object.values(this.last).reduce((a, b) => a + b, 0); if (need <= 0) return 'none';
+    if (need > this.G.state.chips || need > this.G.betLimit()) return 'short';
+    for (const [k, v] of Object.entries(this.last)) { if (!this.spots[k]) continue; this.G.state.chips -= v; this.bets[k] = v; this.history.push([k, v]); this.redraw(k); }
+    this.G.ui.refresh(); this.G.onBetChange && this.G.onBetChange(); return 'ok';
+  }
   // remove all chips (after a resolve). Cash handled by caller.
   sweep() {
     for (const k of Object.keys(this.stacks)) { this.stacks[k].forEach(m => this.parent.remove(m)); }
