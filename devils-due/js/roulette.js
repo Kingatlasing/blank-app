@@ -321,14 +321,20 @@ export class Roulette {
           b.vr = 0.25 + Math.random() * (heavy ? 0.25 : 0.65); b.w *= 0.45 + Math.random() * 0.5; b.vy = Math.max(b.vy || 0, kickUp(heavy ? 0.03 : 0.07)); sfx.clack();
         }
       }
-      if (b.r < FRET_OUT) { b.state = 'pocket'; b.alpha = wrapA(b.th - this.phi); b.rho = b.w - this.omega; b.vy = Math.max(b.vy || 0, kickUp(0.05)); sfx.clack(); }
+      if (b.r < FRET_OUT) { b.state = 'pocket'; b.alpha = wrapA(b.th - this.phi); b.rho = b.w - this.omega; b.vr = Math.min(b.vr, -0.3); b.vy = Math.max(b.vy || 0, kickUp(0.05)); sfx.clack(); }
     } else if (b.state === 'pocket') {
-      b.r += (POCKET_R - b.r) * Math.min(1, 6 * dt);
-      const fr = heavy ? 2.4 : 1.5;
-      b.rho -= Math.sign(b.rho) * (fr + 1.1 * Math.abs(b.rho)) * dt;
-      if (b.target !== null && b.target !== undefined && Math.abs(b.rho) < 3.5) {
-        const d = shortest(b.target * STEP - b.alpha); b.rho += Math.sign(d) * 1.1 * dt;
-      }
+      // On the spinning rotor, in its own frame: rho = angular speed relative to the rotor, r/vr = radial position/speed.
+      // The ball skims the numbered ring, hops over frets when it's fast, rattles off them when it's slow, and settles in a pocket.
+      const onSurface = (b.hz || 0) < 0.004;
+      const R_IN = FRET_IN + 0.075, R_OUT = FRET_OUT - 0.03;
+      if (onSurface) {
+        b.rho -= Math.sign(b.rho) * ((heavy ? 0.6 : 0.32) + 0.17 * Math.abs(b.rho)) * dt;   // rolling friction on the pocket floor
+        if (Math.abs(b.rho) >= 0.25) { b.vr -= 0.5 * dt; b.vr *= 1 - 1.6 * dt; }             // floor slopes gently toward the centre
+      } else b.rho *= 1 - 0.05 * dt;                                                          // airborne: barely any drag
+      b.r += b.vr * dt;
+      if (b.r < R_IN) { b.r = R_IN; b.vr = Math.abs(b.vr) * 0.45; }
+      if (b.r > R_OUT) { b.r = R_OUT; b.vr = -Math.abs(b.vr) * 0.45; }
+      if (b.target !== null && b.target !== undefined && Math.abs(b.rho) < 3.5) { const d = shortest(b.target * STEP - b.alpha); b.rho += Math.sign(d) * 1.1 * dt; }
       // Luck: a faint pull toward the nearest pocket you have money on
       const L = this.G.luck();
       if (L && this.coveredIdx && this.coveredIdx.length && Math.abs(b.rho) < 3) {
@@ -337,15 +343,20 @@ export class Roulette {
       }
       const prevA = b.alpha; b.alpha = wrapA(b.alpha + b.rho * dt);
       const pu = Math.floor(prevA / STEP - 0.5), nu = Math.floor(b.alpha / STEP - 0.5);
-      if (pu !== nu && Math.abs(b.rho) > 0.05) {
-        if (Math.abs(b.rho) > (heavy ? 3.2 : 2.3)) { b.rho *= heavy ? 0.6 : 0.72; b.vy = Math.max(b.vy || 0, kickUp(Math.min(0.09, Math.abs(b.rho) * 0.012))); }
-        else { b.alpha = prevA; b.rho = -b.rho * (heavy ? 0.2 : 0.42); b.vy = Math.max(b.vy || 0, kickUp(0.02)); }
+      if (pu !== nu && (b.hz || 0) < 0.03) {                                                  // reached a fret low enough to hit it
+        const sp = Math.abs(b.rho);
+        if (sp > (heavy ? 2.0 : 1.25)) {                                                       // fast: clips the fret and flies over it
+          b.rho *= heavy ? 0.55 : 0.64; b.vy = Math.max(b.vy || 0, kickUp(Math.min(heavy ? 0.07 : 0.12, sp * 0.026)));
+          b.vr += (Math.random() - 0.5) * 0.7 * Math.min(1, sp / 4);
+        } else {                                                                              // slow: bounces back off the fret
+          b.alpha = prevA; b.rho = -b.rho * (heavy ? 0.3 : 0.58); b.vy = Math.max(b.vy || 0, kickUp(0.015)); b.vr += (Math.random() - 0.5) * 0.25;
+        }
         sfx.clack();
       }
-      if (Math.abs(b.rho) < 0.22) {
+      if (Math.abs(b.rho) < 0.25 && onSurface) {                                              // trapped in a pocket: rolls to its middle and stops
         b.rho = 0; const idx = Math.round(b.alpha / STEP) % N; const c = idx * STEP;
-        b.alpha += shortest(c - b.alpha) * Math.min(1, 5 * dt);
-        if (Math.abs(shortest(c - b.alpha)) < 0.004 && (b.hz || 0) < 0.002 && Math.abs(b.vy || 0) < 0.05) { b.done = true; b.num = WHEEL_ORDER[(idx + N) % N]; sfx.clack(); }
+        b.alpha += shortest(c - b.alpha) * Math.min(1, 5 * dt); b.vr = 0; b.r += (POCKET_R - b.r) * Math.min(1, 4 * dt);
+        if (Math.abs(shortest(c - b.alpha)) < 0.004 && Math.abs(b.r - POCKET_R) < 0.012 && Math.abs(b.vy || 0) < 0.05) { b.done = true; b.num = WHEEL_ORDER[(idx + N) % N]; sfx.clack(); }
       }
       b.th = b.alpha + this.phi;
     }
