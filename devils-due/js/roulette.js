@@ -9,7 +9,7 @@ import { sfx, setRoll } from './audio.js';
 const N = 38, STEP = Math.PI * 2 / N;
 const FW = 1.6, FH = FW * FELT.H / FELT.W;
 const WR = 0.42; // real radius scale of the wheel (sim radius 1 => WR metres)
-const POCKET_R = 0.655, FRET_IN = 0.5, FRET_OUT = 0.79, DIAMOND_R = 0.865, TRACK_R = 0.93;
+const POCKET_R = 0.655, FRET_IN = 0.5, FRET_OUT = 0.79, DIAMOND_R = 0.9, TRACK_R = 1.03;
 
 function wrapA(a) { a %= Math.PI * 2; return a < 0 ? a + Math.PI * 2 : a; }
 function shortest(a) { a = wrapA(a); return a > Math.PI ? a - Math.PI * 2 : a; }
@@ -28,7 +28,8 @@ export class Roulette {
     this.fitMeshyWheel();
     this.balls = []; this.spinning = false; this.phase = 'bet'; this.lastBig = null; this.relaunchUsed = 0;
     this.view = { pos: new THREE.Vector3(0, 2.05, 1.5), look: new THREE.Vector3(0, 0.82, -0.35) };
-    this.wheelView = { pos: new THREE.Vector3(0, 1.85, 0.05), look: new THREE.Vector3(0, 0.88, -1.0) };
+    // straight down over the wheel's centre (slightly tilted toward you) so the whole wheel fits on screen
+    this.wheelView = { pos: new THREE.Vector3(0, 2.05, -0.72), look: new THREE.Vector3(0, 0.9, -1.06) };
   }
   local(v) { return this.group.localToWorld(v.clone()); }
   on() { return this.G.activeGame === this && this.phase === 'bet'; }
@@ -280,7 +281,7 @@ export class Roulette {
     G.ui.actions([{ label: 'Kick the table', fn: () => this.kick() }]); G.ui.chips(false); G.ui.info('No more bets! (Kick the table once to nudge the ball, if you dare.)');
     this.drawCenter('', '');
     sfx.lever(); this.leverAnim = 0.6;
-    G.flyTo(this.wheelView, this, 0.7); this.followBall();
+    G.flyTo(this.wheelView, this, 0.7); // camera locks centred over the wheel for the whole spin
     this.coveredIdx = WHEEL_ORDER.map((n, i) => this.anyCover(n) ? i : -1).filter(i => i >= 0);
     this.launch(G.equippedBalls());
   }
@@ -427,7 +428,7 @@ export class Roulette {
     } else this.finish();
   }
   relaunch() {
-    this.canRelaunch = false; this.kicked = false; this.G.useRelaunch(); this.refreshConsole(); this.phase = 'spin'; this.G.ui.actions([{ label: 'Kick the table', fn: () => this.kick() }]); this.G.ui.info('Relaunching...'); sfx.lever(); this.followBall(); this.drawCenter('', '');
+    this.canRelaunch = false; this.kicked = false; this.G.useRelaunch(); this.refreshConsole(); this.phase = 'spin'; this.G.ui.actions([{ label: 'Kick the table', fn: () => this.kick() }]); this.G.ui.info('Relaunching...'); sfx.lever(); this.G.flyTo(this.wheelView, this, 0.5); this.drawCenter('', '');
     this.launch(this.G.equippedBalls());
   }
   finish() {
