@@ -129,7 +129,7 @@ export class Roulette {
     if (this.plate) this.plate.visible = false;           // the Meshy turret covers the centre; the result shows in the banner
     this.meshyWheel = { rotor, bowl, k, R, c };
   }
-  // camera tracks the ball: loosely while it races round the rim, then right down on it when it drops into a pocket
+  // camera holds still, centred on the wheel, while the ball is moving; once it stops in a pocket it zooms down onto the ball
   followBall() {
     const G = this.G; const c = this.wheel.getWorldPosition(new THREE.Vector3()); const bp = new THREE.Vector3();
     const view = G.curView;
@@ -138,10 +138,8 @@ export class Roulette {
       G.camFollow = () => {
         if (G.activeGame !== this || !this.balls.length) return null;
         const b = this.balls[0]; b.mesh.getWorldPosition(bp);
-        const done = this.balls.every(x => x.done);
-        if (done) return { pos: bp.clone().add(new THREE.Vector3(0, 0.3, 0.22)), look: bp.clone() };
-        const mid = c.clone().lerp(bp, 0.45);
-        return { pos: mid.clone().add(new THREE.Vector3(0, 0.62, 0.5)), look: mid };
+        if (!this.balls.every(x => x.done)) return null; // still moving: don't touch the camera
+        return { pos: bp.clone().add(new THREE.Vector3(0, 0.36, 0.1)), look: bp.clone() };
       };
     }, 750);
   }
@@ -281,7 +279,7 @@ export class Roulette {
     G.ui.actions([{ label: 'Kick the table', fn: () => this.kick() }]); G.ui.chips(false); G.ui.info('No more bets! (Kick the table once to nudge the ball, if you dare.)');
     this.drawCenter('', '');
     sfx.lever(); this.leverAnim = 0.6;
-    G.flyTo(this.wheelView, this, 0.7); // camera locks centred over the wheel for the whole spin
+    G.flyTo(this.wheelView, this, 0.7); this.followBall(); // centred and still for the spin, zooms onto the ball when it stops
     this.coveredIdx = WHEEL_ORDER.map((n, i) => this.anyCover(n) ? i : -1).filter(i => i >= 0);
     this.launch(G.equippedBalls());
   }
@@ -428,7 +426,7 @@ export class Roulette {
     } else this.finish();
   }
   relaunch() {
-    this.canRelaunch = false; this.kicked = false; this.G.useRelaunch(); this.refreshConsole(); this.phase = 'spin'; this.G.ui.actions([{ label: 'Kick the table', fn: () => this.kick() }]); this.G.ui.info('Relaunching...'); sfx.lever(); this.G.flyTo(this.wheelView, this, 0.5); this.drawCenter('', '');
+    this.canRelaunch = false; this.kicked = false; this.G.useRelaunch(); this.refreshConsole(); this.phase = 'spin'; this.G.ui.actions([{ label: 'Kick the table', fn: () => this.kick() }]); this.G.ui.info('Relaunching...'); sfx.lever(); this.G.flyTo(this.wheelView, this, 0.5); this.followBall(); this.drawCenter('', '');
     this.launch(this.G.equippedBalls());
   }
   finish() {

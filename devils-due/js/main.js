@@ -108,7 +108,7 @@ function updateCam(dt) {
     camera.position.lerpVectors(camFrom.pos, camTo.pos, e); camLook.lerpVectors(camFrom.look, camTo.look, e);
   }
   if (G.camFollow && G.camT >= 1) { const f = G.camFollow(); if (f) { const k = Math.min(1, dt * 4); camera.position.lerp(f.pos, k); camLook.lerp(f.look, k); } }
-  const t = performance.now() / 1000, sw = G.mode === 'intro' ? 0.03 : 0.006;
+  const t = performance.now() / 1000, sw = G.mode === 'intro' ? 0.03 : 0; // no idle sway at the tables: the camera holds still
   camera.lookAt(camLook.x + Math.sin(t * 0.5) * sw, camLook.y + Math.sin(t * 0.7) * sw, camLook.z);
 }
 
@@ -404,7 +404,7 @@ function swipe(dir) {
 }
 function backToTable() {
   const s = G.state; G.mode = 'table'; const g = G.games[s.tonight]; G.activeGame = g; showOnly(s.tonight);
-  G.devilHell.root.position.x = s.tonight === 'slots' ? 1.25 : 0; G.devilHell.root.rotation.y = s.tonight === 'slots' ? -0.35 : 0;
+  G.devilHell.root.position.x = s.tonight === 'slots' ? 1.25 : 0; G.devilHell.root.rotation.y = s.tonight === 'slots' ? -0.35 : 0; G.devilHell.root.position.z = s.tonight === 'roulette' ? -2.1 : -1.7; // stand back from the wheel so his hands don't cover it
   G.flyTo(g.view, g); ui.hud(true); g.enter(); ui.refresh();
   if (s.roundsLeft <= 0 && !s.nightPaid) { ui.info(`<b>Out of bets.</b> Feed the Coffer ${fmt(target() - s.paidToday)} more or burn.`); ui.chips(false); ui.actions([{ label: 'Coffer ▶', cls: 'go', fn: () => look('coffer') }]); }
   else if (s.roundsLeft <= 0 && s.nightPaid) { ui.chips(false); ui.actions([{ label: 'End Day', cls: 'gold', fn: endNight }]); }
