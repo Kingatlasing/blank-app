@@ -71,7 +71,7 @@ class CardGame {
     this.shoePos = new THREE.Vector3(0.78, 1.0, -0.38);
     this.view = { pos: new THREE.Vector3(0, 1.72, 1.35), look: new THREE.Vector3(0, 1.12, -0.8) };
     // close-up over the felt while a hand is in play, so you can read every card
-    this.playView = { pos: new THREE.Vector3(0, 1.42, 0.55), look: new THREE.Vector3(0, 0.88, -0.1) };
+    this.playView = { pos: new THREE.Vector3(0, 1.4, 0.48), look: new THREE.Vector3(0, 0.885, -0.06) };
   }
   draw() { if (this.shoe.length < 60) { this.shoe = makeShoe(6); this.G.ui.toast('The Devil shuffles the shoe'); } return this.shoe.pop(); }
   deal(card, pos, faceUp, delay = 0) {
@@ -98,7 +98,7 @@ export class Blackjack extends CardGame {
   }
   enter() { this.phase = 'bet'; this.G.ui.info('Tap the BET circle with a chip, then Deal. Beat the Devil without going over 21.'); this.G.ui.chips(true); this.actions(); }
   actions() { const b = this.betting; this.G.ui.actions([{ label: 'Undo', fn: () => b.undo() }, { label: 'Clear', fn: () => b.clear() }, { label: 'Repeat', fn: () => b.repeat(), dis: !b.last }, { label: 'Deal', cls: 'go', fn: () => this.start() }]); }
-  pPos(i) { return new THREE.Vector3(-0.1 + i * 0.075, 0.9 + i * 0.001, 0.12); }
+  pPos(i) { return new THREE.Vector3(-0.14 + i * 0.09, 0.9 + i * 0.001, 0.1); }
   dPos(i) { return new THREE.Vector3(-0.1 + i * 0.13, 0.9, -0.32); }
   start() {
     const G = this.G; if (this.phase !== 'bet') return; if (!G.canPlayRound()) return;

@@ -48,15 +48,29 @@ def _link(src, dst):
         shutil.copy2(src, dst)
 
 
-@st.cache_resource
-def build_site() -> str:
+def _stamp() -> str:
+    """Changes whenever any game file changes, so a fresh copy is built after every push
+    (hard-linked copies would otherwise keep serving the old files)."""
+    newest, count = 0.0, 0
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        dirnames[:] = [d for d in dirnames if d not in SKIP and not d.startswith(".")]
+        for f in filenames:
+            try:
+                newest = max(newest, os.stat(os.path.join(dirpath, f)).st_mtime); count += 1
+            except OSError:
+                pass
+    return f"{newest:.0f}-{count}"
+
+
+@st.cache_resource(max_entries=1)
+def build_site(stamp: str) -> str:
     out = Path(tempfile.mkdtemp(prefix="arcade-"))
     games = []
     for item in sorted(ROOT.iterdir()):
         if item.name in SKIP or item.name.startswith("."):
             continue
         if item.is_dir() and (item / "index.html").exists():
-            shutil.copytree(item, out / item.name, copy_function=_link)
+            shutil.copytree(item, out / item.name, copy_function=shutil.copy2)
             games.append(item.name)
     menu = (ROOT / "index.html").read_text(encoding="utf-8")
     # The component server serves files, not folders: point each card at the game's index.html.
@@ -67,5 +81,5 @@ def build_site() -> str:
     return str(out)
 
 
-arcade = components.declare_component("arcade", path=build_site())
+arcade = components.declare_component("arcade", path=build_site(_stamp()))
 arcade(key="arcade", default=None)
