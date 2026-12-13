@@ -96,6 +96,7 @@ export function buildHell(G) {
 
   // The trinket wall + bell, on your left
   const wall = new THREE.Group(); wall.position.set(-4.5, 0, -0.6); wall.rotation.y = Math.PI / 2; hell.add(wall); G.trinketWall = wall;
+  { const wl = new THREE.PointLight(0xffd0a0, 6, 6, 1.6); wl.position.set(0, 2.2, 1.6); wall.add(wl); const wl2 = new THREE.PointLight(0xff8060, 3, 5, 1.6); wl2.position.set(0, 0.9, 1.4); wall.add(wl2); }
   const board = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.3, 0.08), new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.85 }));
   board.position.set(0, 2.35, 0.05); wall.add(board);
   const holeM = new THREE.MeshBasicMaterial({ color: 0x120a06 });

@@ -10,6 +10,7 @@ import { initAudio, sfx, setMuted, isMuted } from './audio.js';
 import { chipMats } from './betting.js';
 import { loadArt, drawDevilPanel, trinketIcon, trinketURL, ART } from './art.js';
 import { DevilActor, loadDevilAssets } from './devil3d.js';
+import { modelClone, trinketURL3D, HAS_3D } from './models.js';
 import { TUTORIALS } from './tutorials.js';
 import * as D from './data.js';
 
@@ -295,22 +296,31 @@ function rollOffers() {
   return out.slice(0, 8);
 }
 const tagCanvas = (txt, sub) => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#e9dcc0'; g.beginPath(); g.moveTo(20, 0); g.lineTo(256, 0); g.lineTo(256, 128); g.lineTo(20, 128); g.lineTo(0, 64); g.fill(); g.fillStyle = '#7a120d'; g.textAlign = 'center'; g.font = '700 58px Oswald'; g.fillText(txt, 138, 64); g.fillStyle = '#3a2618'; g.font = '600 24px Oswald'; g.fillText(sub || '', 138, 104); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const ITEM_IMG = { luck1: 'luck1', luck2: 'luck2', gildpocket: 'gildpocket', paintred: 'paintred', paintblack: 'paintblack', ballslot: 'ballslot', memslot: 'memslot', die3: 'die3', reel: 'reel', blood: 'blood', obsidian: 'obsidian' };
+function offerImage(d) { const k = d.kind === 'ball' ? 'ballbox' : ITEM_IMG[d.id]; return k ? `art/src/props/${k}.jpg` : null; }
 function buildWall() {
   const s = G.state; if (!s.offers) s.offers = rollOffers();
   G.wallSlots.forEach((slot, i) => {
     if (slot.group) { slot.group.traverse(o => G.interact.remove(o)); G.trinketWall.remove(slot.group); slot.group = null; }
     const o = s.offers[i]; if (!o) return; const d = offerDef(o);
     const g = new THREE.Group(); g.position.copy(slot.pos); G.trinketWall.add(g); slot.group = g;
-    const ic = d.kind === 'mem' && ART.trinkets ? trinketIcon(memIdx(d.id), 256) : null;
-    const tex = ic ? new THREE.CanvasTexture(ic) : emojiTex(d.icon, 256); tex.colorSpace = THREE.SRGBColorSpace;
-    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.7 }));
+    // Meshy 3D trinket if we have one; otherwise the ChatGPT-painted item card
+    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.7 }));
     g.add(card);
+    if (d.kind === 'mem' && HAS_3D.has(d.id)) {
+      card.material.opacity = 0; card.material.depthWrite = false;
+      modelClone(trinketURL3D(d.id), 0.46).then(m => { if (!m || slot.group !== g) return; m.position.z = 0.12; m.userData.spin = true; g.add(m); g.userData.model = m; });
+    } else {
+      const img = offerImage(d);
+      if (img) new THREE.TextureLoader().load(img, t => { t.colorSpace = THREE.SRGBColorSpace; card.material.map = t; card.material.needsUpdate = true; });
+      else { const ic = d.kind === 'mem' && ART.trinkets ? trinketIcon(memIdx(d.id), 256) : null; if (ic) { const t = new THREE.CanvasTexture(ic); t.colorSpace = THREE.SRGBColorSpace; card.material.map = t; } }
+    }
     const str = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.08), new THREE.MeshBasicMaterial({ color: 0xbfa070 })); str.position.y = 0.33; g.add(str);
     const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.16), new THREE.MeshBasicMaterial({ map: tagCanvas(d.price + '◉', d.kind === 'boost' ? 'FOREVER' : d.life ? d.life : d.tag) }));
     tag.position.set(0.24, -0.32, 0.01); tag.rotation.z = -0.15; g.add(tag);
     const sw = Math.random() * 6; g.userData.sw = sw;
     const pick = () => openOffer(i);
-    [card, tag].forEach(m => G.interact.add(m, { onClick: pick, enabled: () => G.mode === 'wall', label: () => `${d.name} · ${d.price} tokens${d.life ? ' · lasts ' + d.life : ''}`, hover: on => card.material.emissive.setHex(on ? 0x332200 : 0) }));
+    [card, tag].forEach(m => G.interact.add(m, { onClick: pick, enabled: () => G.mode === 'wall', label: () => `${d.name} · ${d.price} tokens${d.life ? ' · lasts ' + d.life : ''}`, hover: on => { card.material.emissive.setHex(on ? 0x332200 : 0); if (g.userData.model) g.userData.model.scale.setScalar(on ? 1.15 : 1); } }));
   });
 }
 function openOffer(i) {
@@ -360,8 +370,9 @@ function refreshRack() {
   [...rack.children].slice(1).forEach(c => { c.traverse(o => G.interact.remove(o)); rack.remove(c); });
   G.mods.list().forEach((m, i, arr) => {
     const g = new THREE.Group(); g.position.set((i - (arr.length - 1) / 2) * 0.2, -0.14, 0); rack.add(g);
-    const ic = ART.trinkets ? trinketIcon(memIdx(m.id), 128) : null; const t = ic ? new THREE.CanvasTexture(ic) : emojiTex(m.icon, 128); t.colorSpace = THREE.SRGBColorSpace;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t })); sp.scale.setScalar(0.19); g.add(sp);
+    const sp = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.19), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); g.add(sp);
+    if (HAS_3D.has(m.id)) modelClone(trinketURL3D(m.id), 0.17).then(o => { if (o && g.parent) { o.userData.spin = true; g.add(o); } });
+    else { const ic = ART.trinkets ? trinketIcon(memIdx(m.id), 128) : null; if (ic) { const t = new THREE.CanvasTexture(ic); t.colorSpace = THREE.SRGBColorSpace; sp.material.map = t; sp.material.opacity = 1; sp.material.needsUpdate = true; } }
     const str = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.06), new THREE.MeshBasicMaterial({ color: 0xbfa070 })); str.position.y = 0.11; g.add(str);
     const left = G.state.memLife[m.id] ?? '', L = D.MEM_LIFE[m.id];
     G.interact.add(sp, { onClick: () => ui.toast(m.name, `${m.desc} (${left} ${L ? L[0] : ''} left)`), label: () => `${m.name}: ${G.state.memLife[m.id] ?? ''} ${L ? L[0] : ''} left` });
@@ -752,7 +763,8 @@ function loop(now) {
     const p = G.embers.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (0.3 + (i % 5) * 0.1); if (y > 60) y = 0; p.setY(i, y); } p.needsUpdate = true;
     G.crt.update(dt); G.crtLight.intensity = 5 + Math.sin(t * 13) * 0.6 + (G.crt.static > 0 ? Math.random() * 6 : 0);
     G.devilHell.update(dt);
-    if (G.trinketWall) G.wallSlots.forEach(s => { if (s.group) s.group.rotation.z = Math.sin(t * 1.3 + s.group.userData.sw) * 0.04; });
+    if (G.trinketWall) G.wallSlots.forEach(s => { if (s.group) { s.group.rotation.z = Math.sin(t * 1.3 + s.group.userData.sw) * 0.04; if (s.group.userData.model) s.group.userData.model.rotation.y = Math.sin(t * 0.7 + s.group.userData.sw) * 0.6; } });
+    rack.children.forEach(c => c.children.forEach(o => { if (o.userData.spin) o.rotation.y += dt * 0.6; }));
     rack.children.forEach((c, i) => { if (i) c.rotation.z = Math.sin(t * 1.7 + i) * 0.08; });
     if (bellRing > 0) { bellRing -= dt; bell.rotation.z = Math.sin(bellRing * 60) * bellRing * 0.4; }
   }
