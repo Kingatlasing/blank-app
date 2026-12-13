@@ -128,7 +128,7 @@ export class DiceTable {
     pedestal.position.y = 0.4; g.add(pedestal);
     g.updateMatrixWorld(true);
     this.tray = new DiceTray(G, g, new THREE.Vector3(0, 0.92, -0.35), 1.3, 0.55);
-    this.view = { pos: new THREE.Vector3(0, 2.2, 1.45), look: new THREE.Vector3(0, 0.88, -0.1) };
+    this.view = { pos: new THREE.Vector3(0, 1.95, 1.5), look: new THREE.Vector3(0, 1.08, -0.7) };
     this.phase = 'bet';
     this.buildFelt();
   }

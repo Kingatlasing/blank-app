@@ -114,7 +114,7 @@ export function buildHell(G) {
   G.servicesSpot = { parent: wall, pos: new THREE.Vector3(-0.6, 1.0, 0.6) };
   const wl = new THREE.PointLight(0xffd68a, 3, 4); wl.position.set(-3.2, 3.2, -0.6); hell.add(wl);
   G.wallView = { pos: new THREE.Vector3(-1.5, 2.0, 0.9), look: new THREE.Vector3(-4.5, 1.95, -0.6) };
-  G.devilView = { pos: new THREE.Vector3(0, 1.8, 1.7), look: new THREE.Vector3(0, 2.4, -2.5) };
+  G.devilView = { pos: new THREE.Vector3(0, 1.75, 1.2), look: new THREE.Vector3(0, 2.05, -2.5) };
 
   // NO EXIT neon on the back wall
   const ne = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({ map: neonTex('NO EXIT', '#ff3a22'), transparent: true }));

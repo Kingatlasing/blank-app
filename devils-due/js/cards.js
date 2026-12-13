@@ -66,7 +66,7 @@ class CardGame {
     this.G = G; const g = this.group = new THREE.Group(); g.position.copy(pos); g.rotation.y = rotY; G.hell.add(g);
     this.cards = []; this.phase = 'bet'; this.shoe = makeShoe(6);
     this.shoePos = new THREE.Vector3(0.78, 1.0, -0.38);
-    this.view = { pos: new THREE.Vector3(0, 1.95, 1.25), look: new THREE.Vector3(0, 0.85, -0.12) };
+    this.view = { pos: new THREE.Vector3(0, 1.72, 1.35), look: new THREE.Vector3(0, 1.12, -0.8) };
   }
   draw() { if (this.shoe.length < 60) { this.shoe = makeShoe(6); this.G.ui.toast('The Devil shuffles the shoe'); } return this.shoe.pop(); }
   deal(card, pos, faceUp, delay = 0) {

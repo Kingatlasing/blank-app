@@ -1,0 +1,24 @@
+{
+  "model": "devil.glb",
+  "height": 1.95,
+  "nativeHeight": 1.9,
+  "moods": {
+    "idle": ["Idle"],
+    "scheme": ["Scheming_Hand_Rub"],
+    "talk": ["Talk_with_Hands_Open", "Talk_Passionately"],
+    "laugh": ["Chest_Pound_Taunt", "Victory_Fist_Pump"],
+    "win": ["Victory_Fist_Pump"],
+    "angry": ["Stand_Talking_Angry"],
+    "lose": ["Shouting_Angrily", "Angry_Stomp"],
+    "rage": ["Angry_Stomp"],
+    "nervous": ["Headache_Relief"],
+    "point": ["Dont_You_Dare"],
+    "wag": ["Finger_Wag_No"],
+    "shrug": ["Shrug"],
+    "bow": ["Gentlemans_Bow"],
+    "arise": ["Arise"],
+    "threat": ["Neck_Slashing_Gesture"],
+    "fall": ["Fall_Down"],
+    "dead": ["Dead"]
+  }
+}

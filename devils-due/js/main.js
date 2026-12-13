@@ -251,7 +251,7 @@ G.devilAlley.root.visible = false;
 G.devilHell = new DevilActor(G.hell, G.dealerSpot, makeDevil());
 G.devil = G.devilAlley.fallback; // painted-head hookup target (legacy)
 const activeDevil = () => (G.alley.visible && !G.hell.visibleOnly && G.mode !== 'table' && G.devilAlley.root.visible && camera.position.y > AY - 5) ? G.devilAlley : G.devilHell;
-loadDevilAssets().then(a => { if (a) { G.devilAlley.useModel(a); G.devilHell.useModel(a); } });
+loadDevilAssets().then(a => { G.devilAlley.useModel(a); G.devilHell.useModel(a); });
 
 G.interact.add(G.cofferHit, { onClick: () => openCoffer(), enabled: () => ['table', 'coffer', 'wall'].includes(G.mode) && (!G.activeGame || G.activeGame.canLeave()), label: () => `THE COFFER: pay tonight's tithe (${fmt(G.state.paidToday)}/${fmt(target())})` });
 
@@ -576,7 +576,7 @@ function startIntro() {
   applyCam({ pos: new THREE.Vector3(ALLEY_X + 0.3, AY + 0.3, 2.4), look: new THREE.Vector3(ALLEY_X + 1.2, AY + 3.5, -2.5) }); G.curView = null;
   fade(false, null, 2200); sfx.heartbeat(); const hb = setInterval(() => { if (G.mode !== 'intro') clearInterval(hb); else sfx.heartbeat(); }, 1500);
   const lines = D.INTRO.map((l, i) => {
-    if (l.text.startsWith('A match')) return { ...l, fn: () => { G.match.intensity = 6; sfx.fire(); flash(); G.devilAlley.root.visible = true; G.devilAlley.play('point', { once: true }); G.flyTo({ pos: new THREE.Vector3(ALLEY_X + 0.1, AY + 0.55, 2.0), look: new THREE.Vector3(ALLEY_X, AY + 1.7, -1.4) }, null, 2.2); } };
+    if (l.text.startsWith('A match')) return { ...l, fn: () => { G.match.intensity = 6; sfx.fire(); flash(); G.devilAlley.root.visible = true; G.devilAlley.play('arise', { then: 'scheme' }); G.flyTo({ pos: new THREE.Vector3(ALLEY_X + 0.1, AY + 0.55, 2.0), look: new THREE.Vector3(ALLEY_X, AY + 1.7, -1.4) }, null, 2.2); } };
     if (l.text.includes('always get paid')) return { ...l, mood: 'laugh' };
     return l;
   });
@@ -587,7 +587,7 @@ function startDuel() {
   $('panel').style.display = 'flex'; ui.chips(false);
   G.duel.start(won => {
     G.state.duelWon = won;
-    if (won) { sfx.win(); G.devilAlley.play('angry', { once: true }); dialog(D.DUEL_WIN, fallToHell); }
+    if (won) { sfx.win(); G.devilAlley.play('lose'); dialog(D.DUEL_WIN, fallToHell); }
     else { sfx.laugh(); G.devilAlley.play('laugh'); dialog(D.DUEL_LOSE.filter(l => !l.text.startsWith('Welcome home')), fallToHell); }
   });
 }
@@ -600,7 +600,7 @@ function fallToHell() {
   setTimeout(() => G.flyTo({ pos: new THREE.Vector3(0, 9, 1.8), look: new THREE.Vector3(0, 0, -1) }, null, 2.2, 'in'), 1400);
   setTimeout(() => { sfx.fire(); flash(); G.alley.visible = false; G.crt.static = 2; G.flyTo(G.devilView, null, 1.6); }, 3600);
   setTimeout(() => {
-    G.mode = 'hellIntro'; G.devilHell.play('laugh', { once: true });
+    G.mode = 'hellIntro'; G.devilHell.play('bow');
     dialog([{ who: 'devil', text: G.state.duelWon ? 'Told you. Welcome home.' : 'Welcome home, sinner.', mood: 'laugh' }, ...D.HELL_DEAL.map(l => l.text.startsWith('Every night you get') ? { ...l, text: "Every night I bring a table to you: roulette, Hellbones dice, the slots, blackjack or Devil's Draw. Early on, I pick." } : l)], () => offerDemand(0));
   }, 5400);
 }
@@ -620,7 +620,7 @@ function offerDemand(k) {
 }
 function demandComplete() {
   const s = G.state, c = demand(); sfx.bigwin(); G.mode = 'story'; ui.hud(false); $('panel').style.display = 'none';
-  G.flyTo(G.devilView, null, 1.2); G.devilHell.play('angry', { once: true });
+  G.flyTo(G.devilView, null, 1.2); G.devilHell.play('lose');
   s.k++; s.stats.demands++;
   const b = c.bonus; if (b === 'luck') s.luck = Math.min(D.LUCK_MAX, s.luck + 1); if (b === 'slot') s.memSlots = Math.min(8, s.memSlots + 1); if (b === 'level') s.level = Math.min(D.BET_LIMITS.length - 1, s.level + 1); if (b === 'tokens') s.tokens += 12; if (b === 'ballslot') { applyMod('ballslot'); }
   const lines = [{ who: 'devil', text: `...Fine. ${c.title}. It's yours. And ${D.BONUS_TEXT[b]}.`, mood: 'angry' }];
@@ -657,7 +657,7 @@ function ending(kind) {
     soul: ['THE NEW DEVIL', "He slides the horns across the table. They fit. The old Devil is just a man now, sweeping the Brimstone floor.", 'You own his soul, and with it every soul he ever won. The house always wins, and you are the house.'],
     casino: ['THE HOUSE', 'The deed to the Brimstone has your name on it in fresh blood. The Devil deals at YOUR tables now, for tips.', 'Every sinner who sits down owes you. Forever.'],
   }[kind];
-  G.crt.mood = 'angry'; G.crtMsg([{ t: 'YOU WIN', font: '400 90px "Rubik Dirt"', color: '#ffd34d' }], 60); G.devilHell.play('lose');
+  G.crt.mood = 'angry'; G.crtMsg([{ t: 'YOU WIN', font: '400 90px "Rubik Dirt"', color: '#ffd34d' }], 60); G.flyTo(G.devilView, null, 1.2); G.devilHell.nervous = false; G.devilHell.play(kind === 'soul' ? 'dead' : 'fall');
   flash(); sfx.bigwin();
   ui.modal(`<h2 class="h" style="font-size:40px;text-align:center">${E[0]}</h2><p>${E[1]}</p><p>${E[2]}</p>
     <p style="color:var(--ash);font-size:13px">Demands paid: ${G.state.stats.demands} · Rounds played: ${G.state.stats.rounds} · Biggest win: ${fmt(G.state.stats.best)}</p>
@@ -665,7 +665,7 @@ function ending(kind) {
 }
 function damned(final) {
   G.mode = 'end'; ui.hud(false); $('panel').style.display = 'none'; clearSave();
-  sfx.doom(); sfx.laugh(); flash(); G.crt.mood = 'laugh'; G.crt.talk = 4; G.devilHell.play('laugh');
+  sfx.doom(); sfx.laugh(); flash(); G.crt.mood = 'laugh'; G.crt.talk = 4; G.devilHell.nervous = false; G.devilHell.play('win', { then: 'threat' });
   G.flyTo(G.devilView, null, 1.2);
   const s = G.state;
   ui.modal(`<h2 class="h" style="font-size:48px;text-align:center">DAMNED</h2>
