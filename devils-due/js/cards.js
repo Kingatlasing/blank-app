@@ -70,6 +70,8 @@ class CardGame {
     this.cards = []; this.phase = 'bet'; this.shoe = makeShoe(6);
     this.shoePos = new THREE.Vector3(0.78, 1.0, -0.38);
     this.view = { pos: new THREE.Vector3(0, 1.72, 1.35), look: new THREE.Vector3(0, 1.12, -0.8) };
+    // close-up over the felt while a hand is in play, so you can read every card
+    this.playView = { pos: new THREE.Vector3(0, 1.42, 0.55), look: new THREE.Vector3(0, 0.88, -0.1) };
   }
   draw() { if (this.shoe.length < 60) { this.shoe = makeShoe(6); this.G.ui.toast('The Devil shuffles the shoe'); } return this.shoe.pop(); }
   deal(card, pos, faceUp, delay = 0) {
@@ -101,7 +103,7 @@ export class Blackjack extends CardGame {
   start() {
     const G = this.G; if (this.phase !== 'bet') return; if (!G.canPlayRound()) return;
     if (this.betting.total() <= 0) { G.ui.toast('Bet first'); return; }
-    this.betting.commit(); this.phase = 'deal'; G.ui.actions([]); G.ui.chips(false); this.clearCards();
+    this.betting.commit(); this.phase = 'deal'; G.ui.actions([]); G.ui.chips(false); this.clearCards(); G.flyTo(this.playView, this, 0.7);
     this.p = [this.draw(), this.draw()]; this.d = [this.draw(), this.draw()]; this.doubled = false;
     this.pm = [this.deal(this.p[0], this.pPos(0), true, 0)]; this.dm = [this.deal(this.d[0], this.dPos(0), true, 0.25)];
     this.pm.push(this.deal(this.p[1], this.pPos(1), true, 0.5)); this.dm.push(this.deal(this.d[1], this.dPos(1), false, 0.75));
@@ -210,7 +212,7 @@ export class Poker extends CardGame {
   start() {
     const G = this.G; if (this.phase !== 'bet') return; if (!G.canPlayRound()) return;
     if (this.betting.total() <= 0) { G.ui.toast('Bet first'); return; }
-    this.betting.commit(); this.phase = 'deal'; G.ui.actions([]); G.ui.chips(false); this.clearCards(); this.drawPay(-1);
+    this.betting.commit(); this.phase = 'deal'; G.ui.actions([]); G.ui.chips(false); this.clearCards(); G.flyTo(this.playView, this, 0.7); this.drawPay(-1);
     this.shoe = makeShoe(1); this.hand = []; this.held = [false, false, false, false, false]; this.hm = [];
     for (let i = 0; i < 5; i++) { const c = this.draw1(); this.hand.push(c); this.hm.push(this.deal(c, this.pos(i), true, i * 0.12)); }
     this.after(() => this.holdPhase());

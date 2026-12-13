@@ -133,6 +133,7 @@ export class DiceTable {
     g.updateMatrixWorld(true);
     this.tray = new DiceTray(G, g, new THREE.Vector3(0, 0.92, -0.35), 1.3, 0.55);
     this.view = { pos: new THREE.Vector3(0, 1.95, 1.5), look: new THREE.Vector3(0, 1.08, -0.7) };
+    this.playView = { pos: new THREE.Vector3(0, 1.85, 0.45), look: new THREE.Vector3(0, 0.9, -0.36) };
     this.phase = 'bet';
     this.buildFelt();
   }
@@ -176,7 +177,7 @@ export class DiceTable {
   roll() {
     const G = this.G; if (this.phase !== 'bet') return; if (!G.canPlayRound()) return;
     if (this.betting.total() <= 0) { G.ui.toast('Place a bet first'); return; }
-    this.betting.commit(); this.phase = 'roll'; G.ui.actions([]); G.ui.chips(false); G.ui.info('The bones fly...');
+    this.betting.commit(); this.phase = 'roll'; G.ui.actions([]); G.ui.chips(false); G.ui.info('The bones fly...'); G.flyTo(this.playView, this, 0.6);
     this.tray.clear();
     const style = G.state.diceStyle || 'bone'; const wf = style === 'blood' ? 6 : style === 'obsidian' ? 1 : 0;
     for (let i = 0; i < this.ndice; i++) this.tray.dice.push(this.tray.makeDie(style, wf, 0.1));

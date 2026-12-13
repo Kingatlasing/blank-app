@@ -78,6 +78,7 @@ export class Slots {
     // Meshy cabinet with an empty window: sized so the window sits around the reels
     dress(g, stand, propURL('slot_cabinet'), { w: 1.25, h: 2.55, d: 0.85, z: -0.05 }).then(o => { if (o) { win.visible = true; } });
     this.view = { pos: new THREE.Vector3(0, 1.55, 1.75), look: new THREE.Vector3(0, 1.08, 0.2) };
+    this.playView = { pos: new THREE.Vector3(0, 1.3, 1.15), look: new THREE.Vector3(0, 1.25, 0.1) };
     this.phase = 'bet';
   }
   betaFor(k) { return -Math.PI * 2 * (k + 0.5) / NS; }
@@ -108,7 +109,7 @@ export class Slots {
   spin() {
     const G = this.G; if (this.phase !== 'bet') return; if (!G.canPlayRound()) return;
     if (this.betting.total() <= 0) { G.ui.toast('Bet first', 'Tap the green pad.'); return; }
-    this.betting.commit(); this.phase = 'spin'; G.ui.actions([]); G.ui.chips(false); G.ui.info('Spinning...'); sfx.lever(); this.leverT = 0.5;
+    this.betting.commit(); this.phase = 'spin'; G.ui.actions([]); G.ui.chips(false); G.ui.info('Spinning...'); G.flyTo(this.playView, this, 0.6); sfx.lever(); this.leverT = 0.5;
     this.result = [this.pick(), this.pick(), this.pick()];
     // Luck: a losing line sometimes gets a second roll
     const L = G.luck(); const isWin = r => { const a = r.map(i => SLOT_SYMS[i]); return (a[0] === a[1] && a[1] === a[2]) || a.filter(x => x === 'coin').length >= 2; };

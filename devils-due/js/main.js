@@ -447,6 +447,7 @@ G.resolveRound = r => {
 function afterRound() {
   const s = G.state, g = G.activeGame;
   if (s.vault <= 0 && !s.finalStake) { finalOffer(); return; }
+  if (g && G.mode === 'table' && g.view) G.flyTo(g.view, g, 0.8); // pull back out to the betting view
   if (s.roundsLeft > 0) { if (g && G.mode === 'table') g.enter(); return; }
   if (s.nightPaid) { ui.info('Last round done. End the night.'); ui.chips(false); ui.actions([{ label: 'End Night', cls: 'gold', fn: endNight }]); return; }
   ui.info(`Out of rounds. You owe the Coffer ${fmt(target() - s.paidToday)}.`); ui.chips(false);
