@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1d5f9e">
+<title>Rattletrap Run</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root { --ink:#2a1a12; --cream:#fff4dc; --orange:#ff7b4a; --red:#e8343c; --yellow:#ffd34a; --green:#5bc04a; --blue:#1d5f9e; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { margin:0; height:100%; overflow:hidden; background:#000; touch-action:none; user-select:none; -webkit-user-select:none; font-family:Nunito,system-ui,sans-serif; color:var(--cream); }
+#cv { position:fixed; inset:0; display:block; }
+button { font-family:"Lilita One",system-ui,sans-serif; border:none; cursor:pointer; color:inherit; }
+.screen { position:fixed; inset:0; display:none; pointer-events:none; }
+.screen.on { display:block; }
+.screen > * { pointer-events:auto; }
+.btn { background:var(--yellow); color:var(--ink); font-size:22px; padding:12px 22px; border-radius:16px; box-shadow:0 5px 0 #b8860b, 0 8px 18px rgba(0,0,0,.25); transition:transform .08s; }
+.btn:active { transform:translateY(4px); box-shadow:0 1px 0 #b8860b; }
+.btn.alt { background:#fff; box-shadow:0 5px 0 #b9a98f, 0 8px 18px rgba(0,0,0,.2); }
+.btn.go { background:var(--green); color:#fff; text-shadow:0 2px 0 #2f7a24; box-shadow:0 5px 0 #2f7a24, 0 8px 18px rgba(0,0,0,.25); }
+.btn.disabled { filter:grayscale(1) opacity(.6); }
+.ibtn { width:46px; height:46px; border-radius:14px; background:rgba(0,0,0,.35); font-size:22px; display:grid; place-items:center; color:#fff; }
+.ibtn:active { transform:scale(.92); }
+
+/* title */
+#title { display:none; flex-direction:column; align-items:center; padding-top:calc(env(safe-area-inset-top) + 7vh); }
+#title.on { display:flex; }
+.logo { font-family:"Lilita One",sans-serif; text-align:center; line-height:.86; transform:rotate(-4deg); filter:drop-shadow(0 6px 0 rgba(0,0,0,.25)); pointer-events:none; }
+.logo .a { display:block; font-size:clamp(46px,12vw,92px); color:var(--yellow); -webkit-text-stroke:3px var(--ink); paint-order:stroke fill; letter-spacing:.02em; }
+.logo .b { display:block; font-size:clamp(54px,14vw,110px); color:var(--orange); -webkit-text-stroke:3px var(--ink); paint-order:stroke fill; margin-top:-4px; }
+.tag { margin:14px 0 22px; font-weight:800; color:var(--ink); background:rgba(255,255,255,.75); padding:6px 14px; border-radius:20px; pointer-events:none; text-align:center; max-width:90vw; }
+.stack { display:flex; flex-direction:column; gap:14px; align-items:center; }
+.stack .btn { min-width:220px; }
+.corner { position:absolute; top:calc(env(safe-area-inset-top) + 12px); right:calc(env(safe-area-inset-right) + 12px); }
+
+/* level select */
+#levels { background:rgba(10,20,40,.55); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); overflow:auto; padding:calc(env(safe-area-inset-top) + 14px) 16px 30px; }
+#levels.on { display:flex; flex-direction:column; align-items:center; }
+.lvTop { width:100%; max-width:720px; display:flex; align-items:center; gap:10px; }
+.lvTop h2 { flex:1; margin:0; font-family:"Lilita One"; font-size:30px; text-align:center; color:var(--yellow); -webkit-text-stroke:2px var(--ink); paint-order:stroke fill; }
+#starTotal { font-family:"Lilita One"; color:var(--yellow); font-size:18px; margin:6px 0 12px; }
+#worldTabs { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:14px; }
+.tab { background:rgba(255,255,255,.18); color:#fff; padding:9px 14px; border-radius:12px; font-size:16px; }
+.tab.sel { background:var(--yellow); color:var(--ink); }
+#levelGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; width:100%; max-width:720px; }
+.lvl { border-radius:18px; padding:14px 8px 10px; display:flex; flex-direction:column; align-items:center; gap:4px; color:#fff; box-shadow:0 5px 0 rgba(0,0,0,.3); }
+.theme-hills .lvl { background:linear-gradient(#6dce5a,#3c8f30); }
+.theme-canyon .lvl { background:linear-gradient(#f0904f,#b8502e); }
+.theme-sky .lvl { background:linear-gradient(#8fa8ff,#5d4aa8); }
+.lvl .num { font-size:30px; text-shadow:0 3px 0 rgba(0,0,0,.25); }
+.lvl .nm { font-family:Nunito; font-weight:800; font-size:13px; }
+.lvl .st i { font-style:normal; font-size:20px; color:rgba(0,0,0,.3); }
+.lvl .st i.on { color:var(--yellow); text-shadow:0 2px 0 #a86a00; }
+.lvl.locked { filter:grayscale(.85) brightness(.7); }
+.lvl:active { transform:translateY(3px); }
+#lvSandbox { margin-top:20px; }
+
+/* builder */
+#buildUI .top { position:absolute; top:0; left:0; right:0; padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) 6px calc(env(safe-area-inset-left) + 10px); display:flex; align-items:center; gap:8px; }
+#bTitle { flex:1; font-family:"Lilita One"; font-size:22px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#goBtn { font-size:24px; padding:10px 22px; }
+#bGoals { position:absolute; top:calc(env(safe-area-inset-top) + 62px); left:0; right:0; display:flex; gap:6px; justify-content:center; flex-wrap:wrap; padding:0 10px; pointer-events:none; }
+#bGoals span { font-size:12px; font-weight:800; background:rgba(0,0,0,.3); padding:4px 9px; border-radius:10px; color:#cfe3ff; }
+#bGoals span.done { color:var(--yellow); }
+#bTip { position:absolute; top:calc(env(safe-area-inset-top) + 90px); left:0; right:0; text-align:center; font-size:13px; font-weight:800; color:#fff; opacity:.85; padding:0 14px; pointer-events:none; }
+#bottomBar { position:absolute; left:0; right:0; bottom:0; padding:0 0 calc(env(safe-area-inset-bottom) + 8px); background:linear-gradient(transparent,rgba(0,0,0,.35)); }
+#bInfo { text-align:center; font-size:13px; font-weight:800; color:#fff; padding:4px 12px 6px; min-height:22px; }
+#tray { display:flex; gap:8px; overflow-x:auto; padding:4px 12px 6px; justify-content:safe center; scrollbar-width:none; }
+#tray::-webkit-scrollbar { display:none; }
+.tool { flex:0 0 auto; width:74px; background:#fff4dc; color:var(--ink); border-radius:14px; padding:4px 2px 6px; position:relative; display:flex; flex-direction:column; align-items:center; box-shadow:0 4px 0 #b9a98f; }
+.tool canvas { width:48px; height:48px; }
+.tool .lab { font-family:Nunito; font-weight:800; font-size:10px; line-height:1.1; text-align:center; }
+.tool .cnt { position:absolute; top:-6px; right:-4px; background:var(--red); color:#fff; font-size:13px; min-width:24px; height:24px; border-radius:12px; display:grid; place-items:center; padding:0 5px; border:2px solid #fff; }
+.tool.sel { background:var(--yellow); transform:translateY(-4px); box-shadow:0 6px 0 #b8860b; }
+.tool.empty { opacity:.45; }
+
+/* play */
+#playUI .top { position:absolute; top:0; left:0; right:0; padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) 0 calc(env(safe-area-inset-left) + 10px); display:flex; align-items:center; gap:8px; }
+#prog { flex:1; height:14px; background:rgba(0,0,0,.3); border-radius:8px; position:relative; margin:0 18px 0 8px; }
+#progFill { position:absolute; inset:0 auto 0 0; width:0; background:linear-gradient(90deg,#ffd34a,#ff7b4a); border-radius:8px; }
+#progNub { position:absolute; top:50%; width:24px; height:24px; margin:-12px 0 0 -12px; border-radius:50%; background:#8b5e3c; border:3px solid #fff; }
+#prog::after { content:"🏁"; position:absolute; right:-18px; top:-6px; font-size:18px; }
+#hudTime { font-family:"Lilita One"; font-size:20px; color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.4); min-width:62px; text-align:right; }
+#hudGear { font-size:22px; filter:grayscale(1) opacity(.45); }
+#hudGear.got { filter:none; animation:pop .4s; }
+@keyframes pop { 50% { transform:scale(1.5); } }
+.ctl { position:absolute; bottom:calc(env(safe-area-inset-bottom) + 16px); display:flex; gap:12px; }
+#ctlL { left:calc(env(safe-area-inset-left) + 14px); }
+#ctlR { right:calc(env(safe-area-inset-right) + 14px); align-items:flex-end; }
+.pad { width:78px; height:78px; border-radius:50%; background:rgba(255,255,255,.28); border:3px solid rgba(255,255,255,.6); font-size:34px; color:#fff; display:grid; place-items:center; backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); touch-action:none; }
+.pad.on { background:rgba(255,211,74,.75); transform:scale(.94); }
+.pad small { font-family:"Lilita One"; font-size:13px; display:block; margin-top:-6px; }
+#ctlBoost { background:rgba(232,52,60,.45); position:relative; overflow:hidden; }
+#fuelBar { position:absolute; left:0; right:0; bottom:0; height:100%; pointer-events:none; }
+#fuelFill { position:absolute; left:0; right:0; bottom:0; background:rgba(255,160,60,.45); }
+#ctlBoost span { position:relative; }
+#ctlFan.on { background:rgba(58,166,185,.85); }
+#ctlPop { width:62px; height:62px; font-size:26px; }
+#playHint { position:absolute; top:calc(env(safe-area-inset-top) + 64px); left:50%; transform:translateX(-50%); background:rgba(0,0,0,.5); padding:8px 14px; border-radius:12px; font-weight:800; font-size:14px; display:none; }
+#playHint.on { display:block; animation:pulse 1s infinite alternate; }
+@keyframes pulse { to { background:rgba(232,52,60,.7); } }
+
+/* result */
+#result { background:rgba(10,15,30,.55); display:none; place-items:center; }
+#result.on { display:grid; }
+#resBox { width:min(92vw,400px); background:var(--cream); color:var(--ink); border-radius:24px; padding:20px 20px 18px; text-align:center; box-shadow:0 10px 0 rgba(0,0,0,.25); animation:drop .35s cubic-bezier(.3,1.6,.6,1); border:4px solid var(--ink); }
+#resBox.lose { background:#ffe2d6; }
+@keyframes drop { from { transform:translateY(-60px) scale(.8); opacity:0; } }
+#resTitle { font-family:"Lilita One"; font-size:38px; margin:0 0 10px; color:var(--orange); -webkit-text-stroke:2px var(--ink); paint-order:stroke fill; }
+#resStars { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+.rs { display:flex; align-items:center; gap:10px; background:rgba(0,0,0,.06); border-radius:12px; padding:6px 12px; font-weight:800; text-align:left; }
+.rs b { font-size:30px; color:rgba(0,0,0,.18); font-family:"Lilita One"; }
+.rs.on b { color:var(--yellow); -webkit-text-stroke:1.5px #a86a00; animation:starIn .5s both; animation-delay:inherit; }
+@keyframes starIn { from { transform:scale(0) rotate(-90deg); } 70% { transform:scale(1.4); } }
+#resStars .big { font-family:"Lilita One"; font-size:48px; }
+#resStars .sub { font-weight:800; }
+#resMsg { font-weight:800; font-size:14px; opacity:.75; margin-bottom:14px; }
+.resBtns { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+.resBtns .btn { font-size:18px; padding:10px 16px; }
+
+#toast { position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 120px); transform:translate(-50%,-10px); background:var(--ink); color:#fff; padding:9px 16px; border-radius:14px; font-weight:800; opacity:0; transition:.2s; pointer-events:none; z-index:9; white-space:nowrap; }
+#toast.on { opacity:1; transform:translate(-50%,0); }
+@media (max-height:500px) { #bTip { display:none; } .pad { width:66px; height:66px; } }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="title" class="screen">
+  <div class="logo"><span class="a">RATTLETRAP</span><span class="b">RUN!</span></div>
+  <div class="tag">Build a junk-heap ride. Get Nubbin to the flag. Everything else can break.</div>
+  <div class="stack">
+    <button class="btn go" id="playBtn">▶ Play</button>
+    <button class="btn alt" id="sandboxBtn">🔧 Sandbox</button>
+  </div>
+  <button class="ibtn corner muteBtn">🔊</button>
+</div>
+
+<div id="levels" class="screen">
+  <div class="lvTop"><button class="ibtn" id="lvBack">←</button><h2>Pick a Run</h2><button class="ibtn muteBtn">🔊</button></div>
+  <div id="starTotal"></div>
+  <div id="worldTabs"></div>
+  <div id="levelGrid"></div>
+  <button class="btn alt" id="lvSandbox">🔧 Sandbox</button>
+</div>
+
+<div id="buildUI" class="screen">
+  <div class="top">
+    <button class="ibtn" id="bBack">←</button>
+    <div id="bTitle"></div>
+    <button class="ibtn" id="bClear" title="Clear">🗑</button>
+    <button class="btn go" id="goBtn">GO!</button>
+  </div>
+  <div id="bGoals"></div>
+  <div id="bTip"></div>
+  <div id="bottomBar"><div id="bInfo"></div><div id="tray"></div></div>
+</div>
+
+<div id="playUI" class="screen">
+  <div class="top">
+    <button class="ibtn" id="pBuild" title="Rebuild">🔧</button>
+    <button class="ibtn" id="pRetry" title="Retry">↻</button>
+    <span id="hudGear">⚙️</span>
+    <div id="prog"><div id="progFill"></div><div id="progNub"></div></div>
+    <div id="hudTime">0.0s</div>
+  </div>
+  <div id="playHint">Stuck? Tap 🔧 to rebuild or ↻ to retry</div>
+  <div class="ctl" id="ctlL">
+    <button class="pad" id="ctlLeft">◀</button>
+    <button class="pad" id="ctlRight">▶</button>
+  </div>
+  <div class="ctl" id="ctlR">
+    <button class="pad" id="ctlPop">🎈</button>
+    <button class="pad" id="ctlFan"><span>🌀<small>FAN</small></span></button>
+    <button class="pad" id="ctlBoost"><div id="fuelBar"><div id="fuelFill"></div></div><span>🚀<small>BOOST</small></span></button>
+  </div>
+</div>
+
+<div id="result" class="screen">
+  <div id="resBox">
+    <h2 id="resTitle"></h2>
+    <div id="resStars"></div>
+    <div id="resMsg"></div>
+    <div class="resBtns">
+      <button class="btn alt" id="resMenu">☰</button>
+      <button class="btn alt" id="resBuild">🔧 Rebuild</button>
+      <button class="btn" id="resRetry">↻ Retry</button>
+      <button class="btn go" id="resNext">Next ▶</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script src="vendor/planck.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
