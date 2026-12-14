@@ -271,6 +271,9 @@ const SPRITE_NAMES = ['crate', 'steel', 'tnt', 'wheel', 'bigwheel', 'caster', 'm
   'fan', 'propeller', 'rotor', 'bellows', 'bottle', 'rocket', 'balloon', 'sandbag', 'suction',
   'umbrella', 'umbrella_closed', 'spring', 'wing', 'tail', 'glove', 'gearbox', 'clamp', 'lamp',
   'pod', 'starcrate', 'hubcap', 'boulder', 'rubble', 'nub_idle', 'nub_whee', 'nub_scared', 'nub_sad'];
+// world backdrops (Canva-generated, wide 2:1 jpgs)
+const BG = {};
+for (const t of ['hills', 'canyon', 'sky', 'mine']) { const im = new Image(); im.onload = () => { BG[t] = im; }; im.src = 'assets/bg_' + t + '.jpg'; }
 function loadSprites(done) {
   let left = SPRITE_NAMES.length;
   for (const n of SPRITE_NAMES) {

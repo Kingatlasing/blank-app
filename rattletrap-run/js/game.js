@@ -869,6 +869,21 @@ function drawBackground(theme, camx, camy, t) {
   const T = THEMES[theme];
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, T.sky[0]); g.addColorStop(0.6, T.sky[1]); g.addColorStop(1, T.sky[2]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const bg = BG[theme];
+  if (bg) {
+    // backdrop scrolls slowly behind everything; tiles alternate mirrored so the seams match
+    const h = Math.max(H * 1.02, W * 0.42), w = h * bg.width / bg.height;
+    const y = H - h + Math.max(-h * 0.12, Math.min(h * 0.1, camy * 3));
+    const off = ((camx * 7 + t * (theme === 'sky' ? 6 : 0)) % (2 * w) + 2 * w) % (2 * w);
+    for (let i = -1; i * w - off < W; i++) {
+      const x = i * w - off;
+      if (x + w < 0) continue;
+      if (((i % 2) + 2) % 2) { ctx.save(); ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(bg, 0, 0, w, h); ctx.restore(); }
+      else ctx.drawImage(bg, x, y, w, h);
+    }
+    ctx.fillStyle = theme === 'mine' ? 'rgba(20,12,16,.35)' : 'rgba(235,245,255,.16)'; ctx.fillRect(0, 0, W, H);
+    return;
+  }
   if (theme === 'mine') {
     // rock wall with timber supports
     for (let L = 0; L < 2; L++) {
