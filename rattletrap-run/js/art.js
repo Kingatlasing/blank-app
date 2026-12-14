@@ -84,6 +84,7 @@ function drawNubbin(ctx, mood, t, look = 1) {
 
 // All parts drawn in a unit cell centred at 0,0, y pointing down.
 function drawPart(ctx, t, d, o = {}) {
+  if (typeof SPR !== 'undefined' && drawPartSprite(ctx, t, d, o)) return;
   const time = o.time || 0;
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   switch (t) {
@@ -257,4 +258,82 @@ const THEMES = {
     sky: ['#4a6bff', '#8fb1ff', '#ffd7f0'], far: 'rgba(255,255,255,.75)', mid: 'rgba(255,255,255,.95)', ground: '#8f7bd6', groundDark: '#5d4aa8', top: '#aef0c0', topDark: '#5fc98a',
     deco: 'cloud',
   },
+  mine: {
+    sky: ['#1b1420', '#2a1f2a', '#3a2a26'], far: '#2a2026', mid: '#3a2c28', ground: '#5a4232', groundDark: '#3a2a20', top: '#8a6a4a', topDark: '#4a3424',
+    deco: 'beam', ceil: '#3e2e24',
+  },
 };
+
+// ---------------- generated sprites ----------------
+// Part art was generated in Canva (side-profile sprite sheets) and cut out into assets/.
+const SPR = {};
+const SPRITE_NAMES = ['crate', 'steel', 'tnt', 'wheel', 'bigwheel', 'caster', 'motor', 'engine', 'v8',
+  'fan', 'propeller', 'rotor', 'bellows', 'bottle', 'rocket', 'balloon', 'sandbag', 'suction',
+  'umbrella', 'umbrella_closed', 'spring', 'wing', 'tail', 'glove', 'gearbox', 'clamp', 'lamp',
+  'pod', 'starcrate', 'hubcap', 'boulder', 'rubble', 'nub_idle', 'nub_whee', 'nub_scared', 'nub_sad'];
+function loadSprites(done) {
+  let left = SPRITE_NAMES.length;
+  for (const n of SPRITE_NAMES) {
+    const im = new Image();
+    im.onload = () => { SPR[n] = im; if (--left === 0 && done) done(); };
+    im.onerror = () => { if (--left === 0 && done) done(); };
+    im.src = 'assets/' + n + '.png';
+  }
+}
+// draw a sprite so its longest side spans `size` units, centred
+function spr(ctx, name, size, dx = 0, dy = 0) {
+  const im = SPR[name]; if (!im) return false;
+  const k = size / Math.max(im.width, im.height);
+  ctx.drawImage(im, dx - im.width * k / 2, dy - im.height * k / 2, im.width * k, im.height * k);
+  return true;
+}
+// sprite-based part drawing; falls back to the hand-drawn art when an image is missing
+const SPRITE_SIZE = { crate: 1.02, steel: 1.02, tnt: 1.02, motor: 1.0, engine: 1.04, v8: 1.08, gearbox: 1.0, clamp: 0.98, lamp: 1.0,
+  fan: 1.0, propeller: 1.25, bellows: 1.05, bottle: 1.05, rocket: 1.1, glove: 1.05, spring: 1.0, wing: 1.15, tail: 1.0,
+  umbrella: 1.35, balloon: 1.05, sandbag: 0.9, rotor: 1.7 };
+function drawPartSprite(ctx, t, d, o = {}) {
+  const P = PARTS[t] || {};
+  if (t === 'pod') {
+    if (!SPR.pod) return false;
+    const mood = o.mood || 'idle';
+    const nub = mood === 'happy' || mood === 'whee' ? 'nub_whee' : mood === 'scared' || mood === 'dizzy' ? 'nub_scared' : mood === 'sad' ? 'nub_sad' : 'nub_idle';
+    const ok = spr(ctx, 'pod', 1.06, 0, 0.0);
+    if (ok && !o.empty) {
+      ctx.save(); ctx.beginPath(); ctx.rect(-0.5, -0.8, 1, 0.83); ctx.clip();
+      if ((o.look || 1) < 0) ctx.scale(-1, 1);
+      spr(ctx, nub, 0.62, -0.02, -0.12 + Math.sin((o.time || 0) * 6) * 0.015);
+      ctx.restore();
+      ctx.fillStyle = 'rgba(190,235,255,.18)'; ctx.beginPath(); ctx.ellipse(0, -0.05, 0.44, 0.42, 0, Math.PI, 0); ctx.fill();
+    }
+    return ok;
+  }
+  if (P.kind === 'wheel') {
+    if (t === 'caster') return spr(ctx, 'caster', 1.05, 0, -0.28);
+    return spr(ctx, t, P.r * 2.08);
+  }
+  if (t === 'umbrella') return spr(ctx, o.open ? 'umbrella' : 'umbrella_closed', o.open ? 1.5 : 1.15, 0, o.open ? -0.2 : -0.05);
+  if (t === 'rotor') { ctx.save(); ctx.translate(0, 0.05); if (o.spin) ctx.scale(Math.cos(o.spin * 3) * 0.6 + 0.4 * Math.sign(Math.cos(o.spin * 3) || 1), 1); const ok = spr(ctx, 'rotor', 1.7); ctx.restore(); return ok; }
+  if (P.rot) {
+    ctx.save(); ctx.rotate(-d * Math.PI / 2);
+    if (t === 'rocket' && o.firing) flame(ctx, -0.5, 0.18);
+    if (t === 'bottle' && o.firing) foam(ctx);
+    if (t === 'glove' && o.punch > 0) ctx.translate(Math.sin(Math.min(1, o.punch / 0.25) * Math.PI) * 0.55, 0);
+    let ok;
+    if (t === 'propeller' && o.spin) { ctx.save(); ctx.translate(0.18, 0); ctx.scale(1, Math.cos(o.spin * 2)); ctx.translate(-0.18, 0); ok = spr(ctx, 'propeller', 1.25); ctx.restore(); }
+    else ok = spr(ctx, t, SPRITE_SIZE[t] || 1);
+    if (t === 'rocket' && o.fuel !== undefined && ok) { ctx.fillStyle = '#2b2d36'; ctx.fillRect(-0.3, 0.3, 0.5, 0.07); ctx.fillStyle = '#7ee06a'; ctx.fillRect(-0.3, 0.3, 0.5 * o.fuel, 0.07); }
+    if (t === 'bottle' && o.used && ok) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-0.45, -0.2, 0.9, 0.4); }
+    ctx.restore();
+    return ok;
+  }
+  return spr(ctx, t, SPRITE_SIZE[t] || 1);
+}
+function flame(ctx, x, h) {
+  const f = 0.35 + Math.random() * 0.3;
+  const g = ctx.createLinearGradient(x, 0, x - f, 0); g.addColorStop(0, '#fff6a0'); g.addColorStop(0.4, '#ffae2a'); g.addColorStop(1, 'rgba(255,60,30,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x + 0.02, -h); ctx.quadraticCurveTo(x - f, 0, x + 0.02, h); ctx.fill();
+}
+function foam(ctx) {
+  ctx.fillStyle = 'rgba(240,255,230,.9)';
+  for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(-0.55 - Math.random() * 0.5, (Math.random() - 0.5) * 0.3, 0.06 + Math.random() * 0.08, 0, 7); ctx.fill(); }
+}

@@ -123,6 +123,34 @@ button { font-family:"Lilita One",system-ui,sans-serif; border:none; cursor:poin
 #toast { position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 120px); transform:translate(-50%,-10px); background:var(--ink); color:#fff; padding:9px 16px; border-radius:14px; font-weight:800; opacity:0; transition:.2s; pointer-events:none; z-index:9; white-space:nowrap; }
 #toast.on { opacity:1; transform:translate(-50%,0); }
 @media (max-height:500px) { #bTip { display:none; } .pad { width:66px; height:66px; } }
+
+#worldBlurb { font-weight:800; font-size:14px; margin:-6px 0 12px; opacity:.85; }
+.theme-mine .lvl { background:linear-gradient(#6a5a7a,#2e2440); }
+.lvl { position:relative; }
+.lvl .hc { position:absolute; top:6px; right:8px; width:18px; height:18px; background:url(assets/hubcap.png) center/contain no-repeat; filter:grayscale(1) brightness(.4); }
+.lvl .hc.on { filter:none; }
+.hcTot { display:inline-block; width:18px; height:18px; vertical-align:-3px; background:url(assets/hubcap.png) center/contain no-repeat; }
+#sbRow { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:20px; }
+#sbRow .btn small { display:block; font-family:Nunito; font-weight:800; font-size:12px; opacity:.7; }
+#bPower { text-align:center; font-size:12px; font-weight:800; color:#ffd34a; min-height:16px; }
+#hudCrates { font-family:"Lilita One"; color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.4); font-size:17px; min-width:52px; }
+#ctlR { flex-wrap:wrap-reverse; justify-content:flex-end; max-width:min(60vw,340px); gap:10px; }
+.pad.act { width:66px; height:66px; font-size:24px; }
+.pad.big { width:88px; height:88px; font-size:34px; background:rgba(91,192,74,.45); }
+.pad.big.on { background:rgba(232,52,60,.65); }
+#ctlGear.rev { background:rgba(255,160,60,.7); }
+.pad.act[data-act=boost] { background:rgba(232,52,60,.45); position:relative; overflow:hidden; }
+.fuelBar { position:absolute; inset:0; pointer-events:none; }
+.fuelFill { position:absolute; left:0; right:0; bottom:0; background:rgba(255,160,60,.5); }
+.pad span { position:relative; }
+.hero { width:min(30vw,150px); margin:-6px 0 6px; filter:drop-shadow(0 6px 0 rgba(0,0,0,.2)); pointer-events:none; animation:bob 1.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform:translateY(-8px) rotate(-3deg); } }
+#resFace { width:96px; height:96px; margin:-64px auto 2px; background:center/contain no-repeat; filter:drop-shadow(0 4px 0 rgba(0,0,0,.25)); }
+#resFace.happy { background-image:url(assets/nub_whee.png); }
+#resFace.sad { background-image:url(assets/nub_sad.png); }
+.rs.old b { color:#e8c56a; opacity:.6; }
+@media (max-width:600px) { #bTip { top:calc(env(safe-area-inset-top) + 118px); } }
+@media (max-height:520px) { .hero { display:none; } .pad.big { width:74px; height:74px; } .pad.act { width:56px; height:56px; font-size:20px; } }
 </style>
 </head>
 <body>
@@ -131,6 +159,7 @@ button { font-family:"Lilita One",system-ui,sans-serif; border:none; cursor:poin
 <div id="title" class="screen">
   <div class="logo"><span class="a">RATTLETRAP</span><span class="b">RUN!</span></div>
   <div class="tag">Build a junk-heap ride. Get Nubbin to the flag. Everything else can break.</div>
+  <img class="hero" src="assets/nub_whee.png" alt="">
   <div class="stack">
     <button class="btn go" id="playBtn">▶ Play</button>
     <button class="btn alt" id="sandboxBtn">🔧 Sandbox</button>
@@ -142,44 +171,43 @@ button { font-family:"Lilita One",system-ui,sans-serif; border:none; cursor:poin
   <div class="lvTop"><button class="ibtn" id="lvBack">←</button><h2>Pick a Run</h2><button class="ibtn muteBtn">🔊</button></div>
   <div id="starTotal"></div>
   <div id="worldTabs"></div>
+  <div id="worldBlurb"></div>
   <div id="levelGrid"></div>
-  <button class="btn alt" id="lvSandbox">🔧 Sandbox</button>
+  <div id="sbRow"></div>
 </div>
 
 <div id="buildUI" class="screen">
   <div class="top">
     <button class="ibtn" id="bBack">←</button>
     <div id="bTitle"></div>
+    <button class="ibtn" id="bMech" title="Mechanic">🔧</button>
     <button class="ibtn" id="bClear" title="Clear">🗑</button>
     <button class="btn go" id="goBtn">GO!</button>
   </div>
   <div id="bGoals"></div>
   <div id="bTip"></div>
-  <div id="bottomBar"><div id="bInfo"></div><div id="tray"></div></div>
+  <div id="bottomBar"><div id="bPower"></div><div id="bInfo"></div><div id="tray"></div></div>
 </div>
 
 <div id="playUI" class="screen">
   <div class="top">
     <button class="ibtn" id="pBuild" title="Rebuild">🔧</button>
     <button class="ibtn" id="pRetry" title="Retry">↻</button>
-    <span id="hudGear">⚙️</span>
+    <span id="hudCrates"></span>
     <div id="prog"><div id="progFill"></div><div id="progNub"></div></div>
     <div id="hudTime">0.0s</div>
   </div>
   <div id="playHint">Stuck? Tap 🔧 to rebuild or ↻ to retry</div>
   <div class="ctl" id="ctlL">
-    <button class="pad" id="ctlLeft">◀</button>
-    <button class="pad" id="ctlRight">▶</button>
+    <button class="pad big" id="ctlEngine"><span>⚙️<small>GO</small></span></button>
+    <button class="pad" id="ctlGear"><span>⇄<small>GEAR</small></span></button>
   </div>
-  <div class="ctl" id="ctlR">
-    <button class="pad" id="ctlPop">🎈</button>
-    <button class="pad" id="ctlFan"><span>🌀<small>FAN</small></span></button>
-    <button class="pad" id="ctlBoost"><div id="fuelBar"><div id="fuelFill"></div></div><span>🚀<small>BOOST</small></span></button>
-  </div>
+  <div class="ctl" id="ctlR"></div>
 </div>
 
 <div id="result" class="screen">
   <div id="resBox">
+    <div id="resFace" class="face"></div>
     <h2 id="resTitle"></h2>
     <div id="resStars"></div>
     <div id="resMsg"></div>
