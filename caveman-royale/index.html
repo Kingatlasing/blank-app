@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Caveman Royale</title>
+  <meta name="claude:search" content="A 3D stone-age battle royale you play in the browser: 30 survivors drop onto an island, gather rocks, sticks, flint and grass, craft knives, axes, spears, bows and a pin gun, and fight while lava and gas close in. Third and first person views, inventory bag, weapon wheel, supply crates and a cosmetic skin shop. Similar to survival battle royale games." />
+  <link rel="icon" href="data:," />
+  <script type="module" crossorigin src="./assets/index-D4ZCCC_m.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-THYfzuu4.css">
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <!-- loading -->
+  <div id="loading" class="screen">
+    <div class="logo">CAVEMAN<span>ROYALE</span></div>
+    <div class="bar"><div id="loadfill"></div></div>
+    <div id="loadtxt">Loading the island...</div>
+  </div>
+
+  <!-- main menu -->
+  <div id="menu" class="screen hidden">
+    <div class="menu-left">
+      <div class="logo">CAVEMAN<span>ROYALE</span></div>
+      <div class="tag">30 survivors. One island. Lava and gas close in.</div>
+      <button class="big" data-go="play">PLAY</button>
+      <button data-go="locker">LOCKER &amp; SHOP</button>
+      <button data-go="howto">HOW TO PLAY</button>
+      <button data-go="settings">SETTINGS</button>
+      <button data-go="credits">CREDITS</button>
+    </div>
+    <div class="menu-right">
+      <div class="wallet">🐚 <b id="shells">0</b> Shells</div>
+      <div class="stats" id="menustats"></div>
+    </div>
+  </div>
+
+  <!-- locker & shop -->
+  <div id="locker" class="screen panel-screen hidden">
+    <div class="panel wide">
+      <div class="phead"><h2>Locker &amp; Shop</h2><div class="wallet">🐚 <b class="shells">0</b></div><button class="x" data-go="menu">✕</button></div>
+      <p class="muted">Earn Shells by placing well, eliminating survivors and opening supply crates. Skins are cosmetic only.</p>
+      <h3>Outfits</h3><div class="skins" id="skins-character"></div>
+      <h3>Weapon wraps</h3><div class="skins" id="skins-weapon"></div>
+    </div>
+  </div>
+
+  <!-- how to play -->
+  <div id="howto" class="screen panel-screen hidden">
+    <div class="panel wide">
+      <div class="phead"><h2>How to play</h2><button class="x" data-go="menu">✕</button></div>
+      <div class="cols">
+        <div>
+          <h3>Controls</h3>
+          <p class="touchonly">On a touch screen: drag the left side to move (push all the way up to sprint), drag the right side to look, and use the buttons to hit, jump, aim, pick up (hold USE on crates), crouch and open your bag or map. Tap a hotbar slot to switch to it.</p>
+          <table class="keys">
+            <tr><td>W A S D</td><td>Move</td></tr>
+            <tr><td>Mouse</td><td>Look</td></tr>
+            <tr><td>Left click</td><td>Attack / shoot / harvest / use</td></tr>
+            <tr><td>Right click (hold)</td><td>Aim in (sights)</td></tr>
+            <tr><td>Space</td><td>Jump / drop from line / open glider</td></tr>
+            <tr><td>Shift</td><td>Sprint</td></tr>
+            <tr><td>C or Ctrl</td><td>Crouch</td></tr>
+            <tr><td>Z</td><td>Lay down (prone)</td></tr>
+            <tr><td>E</td><td>Pick up / loot / hold to open crate</td></tr>
+            <tr><td>1 – 6, mouse wheel</td><td>Quick switch hotbar</td></tr>
+            <tr><td>Q (hold)</td><td>Weapon wheel</td></tr>
+            <tr><td>Tab</td><td>Inventory bag &amp; crafting</td></tr>
+            <tr><td>G</td><td>Throw held rock or spear</td></tr>
+            <tr><td>R</td><td>Reload pin gun</td></tr>
+            <tr><td>H</td><td>Quick heal (bandage / mushroom)</td></tr>
+            <tr><td>V</td><td>First / third person</td></tr>
+            <tr><td>M</td><td>Map</td></tr>
+            <tr><td>Esc</td><td>Pause</td></tr>
+          </table>
+        </div>
+        <div>
+          <h3>Survive</h3>
+          <ol class="tips">
+            <li>Jump off the drop line and glide to a spot you like.</li>
+            <li>Grab <b>rocks</b>, <b>sticks</b>, <b>flint</b> and pull <b>grass</b> for fiber (E).</li>
+            <li>Hit boulders with a rock for <b>stone</b>. Open the bag (Tab) and craft a <b>Flint Knife</b>.</li>
+            <li>The right tool gives the right stuff: <b>axe</b> on trees = wood and branches, <b>knife</b> on trees = bark, <b>pickaxe</b> on rocks = stone and flint.</li>
+            <li>Craft <b>bandages</b> from fiber. Build up to a spear, bow or the <b>pin gun</b>.</li>
+            <li>Three <b>supply crates</b> fall each match. Follow the orange beam.</li>
+            <li>Gas creeps in first, then the <b>lava</b>. Stay inside the circle. Be the last one standing.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- settings -->
+  <div id="settings" class="screen panel-screen hidden">
+    <div class="panel">
+      <div class="phead"><h2>Settings</h2><button class="x" data-back>✕</button></div>
+      <label>Mouse sensitivity <input type="range" min="0.2" max="3" step="0.05" data-set="sensitivity" /><span></span></label>
+      <label>Field of view <input type="range" min="60" max="100" step="1" data-set="fov" /><span></span></label>
+      <label>Volume <input type="range" min="0" max="1" step="0.05" data-set="volume" /><span></span></label>
+      <label>Render scale <input type="range" min="0.5" max="1" step="0.05" data-set="renderScale" /><span></span></label>
+      <label class="chk"><input type="checkbox" data-set="shadows" /> Shadows</label>
+      <label class="chk"><input type="checkbox" data-set="invertY" /> Invert mouse Y</label>
+      <label class="chk"><input type="checkbox" data-set="startFirstPerson" /> Start in first person</label>
+      <label class="chk"><input type="checkbox" data-set="showFps" /> Show FPS</label>
+    </div>
+  </div>
+
+  <!-- credits -->
+  <div id="credits" class="screen panel-screen hidden">
+    <div class="panel wide">
+      <div class="phead"><h2>Credits</h2><button class="x" data-go="menu">✕</button></div>
+      <p>Game design: K1ngAng. All 3D models, animations and sounds are free CC0 (public domain) assets from other creators.</p>
+      <ul class="tips">
+        <li><b>Quaternius</b>: Stylized Nature MegaKit (trees, rocks, grass, mushrooms), Universal Animation Library (character and animations), Medieval Weapons Pack (knife, axe, hammer, spear, bows, arrow), Modular Dungeon chest.</li>
+        <li><b>Kenney</b>: Platformer Kit crate, sound effects from the FPS, 3D Platformer and City Builder starter kits.</li>
+        <li>Engine: three.js (MIT).</li>
+      </ul>
+      <p class="muted">Full list with sources, licences and Meshy.ai replacement slots: ASSETS.md</p>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="topbar"><span id="alive">30</span> alive · <span id="kills">0</span> eliminations</div>
+    <div id="zonelbl"></div>
+    <div id="announce"></div>
+    <canvas id="minimap" width="200" height="200"></canvas>
+    <div id="feed"></div>
+    <div id="crosshair"><div class="dot"></div><div class="ring"></div></div>
+    <div id="sight" class="hidden"></div>
+    <div id="hitmarker"></div>
+    <div id="dmgnum"></div>
+    <div id="prompt"></div>
+    <div id="use"><div id="usefill"></div><span id="usetxt"></span></div>
+    <div id="popups"></div>
+    <div id="toasts"></div>
+    <div id="vitals">
+      <div class="vrow"><div class="vbar hp"><div id="hpfill"></div></div><b id="hptxt">100</b></div>
+      <div class="vrow"><div class="vbar st"><div id="stfill"></div></div></div>
+    </div>
+    <div id="ammo"></div>
+    <div id="hotbar"></div>
+    <div id="vignette"></div>
+    <div id="gasfx"></div>
+    <div id="dmgdir"></div>
+    <div id="fps"></div>
+  </div>
+
+  <!-- inventory & crafting -->
+  <div id="inv" class="screen panel-screen hidden">
+    <div class="panel wide">
+      <div class="phead"><h2>Bag</h2><span class="muted notouch">Drag items between the bag and the hotbar. Right click to drop.</span><span class="muted touchonly">Tap two slots to swap them.</span><button class="x" data-close-inv>✕</button></div>
+      <div class="cols">
+        <div>
+          <h3>Hotbar (1 – 6)</h3><div class="grid hot" id="inv-hot"></div>
+          <h3>Bag</h3><div class="grid" id="inv-bag"></div>
+          <div id="iteminfo" class="muted"></div>
+        </div>
+        <div>
+          <h3>Crafting</h3><div id="recipes"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- weapon wheel -->
+  <div id="wheel" class="hidden"><div id="wheelcenter"></div></div>
+
+  <!-- map -->
+  <div id="bigmap" class="screen panel-screen hidden"><canvas id="mapcanvas" width="720" height="720"></canvas><div class="muted">M to close</div></div>
+
+  <!-- pause -->
+  <div id="pause" class="screen panel-screen hidden">
+    <div class="panel">
+      <h2>Paused</h2>
+      <button class="big" data-pause="resume">RESUME</button>
+      <button data-pause="settings">SETTINGS</button>
+      <button data-pause="howto">CONTROLS</button>
+      <button data-pause="quit">LEAVE MATCH</button>
+    </div>
+  </div>
+
+  <!-- death / results -->
+  <div id="death" class="hidden"></div>
+  <div id="results" class="screen panel-screen hidden">
+    <div class="panel">
+      <h1 id="res-title"></h1>
+      <div id="res-body"></div>
+      <button class="big" data-res="menu">BACK TO CAMP</button>
+      <button data-res="again">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <div id="clicktoplay" class="hidden">Click to continue</div>
+</body>
+</html>
