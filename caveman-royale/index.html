@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Caveman Royale</title>
   <meta name="claude:search" content="A 3D stone-age battle royale you play in the browser: 30 survivors drop onto an island, gather rocks, sticks, flint and grass, craft knives, axes, spears, bows and a pin gun, and fight while lava and gas close in. Third and first person views, inventory bag, weapon wheel, supply crates and a cosmetic skin shop. Similar to survival battle royale games." />
   <link rel="icon" href="data:," />
-  <script type="module" crossorigin src="./assets/index-iLcOH43L.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BViSVrCY.css">
+  <script type="module" crossorigin src="./assets/index-D4ZCCC_m.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-THYfzuu4.css">
 </head>
 <body>
   <canvas id="c"></canvas>
@@ -53,6 +53,7 @@
       <div class="cols">
         <div>
           <h3>Controls</h3>
+          <p class="touchonly">On a touch screen: drag the left side to move (push all the way up to sprint), drag the right side to look, and use the buttons to hit, jump, aim, pick up (hold USE on crates), crouch and open your bag or map. Tap a hotbar slot to switch to it.</p>
           <table class="keys">
             <tr><td>W A S D</td><td>Move</td></tr>
             <tr><td>Mouse</td><td>Look</td></tr>
@@ -149,7 +150,7 @@
   <!-- inventory & crafting -->
   <div id="inv" class="screen panel-screen hidden">
     <div class="panel wide">
-      <div class="phead"><h2>Bag</h2><span class="muted">Drag items between the bag and the hotbar. Right click to drop.</span><button class="x" data-close-inv>✕</button></div>
+      <div class="phead"><h2>Bag</h2><span class="muted notouch">Drag items between the bag and the hotbar. Right click to drop.</span><span class="muted touchonly">Tap two slots to swap them.</span><button class="x" data-close-inv>✕</button></div>
       <div class="cols">
         <div>
           <h3>Hotbar (1 – 6)</h3><div class="grid hot" id="inv-hot"></div>
