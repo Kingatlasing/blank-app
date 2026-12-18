@@ -6,8 +6,8 @@
   <title>Caveman Royale</title>
   <meta name="claude:search" content="A 3D stone-age battle royale you play in the browser: 30 survivors drop onto an island, gather rocks, sticks, flint and grass, craft knives, axes, spears, bows and a pin gun, and fight while lava and gas close in. Third and first person views, inventory bag, weapon wheel, supply crates and a cosmetic skin shop. Similar to survival battle royale games." />
   <link rel="icon" href="data:," />
-  <script type="module" crossorigin src="./assets/index-D0bmSN0K.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-XHGZ0Duu.css">
+  <script type="module" crossorigin src="./assets/index-Bq37C0Xr.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D2p_ujXO.css">
 </head>
 <body>
   <canvas id="c"></canvas>
@@ -59,10 +59,11 @@
         <div>
           <h3>Survive</h3>
           <ol class="tips">
-            <li>Jump off the drop line and glide to a spot you like.</li>
+            <li>You wake up somewhere on the island with nothing. The crowd wants a show.</li>
             <li>Grab <b>rocks</b>, <b>sticks</b>, <b>flint</b> and pull <b>grass</b> for fiber (E).</li>
             <li>Hit boulders with a rock for <b>stone</b>. Open the bag (Tab) and craft a <b>Flint Knife</b>.</li>
             <li>The right tool gives the right stuff: <b>axe</b> on trees = wood and branches, <b>knife</b> on trees = bark, <b>pickaxe</b> on rocks = stone and flint.</li>
+            <li>Craft a <b>bark</b> or <b>stone chest plate</b> to soak hits. Crafting finishes while you keep moving.</li>
             <li>Craft <b>bandages</b> from fiber. Build up to a spear, bow or the <b>pin gun</b>.</li>
             <li>Three <b>supply crates</b> fall each match. Follow the orange beam.</li>
             <li>Gas creeps in first, then the <b>lava</b>. Stay inside the circle. Be the last one standing.</li>
@@ -122,6 +123,7 @@
       <ul class="tips">
         <li><b>Quaternius</b>: Stylized Nature MegaKit (trees, rocks, grass, mushrooms), Universal Animation Library (character and animations), Medieval Weapons Pack (knife, axe, hammer, spear, bows, arrow), Modular Dungeon chest.</li>
         <li><b>Kenney</b>: Platformer Kit crate, sound effects from the FPS, 3D Platformer and City Builder starter kits.</li>
+        <li><b>Meshy</b>: caveman character made with Meshy (meshy.ai), CC BY 4.0.</li>
         <li>Engine: three.js (MIT).</li>
       </ul>
       <p class="muted">Full list with sources, licences and Meshy.ai replacement slots: ASSETS.md</p>
@@ -132,6 +134,7 @@
   <div id="hud" class="hidden">
     <div id="topbar"><span id="alive">30</span> alive · <span id="kills">0</span> eliminations</div>
     <div id="zonelbl"></div>
+    <div id="wind" title="Wind: arrows, pins and thrown weapons drift with it"><span id="windarrow">➤</span><span id="windtxt"></span><small>WIND</small></div>
     <div id="announce"></div>
     <canvas id="minimap" width="200" height="200"></canvas>
     <div id="feed"></div>
@@ -141,9 +144,11 @@
     <div id="dmgnum"></div>
     <div id="prompt"></div>
     <div id="use"><div id="usefill"></div><span id="usetxt"></span></div>
+    <div id="craftbar"><div id="craftfill"></div><span id="crafttxt"></span></div>
     <div id="popups"></div>
     <div id="toasts"></div>
     <div id="vitals">
+      <div class="vrow" id="armorrow" style="display:none"><div class="vbar ar"><div id="arfill"></div></div><b id="artxt">0</b></div>
       <div class="vrow"><div class="vbar hp"><div id="hpfill"></div></div><b id="hptxt">100</b></div>
       <div class="vrow"><div class="vbar st"><div id="stfill"></div></div></div>
     </div>
@@ -175,8 +180,11 @@
   <!-- weapon wheel -->
   <div id="wheelback"></div><div id="wheel" class="hidden"><svg id="wheelsvg" viewBox="-100 -100 200 200"></svg><div id="wheelitems"></div><div id="wheeltitle"></div><div id="wheelcenter"></div></div>
 
+  <!-- waking up in the arena -->
+  <div id="wake" class="hidden"><div id="waketxt"></div></div>
+
   <!-- map -->
-  <div id="bigmap" class="screen panel-screen hidden"><canvas id="mapcanvas" width="720" height="720"></canvas><div class="muted"><span class="notouch">M to close</span><span class="touchonly">Tap the map to close</span></div></div>
+  <div id="bigmap" class="screen panel-screen hidden"><canvas id="mapcanvas" width="720" height="720"></canvas><div class="muted"><span class="notouch">M, Esc or click to close. You can keep moving.</span><span class="touchonly">Tap the map to close. You can keep moving.</span></div></div>
 
   <!-- pause -->
   <div id="pause" class="screen panel-screen hidden">
