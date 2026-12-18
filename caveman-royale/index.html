@@ -6,8 +6,8 @@
   <title>Caveman Royale</title>
   <meta name="claude:search" content="A 3D stone-age battle royale you play in the browser: 30 survivors drop onto an island, gather rocks, sticks, flint and grass, craft knives, axes, spears, bows and a pin gun, and fight while lava and gas close in. Third and first person views, inventory bag, weapon wheel, supply crates and a cosmetic skin shop. Similar to survival battle royale games." />
   <link rel="icon" href="data:," />
-  <script type="module" crossorigin src="./assets/index-D4ZCCC_m.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-THYfzuu4.css">
+  <script type="module" crossorigin src="./assets/index-D0bmSN0K.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-XHGZ0Duu.css">
 </head>
 <body>
   <canvas id="c"></canvas>
@@ -53,27 +53,8 @@
       <div class="cols">
         <div>
           <h3>Controls</h3>
-          <p class="touchonly">On a touch screen: drag the left side to move (push all the way up to sprint), drag the right side to look, and use the buttons to hit, jump, aim, pick up (hold USE on crates), crouch and open your bag or map. Tap a hotbar slot to switch to it.</p>
-          <table class="keys">
-            <tr><td>W A S D</td><td>Move</td></tr>
-            <tr><td>Mouse</td><td>Look</td></tr>
-            <tr><td>Left click</td><td>Attack / shoot / harvest / use</td></tr>
-            <tr><td>Right click (hold)</td><td>Aim in (sights)</td></tr>
-            <tr><td>Space</td><td>Jump / drop from line / open glider</td></tr>
-            <tr><td>Shift</td><td>Sprint</td></tr>
-            <tr><td>C or Ctrl</td><td>Crouch</td></tr>
-            <tr><td>Z</td><td>Lay down (prone)</td></tr>
-            <tr><td>E</td><td>Pick up / loot / hold to open crate</td></tr>
-            <tr><td>1 – 6, mouse wheel</td><td>Quick switch hotbar</td></tr>
-            <tr><td>Q (hold)</td><td>Weapon wheel</td></tr>
-            <tr><td>Tab</td><td>Inventory bag &amp; crafting</td></tr>
-            <tr><td>G</td><td>Throw held rock or spear</td></tr>
-            <tr><td>R</td><td>Reload pin gun</td></tr>
-            <tr><td>H</td><td>Quick heal (bandage / mushroom)</td></tr>
-            <tr><td>V</td><td>First / third person</td></tr>
-            <tr><td>M</td><td>Map</td></tr>
-            <tr><td>Esc</td><td>Pause</td></tr>
-          </table>
+          <p class="touchonly">Drag the left side to move (push past the top ring to lock sprint) and the right side to look. FIRE shows what you hold; drag it to keep turning while you attack. USE pops up when something can be picked up (hold it on crates). Tap CROUCH to crouch, hold it to lay down. Hold WEAPONS or CRAFT and slide to a slice to switch weapons or craft. Tap the minimap for the big map. Move and resize every button in Settings, Touch.</p>
+          <table class="keys notouch" id="howtokeys"></table>
         </div>
         <div>
           <h3>Survive</h3>
@@ -93,16 +74,43 @@
 
   <!-- settings -->
   <div id="settings" class="screen panel-screen hidden">
-    <div class="panel">
-      <div class="phead"><h2>Settings</h2><button class="x" data-back>✕</button></div>
-      <label>Mouse sensitivity <input type="range" min="0.2" max="3" step="0.05" data-set="sensitivity" /><span></span></label>
-      <label>Field of view <input type="range" min="60" max="100" step="1" data-set="fov" /><span></span></label>
-      <label>Volume <input type="range" min="0" max="1" step="0.05" data-set="volume" /><span></span></label>
-      <label>Render scale <input type="range" min="0.5" max="1" step="0.05" data-set="renderScale" /><span></span></label>
-      <label class="chk"><input type="checkbox" data-set="shadows" /> Shadows</label>
-      <label class="chk"><input type="checkbox" data-set="invertY" /> Invert mouse Y</label>
-      <label class="chk"><input type="checkbox" data-set="startFirstPerson" /> Start in first person</label>
-      <label class="chk"><input type="checkbox" data-set="showFps" /> Show FPS</label>
+    <div class="panel wide setpanel">
+      <div class="phead"><h2>Settings</h2>
+        <div class="tabs"><button data-tab="general" class="on">General</button><button data-tab="keys">Keyboard &amp; Mouse</button><button data-tab="touchset">Touch</button></div>
+        <button class="x" data-back>✕</button></div>
+      <div class="tabpane" data-pane="general">
+        <label>Mouse sensitivity <input type="range" min="0.2" max="3" step="0.05" data-set="sensitivity" /><span></span></label>
+        <label>Field of view <input type="range" min="60" max="100" step="1" data-set="fov" /><span></span></label>
+        <label>Volume <input type="range" min="0" max="1" step="0.05" data-set="volume" /><span></span></label>
+        <label>Render scale <input type="range" min="0.5" max="1" step="0.05" data-set="renderScale" /><span></span></label>
+        <label class="chk"><input type="checkbox" data-set="shadows" /> Shadows</label>
+        <label class="chk"><input type="checkbox" data-set="invertY" /> Invert look up / down</label>
+        <label class="chk"><input type="checkbox" data-set="startFirstPerson" /> Start in first person</label>
+        <label class="chk"><input type="checkbox" data-set="showFps" /> Show FPS</label>
+      </div>
+      <div class="tabpane hidden" data-pane="keys">
+        <div class="opts">
+          <label>Aim-in sensitivity <input type="range" min="0.2" max="1.5" step="0.05" data-set="adsSens" /><span></span></label>
+          <label>Aim <select data-set="aimMode"><option value="hold">Hold</option><option value="toggle">Toggle</option></select><span></span></label>
+          <label>Sprint <select data-set="sprintMode"><option value="hold">Hold</option><option value="toggle">Toggle</option><option value="auto">Always sprint</option></select><span></span></label>
+          <label>Crouch <select data-set="crouchMode"><option value="toggle">Toggle</option><option value="hold">Hold</option></select><span></span></label>
+          <label class="chk"><input type="checkbox" data-set="scrollSlots" /> Mouse wheel switches items</label>
+          <label class="chk"><input type="checkbox" data-set="invertScroll" /> Reverse mouse wheel</label>
+        </div>
+        <p class="muted">Click a box, then press the key or mouse button you want. Esc cancels, Backspace clears. A key can only do one thing, so taking one from another action moves it.</p>
+        <div id="bindlist"></div>
+        <button id="bindreset">Reset all keys to default</button>
+      </div>
+      <div class="tabpane hidden" data-pane="touchset">
+        <button id="editlayout" class="big">Customize button layout</button>
+        <label>Look sensitivity <input type="range" min="0.3" max="3" step="0.05" data-set="touchSens" /><span></span></label>
+        <label>Aim-in look sensitivity <input type="range" min="0.2" max="1.5" step="0.05" data-set="touchAdsSens" /><span></span></label>
+        <label>Button size <input type="range" min="0.7" max="1.4" step="0.05" data-set="touchSize" /><span></span></label>
+        <label>Button opacity <input type="range" min="0.3" max="1" step="0.05" data-set="touchOpacity" /><span></span></label>
+        <label class="chk"><input type="checkbox" data-set="leftFire" /> Left-side fire button</label>
+        <label class="chk"><input type="checkbox" data-set="haptics" /> Vibrate on hits and button presses</label>
+        <p class="muted">Push the move stick past its top ring to lock sprint. Hold CROUCH to lay down. Hold WEAPONS or CRAFT and slide toward a slice, or tap them and pick one.</p>
+      </div>
     </div>
   </div>
 
@@ -150,7 +158,7 @@
   <!-- inventory & crafting -->
   <div id="inv" class="screen panel-screen hidden">
     <div class="panel wide">
-      <div class="phead"><h2>Bag</h2><span class="muted notouch">Drag items between the bag and the hotbar. Right click to drop.</span><span class="muted touchonly">Tap two slots to swap them.</span><button class="x" data-close-inv>✕</button></div>
+      <div class="phead"><h2>Bag</h2><span class="muted notouch">Drag items between the bag and the hotbar. Right click to drop. Hold <b class="kq">Q</b> for the weapon wheel, <b class="kb">B</b> for quick craft.</span><span class="muted touchonly">Tap two slots to swap them.</span><button class="x" data-close-inv>✕</button></div>
       <div class="cols">
         <div>
           <h3>Hotbar (1 – 6)</h3><div class="grid hot" id="inv-hot"></div>
@@ -165,10 +173,10 @@
   </div>
 
   <!-- weapon wheel -->
-  <div id="wheel" class="hidden"><div id="wheelcenter"></div></div>
+  <div id="wheelback"></div><div id="wheel" class="hidden"><svg id="wheelsvg" viewBox="-100 -100 200 200"></svg><div id="wheelitems"></div><div id="wheeltitle"></div><div id="wheelcenter"></div></div>
 
   <!-- map -->
-  <div id="bigmap" class="screen panel-screen hidden"><canvas id="mapcanvas" width="720" height="720"></canvas><div class="muted">M to close</div></div>
+  <div id="bigmap" class="screen panel-screen hidden"><canvas id="mapcanvas" width="720" height="720"></canvas><div class="muted"><span class="notouch">M to close</span><span class="touchonly">Tap the map to close</span></div></div>
 
   <!-- pause -->
   <div id="pause" class="screen panel-screen hidden">
