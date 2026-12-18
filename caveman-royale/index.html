@@ -6,8 +6,8 @@
   <title>Caveman Royale</title>
   <meta name="claude:search" content="A 3D stone-age battle royale you play in the browser: 30 survivors drop onto an island, gather rocks, sticks, flint and grass, craft knives, axes, spears, bows and a pin gun, and fight while lava and gas close in. Third and first person views, inventory bag, weapon wheel, supply crates and a cosmetic skin shop. Similar to survival battle royale games." />
   <link rel="icon" href="data:," />
-  <script type="module" crossorigin src="./assets/index-D0e1FiFi.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-B8wKDl5-.css">
+  <script type="module" crossorigin src="./assets/index-Ya2_Eh8u.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-tfbLt7tY.css">
 </head>
 <body>
   <canvas id="c"></canvas>
@@ -26,6 +26,7 @@
       <div class="tag">30 survivors. Five islands. Lava and gas close in.</div>
       <div class="islpick"><div class="lbl">ISLAND</div><div id="islands"></div><div id="isltag" class="muted"></div></div>
       <button class="big" data-go="play">PLAY</button>
+      <button class="big arena-btn" data-go="arena">COLOSSEUM</button>
       <button data-go="locker">LOCKER &amp; SHOP</button>
       <button data-go="howto">HOW TO PLAY</button>
       <button data-go="settings">SETTINGS</button>
@@ -127,6 +128,7 @@
         <li><b>Quaternius</b> (more): Desert pack cacti, Ultimate Nature palm trees, Updated Modular Dungeon torch, campfire, skull and bones, Knight pack club, RPG pack staff.</li>
         <li><b>Kenney</b>: Platformer Kit crate and snowy trees, particle sprites, sound effects from the FPS, 3D Platformer and City Builder starter kits.</li>
         <li><b>Meshy</b>: caveman character made with Meshy (meshy.ai), CC BY 4.0. Three more cavemen from the Meshy community library (bravedrifter872, sebastianbrunnlechner, sonjon97), CC0. Torch, flint knife, stone axe, hammer, pickaxe and sticks from the Meshy community library (Leo Ford, benyder4533, erotec2013, sekyofficial, Nope, m.seliger), CC0.</li>
+        <li><b>Colosseum</b>: Quaternius Modular Dungeon, Pirate, Knight, Animal, Farm Animal, Dinosaur and Posed Background Characters packs; Kenney Impact Sounds and Music Jingles.</li>
         <li>Engine: three.js (MIT).</li>
       </ul>
       <p class="muted">Full list with sources, licences and Meshy.ai replacement slots: ASSETS.md</p>
@@ -169,7 +171,7 @@
   <!-- inventory & crafting -->
   <div id="inv" class="screen panel-screen hidden">
     <div class="panel wide">
-      <div class="phead"><h2>Bag</h2><span class="muted notouch">Drag items between the bag and the hotbar. Right click to drop. Hold <b class="kq">Q</b> for the weapon wheel, <b class="kb">B</b> for quick craft.</span><span class="muted touchonly">Tap two slots to swap them.</span><button class="x" data-close-inv>✕</button></div>
+      <div class="phead"><h2>Bag</h2><span class="muted notouch">Drag items between the bag and the hotbar. Right click to drop. Hold <b class="kq">Q</b> for the weapon wheel, <b class="kb">B</b> for quick craft.</span><span class="muted touchonly">Tap two slots to swap them. Tap an item to see it and drop it.</span><button class="x" data-close-inv>✕</button></div>
       <div class="cols">
         <div>
           <h3>Hotbar (1 – 6)</h3><div class="grid hot" id="inv-hot"></div>

@@ -1,0 +1,117 @@
+/* ---------- Colosseum mode ---------- */
+#arena-hud { position: fixed; inset: 0; z-index: 12; pointer-events: none; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: #f6ecd8; text-shadow: 0 1px 2px #000; }
+#arena-hud .hidden { display: none !important; }
+#arena-hud .ah-top { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); text-align: center; }
+#arena-hud .ah-event { font-weight: 800; letter-spacing: .08em; font-size: 15px; color: #ffd98a; }
+#arena-hud .ah-time { font: 800 26px/1.1 system-ui, sans-serif; }
+#arena-hud .ah-alive { font-size: 12px; opacity: .85; }
+#arena-hud:not(.fighting) .ah-top, #arena-hud:not(.fighting) .ah-status, #arena-hud:not(.fighting) .ah-dial, #arena-hud:not(.fighting) .ah-feed { display: none; }
+#arena-hud .ah-target { position: absolute; top: 86px; left: 50%; transform: translateX(-50%); width: 280px; text-align: center; }
+#arena-hud .ah-tname { font-weight: 800; font-size: 14px; }
+#arena-hud .bar { position: relative; width: auto; height: 10px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,230,190,.35); border-radius: 6px; overflow: hidden; margin: 3px 0; }
+#arena-hud .bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#e2483c, #9e1e18); transition: width .12s; }
+#arena-hud .bar.st i { background: linear-gradient(#f2d06b, #b8891f); }
+#arena-hud .bar.st.low i { background: linear-gradient(#8a8a8a, #555); }
+#arena-hud .bar.hp { height: 16px; }
+#arena-hud .bar.hp span { position: absolute; right: 6px; top: -1px; font: 800 12px/16px system-ui, sans-serif; }
+#arena-hud .ah-warn { font: 900 18px/1.2 system-ui, sans-serif; letter-spacing: .06em; min-height: 22px; color: #ddd; }
+#arena-hud .ah-warn.danger { color: #ff4a3a; animation: ahPulse .25s infinite alternate; }
+#arena-hud .ah-warn.open { color: #7cf09a; }
+@keyframes ahPulse { to { transform: scale(1.12); } }
+#arena-hud .ah-feed { position: absolute; top: 12px; left: 12px; font-size: 13px; max-width: 42vw; }
+#arena-hud .ah-feed div { background: rgba(0,0,0,.35); padding: 3px 8px; border-radius: 6px; margin-bottom: 3px; transition: opacity 1.4s; }
+#arena-hud .ah-feed div.fade { opacity: 0; }
+#arena-hud .ah-status { position: absolute; left: 16px; bottom: 16px; width: 340px; background: rgba(20,12,6,.42); padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,220,160,.18); }
+#arena-hud .ah-me { font-size: 13px; margin-bottom: 4px; } #arena-hud .ah-me b { color: #ffd98a; }
+#arena-hud .ah-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; gap: 8px; min-height: 18px; }
+#arena-hud .ah-bleed { color: #ff8a7a; }
+#arena-hud .ah-favor { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+#arena-hud .fav { width: 90px; height: 8px; background: rgba(0,0,0,.5); border-radius: 5px; overflow: hidden; position: relative; }
+#arena-hud .fav i { position: absolute; inset: 0 auto 0 0; background: #c9b27c; }
+#arena-hud .fav.hot i { background: #7cf09a; } #arena-hud .fav.cold i { background: #e07060; }
+#arena-hud .ah-dial { position: absolute; right: 18px; bottom: 18px; width: 180px; height: 180px; }
+#arena-hud .ah-hint { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); font-size: 11px; opacity: .7; white-space: nowrap; }
+#arena-hud .ah-toast { position: absolute; top: 34%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.6); padding: 8px 16px; border-radius: 10px; opacity: 0; transition: opacity .3s; font-weight: 700; }
+#arena-hud .ah-toast.show { opacity: 1; }
+#arena-hud .ah-banner { position: absolute; top: 20%; left: 50%; transform: translateX(-50%); text-align: center; width: min(760px, 92vw); animation: ahIn .35s ease-out; }
+#arena-hud .ah-banner h1 { margin: 0; font: 900 46px/1.05 "Trebuchet MS", serif; letter-spacing: .08em; color: #ffd98a; text-shadow: 0 3px 0 #5a2a0c, 0 6px 18px #000; }
+#arena-hud .ah-banner p { margin: 8px 0 0; font-size: 17px; }
+@keyframes ahIn { from { opacity: 0; transform: translate(-50%, 12px) scale(.96); } }
+#arena-hud .ah-thumb { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); font-size: 120px; animation: ahIn .4s ease-out; }
+#arena-hud .ah-hurt { position: absolute; inset: 0; background: radial-gradient(transparent 45%, rgba(170,0,0,.9)); opacity: 0; }
+#arena-hud .ah-lb { position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height .5s; }
+#arena-hud .ah-lb.top { top: 0; } #arena-hud .ah-lb.bot { bottom: 0; }
+#arena-hud.cine .ah-lb { height: 11vh; }
+#arena-hud .ah-caption { position: absolute; left: 0; right: 0; bottom: 11vh; padding: 40px 6vw 14px; background: linear-gradient(transparent, rgba(0,0,0,.65)); }
+#arena-hud .ah-caption h2 { margin: 0; font: 900 34px/1.1 "Trebuchet MS", serif; letter-spacing: .1em; color: #ffd98a; }
+#arena-hud .ah-caption p { margin: 6px 0 0; font-size: 18px; max-width: 760px; }
+#arena-hud .ah-caption.in { animation: ahCap .8s ease-out; }
+@keyframes ahCap { from { opacity: 0; transform: translateX(-20px); } }
+#arena-hud .ah-skip { position: absolute; right: 20px; bottom: calc(11vh + 10px); pointer-events: auto; background: rgba(0,0,0,.5); color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 8px; padding: 8px 14px; font-weight: 700; }
+#arena-hud .ah-floaters { position: absolute; inset: 0; overflow: hidden; }
+#arena-hud .ah-float { position: absolute; left: 0; top: 0; font: 900 18px/1 system-ui, sans-serif; white-space: nowrap; text-shadow: 0 2px 3px #000; }
+#arena-hud .ah-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: auto; background: linear-gradient(#3a2a1c, #2a1e14); border: 3px solid #6b4c2e; border-radius: 14px; padding: 18px 22px; max-height: 88vh; overflow: auto; min-width: min(560px, 94vw); box-shadow: 0 12px 40px rgba(0,0,0,.6); text-shadow: none; }
+#arena-hud .ah-panel h1, #arena-hud .ah-panel h2 { margin: 0 0 10px; color: #ffd98a; letter-spacing: .05em; text-align: center; }
+#arena-hud .ah-panel table { width: 100%; border-collapse: collapse; font-size: 14px; }
+#arena-hud .ah-panel th { text-align: left; font-size: 12px; opacity: .7; padding: 3px 6px; }
+#arena-hud .ah-panel td { padding: 4px 6px; border-top: 1px solid rgba(255,220,160,.12); }
+#arena-hud .ah-panel tr.me td { background: rgba(255,210,120,.18); font-weight: 800; }
+#arena-hud .ah-panel .dead { color: #e07060; } #arena-hud .ah-panel .spared { color: #c9b27c; } #arena-hud .ah-panel .ok { color: #7cf09a; }
+#arena-hud .ah-panel .mine { text-align: center; margin-bottom: 10px; font-size: 16px; }
+#arena-hud .ah-panel .mine small { display: block; opacity: .75; font-size: 12px; margin-top: 3px; }
+#arena-hud .ah-panel button { display: block; width: 100%; margin: 10px 0 0; padding: 12px 18px; border: 0; border-radius: 10px; background: #5b3f25; color: #fff3dd; font-weight: 800; font-size: 17px; box-shadow: 0 4px 0 #2b1c10; cursor: pointer; }
+#arena-hud .ah-panel button:hover { background: #7a5432; }
+#arena-hud .ah-panel .row { display: flex; gap: 10px; } #arena-hud .ah-panel .row button { flex: 1; }
+#arena-hud .ah-panel .earn { text-align: center; font-size: 20px; font-weight: 800; color: #ffe39a; }
+#arena-hud .ah-panel p { text-align: center; }
+#arena-hud .ah-standings.hidden + * {}
+#arena-hud .ah-keys div { display: flex; justify-content: space-between; font-size: 13px; padding: 2px 0; border-top: 1px solid rgba(255,220,160,.1); }
+/* touch */
+#arena-hud .ah-touch { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
+#arena-hud .t-stick { position: absolute; left: 130px; top: calc(100% - 130px); width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px dashed rgba(255,255,255,.3); background: rgba(0,0,0,.12); }
+#arena-hud .t-stick.on { border-style: solid; }
+#arena-hud .t-knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: rgba(255,240,210,.55); }
+#arena-hud .t-pad { position: absolute; right: 150px; bottom: 26px; width: 190px; height: 190px; border-radius: 50%; border: 2px solid rgba(255,235,200,.45); background: radial-gradient(rgba(255,230,180,.12), rgba(0,0,0,.22)); }
+#arena-hud .t-pad.danger { border-color: #ff4a3a; box-shadow: 0 0 18px rgba(255,60,40,.6); }
+#arena-hud .t-pad span { position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); font-size: 10px; white-space: nowrap; opacity: .7; }
+#arena-hud .t-cur { position: absolute; width: 26px; height: 26px; margin: -13px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px #000; }
+#arena-hud .t-shield { position: absolute; width: 26px; height: 36px; margin: -18px -13px; border-radius: 6px; background: rgba(170,120,60,.6); }
+#arena-hud .t-shield.on { background: rgba(230,170,90,.95); }
+#arena-hud .t-btn { position: absolute; width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 800 11px system-ui, sans-serif; background: rgba(30,18,8,.55); border: 2px solid rgba(255,235,200,.5); }
+#arena-hud .t-btn.on { background: rgba(255,210,120,.5); }
+#arena-hud .t-btn.small { width: 46px; height: 46px; font-size: 9px; }
+#arena-hud .t-btn.dim { opacity: .4; }
+#arena-hud .t-btn[data-t=block] { right: 28px; bottom: 150px; width: 84px; height: 84px; font-size: 13px; }
+#arena-hud .t-btn[data-t=cut] { right: 360px; bottom: 120px; }
+#arena-hud .t-btn[data-t=thrust] { right: 360px; bottom: 40px; }
+#arena-hud .t-btn[data-t=dodge] { right: 40px; bottom: 50px; width: 74px; height: 74px; }
+#arena-hud .t-btn[data-t=bash] { right: 170px; bottom: 236px; }
+#arena-hud .t-btn[data-t=special] { right: 252px; bottom: 236px; }
+#arena-hud .t-btn[data-t=lock] { right: 120px; bottom: 250px; }
+#arena-hud .t-btn[data-t=bind] { left: 20px; top: 50%; }
+#arena-hud .t-btn[data-t=taunt] { left: 76px; top: 50%; }
+#arena-hud .t-btn[data-t=view] { right: 76px; top: 12px; }
+#arena-hud .t-btn[data-t=pause] { right: 20px; top: 12px; }
+#arena-hud.touch .ah-status { width: 200px; left: 10px; top: 46px; bottom: auto; padding: 5px 8px; font-size: 11px; }
+#arena-hud.touch .ah-feed { top: auto; bottom: 8px; left: 50%; transform: translateX(-50%); font-size: 11px; }
+#arena-hud.touch .ah-target { top: 64px; }
+#arena-hud.touch .ah-banner h1 { font-size: 30px; }
+@media (max-height: 460px) { #arena-hud .t-pad { width: 150px; height: 150px; right: 120px; } #arena-hud .t-btn[data-t=cut], #arena-hud .t-btn[data-t=thrust] { right: 284px; } #arena-hud .t-btn[data-t=bash], #arena-hud .t-btn[data-t=special], #arena-hud .t-btn[data-t=lock] { bottom: 196px; } }
+
+/* class select */
+#arena-select { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: radial-gradient(rgba(40,24,10,.7), rgba(0,0,0,.92)); }
+#arena-select .box { width: min(1000px, 96vw); max-height: 94vh; overflow: auto; background: linear-gradient(#3a2a1c, #2a1e14); border: 3px solid #6b4c2e; border-radius: 14px; padding: 18px 22px; }
+#arena-select h1 { margin: 0; text-align: center; color: #ffd98a; letter-spacing: .12em; }
+#arena-select .sub { text-align: center; opacity: .85; margin: 4px 0 12px; }
+#arena-select .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+#arena-select .card { background: rgba(0,0,0,.25); border: 2px solid transparent; border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+#arena-select .card.on { border-color: #ffd98a; background: rgba(255,210,120,.12); }
+#arena-select .card h3 { margin: 0 0 4px; color: #ffd98a; }
+#arena-select .card p { margin: 0 0 6px; font-size: 13px; opacity: .9; }
+#arena-select .card small { display: block; font-size: 12px; opacity: .75; }
+#arena-select .opts { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin: 14px 0 4px; align-items: center; }
+#arena-select .opts label { font-size: 14px; }
+#arena-select select { font: inherit; padding: 4px 8px; border-radius: 6px; }
+#arena-select .go { display: block; margin: 12px auto 0; padding: 14px 40px; border: 0; border-radius: 10px; background: #8e1b1b; color: #fff; font-weight: 900; font-size: 20px; letter-spacing: .1em; cursor: pointer; box-shadow: 0 4px 0 #3e0a0a; }
+#arena-select .back { background: none; border: 0; color: #f6ecd8; text-decoration: underline; cursor: pointer; display: block; margin: 8px auto 0; }
+#arena-select .load { text-align: center; margin-top: 10px; min-height: 20px; font-size: 14px; }
