@@ -47,7 +47,7 @@ export class Brain {
 
     // ---- defence: read the opponent's attack after a reaction delay ----
     const ta = T.act, threat = T.isBeast ? (T.state === 'windup' || T.state === 'charge') && dist < R + 2.5
-      : ta && (ta.type === 'cut' || ta.type === 'thrust') && ta.phase !== 'recover' && dist < R + 1.2;
+      : (ta && (ta.type === 'cut' || ta.type === 'thrust') && ta.phase !== 'recover' && dist < R + 1.2) || (!ta && T.blade && T.blade.speed > 5 && dist < R + 0.9);
     if (threat) this.react += dt; else this.react = 0;
     let defending = false;
     if (threat && this.react > this.reactT) {
@@ -60,7 +60,8 @@ export class Brain {
       } else if (f.shield) {
         f.setBlock(true);
         // their right is our left: mirror the side the blow comes from
-        if (ta.type === 'cut') f.aim(good ? -ta.from.x * 0.85 : rnd(-1, 1), good ? ta.from.y * 0.6 + ta.to.y * 0.2 : rnd(-0.5, 0.6));
+        if (!ta) f.aim(good ? -T.g.x * 0.85 : rnd(-1, 1), good ? T.g.y * 0.7 : 0);
+        else if (ta.type === 'cut') f.aim(good ? -ta.from.x * 0.85 : rnd(-1, 1), good ? ta.from.y * 0.6 + ta.to.y * 0.2 : rnd(-0.5, 0.6));
         else f.aim(good ? -ta.aimX : 0, good ? ta.aimY * 0.8 : 0);
         this.blockHold = 0.25;
       } else if (good && this.choice < this.skill * 0.45 && f.st > 25 && !f.act) {
@@ -68,7 +69,8 @@ export class Brain {
       } else {
         // parry with the blade: put it across the line of the blow
         f.setBlock(true);
-        if (ta.type === 'cut') f.aim(-ta.from.x * 0.5, ta.from.y * 0.5); else f.aim(-ta.aimX * 0.6, ta.aimY * 0.7);
+        if (!ta) f.aim(-T.g.x * 0.7, T.g.y * 0.7);
+        else if (ta.type === 'cut') f.aim(-ta.from.x * 0.5, ta.from.y * 0.5); else f.aim(-ta.aimX * 0.6, ta.aimY * 0.7);
         this.blockHold = 0.2;
       }
     } else if (!threat) {
@@ -81,12 +83,19 @@ export class Brain {
     let mz = 0, mx = this.strafe * 0.55;
     if (dist > R + 0.25) { mz = 1; mx *= 0.3; if (dist > 7) f.sprint = true; }
     else if (dist < R - 0.4) mz = -0.8;
+    if (this.backOff > 0) { this.backOff -= dt; mz = -0.7; mx = this.strafe * 0.8; }
+    if (!T.isBeast && T.act && T.act.phase === 'recover' && dist < R + 1.1 && dist > R - 0.3) mz = 1; // step in while they recover
     if (T.isBeast && T.state === 'charge') { mx = this.strafe; mz = 0; }
     if (f.st < 20 && !T.isBeast) { mz = Math.min(mz, -0.4); } // catch breath
     if (A.trapNear?.(f.pos)) { mz = -mz; mx = -mx; }
     f.move.set(mx, mz);
 
     // ---- offence ----
+    if (this.flick) { // fast sweep of the guard across the body: a whip slash
+      const k = this.flick; k.t += dt;
+      if (k.t > 0.1 && !k.swept) { f.aim(k.x2, k.y2); k.swept = true; }
+      if (k.t > 0.35) { this.flick = null; this.cool = rnd(0.4, 1.0) / this.d.aggro; this.backOff = Math.random() < this.skill ? 0.45 : 0; }
+    }
     if (this.plan) {
       const p = this.plan; p.t += dt;
       if (p.t > p.delay && !f.act) {
@@ -95,6 +104,7 @@ export class Brain {
         else if (p.kind === 'bash') f.bash();
         else if (p.kind === 'special') f.special();
         this.plan = null; this.cool = rnd(0.5, 1.4) / this.d.aggro;
+        if (Math.random() < this.skill * 0.7) this.backOff = rnd(0.3, 0.6);
       } else if (p.t > 1.2) this.plan = null;
     }
     if (this.feintAt != null && f.act && f.act.type === 'cut') {
@@ -102,12 +112,22 @@ export class Brain {
       if (this.feintAt <= 0 && f.act.phase === 'wind') { f.feint(); this.plan = { kind: 'cut', t: 0, delay: 0.05 }; f.aim(-f.g.x, rnd(-0.4, 0.8)); }
       if (this.feintAt <= 0) this.feintAt = null;
     }
-    if (!defending && !this.plan && this.cool <= 0 && !f.act && f.st > 22) {
+    // punish: they whiffed and are recovering inside our reach
+    if (!defending && !this.plan && !this.flick && !f.act && !T.isBeast && T.act && T.act.phase === 'recover' && dist < R + 0.1 && f.st > 15 && Math.random() < this.skill * dt * 6) {
+      f.aim(rnd(-0.4, 0.4), rnd(0, 0.5)); this.plan = { kind: 'thrust', t: 0, delay: 0.02 };
+    }
+    // whip slash: a skilled fighter sweeps the blade across instead of a full committed cut
+    if (!defending && !this.plan && !this.flick && this.cool <= 0 && !f.act && f.st > 25 && dist < R + 0.1 && Math.random() < this.skill * 0.35 * dt * 10) {
+      const s = Math.random() < 0.5 ? -1 : 1, y = rnd(-0.2, 0.8);
+      f.aim(s * 0.95, y); this.flick = { t: 0, x2: -s * 0.95, y2: y - rnd(0.2, 0.6) };
+    }
+    if (!defending && !this.plan && !this.flick && this.cool <= 0 && !f.act && f.st > 22) {
       const inRange = dist < R + 0.15;
-      const sp = f.def.special;
+      const sp = f.specialId;
       if (sp === 'net' && !f.netGone && dist > 2.5 && dist < 6.5 && !T.isBeast && Math.random() < 0.5) this.plan = { kind: 'special', t: 0, delay: 0.1 };
       else if (sp === 'throw' && f.weaponId === 'hasta' && dist > 5 && dist < 11 && Math.random() < 0.35) this.plan = { kind: 'special', t: 0, delay: 0.25 };
       else if (sp === 'charge' && dist > 1.6 && dist < 3.2 && f.st > 50 && Math.random() < 0.18) this.plan = { kind: 'special', t: 0, delay: 0.05 };
+      else if (sp === 'lunge' && dist > R - 0.2 && dist < R + 0.7 && f.st > 40 && Math.random() < 0.2) { f.aim(rnd(-0.3, 0.3), rnd(0, 0.5)); this.plan = { kind: 'special', t: 0, delay: 0.08 }; }
       else if (inRange) {
         const tb = !T.isBeast && T.blocking;
         if (tb && dist < 1.5 && Math.random() < 0.25) this.plan = { kind: 'bash', t: 0, delay: 0.05 };

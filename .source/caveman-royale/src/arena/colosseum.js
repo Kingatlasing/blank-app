@@ -7,11 +7,11 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { AA, buildMesh } from './arenaAssets.js';
 
-export const ARENA = { a: 20.6, b: 19.6 }; // sand ellipse semi-axes (x, z) in metres (inside the podium wall)
-const WALL = { a: 21.4, b: 20.4 }; // where the podium wall stands
-const PODIUM_H = 2.7; // podium top above the sand
+export const ARENA = { a: 21.2, b: 21.2 }; // sand ellipse semi-axes (x, z) in metres (inside the podium wall)
+const WALL = { a: 22, b: 22 }; // where the podium wall stands
+const PODIUM_H = 4.5; // podium top above the sand
 // The model's floor is cluttered with low ruined walls; the sand sits 1.3 m above it and buries them.
-const SHELL_DROP = 1.3, SHELL_SHIFT_X = -1.4, SHELL_WIDTH = 100;
+const SHELL_DROP = 0.86, SHELL_SHIFT_X = 0, SHELL_WIDTH = 64.3;
 const noise = new ImprovedNoise();
 const _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Euler();
 
@@ -171,7 +171,7 @@ export class Colosseum {
     for (let i = 0; i < S.length; i += 3) {
       const x = S[i], y = S[i + 1], z = S[i + 2];
       if (rng() > keep) continue;
-      if (z < -19 && Math.abs(x) < 8 && y < 4) continue; // the emperor's box
+      if (z < -21 && Math.abs(x) < 8 && y < 6.5) continue; // the emperor's box
       let r = rng() * wsum, ti = 0;
       while (ti < types.length - 1 && (r -= weights[types[ti]]) > 0) ti++;
       const standing = /wave/.test(types[ti]);
@@ -209,8 +209,9 @@ export class Colosseum {
   // legionary guards, legion standards, columns and statues of past emperors.
   buildHostBox() {
     const z = -(WALL.b + 1.9);
-    const y = this.heightAt(0, z);
-    const m = (name, x, dz, h, yaw = 0) => { const g = buildMesh(name, fit(name, h)); g.position.set(x, this.heightAt(x, z + dz), z + dz); g.rotation.y = yaw; this.scene.add(g); return g; };
+    const hb = (x, zz) => this.heightAt(x, zz, PODIUM_H + 2.2); // under the upper tiers: the box sits on the podium
+    const y = hb(0, z);
+    const m = (name, x, dz, h, yaw = 0) => { const g = buildMesh(name, fit(name, h)); g.position.set(x, hb(x, z + dz), z + dz); g.rotation.y = yaw; this.scene.add(g); return g; };
     m('legionary', -2.3, 0.3, 1.8); m('legionary', 2.3, 0.3, 1.8);
     m('standard', -1.2, -1.1, 2.6); m('standard', 1.2, -1.1, 2.6);
     m('column', -3.6, -0.8, 3.6); m('column', 3.6, -0.8, 3.6); m('column', -6.2, -0.8, 3.6); m('column', 6.2, -0.8, 3.6);

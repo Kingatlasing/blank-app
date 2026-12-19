@@ -38,6 +38,7 @@ export class ArenaHUD {
       <button class="ah-skip hidden">Skip ▸</button>
       <div class="ah-floaters"></div>
       <div class="ah-panel ah-standings hidden"></div>
+      <div class="ah-panel ah-bracket hidden"></div>
       <div class="ah-panel ah-pause hidden">
         <h2>Paused</h2>
         <button data-a="resume">Resume</button>
@@ -48,7 +49,7 @@ export class ArenaHUD {
       <div class="ah-panel ah-final hidden"></div>
       <div class="ah-touch hidden">
         <div class="t-stick"><div class="t-knob"></div></div>
-        <div class="t-pad"><div class="t-cur"></div><div class="t-shield"></div><span>drag to aim · swipe to cut · tap to thrust</span></div>
+        <div class="t-pad"><div class="t-cur"></div><div class="t-shield"></div><span>drag to aim · flick fast to slash · tap to thrust</span></div>
         <div class="t-btn" data-t="block">BLOCK</div>
         <div class="t-btn" data-t="cut">CUT</div>
         <div class="t-btn" data-t="thrust">THRUST</div>
@@ -129,7 +130,7 @@ export class ArenaHUD {
   }
   key(a) { return keyName(this.A.binds[a]?.[0]); }
   controlsHint(short) {
-    if (this.touchMode) return 'Left stick moves. Drag the blade pad to aim your weapon, swipe across it to cut, tap it to thrust. Hold BLOCK to move your shield instead.';
+    if (this.touchMode) return 'Left stick moves. Drag the blade pad to aim your weapon. Flick fast across it to slash that way, or drag your blade into theirs to parry. Tap to thrust. Hold BLOCK to move your shield instead.';
     const k = (a) => `<b>${this.key(a)}</b>`;
     if (short) return `Mouse aims blade · ${k('cut')} cut · ${k('thrust')} thrust · hold ${k('block')} block/shield · ${k('dodge')} dodge · ${k('bash')} bash · ${k('special')} special · ${k('lock')} target · ${k('bind')} bind wound · ${k('taunt')} taunt · ${k('view')} camera · hold ${k('standings')} standings`;
     return `Move the mouse to steer your weapon. Left click cuts from the side your blade is on; right click thrusts at the height you hold it. Hold Shift to move your shield (or parry) with the mouse. Space dodges, F bashes, E is your ${CLASSES[this.A.player.clsId].name}'s special.`.replace(/<[^>]+>/g, '');
@@ -224,6 +225,30 @@ export class ArenaHUD {
     el.classList.remove('hidden');
     if (onContinue) el.querySelector('.go').onclick = () => { el.classList.add('hidden'); onContinue(); };
   }
+  // Tournament chart: one column per round, you highlighted, losers struck through.
+  showBracket(B, onContinue) {
+    this.A.input.unlock?.();
+    const me = this.A.player, el = this.$('.ah-bracket');
+    const cols = [];
+    for (let r = 0; r <= B.names.length; r++) {
+      const R = B.rounds[r] || new Array(B.size >> r).fill(undefined), next = B.rounds[r + 1];
+      const cell = (f, k) => {
+        if (f === undefined) return '<div class="bk-cell tbd">?</div>';
+        if (f === null) return '<div class="bk-cell bye">bye</div>';
+        const lost = next && next[k >> 1] !== undefined && next[k >> 1] !== f;
+        return `<div class="bk-cell${f === me ? ' me' : ''}${lost ? ' lost' : ''}">${f.name}<small>${CLASSES[f.clsId].name}${!f.alive ? ' †' : ''}</small></div>`;
+      };
+      const pairs = [];
+      for (let k = 0; k < R.length; k += 2) pairs.push(`<div class="bk-pair">${cell(R[k], k)}${R.length > 1 ? cell(R[k + 1], k + 1) : ''}</div>`);
+      cols.push(`<div class="bk-col"><h3>${r < B.names.length ? B.names[r] : 'Champion'}</h3>${pairs.join('')}</div>`);
+    }
+    const alive = B.rounds[B.round].includes(me);
+    el.innerHTML = `<h2>The Bracket</h2><div class="bk">${cols.join('')}</div>
+      <p>${alive ? `You go through to the <b>${B.names[B.round]}</b>.` : 'Your tournament is over.'}</p>
+      <button class="go">${alive ? `Fight the ${B.names[B.round]} ▸` : 'Continue ▸'}</button>`;
+    el.classList.remove('hidden');
+    el.querySelector('.go').onclick = () => { el.classList.add('hidden'); this.A.input.lock?.(); onContinue(); };
+  }
   showFinal({ list, place, champion, earned }) {
     const A = this.A, me = A.player, el = this.$('.ah-final');
     this.$('.ah-standings').classList.add('hidden');
@@ -244,7 +269,7 @@ export class ArenaHUD {
     const $ = this.$;
     $('.vlabel').textContent = this.A.firstPerson ? 'first person' : 'third person';
     const B = this.A.binds, rows = [['Aim weapon', 'Mouse'], ['Cut', B.cut], ['Thrust', B.thrust], ['Block / move shield', B.block], ['Dodge', B.dodge], ['Bash / kick', B.bash],
-      ['Special: ' + SPECIALS[CLASSES[this.A.player.clsId].special], B.special], ['Target', B.lock], ['Bind wound', B.bind], ['Taunt the crowd', B.taunt], ['Camera view', B.view], ['Standings (hold)', B.standings], ['Sprint', B.sprint]];
+      ['Special: ' + SPECIALS[this.A.player.specialId], B.special], ['Target', B.lock], ['Bind wound', B.bind], ['Taunt the crowd', B.taunt], ['Camera view', B.view], ['Standings (hold)', B.standings], ['Sprint', B.sprint]];
     $('.ah-keys').innerHTML = rows.map(([n, k]) => `<div><span>${n}</span><b>${Array.isArray(k) ? k.filter(Boolean).map(keyName).join(' / ') : k}</b></div>`).join('');
   }
 
@@ -267,7 +292,7 @@ export class ArenaHUD {
         else T[t + 'Tap'] = true;
         navigator.vibrate?.(8);
       } else if (e.target.closest('.t-pad')) {
-        const p = padPos(e); ids.set(e.pointerId, { kind: 'pad', start: p.clone(), t0: performance.now(), path: 0, last: p.clone() }); T.aim = p;
+        const p = padPos(e); ids.set(e.pointerId, { kind: 'pad', start: p.clone(), t0: performance.now(), at0: this.A.time, path: 0, last: p.clone() }); T.aim = p;
       } else if (e.clientX < innerWidth * 0.45) {
         ids.set(e.pointerId, { kind: 'stick', x0: e.clientX, y0: e.clientY }); stick.style.left = e.clientX + 'px'; stick.style.top = e.clientY + 'px'; stick.classList.add('on');
       } else {
@@ -294,7 +319,7 @@ export class ArenaHUD {
         const dt = performance.now() - r.t0;
         const end = r.last, travel = end.distanceTo(r.start);
         if (dt < 220 && r.path < 0.12) T.thrustTap = true; // tap
-        else if (travel > 0.7 && dt < 450) { T.swipeFrom = r.start.clone(); T.cutTap = true; } // swipe: cut from where the swipe began
+        else if (travel > 0.7 && dt < 450 && !((this.A.player.flickAt || -1) >= r.at0)) { T.swipeFrom = r.start.clone(); T.cutTap = true; } // swipe: cut from where the swipe began
         T.aim = null;
         this.A.player.gT.copy(end);
       }
@@ -310,7 +335,7 @@ export class ArenaHUD {
     s.classList.toggle('on', f.blocking);
     const T = f.lock; pad.classList.toggle('danger', !!(T && !T.isBeast && T.act && (T.act.type === 'cut' || T.act.type === 'thrust') && T.act.phase !== 'recover'));
     this.$('[data-t=bind]').classList.toggle('dim', !f.wounds.length);
-    this.$('[data-t=special]').textContent = { charge: 'CHARGE', feint: 'FEINT', throw: 'THROW', net: 'NET', double: 'DOUBLE' }[f.def.special] || 'SPECIAL';
+    this.$('[data-t=special]').textContent = { lunge: 'LUNGE', charge: 'CHARGE', feint: 'FEINT', throw: 'THROW', net: 'NET', double: 'DOUBLE' }[f.specialId] || 'SPECIAL';
   }
 
   dispose() { this.el.remove(); }

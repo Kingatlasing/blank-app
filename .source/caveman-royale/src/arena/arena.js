@@ -10,7 +10,7 @@ import { Colosseum, ARENA, mulberry } from './colosseum.js';
 import { Fighter } from './fighter.js';
 import { Beast } from './beasts.js';
 import { Brain } from './ai.js';
-import { CLASSES, CLASS_IDS, NAMES, DIFFICULTY, WEAPONS, BEASTS } from './classes.js';
+import { CLASSES, CLASS_IDS, KIT_IDS, NAMES, DIFFICULTY, WEAPONS, BEASTS } from './classes.js';
 import { ZONE_MULT, segShield, segSegDist } from './combat.js';
 import { AA, gearInstance, buildMesh } from './arenaAssets.js';
 import { ArenaHUD } from './hud.js';
@@ -47,6 +47,9 @@ function buildSchedule(rng) {
   ];
 }
 
+const TOURNAMENT = { kind: 'munera', name: 'Tournament', sub: 'Eight gladiators, one palm', dur: 200, tournament: true,
+  text: 'Eight gladiators, one bracket. Win your bout to move up the chart: quarter-final, semi-final, final. Lose and the crowd decides your fate.' };
+
 export class Arena {
   constructor(renderer, input, opts) {
     this.renderer = renderer; this.input = input; this.opts = opts;
@@ -61,7 +64,7 @@ export class Arena {
     this.time = 0; this.dt = 1 / 60; this.cheer = 0.3; this.shake = 0;
     this.firstPerson = !!opts.firstPerson;
     this.camYaw = 0; this.camPitch = -0.15; this.camPos = new THREE.Vector3(0, 30, 60); this.camLook = new THREE.Vector3();
-    this.schedule = buildSchedule(this.rng); this.evIndex = -1; this.ev = null;
+    this.schedule = opts.mode === 'tournament' ? [TOURNAMENT] : buildSchedule(this.rng); this.evIndex = -1; this.ev = null;
     this.binds = { ...ARENA_BINDS, ...(profile.arenaBinds || {}) };
     this.sfx = new ArenaSound();
     this.hud = new ArenaHUD(this);
@@ -73,15 +76,17 @@ export class Arena {
 
   // ---------------- setup ----------------
   createFighters(playerCls) {
-    const rng = this.rng, N = 12;
+    // ten gladiators: team events are five a side at most
+    const rng = this.rng, N = this.opts.mode === 'tournament' ? 8 : 10;
     const names = [...NAMES].sort(() => rng() - 0.5);
     const look = Math.floor(rng() * 1000);
-    this.player = this.addFighter({ name: 'You', cls: playerCls, look, isPlayer: true });
+    this.player = this.addFighter({ name: 'You', cls: playerCls, kit: this.opts.kit || 'class', look, isPlayer: true });
     // every type appears at least once; the rest are random
     const pool = CLASS_IDS.filter((c) => c !== playerCls);
     for (let i = 1; i < N; i++) {
       const cls = i <= pool.length ? pool[i - 1] : CLASS_IDS[Math.floor(rng() * CLASS_IDS.length)];
-      this.addFighter({ name: names[i], cls, look: look + i });
+      const kit = rng() < 0.3 ? KIT_IDS[1 + Math.floor(rng() * (KIT_IDS.length - 1))] : 'class';
+      this.addFighter({ name: names[i], cls, kit, look: look + i });
     }
     // the reigning champion, kept out of the early events, waits for the final
     this.champion = null;
@@ -176,7 +181,7 @@ export class Arena {
       f.setBlock(blockKey);
       // the mouse (or the blade pad) steers the weapon
       if (T.aim) { if (f.blocking && f.shield) f.sgT.copy(T.aim); else f.gT.copy(T.aim); }
-      else f.nudge(m.x * 0.0042 * profile.settings.sensitivity, -m.y * 0.0042 * sens);
+      else f.nudge(m.x * 0.005 * profile.settings.sensitivity, -m.y * 0.005 * sens);
       this.camYaw = Math.atan2(-(f.lock.pos.x - f.pos.x), -(f.lock.pos.z - f.pos.z));
     } else {
       this.camYaw -= m.x * 0.0026 * profile.settings.sensitivity + (T.look ? T.look.x * 0.006 : 0);
@@ -295,7 +300,13 @@ export class Arena {
       const strikes = [];
       const committed = a && (a.type === 'cut' || a.type === 'thrust') && a.active;
       if (committed) strikes.push({ b: att.blade, w: att.weapon, kind: a.type, power: a.power });
-      else if (!a && att.blade.speed > 7.5 && !att.down) strikes.push({ b: att.blade, w: att.weapon, kind: 'flick', power: 0.4 });
+      else if ((!a || a.type === 'recover') && att.blade.speed > 6 && !att.down && att.st > 0) {
+        // a free slash: swinging the blade fast with the mouse / stick / blade pad cuts in that direction, harder the faster it moves
+        const power = clamp((att.blade.speed - 6) / 9, 0.25, 1.05);
+        strikes.push({ b: att.blade, w: att.weapon, kind: 'flick', power });
+        att.flickAt = this.time;
+  if ((att.flickSound || 0) < this.time) { att.flickSound = this.time + 0.35; this.sound('swing', att); att.spend(att.weapon.cost * 0.35 * power); }
+      }
       if (committed && a.double && att.blade2) strikes.push({ b: att.blade2, w: att.off, kind: 'cut', power: a.power * 0.8 });
       for (const st of strikes) {
         const hitSet = committed ? a.hit : (att.flickHit ||= new Map());
@@ -324,7 +335,7 @@ export class Arena {
           if (!got) continue;
           if (committed) hitSet.add(bst); else hitSet.set(bst, this.time + 0.5);
           const base = st.kind === 'thrust' ? st.w.thrust : st.w.cut;
-          const dmg = base * st.power * att.stFactor * (st.kind === 'flick' ? 0.6 : 1) * 1.15;
+          const dmg = base * st.power * att.stFactor * (st.kind === 'flick' ? 0.85 : 1) * 1.15;
           const got2 = bst.takeHit({ dmg, by: att, push: att.fwd(_a).multiplyScalar(2) });
           att.stats.dmg += got2;
           this.fxBlood(_hit, 6); this.sound('flesh', att);
@@ -350,7 +361,7 @@ export class Arena {
       }
       for (const db of [def.blade, def.blade2]) {
         if (!db) continue;
-        const rad = 0.045 + (def.blocking ? 0.035 : 0) + (st.w.wide || 0);
+        const rad = 0.055 + (def.blocking ? 0.045 : 0) + Math.min(0.05, db.speed * 0.006) + (st.w.wide || 0); // a moving blade covers more
         if (segSegDist(_p0, _p1, db.butt, db.tip, _hit, _d) < rad) return { type: 'parry', point: _hit.clone(), blade: db };
       }
       const zone = def.cap.test(_p0, _p1, (st.w.wide || 0) + 0.01, _hit);
@@ -393,7 +404,7 @@ export class Arena {
     // body hit
     const zm = ZONE_MULT[r.zone] || 1;
     let dmg = heavy * st.power * att.stFactor * zm;
-    if (st.kind === 'flick') dmg *= 0.55;
+    if (st.kind === 'flick') dmg *= 0.85;
     if (att.dazed > 0) dmg *= 0.8;
     def.lastHitBy = att;
     const push = att.fwd(_a).multiplyScalar(st.w.blunt ? 2.2 : 0.8);
@@ -692,7 +703,7 @@ export class Arena {
     }
     // duels: after a finished bout, start the next one
     if (ev.kind === 'munera' && this.duelOver) { const d = this.duelOver; this.duelOver = null; this.nextDuel(d); }
-    if (ev.kind === 'munera' && this.duel && ev.t - this.duelStart > ev.dur) this.timeDecision();
+    if (ev.kind === 'munera' && this.duel && !this.duelPause && ev.t - this.duelStart > ev.dur) this.timeDecision();
   }
 
   checkEventEnd() {
@@ -772,50 +783,58 @@ export class Arena {
 
   // ---------------- duels ----------------
   setupDuels() {
-    const live = this.fighters.filter((f) => f.alive).sort((a, b) => b.score - a.score);
-    // up to four survivors by points, always including you if you are still alive
-    let field = live.slice(0, 4);
-    if (this.player.alive && !field.includes(this.player)) { field[field.length - 1] = this.player; }
-    if (field.length < 2) field = live.slice(0, 2);
+    const live = this.fighters.filter((f) => f.alive && !f.out).sort((a, b) => b.score - a.score);
+    // up to eight survivors by points, always including you if you are still alive, seeded 1 v 8, 4 v 5, 2 v 7, 3 v 6
+    let field = live.slice(0, 8);
+    if (this.player.alive && !this.player.out && !field.includes(this.player)) field[field.length - 1] = this.player;
+    if (this.opts.mode === 'tournament') field = field.sort(() => this.rng() - 0.5);
     for (const f of this.fighters) if (!field.includes(f)) { f.benched = true; f.c.root.visible = false; f.gear.visible = false; }
-    this.bracket = { round: 0, field, results: [] };
-    this.nextDuel(null);
+    const size = field.length > 4 ? 8 : field.length > 2 ? 4 : 2;
+    const order = size === 8 ? [0, 7, 3, 4, 1, 6, 2, 5] : size === 4 ? [0, 3, 1, 2] : [0, 1];
+    const slots = order.map((k) => field[k] || null);
+    this.bracket = { size, rounds: [slots], round: 0, match: 0, names: size === 8 ? ['Quarter-final', 'Semi-final', 'Final'] : size === 4 ? ['Semi-final', 'Final'] : ['Final'] };
+    this.playRound();
   }
-  // Pair the field by classic matchups, fight the player's bout live and resolve the others off-sand.
+  // Fight the player's bout live and settle the others off the sand.
+  playRound() {
+    const B = this.bracket, R = B.rounds[B.round];
+    if (R.length === 1) { this.champ = R[0] || this.player; this.duel = null; return; }
+    B.rounds[B.round + 1] ||= new Array(R.length / 2).fill(undefined);
+    for (let k = 0; k < R.length / 2; k++) {
+      if (B.rounds[B.round + 1][k] !== undefined) continue;
+      const a = R[2 * k], b = R[2 * k + 1];
+      if (!a || !b) { B.rounds[B.round + 1][k] = a || b; if (a || b) this.feed(`${(a || b).name} has a bye`); continue; }
+      if (a.isPlayer || b.isPlayer) { B.match = k; this.startDuel(a, b); return; }
+      B.rounds[B.round + 1][k] = this.simDuel(a, b);
+    }
+    // round finished: show the chart, then the next round
+    B.round++;
+    const next = B.rounds[B.round];
+    if (next.length === 1) { this.champ = next[0]; this.duel = null; return; }
+    if (this.overShown) return this.playRound();
+    this.duel = null; this.duelPause = true; this.state = 'bracket';
+    this.hud.showBracket(B, () => { this.duelPause = false; this.state = 'fight'; this.playRound(); });
+  }
   nextDuel(last) {
     const B = this.bracket;
-    if (last) B.results.push(last);
-    if (!B.queue || !B.queue.length) {
-      // new round from the winners
-      if (B.round > 0) B.field = B.field.filter((f) => f.alive && !f.out);
-      if (B.field.length <= 1) { this.champ = B.field[0] || this.player; this.duel = null; return; }
-      B.round++;
-      const pool = [...B.field]; const pairs = [];
-      while (pool.length >= 2) {
-        const a = pool.shift();
-        let j = pool.findIndex((o) => CLASSES[a.clsId].foe.includes(o.clsId)); if (j < 0) j = 0;
-        pairs.push([a, pool.splice(j, 1)[0]]);
-      }
-      if (pool.length) B.bye = pool[0]; else B.bye = null;
-      B.queue = pairs.sort((p) => (p.includes(this.player) ? -1 : 1));
-      if (B.bye) this.feed(`${B.bye.name} waits for the next round`);
-    }
-    const pair = B.queue.shift();
-    if (!pair.includes(this.player)) {
-      this.simDuel(pair[0], pair[1]);
-      if (!this.overShown) this.later(0.05, () => this.nextDuel(null));
-      return;
-    }
+    if (last) B.rounds[B.round + 1][B.match] = last.winner;
+    this.playRound();
+  }
+  startDuel(a, b) {
+    const B = this.bracket, pair = [a, b];
     this.duel = pair; this.duelStart = this.ev.t;
-    const [a, b] = pair;
     for (const f of this.fighters) if (!pair.includes(f) && f.alive) { f.benched = true; f.c.root.visible = false; f.gear.visible = false; }
     for (const f of pair) {
       f.benched = false; f.out = false; f.down = false; f.c.root.visible = true; f.gear.visible = true; f.act = null; f.c.anim.clearFull(); f.fullT = 0;
-      f.st = f.maxSt; f.hp = Math.max(f.hp, f.maxHp * 0.55); f.wounds.length = 0;
+      f.st = f.maxSt; f.hp = Math.max(f.hp, f.maxHp * (this.opts.mode === 'tournament' ? 1 : 0.55)); f.wounds.length = 0; f.netGone = false;
+      f.blocking = false; f.lock = null; f.vel.set(0, 0, 0);
+      if (f.loadoutHome) f.setLoadout(...f.loadoutHome);
     }
     a.pos.set(-4, 0, 0); b.pos.set(4, 0, 0); a.yaw = -Math.PI / 2; b.yaw = Math.PI / 2; a.wantYaw = a.yaw; b.wantYaw = b.yaw;
     const foe = pair.find((f) => !f.isPlayer);
-    this.hud.banner(`ROUND ${B.round}: ${CLASSES[this.player.clsId].name.toUpperCase()} vs ${CLASSES[foe.clsId].name.toUpperCase()}`, `${foe.name} the ${CLASSES[foe.clsId].name}. ${CLASSES[foe.clsId].blurb}`, 3.4);
+    // later rounds bring sharper opponents
+    const br = this.brains.get(foe); if (br) br.skill = Math.min(0.98, (br.baseSkill ??= br.skill) + B.round * 0.08);
+    this.hud.banner(`${B.names[B.round].toUpperCase()}: YOU vs ${foe.name.toUpperCase()}`, `${foe.name} the ${CLASSES[foe.clsId].name}. ${CLASSES[foe.clsId].blurb}`, 3.4);
     this.sound('horn');
   }
   simDuel(a, b) {
@@ -826,7 +845,9 @@ export class Arena {
     const spared = l.favor + this.rng() * 30 > 55;
     if (spared) { l.out = true; l.spared = true; l.benched = true; }
     else { l.alive = false; l.diedAt = this.evIndex; w.stats.kills++; }
+    if (this.opts.mode === 'tournament') w.hp = w.maxHp;
     this.feed(`${w.name} (${CLASSES[w.clsId].name}) beat ${l.name} (${CLASSES[l.clsId].name}) — ${spared ? 'spared' : 'killed'}`);
+    return w;
   }
   timeDecision() {
     // too long: the host ends it and the crowd picks a winner by points earned in the bout
@@ -846,6 +867,12 @@ export class Arena {
         f.score += pts; f.eventScores[i] = { total: pts, simulated: true };
         if (!surv) { if (this.rng() < 0.5) { f.alive = false; f.diedAt = i; } else { f.out = true; } }
       }
+    }
+    if (this.bracket && !this.champ) {
+      const B = this.bracket; const cur = B.rounds[B.round + 1];
+      if (cur && cur[B.match] === undefined) { const R = B.rounds[B.round]; cur[B.match] = R[2 * B.match].isPlayer ? R[2 * B.match + 1] : R[2 * B.match]; }
+      this.playRound();
+      if (this.champ) this.champ.score += 200;
     }
     const best = this.fighters.filter((f) => f.alive && !f.isPlayer).sort((a, b) => b.score - a.score)[0];
     if (best && !this.champ) { this.champ = best; best.score += 200; }
@@ -1030,7 +1057,7 @@ export class Arena {
   }
 
   pause(on) {
-    if (on && (this.state === 'final' || this.state === 'standings')) return;
+    if (on && (this.state === 'final' || this.state === 'standings' || this.state === 'bracket')) return;
     if (on) { this.prevState = this.state; this.state = 'paused'; this.hud.showPause(true); }
     else if (this.state === 'paused') { this.state = this.prevState; this.hud.showPause(false); if (this.state === 'fight') this.input.lock?.(); }
   }

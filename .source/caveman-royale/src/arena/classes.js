@@ -11,6 +11,7 @@ export const WEAPONS = {
   spatha: { name: 'Sword', model: 'gladius', thin: 1, len: 0.84, grip: 0.1, edge: 0.75, cut: 16, thrust: 17, strike: 0.27, agility: 9.5, cost: 13 },
   hasta: { name: 'Spear', model: 'spear', len: 2.1, grip: 0.38, edge: 0.14, cut: 7, thrust: 25, strike: 0.3, agility: 7.5, cost: 12, low: true, reach: 0.5 },
   tridens: { name: 'Trident', model: 'trident', len: 1.95, grip: 0.32, edge: 0.16, cut: 7, thrust: 23, strike: 0.3, agility: 8, cost: 12, low: true, twoHand: true, wide: 0.06 },
+  longspear: { name: 'Two-handed spear', model: 'spear', len: 2.3, grip: 0.36, edge: 0.13, cut: 9, thrust: 28, strike: 0.31, agility: 7.2, cost: 13, low: true, twoHand: true, reach: 0.6 },
   pugio: { name: 'Dagger', model: 'pugio', thin: 1, len: 0.42, grip: 0.14, edge: 0.65, cut: 10, thrust: 16, strike: 0.19, agility: 13, cost: 8 },
   rudis: { name: 'Wooden club', model: 'club', thin: 1, len: 0.72, grip: 0.12, edge: 0.6, cut: 11, thrust: 6, strike: 0.27, agility: 9, cost: 12, blunt: true },
   fustis: { name: 'Stick', model: 'club', thin: 0.8, len: 0.62, grip: 0.12, edge: 0.6, cut: 8, thrust: 5, strike: 0.24, agility: 10, cost: 10, blunt: true },
@@ -64,7 +65,23 @@ export const CLASSES = {
 };
 export const CLASS_IDS = Object.keys(CLASSES);
 
+// Kits: what you carry into the arena. 'class' keeps the type's own kit; the others swap weapons and the special.
+export const KITS = {
+  class: { name: 'Type\'s own kit' },
+  shield: { name: 'Sword and shield', weapon: 'gladius', shield: 'scutumS', offhand: null, special: 'charge' },
+  dual: { name: 'Two swords', weapon: 'spatha', shield: null, offhand: 'spatha', special: 'double' },
+  twohand: { name: 'Two-handed spear', weapon: 'longspear', shield: null, offhand: null, special: 'lunge' },
+  net: { name: 'Trident and net', weapon: 'tridens', shield: null, offhand: null, special: 'net' },
+};
+export const KIT_IDS = Object.keys(KITS);
+export function resolveKit(cls, kit) {
+  const d = CLASSES[cls], k = KITS[kit];
+  if (!k || kit === 'class') return { weapon: d.weapon, shield: d.shield, offhand: d.offhand || null, special: d.special };
+  return { weapon: k.weapon, shield: k.shield, offhand: k.offhand, special: k.special };
+}
+
 export const SPECIALS = {
+  lunge: 'Lunge: a long two-handed thrust that drives through a guard',
   charge: 'Shield charge: run shield-first into your foe and knock them off balance',
   feint: 'Feint: start a cut on one side and whip it to the other',
   throw: 'Spear throw: hurl your spear, then fight on with your dagger',

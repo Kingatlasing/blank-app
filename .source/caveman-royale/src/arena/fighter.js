@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { Character } from '../character.js';
 import { gearInstance } from './arenaAssets.js';
-import { WEAPONS, SHIELDS, CLASSES } from './classes.js';
+import { WEAPONS, SHIELDS, CLASSES, resolveKit } from './classes.js';
 import { BodyCapsules } from './combat.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -27,7 +27,7 @@ const clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp;
 const ease = (u) => u * u * (3 - 2 * u);
 
 export class Fighter {
-  constructor(arena, { name, cls, look = 0, isPlayer = false, team = null, tint = null }) {
+  constructor(arena, { name, cls, kit = 'class', look = 0, isPlayer = false, team = null, tint = null }) {
     this.arena = arena; this.name = name; this.isPlayer = isPlayer; this.team = team;
     this.c = new Character(arena.scene, name, isPlayer, look);
     if (tint != null) this.c.tint(tint);
@@ -52,14 +52,15 @@ export class Fighter {
     this.bones = {
       ua_r: M.getObjectByName('upperarm_r'), la_r: M.getObjectByName('lowerarm_r'), h_r: M.getObjectByName('hand_r'), th_r: M.getObjectByName('thumb_01_r'),
       ua_l: M.getObjectByName('upperarm_l'), la_l: M.getObjectByName('lowerarm_l'), h_l: M.getObjectByName('hand_l'), th_l: M.getObjectByName('thumb_01_l'),
-      spine: M.getObjectByName('spine_03'), head: M.getObjectByName('Head'),
+      spine: M.getObjectByName('spine_03'), spine2: M.getObjectByName('spine_02'), head: M.getObjectByName('Head'),
     };
     const B = this.c.body;
     this.vis = { h_r: B?.getObjectByName('RightHand') || this.bones.h_r, h_l: B?.getObjectByName('LeftHand') || this.bones.h_l,
       head: B?.getObjectByName('Head') || this.bones.head, spine: B?.getObjectByName('Spine') || this.bones.spine };
     this.attachments = [];
     this.gear = new THREE.Group(); arena.scene.add(this.gear);
-    this.setLoadout(this.def.weapon, this.def.shield, this.def.offhand);
+    this.kitId = kit; const K = resolveKit(cls, kit); this.specialId = K.special;
+    this.setLoadout(K.weapon, K.shield, K.offhand);
     if (this.def.helmet) this.attach(gearInstance(this.def.helmet, 0.42), this.vis.head, new THREE.Vector3(0, 0.1, 0.045), Math.PI);
     if (this.def.shoulder) this.attach(gearInstance('K_ShoulderPads', 0.46), this.vis.spine, new THREE.Vector3(0, 0.2, 0), Math.PI);
     this.c.anim.setLocomotion('Idle_Loop'); this.c.anim.setUpper('Sword_Idle');
@@ -175,13 +176,14 @@ export class Fighter {
   }
   special() {
     if (!this.canAct()) return false;
-    const sp = this.def.special;
+    const sp = this.specialId;
     if (sp === 'charge') { if (this.st < 25 || !this.shield) return false; this.spend(25); this.act = { type: 'charge', t: 0, dur: 0.9, done: false }; return true; }
     if (sp === 'feint') { // whip a cut from the side opposite the cursor
       const s = this.g.clone(); if (s.length() < 0.3) s.set(0.6, 0.7); this.cut(s.multiplyScalar(-1)); if (this.act) { this.act.wind *= 0.55; this.act.power *= 0.9; } return true;
     }
     if (sp === 'net' && !this.netGone) { this.netGone = true; this.spend(15); this.arena.throwNet?.(this); this.act = { type: 'recover', t: 0, dur: 0.45 }; this.fullAnim('Spell_Simple_Shoot', 1.3); return true; }
     if (sp === 'throw' && this.weaponId === 'hasta') { this.spend(15); this.arena.throwSpear?.(this); this.setLoadout('pugio', this.shieldId, null); this.act = { type: 'recover', t: 0, dur: 0.5 }; this.fullAnim('Spell_Simple_Shoot', 1.3); return true; }
+    if (sp === 'lunge') { if (this.st < 20) return false; this.thrust(); if (this.act) { this.act.power = 1.45; this.act.wind *= 1.4; this.act.lunge = true; this.spend(8); } return true; }
     if (sp === 'double' && this.blade2) { this.cut(); if (this.act) this.act.double = true; return true; }
     return false;
   }
@@ -223,14 +225,38 @@ export class Fighter {
     this.gV.x += (Math.random() - 0.5) * 6; this.gV.y += (Math.random() - 0.5) * 6;
     if (this.act && (this.act.type === 'cut' || this.act.type === 'thrust') && this.act.phase !== 'recover' && dmg > 9) this.act = null;
     if (this.poise < 0) { this.stagger(0.75); this.poise = 60; }
-    else if (!this.act || this.act.type === 'recover') this.c.anim.setUpper(h.zone === 'head' ? 'Hit_Head' : h.zone === 'larm' ? 'Hit_Shoulder_L' : h.zone === 'rarm' ? 'Hit_Shoulder_R' : h.zone === 'torso' ? 'Hit_Chest' : 'Hit_Stomach', { once: true, speed: 1.4 });
+    else this.flinchAt(h, dmg);
     if (h.push) this.vel.addScaledVector(h.push, 1);
     return dmg;
   }
   stagger(t) {
     if (!this.alive || this.down) return;
     this.act = { type: 'stagger', t: 0, dur: t }; this.blocking = false;
-    this.gT.set((Math.random() - 0.5) * 1.6, -0.6); this.c.anim.setUpper('Hit_Stomach', { once: true, speed: 1.1 });
+    this.gT.set((Math.random() - 0.5) * 1.6, -0.6); this.flinch = { t: 0, dur: Math.max(0.6, t), amt: 1.5, side: Math.random() - 0.5, head: false };
+  }
+  // Hit reaction: the torso snaps back (and twists away from the side that was struck), then settles into the stance again.
+  // Procedural on top of the current animation, so the sword stance never swaps for a square-on pose (that read as a spin).
+  flinchAt(h, dmg) {
+    const side = h.zone === 'larm' ? -1 : h.zone === 'rarm' ? 1 : h.zone === 'lleg' ? -0.5 : h.zone === 'rleg' ? 0.5 : (Math.random() - 0.5) * 0.8;
+    const amt = clamp(dmg / 12, 0.35, 1.2) * (h.blunt ? 1.25 : 1);
+    if (this.flinch && this.flinch.t < this.flinch.dur * 0.3 && this.flinch.amt >= amt) return;
+    this.flinch = { t: 0, dur: 0.42 + amt * 0.18, amt, side, head: h.zone === 'head', low: h.zone === 'lleg' || h.zone === 'rleg' };
+  }
+  applyFlinch(dt) {
+    const F = this.flinch; if (!F) return 0;
+    F.t += dt; const u = F.t / F.dur;
+    if (u >= 1) { this.flinch = null; return 0; }
+    const e = u < 0.14 ? Math.sin((u / 0.14) * Math.PI / 2) : Math.pow(1 - (u - 0.14) / 0.86, 2);
+    const B = this.bones, R = this.right(_x), amt = F.amt * e * (window.__flx || 1);
+    this.c.model.updateMatrixWorld(true);
+    const lean = F.low ? 0.3 : 0.55; // radians of back-lean at full strength, split over two spine bones
+    for (const bone of [B.spine2, B.spine]) {
+      if (!bone) continue;
+      _q.setFromAxisAngle(R, lean * amt * 0.5); rotWorld(bone, _q);
+      _q.setFromAxisAngle(UP, F.side * 0.35 * amt * 0.5); rotWorld(bone, _q);
+    }
+    if (B.head) { _q.setFromAxisAngle(R, (F.head ? 0.5 : 0.15) * amt); rotWorld(B.head, _q); }
+    return e * F.amt;
   }
   recoil(t = 0.35) { if (this.alive && !this.down) { this.act = { type: 'recoil', t: 0, dur: t }; this.gT.multiplyScalar(-0.3); this.gV.multiplyScalar(-0.5); } }
   entangle(t) { if (this.alive && !this.down) { this.act = { type: 'netted', t: 0, dur: t }; this.blocking = false; this.c.anim.setUpper('Push_Loop'); } }
@@ -265,7 +291,8 @@ export class Fighter {
 
     // guard cursor spring (a committed swing drives it directly)
     const a = this.act;
-    const omega = this.weapon.agility * this.stFactor / (this.armSlow || 1) * (this.dazed > 0 ? 0.6 : 1);
+    // the blade follows the mouse / blade pad closely (1.8x the old spring) so a fast flick is a fast slash
+    const omega = this.weapon.agility * 1.8 * this.stFactor / (this.armSlow || 1) * (this.dazed > 0 ? 0.6 : 1) * (this.st < 10 ? 0.7 : 1);
     if (a && (a.type === 'cut' || a.type === 'thrust')) { /* set in updateAct */ }
     else {
       const k = omega * omega, c = 2 * omega;
@@ -298,6 +325,7 @@ export class Fighter {
     if (a) {
       if (a.type === 'dodge') { mx = a.dx; mz = a.dz; sp = 6.6 * (1 - a.t / a.dur * 0.6); }
       else if (a.type === 'charge') { mx = 0; mz = 1; sp = 6.8; }
+      else if (a.lunge && a.phase === 'strike') { mx = 0; mz = 1; sp = 5.2; }
       else if (a.type === 'cut' || a.type === 'thrust') { sp *= a.phase === 'strike' ? 0.35 : 0.6; if (a.phase === 'strike') { mz = mz * 0.5 + 0.6; } }
       else if (a.type === 'stagger' || a.type === 'netted' || a.type === 'taunt') sp = a.type === 'netted' ? 0.6 : 0.5;
       else if (a.type === 'bind') sp *= 0.3;
@@ -385,6 +413,7 @@ export class Fighter {
       if (!A.upperOverride) A.setUpper('Sword_Idle');
     }
     A.update(dt);
+    const fl = this.applyFlinch(dt); this.flinchK = fl;
     // arms: IK toward the weapon hand target and the shield / off-hand target
     const want = full || this.down || (a && a.type === 'bind') ? 0 : 1;
     this.ikW = damp(this.ikW, want, 14, dt);
@@ -417,6 +446,7 @@ export class Fighter {
     dl.normalize();
     const k = 1 - Math.exp(-(a && a.phase === 'strike' ? 40 : 18) * dt);
     this.dirL.lerp(dl, k).normalize();
+    if (this.flinchK) { hl.z -= 0.12 * this.flinchK; hl.y -= 0.05 * this.flinchK; }
     this.handR = this.toWorld(hl, this.handR || new THREE.Vector3());
     this.poleR = this.toWorld(_p.set(0.75, 0.75, -0.25), this.poleR || new THREE.Vector3());
     // off hand

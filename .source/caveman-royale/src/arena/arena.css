@@ -115,3 +115,17 @@
 #arena-select .go { display: block; margin: 12px auto 0; padding: 14px 40px; border: 0; border-radius: 10px; background: #8e1b1b; color: #fff; font-weight: 900; font-size: 20px; letter-spacing: .1em; cursor: pointer; box-shadow: 0 4px 0 #3e0a0a; }
 #arena-select .back { background: none; border: 0; color: #f6ecd8; text-decoration: underline; cursor: pointer; display: block; margin: 8px auto 0; }
 #arena-select .load { text-align: center; margin-top: 10px; min-height: 20px; font-size: 14px; }
+
+#arena-hud .ah-bracket { min-width: min(760px, 96vw); }
+#arena-hud .bk { display: flex; gap: 10px; align-items: stretch; overflow-x: auto; }
+#arena-hud .bk-col { flex: 1; min-width: 120px; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; }
+#arena-hud .bk-col h3 { margin: 0 0 4px; font-size: 13px; text-align: center; color: #e6c47e; letter-spacing: .05em; text-transform: uppercase; }
+#arena-hud .bk-pair { display: flex; flex-direction: column; gap: 3px; border-right: 2px solid rgba(255,220,160,.35); padding-right: 6px; }
+#arena-hud .bk-cell { background: rgba(0,0,0,.28); border-radius: 6px; padding: 4px 7px; font-size: 13px; font-weight: 700; }
+#arena-hud .bk-cell small { display: block; font-weight: 400; font-size: 11px; opacity: .7; }
+#arena-hud .bk-cell.me { background: rgba(255,210,120,.3); color: #fff3cf; }
+#arena-hud .bk-cell.lost { opacity: .45; text-decoration: line-through; }
+#arena-hud .bk-cell.tbd, #arena-hud .bk-cell.bye { opacity: .4; font-weight: 400; text-align: center; }
+@media (max-height: 500px) { #arena-hud .bk-cell { padding: 2px 5px; font-size: 11px; } #arena-hud .bk-col h3 { font-size: 11px; } }
+#arena-hud .ah-panel { z-index: 30; }
+@media (max-height: 500px) { #arena-hud .ah-bracket { padding: 8px 12px; } #arena-hud .ah-bracket h2 { margin: 0 0 4px; font-size: 18px; } #arena-hud .bk-cell small { display: none; } #arena-hud .bk-col { gap: 4px; } #arena-hud .ah-bracket p { margin: 4px 0; } #arena-hud .ah-bracket button { padding: 8px; margin-top: 4px; } }

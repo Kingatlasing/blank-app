@@ -29,7 +29,8 @@ export function loadArenaAssets(onProgress) {
   manager.onProgress = (url, n, total) => onProgress?.(n / total, url);
   const L = new GLTFLoader(manager);
   const jobs = [];
-  for (const n of BUILD) jobs.push(L.loadAsync(`${M}${n}.glb`).then((g) => { AA.build[n] = bake(g.scene, { recenter: n !== 'colosseum' }); }));
+  const lite = matchMedia('(pointer: coarse)').matches || innerWidth * devicePixelRatio < 1300;
+  for (const n of BUILD) jobs.push(L.loadAsync(`${M}${n === 'colosseum' && lite ? 'colosseum_lite' : n}.glb`).then((g) => { AA.build[n] = bake(g.scene, { recenter: n !== 'colosseum' }); }));
   for (const n of CROWD) jobs.push(L.loadAsync(`${M}${n}.glb`).then((g) => { AA.crowd[n] = bake(g.scene, { recenter: false, doubleSide: true }); }));
   for (const [n, fix] of Object.entries(GEAR)) jobs.push(L.loadAsync(`${M}${n}.glb`).then((g) => { AA.gear[n] = prop(g.scene, fix); }));
   for (const n of BEASTS) jobs.push(L.loadAsync(`${R}${n}.glb`).then((g) => { AA.beasts[n] = beast(g); }));
@@ -63,7 +64,15 @@ function bake(obj, { recenter = true, doubleSide = false } = {}) {
   const box = new THREE.Box3();
   obj.traverse((m) => {
     if (!m.isMesh) return;
-    const g = m.geometry.clone(); g.applyMatrix4(m.matrixWorld);
+    const g = m.geometry.clone();
+    // quantized meshes (int16 positions, int8 normals) must be widened to floats before baking the node transform in
+    for (const k of Object.keys(g.attributes)) {
+      const at = g.attributes[k]; if (at.array instanceof Float32Array && !at.isInterleavedBufferAttribute) continue;
+      const f = new Float32Array(at.count * at.itemSize);
+      for (let i = 0; i < at.count; i++) for (let c = 0; c < at.itemSize; c++) f[i * at.itemSize + c] = at.getComponent(i, c);
+      g.setAttribute(k, new THREE.BufferAttribute(f, at.itemSize));
+    }
+    g.applyMatrix4(m.matrixWorld);
     if (!g.attributes.normal) g.computeVertexNormals();
     g.computeBoundingBox(); box.union(g.boundingBox);
     for (const mat of [].concat(m.material)) parts.push({ geometry: g, material: matte(mat, doubleSide), name: mat.name || m.name });
