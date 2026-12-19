@@ -1,6 +1,6 @@
 // Coliseum mode: one full day of games, played back to back.
 //   Pompa (parade, cutscene) -> Venatio (morning hunt in a forest raised from the hypogeum) ->
-//   Ludi meridiani (midday: the condemned get only sticks, spike traps and a horned beast) ->
+//   Ludi meridiani (midday: the condemned get only sticks, spike traps and a bull) ->
 //   Proelium or Naumachia (battle re-enactment, sometimes on a flooded floor with boats) ->
 //   Munera (afternoon pair duels, classic matchups, the crowd decides mercy) -> Victor's ceremony.
 // After every event there is a standings table; points come from survival, health left, kills, beasts,
@@ -12,7 +12,7 @@ import { Beast } from './beasts.js';
 import { Brain } from './ai.js';
 import { CLASSES, CLASS_IDS, NAMES, DIFFICULTY, WEAPONS, BEASTS } from './classes.js';
 import { ZONE_MULT, segShield, segSegDist } from './combat.js';
-import { AA, gearInstance } from './arenaAssets.js';
+import { AA, gearInstance, buildMesh } from './arenaAssets.js';
 import { ArenaHUD } from './hud.js';
 import { ArenaSound } from './sound.js';
 import { profile, saveProfile } from '../save.js';
@@ -36,7 +36,7 @@ function buildSchedule(rng) {
     { kind: 'venatio', name: 'Venatio', sub: 'The Morning Hunt', dur: 150,
       text: 'The floor has become a forest. Beasts rise from the hypogeum. Hunt them, and stay alive until the horn.' },
     { kind: 'meridiani', name: 'Ludi Meridiani', sub: 'The Midday Condemned', dur: 80,
-      text: 'At noon the condemned fight with sticks. Spikes spring from the sand and the horned beast is loose. Every fighter for himself.' },
+      text: 'At noon the condemned fight with sticks. Spikes spring from the sand and a bull is loose. Every fighter for himself.' },
     naval
       ? { kind: 'naumachia', name: 'Naumachia', sub: 'The Sea Battle', dur: 150, naval: true,
         text: 'The arena is flooded. Two fleets meet. Fight from the boats, and sink the other side.' }
@@ -438,15 +438,13 @@ export class Arena {
   // ---------------- projectiles: nets and thrown spears ----------------
   throwNet(f) {
     const L = f.lock; const dir = L ? _a.subVectors(L.isBeast ? L.pos : L.chest(_b), f.chest(_c)).normalize() : f.fwd(_a);
-    const obj = new THREE.Group();
-    for (const p of AA.build.Arch_bars.parts) { const m = new THREE.Mesh(p.geometry, new THREE.MeshStandardMaterial({ color: 0xb59b6a, roughness: 0.9 })); obj.add(m); }
-    obj.scale.set(0.5, 0.42, 3); this.scene.add(obj);
+    const obj = buildMesh('net', 0.75 / Math.max(0.01, AA.build.net?.size.x || 1)); this.scene.add(obj);
     this.projectiles.push({ kind: 'net', owner: f, obj, pos: f.chest(new THREE.Vector3()).addScaledVector(f.fwd(_d), 0.5), vel: dir.clone().multiplyScalar(11).add(_b.set(0, 2.5, 0)), t: 0 });
     this.sound('swing', f);
   }
   throwSpear(f) {
     const L = f.lock; const dir = L ? _a.subVectors(L.isBeast ? _b.copy(L.pos).setY(L.height * 0.5) : L.chest(_b), f.chest(_c)).normalize() : f.fwd(_a);
-    const obj = gearInstance('Spear', 2.1); this.scene.add(obj);
+    const obj = gearInstance('spear', 2.1); this.scene.add(obj);
     this.projectiles.push({ kind: 'spear', owner: f, obj, pos: f.chest(new THREE.Vector3()).add(_b.set(0, 0.3, 0)), vel: dir.clone().multiplyScalar(24).add(_b.set(0, 2.2, 0)), t: 0 });
     this.sound('swing', f);
   }
@@ -475,7 +473,7 @@ export class Arena {
         if (p.kind === 'net') {
           const proof = o.def.netProof || 0;
           o.entangle(2.6 * (1 - proof)); this.floater(o, 'Netted!', '#c8f7a0'); p.owner.favor += 3;
-          p.stuck = true; p.on = o; p.life = 2.6 * (1 - proof); p.obj.scale.set(0.45, 0.6, 0.45); p.obj.rotation.set(0, 0, 0);
+          p.stuck = true; p.on = o; p.life = 2.6 * (1 - proof); p.obj.scale.setScalar(1.1 / Math.max(0.01, AA.build.net?.size.x || 1)); p.obj.rotation.set(0, 0, 0);
           this.sound('cloth', o);
         } else {
           o.lastHitBy = p.owner;
@@ -614,8 +612,8 @@ export class Arena {
       C.forest(rng); ring(ins, 0.72);
       ev.waves = [
         { at: 4, beasts: ['boar', 'boar', 'wolf', 'wolf', 'wolf'] },
-        { at: 38, beasts: ['aurochs', 'raptor', 'raptor', 'wolf', 'boar'] },
-        { at: 80, beasts: ['trex', 'raptor', 'raptor'] },
+        { at: 38, beasts: ['lion', 'lion', 'wolf', 'wolf', 'boar'] },
+        { at: 80, beasts: ['bear', 'lion', 'wolf'] },
       ];
       ev.next = 0; this.beastScale = this.opts.difficulty === 'tiro' ? 0.8 : this.opts.difficulty === 'primus' ? 1.2 : 1;
     } else if (ev.kind === 'meridiani') {
@@ -634,7 +632,7 @@ export class Arena {
       const place = (list, side) => list.forEach((f, k) => {
         const z = (k - (list.length - 1) / 2) * 2.2;
         const deck = ev.kind === 'naumachia' ? C.platforms[side < 0 ? 0 : 1] : null;
-        f.pos.set(side * (ev.kind === 'naumachia' ? 11 : 13), deck ? deck.top : 0, deck ? clamp(z, -3.5, 3.5) : z); f.vel.set(0, 0, 0);
+        f.pos.set(deck ? deck.x : side * 13, deck ? deck.top : 0, deck ? clamp(z * 0.8, -6, 6) : z); f.vel.set(0, 0, 0);
         f.yaw = side < 0 ? -Math.PI / 2 : Math.PI / 2;
       });
       place(red, -1); place(blue, 1);
@@ -664,8 +662,8 @@ export class Arena {
         this.beasts.push(b);
         this.fxDust(pos, big ? 3 : 1.2);
       });
-      this.feed(w.beasts.includes('trex') ? 'Something huge rises from below...' : w.beasts.includes('bull') ? 'The horned beast is loose!' : 'More beasts rise from the hypogeum!');
-      if (ev.next === ev.waves.length && w.beasts.includes('trex')) this.hud.banner('THE TYRANT LIZARD', 'A beast from the far provinces. Keep your distance and strike its flanks.', 3);
+      this.feed(w.beasts.includes('bear') ? 'Something huge rises from below...' : w.beasts.includes('bull') ? 'The bull is loose!' : 'More beasts rise from the hypogeum!');
+      if (ev.next === ev.waves.length && w.beasts.includes('bear')) this.hud.banner('THE GREAT BEAR', 'Brought from the northern forests. Keep your distance and strike its flanks.', 3);
       this.sound('roar');
       this.cheerPulse(0.5);
     }
@@ -955,7 +953,7 @@ export class Arena {
           for (const f of this.fighters) { const show = f === champ; f.benched = !show; f.c.root.visible = show; f.gear.visible = show; }
           champ.pos.set(0, 0, -ARENA.b + 4); champ.yaw = 0; champ.act = null; champ.down = false;
           champ.c.anim.playFull('Celebration', { once: false }); champ.fullT = 1e9;
-          this.colosseum.hostPose('Male_Standing_Waving'); this.cheerBase = 1; this.sound('crowd'); this.fxPetals();
+          this.colosseum.hostPose('salute'); this.cheerBase = 1; this.sound('crowd'); this.fxPetals();
         },
         cam: (k) => { const a = -1.2 + k * 1.6; return [v(Math.sin(a) * 4.5, 1.8 + k, -ARENA.b + 4 + Math.cos(a) * 4.5), v(0, 1.3, -ARENA.b + 4)]; } },
     ];

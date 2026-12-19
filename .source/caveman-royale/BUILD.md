@@ -5,7 +5,7 @@ The models, textures and sounds are not copied here; they live once, in `caveman
 
 ```
 cd .source/caveman-royale
-mkdir -p public && rsync -a --exclude 'index-*' --exclude 'arena-*' ../../caveman-royale/assets/ public/assets/
+mkdir -p public/assets && cp -r ../../caveman-royale/assets/. public/assets/ && rm -f public/assets/index-* public/assets/arena-*
 npm install
 npm run dev      # play at the printed localhost link
 npm run build    # then copy dist/ over ../../caveman-royale/ (delete the old index-*.js/css and arena-*.js/css first)

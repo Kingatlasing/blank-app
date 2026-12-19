@@ -60,7 +60,7 @@ export class Fighter {
     this.attachments = [];
     this.gear = new THREE.Group(); arena.scene.add(this.gear);
     this.setLoadout(this.def.weapon, this.def.shield, this.def.offhand);
-    if (this.def.helmet) this.attach(gearInstance(this.def.helmet, 0.34), this.vis.head, new THREE.Vector3(0, 0.11, 0.015), Math.PI);
+    if (this.def.helmet) this.attach(gearInstance(this.def.helmet, 0.42), this.vis.head, new THREE.Vector3(0, 0.1, 0.045), Math.PI);
     if (this.def.shoulder) this.attach(gearInstance('K_ShoulderPads', 0.46), this.vis.spine, new THREE.Vector3(0, 0.2, 0), Math.PI);
     this.c.anim.setLocomotion('Idle_Loop'); this.c.anim.setUpper('Sword_Idle');
   }

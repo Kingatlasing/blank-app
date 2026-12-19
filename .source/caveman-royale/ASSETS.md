@@ -46,7 +46,7 @@ Quaternius stand-ins. The loader stands each model upright with its heavy end on
 on the ground as the fallen sticks you pick up (`assets.js` → `LYING`), in place of the shrunken dead tree.
 
 Still waiting on Meshy (the Meshy site could not be reached from the cloud workspace on Dec 18): leafy jungle and forest
-trees, plants, rocks and stones, the campfire, waterskin/canteen and dart, and Meshy-only pieces for the Colosseum.
+trees, plants, rocks and stones, and the campfire, waterskin/canteen and dart. (The Colosseum went all-Meshy in PR 11.)
 Put tree and plant models in `public/assets/meshy/nature/` named `M_<name>__h<height in metres>.glb` and add the names to
 the island lists in `biomes.js`; the loader already handles that naming and skips any that are missing.
 
