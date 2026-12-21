@@ -8,3 +8,8 @@ No art in this game is drawn in code. Every model and picture comes from these s
 - **Unit and champion pictures (`assets/icons`):** snapshots rendered from the models above.
 - **Title art and the nine god power icons (`assets/art`):** made with ChatGPT image generation.
 - **Ground colour:** the grass colour from the ruins pack's own material file.
+
+## Online play
+
+- Players connect directly to each other (WebRTC) through PeerJS (MIT licence) and its free public connection broker. No account or game server is needed.
+- The player who makes the room runs the battle; the other player sends their moves and sees the battle as it happens.

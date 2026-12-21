@@ -16,6 +16,7 @@ export class View {
     this.scene.add(new THREE.HemisphereLight(0xeef4ff, 0x4a5a30, 1.9)); const sun = new THREE.DirectionalLight(0xfff0d8, 2.4); sun.position.set(-30, 50, 20); this.scene.add(sun);
     this.units = new Map(); this.fx = []; this.ringGeo = new THREE.RingGeometry(0.34, 0.44, 20).rotateX(-Math.PI / 2); this.plane = new THREE.PlaneGeometry(1, 1);
   }
+  tc(t) { return t === 2 || t == null ? TEAMC[2] : t === this.team ? TEAMC[0] : TEAMC[1]; } // you are always blue
   resize() { const w = this.canvas.clientWidth, h = this.canvas.clientHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   inst(name, list, scale = 1) { // many copies of one kit model in one draw call
     const parts = pieceParts(name); if (!parts.length || !list.length) return null; const geos = [], mats = [];
@@ -45,7 +46,7 @@ export class View {
     this.selRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe060, transparent: true, opacity: 0.8, depthWrite: false })); this.selRing.visible = false; this.selRing.position.y = 0.08; world.add(this.selRing);
     const h = W.teams[team].home; this.camT.x = this.camC.x = h.x; this.camT.z = this.camC.z = h.z;
   }
-  flag(team) { const f = piece('Flag_Wall', 1); f.traverse(o => { if (o.isMesh && o.material.name === 'Flag') { o.material = o.material.clone(); o.material.color.set(TEAMC[team]).multiplyScalar(0.55); } }); return f; }
+  flag(team) { const f = piece('Flag_Wall', 1); f.traverse(o => { if (o.isMesh && o.material.name === 'Flag') { o.material = o.material.clone(); o.material.color.set(this.tc(team)).multiplyScalar(0.55); } }); return f; }
   temple(team) {
     const g = new THREE.Group();
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const f = piece('Floor_SquareLarge', 1); f.position.set(i * 2, 0, j * 2); g.add(f); }
@@ -60,9 +61,9 @@ export class View {
   tower(team) { const g = new THREE.Group(); const c = piece('Column_Round', 1.1); g.add(c); const top = piece('Floor_SquareLarge', 0.8); top.position.y = 4.4; g.add(top); const t = piece('Torch', 1.4); t.position.y = 4.5; g.add(t); const f = this.flag(team); f.position.set(0, 1.4, 0.4); g.add(f); return g; }
   unitObj(u) {
     const pup = new Puppet(u.kind); const g = new THREE.Group(); g.add(pup.root); const d = defs[u.kind];
-    const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: TEAMC[u.team], transparent: true, opacity: 0.9, depthWrite: false })); ring.position.y = 0.05; ring.scale.setScalar(u.champ ? 2.4 : Math.max(1.1, d.h * 0.9)); g.add(ring);
+    const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: this.tc(u.team), transparent: true, opacity: 0.9, depthWrite: false })); ring.position.y = 0.05; ring.scale.setScalar(u.champ ? 2.4 : Math.max(1.1, d.h * 0.9)); g.add(ring);
     const bar = new THREE.Group(); const bg = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ color: 0x000000, depthTest: false, transparent: true, opacity: 0.6 })); bg.scale.set(u.champ ? 1.6 : 0.9, 0.12, 1); bar.add(bg);
-    const fg = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ color: TEAMC[u.team], depthTest: false })); fg.scale.set(bg.scale.x - 0.04, 0.08, 1); fg.position.z = 0.001; bar.add(fg); bg.renderOrder = 10; fg.renderOrder = 11; bar.position.y = d.h + (u.flying ? 1.6 : 0.35); g.add(bar);
+    const fg = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ color: this.tc(u.team), depthTest: false })); fg.scale.set(bg.scale.x - 0.04, 0.08, 1); fg.position.z = 0.001; bar.add(fg); bg.renderOrder = 10; fg.renderOrder = 11; bar.position.y = d.h + (u.flying ? 1.6 : 0.35); g.add(bar);
     const sack = piece('Coin_Pile', 4); sack.position.set(0, d.h * 0.9, 0); sack.visible = false; g.add(sack);
     return { g, pup, ring, bar, fg, bgW: bg.scale.x, sack, lx: u.x, lz: u.z, spd: 0, team: u.team };
   }
@@ -108,7 +109,7 @@ export class View {
     this.syncUnits(dt);
     for (const f of this.fx) { f.t -= dt; const k = 1 - f.t / f.max; if (f.from) f.o.position.set(f.from[0] + (f.to[0] - f.from[0]) * k, f.from[1] + (f.to[1] - f.from[1]) * k + Math.sin(k * Math.PI) * 0.8, f.from[2] + (f.to[2] - f.from[2]) * k); if (f.grow) { f.o.scale.setScalar(0.2 + f.grow * k); f.o.material.opacity = 1 - k; } if (f.pop && f.max < 10) f.o.scale.setScalar(Math.min(1, (f.max - f.t) * 4) * Math.min(1, f.t * 3)); if (f.t <= 0) { this.scene.remove(f.o); if (f.own) f.o.geometry.dispose(); } }
     this.fx = this.fx.filter(f => f.t > 0);
-    W.shrines.forEach((s, i) => { const r = this.smesh[i].userData.ring; r.material.color.set(s.own >= 0 ? TEAMC[s.own] : s.cap < 0 ? 0x9cd0ff : s.cap > 0 ? 0xffb0a0 : 0xffffff); r.scale.setScalar(0.6 + 0.4 * (s.own >= 0 ? 1 : Math.abs(s.cap))); });
+    W.shrines.forEach((s, i) => { const r = this.smesh[i].userData.ring; r.material.color.set(s.own >= 0 ? this.tc(s.own) : s.cap < 0 ? 0x9cd0ff : s.cap > 0 ? 0xffb0a0 : 0xffffff); r.scale.setScalar(0.6 + 0.4 * (s.own >= 0 ? 1 : Math.abs(s.cap))); });
     W.mines.forEach((m, i) => { const s = 0.35 + 0.65 * Math.min(1, m.gold / 4000); this.mmesh[i].scale.set(s, s, s); this.mmesh[i].visible = m.gold > 0; });
     for (const b of W.builds) { const g = this.bmesh.get(b.id); if (g && !b.dead) g.position.y = b.hitT > 0 ? Math.sin(W.time * 60) * 0.03 : 0; if (b.hitT > 0) b.hitT -= dt; }
     if (follow) { this.camT.x = follow.x; this.camT.z = follow.z + 2; }

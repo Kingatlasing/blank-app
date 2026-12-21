@@ -7,3 +7,8 @@ No art in this game is drawn in code. Every model and picture comes from these s
 - **Dungeon pieces (walls, floors, traps, doors, gold, furniture):** Quaternius, "Modular Dungeon" pack (May 2019), CC0 1.0. OBJ files converted to one compressed GLB (`assets/models/dungeon_kit.glb`), colours taken from the pack's own material files.
 - **Item pictures (`assets/icons`):** snapshots of the models above, rendered from the models themselves.
 - **Title art (`assets/art/delvewar_title.jpg`):** made with ChatGPT image generation.
+
+## Online play
+
+- Players connect directly to each other (WebRTC) through PeerJS (MIT licence) and its free public connection broker. No account or game server is needed.
+- The player who makes the room runs the battle; the other player sends their moves and sees the battle as it happens.

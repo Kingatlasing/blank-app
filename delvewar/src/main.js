@@ -6,6 +6,8 @@ import { TILE, DIGGABLE, CREATURES, DRAFTABLE, ROOMS, ROOM_ORDER, TRAPS, TRAP_OR
 import * as Home from './home.js';
 import { sfx, unlockAudio } from './audio.js';
 import { loadAll } from './assets.js';
+import { Net, newCode } from './net.js';
+import { Sender, applySnap, smooth, GUEST_ACTIONS } from './online.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -15,7 +17,7 @@ const PHASE_TIPS = { build: 'Dig, build rooms and traps. The seal opens when the
 
 export const G = {
   W: null, view: null, ais: [], team: 0, tool: 'hand', sub: null, screen: 'menu', level: 'normal', ranked: false, series: null,
-  acc: 0, last: 0, paused: false, mode: 'match', handSel: -1, feed: [], hudT: 0, prof: null,
+  acc: 0, last: 0, paused: false, net: null, role: null, outEv: [], snapT: 0, inT: 0, remoteCtrl: {}, readies: [0, 0], oppDraft: null, myDraft: null, mode: 'match', handSel: -1, feed: [], hudT: 0, prof: null,
 };
 
 // ---------- boot ----------
@@ -39,11 +41,13 @@ export function showMenu() {
     <div class="tag">Dig a dungeon, trap it, raise monsters, then raid your rival while they raid you. Three stars for a total wipe.</div>
     <div class="pill">${lg.name} league · ${P.trophies} trophies · ${'★'.repeat(Math.min(3, P.streak))} ${P.streak > 1 ? P.streak + ' win streak' : ''}</div>
     <div class="seg" id="lvl">${['easy', 'normal', 'hard'].map(l => `<button data-l="${l}" class="${G.level === l ? 'on' : ''}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>
-    <button class="btn gold" id="mQuick">Quick Match vs AI</button>
+    <button class="btn gold" id="mOnline">⚔ Play online</button>
+    <button class="btn" id="mQuick">Quick Match vs AI</button>
     <button class="btn" id="mRanked">Ranked: best of 3</button>
     <button class="btn" id="mHome">My Dungeon (home base and raids)</button>
     <button class="btn" id="mHelp">How to play</button>
-    <div class="tag" style="font-size:13px">Online play against people comes next. For now your rival is a keeper AI.</div>`;
+    <div class="tag" style="font-size:13px">Online: battle a real keeper with a quick match or a room code for a friend.</div>`;
+  $('mOnline').onclick = () => { unlockAudio(); onlineMenu(); };
   $('lvl').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; G.level = b.dataset.l; showMenu(); };
   $('mQuick').onclick = () => { unlockAudio(); G.ranked = false; G.series = null; startDraft(); };
   $('mRanked').onclick = () => { unlockAudio(); G.ranked = true; G.series = { wins: [0, 0], game: 1 }; startDraft(); };
@@ -68,7 +72,7 @@ function showHelp() {
 function startDraft() {
   show('draft');
   const pool = DRAFTABLE.slice(); const st = { bans: [null, null], picks: [[], []], step: 0 };
-  const order = ['b0', 'b1', 'p0', 'p1', 'p1', 'p0', 'p0', 'p1', 'p1', 'p0', 'p0', 'p1', 'p1', 'p0'];
+  const order = G.net ? ['b0', 'p0', 'p0', 'p0', 'p0', 'p0', 'p0'] : ['b0', 'b1', 'p0', 'p1', 'p1', 'p0', 'p0', 'p1', 'p1', 'p0', 'p0', 'p1', 'p1', 'p0'];
   const taken = () => new Set([...st.bans.filter(Boolean), ...st.picks[0], ...st.picks[1]]);
   const aiChoose = (ban) => {
     const free = pool.filter(k => !taken().has(k));
@@ -85,23 +89,24 @@ function startDraft() {
       <div class="row"><button class="btn small" id="dAuto">Auto-pick for me</button><button class="btn small" id="dBack">Back</button></div>`;
     $('draft').querySelector('.grid').onclick = (e) => { const b = e.target.closest('.cr'); if (!b) return; const k = b.dataset.k; const c = order[st.step]; if (taken().has(k)) return;
       if (c === 'b0') { st.bans[0] = k; st.step++; } else if (c === 'p0') { st.picks[0].push(k); st.step++; } else return; sfx('click'); advance(); };
-    $('dAuto').onclick = () => { while (order[st.step]) { const c = order[st.step]; const k = aiChoose(c[0] === 'b'); if (c[0] === 'b') st.bans[+c[1]] = k; else st.picks[+c[1]].push(k); st.step++; } render(); setTimeout(() => startMatch(st.picks), 400); };
-    $('dBack').onclick = showMenu;
+    $('dAuto').onclick = () => { while (order[st.step]) { const c = order[st.step]; const k = aiChoose(c[0] === 'b'); if (c[0] === 'b') st.bans[+c[1]] = k; else st.picks[+c[1]].push(k); st.step++; } render(); setTimeout(() => G.net ? draftDone(st) : startMatch(st.picks), 400); };
+    $('dBack').onclick = () => { if (G.net) { G.net.close(); G.net = null; G.role = null; } showMenu(); };
   };
-  const advance = () => { render(); const c = order[st.step]; if (!c) { setTimeout(() => startMatch(st.picks), 600); return; } if (c.endsWith('1')) setTimeout(() => { const k = aiChoose(c[0] === 'b'); if (c[0] === 'b') st.bans[1] = k; else st.picks[1].push(k); st.step++; advance(); }, 450); };
+  const advance = () => { render(); const c = order[st.step]; if (!c) { setTimeout(() => G.net ? draftDone(st) : startMatch(st.picks), 600); return; } if (c.endsWith('1')) setTimeout(() => { const k = aiChoose(c[0] === 'b'); if (c[0] === 'b') st.bans[1] = k; else st.picks[1].push(k); st.step++; advance(); }, 450); };
   advance();
 }
 
 // ---------- match ----------
-function startMatch(picks) {
-  const W = new World({ seed: (Math.random() * 1e9) | 0 });
+function startMatch(picks, online) {
+  const W = new World({ seed: online ? online.seed : (Math.random() * 1e9) | 0 });
   W.buildMatchMap();
   W.phases = [['build', 150], ['clash', 150], ['rebuild', 45], ['final', 120]]; W.setPhase('build', 150);
   W.teams[0].draft.push(...picks[0]); W.teams[1].draft.push(...picks[1]);
   // home creature levels show as looks only (match play stays fair)
-  G.mode = 'match'; G.team = 0; G.ais = [new KeeperAI(W, 1, G.level)];
+  G.mode = 'match'; G.team = online ? online.me : 0; G.ais = online ? [] : [new KeeperAI(W, 1, G.level)]; G.readies = [0, 0]; G.outEv = []; G.sender = new Sender(); G.remoteCtrl = {};
+  if (G.role === 'guest') wrapGuest(W);
   beginWorld(W);
-  W.say(0, 'start'); note('Dig toward the middle lane. Build a Treasury, a Lair, and the rooms your picks need.');
+  if (!online) W.say(0, 'start'); note('Dig toward the middle lane. Build a Treasury, a Lair, and the rooms your picks need.');
 }
 export function beginWorld(W) {
   G.W = W; G.view.setWorld(W, G.team); G.tool = 'hand'; G.sub = null; G.feed = []; $('feed').innerHTML = ''; G.handSel = -1;
@@ -298,14 +303,14 @@ function updateHud(dt) {
   if (G.mode === 'match') {
     $('phase').innerHTML = `${PHASE_NAMES[W.phase] || W.phase} ${fmt(W.phaseLeft)}<small>${G.ranked ? `Ranked game ${G.series.game} · ${G.series.wins[0]}-${G.series.wins[1]}` : 'Round ' + (W.phaseIdx + 1) + ' of 4'}</small>`;
     $('ready').classList.toggle('hidden', !(W.phase === 'build' || W.phase === 'rebuild'));
-    const st = (a) => '★'.repeat(W.stars(a)) + '☆'.repeat(3 - W.stars(a));
-    $('score').innerHTML = `<div class="sr"><span style="color:var(--blue)">You</span><span class="stars">${st(0)}</span></div><div class="sr"><span>${Math.round(W.destruction(1) * 100)}% wrecked</span><span>💰${Math.round(T.stats.stolen)} ☠${T.stats.kills}</span></div><div class="sr" style="margin-top:3px"><span style="color:var(--red)">Rival</span><span class="stars">${st(1)}</span></div><div class="sr"><span>${Math.round(W.destruction(0) * 100)}% wrecked</span><span>💰${Math.round(W.teams[1].stats.stolen)} ☠${W.teams[1].stats.kills}</span></div>`;
+    const st = (a) => '★'.repeat(W.stars(a)) + '☆'.repeat(3 - W.stars(a)); const op = 1 - tm;
+    $('score').innerHTML = `<div class="sr"><span style="color:var(--blue)">You</span><span class="stars">${st(tm)}</span></div><div class="sr"><span>${Math.round(W.destruction(op) * 100)}% wrecked</span><span>💰${Math.round(T.stats.stolen)} ☠${T.stats.kills}</span></div><div class="sr" style="margin-top:3px"><span style="color:var(--red)">Rival</span><span class="stars">${st(op)}</span></div><div class="sr"><span>${Math.round(W.destruction(tm) * 100)}% wrecked</span><span>💰${Math.round(W.teams[op].stats.stolen)} ☠${W.teams[op].stats.kills}</span></div>`;
   } else Home.hud(G, api);
   if (!$('army').classList.contains('hidden')) renderArmy();
   renderHand(); drawMini();
   if (tipT > 0) { tipT -= 0.2; if (tipT <= 0) $('tip').classList.add('hidden'); }
 }
-$('ready').onclick = () => { const W = G.W; if (!W || G.mode !== 'match') return; if (W.phase === 'build' || W.phase === 'rebuild') { W.phaseLeft = Math.min(W.phaseLeft, 3); note('Ready! The rival keeper is ready too.'); sfx('click'); } };
+$('ready').onclick = () => { const W = G.W; if (!W || G.mode !== 'match') return; if (G.net && (W.phase === 'build' || W.phase === 'rebuild')) { if (G.role === 'guest') G.net.send({ t: 'ready' }); else readyUp(0); note('Ready! Waiting for your rival.'); sfx('click'); return; } if (W.phase === 'build' || W.phase === 'rebuild') { W.phaseLeft = Math.min(W.phaseLeft, 3); note('Ready! The rival keeper is ready too.'); sfx('click'); } };
 function drawMini() {
   const W = G.W, c = $('mini'); if (!c || c.offsetParent === null) return; const g = c.getContext('2d'); const sx = c.width / W.W, sz = c.height / W.H; const tm = G.team;
   g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
@@ -326,7 +331,7 @@ function handleEvents() {
       case 'note': if (e.team === tm) note(e.text); break;
       case 'say': if (e.team === tm || e.team === undefined) note(e.text, true); break;
       case 'phase': note(`${PHASE_NAMES[e.phase] || e.phase}: ${PHASE_TIPS[e.phase] || ''}`); sfx(e.phase === 'clash' || e.phase === 'final' ? 'horn' : 'bell'); buildSub(); renderArmy(); break;
-      case 'over': if (G.mode === 'match') setTimeout(() => finishMatch(false), 1200); else Home.onOver(G, api, e.result); break;
+      case 'over': if (G.mode === 'match') setTimeout(() => finishMatch(false, e.result), 1200); else Home.onOver(G, api, e.result); break;
       case 'hit': if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))] && Math.random() < 0.3) sfx('hit'); break;
       case 'death': if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))]) sfx('die'); break;
       case 'stolen': if (e.team === tm) { sfx('coin'); note(`Your raiders brought home ${Math.round(e.amt)} gold!`); } else note(`The rival stole ${Math.round(e.amt)} of your gold.`); break;
@@ -342,9 +347,12 @@ function handleEvents() {
 }
 
 // ---------- results ----------
-function finishMatch(quit) {
+function finishMatch(quit, given) {
   const W = G.W; if (!W || G.screen !== 'hud' || G.mode !== 'match') return;
-  const r = W.result(); if (quit) { r.winner = 1; r.why = 'you left'; }
+  const me = G.team; let r = given ? JSON.parse(JSON.stringify(given)) : W.result(); if (quit) { r.winner = 1 - me; r.why = 'you left'; }
+  if (G.net && quit) G.net.send({ t: 'quit' });
+  if (me === 1) { r = { ...r, winner: r.winner < 0 ? r.winner : 1 - r.winner, stars: [r.stars[1], r.stars[0]], pct: [r.pct[1], r.pct[0]], stolen: [r.stolen[1], r.stolen[0]], kills: [r.kills[1], r.kills[0]] }; }
+  if (G.net) { const n = G.net; setTimeout(() => n.close(), 600); G.net = null; G.role = null; G.ranked = true; G.series = G.series || { wins: [0, 0], game: 1 }; }
   const won = r.winner === 0; const P = G.prof;
   const reward = Home.matchRewards(P, r, G.ranked, W);
   if (G.ranked && G.series) { if (r.winner >= 0) G.series.wins[r.winner]++; }
@@ -378,7 +386,9 @@ function loop(now) {
     if (!possessed()) { const s = G.view.camT.dist * 0.9 * dt; if (keys.has('w') || keys.has('arrowup')) G.view.camT.z -= s; if (keys.has('s') || keys.has('arrowdown')) G.view.camT.z += s; if (keys.has('a') || keys.has('arrowleft')) G.view.camT.x -= s; if (keys.has('d') || keys.has('arrowright')) G.view.camT.x += s; }
     updatePossess();
     G.acc += dt; let n = 0;
-    while (G.acc >= STEP && n < 5) { for (const a of G.ais) a.update(STEP); if (G.mode !== 'match') Home.tick(G, api, STEP); W.step(STEP); G.acc -= STEP; n++; }
+    if (G.role === 'guest') { G.inT -= dt; if (G.inT <= 0) { G.inT = 0.05; const pu = possessed(); G.net.send({ t: 'in', ctrl: pu ? pu.ctrl || {} : null }); } smooth(W, dt); }
+    else { while (G.acc >= STEP && n < 5) { for (const a of G.ais) a.update(STEP); if (G.mode !== 'match') Home.tick(G, api, STEP); if (G.net) { const pu = W.unitById(W.teams[1].possess); if (pu) pu.ctrl = { ...G.remoteCtrl }; } W.step(STEP); G.acc -= STEP; n++; }
+      if (G.net) { G.outEv.push(...W.events); G.snapT -= dt; if (G.snapT <= 0 || W.phase === 'over') { G.snapT = 1 / 12; G.net.send(G.sender.snap(W, G.outEv)); G.outEv = []; } } }
     if (G.W) { handleEvents(); updateHud(dt); }
     G.view.hand.visible = !possessed(); G.view.hand.position.y = 1.6 + Math.sin(now / 300) * 0.08 + (W.teams[G.team].hand.length ? 0.3 : 0);
     G.view.hover.visible = !possessed();
@@ -387,4 +397,45 @@ function loop(now) {
     // slow fly-over behind menus
     G.view.camT.x += dt * 0.6; if (G.view.camT.x > G.view.W.W - 6) G.view.camT.x = 6; G.view.render(dt, null);
   } else if (!G.view.W) { const demo = new World({ seed: 7 }); demo.buildMatchMap(); demo.computeVis(); for (const t of demo.tiles) t.seen[0] = 1; G.view.setWorld(demo, 0); G.view.camT.dist = 30; }
+}
+
+// ---------- online ----------
+function wrapGuest(W) { // the guest runs each action on its own copy for instant feedback and asks the host to do it for real
+  for (const name of GUEST_ACTIONS) { const orig = W[name].bind(W); W[name] = (...a) => { G.net?.send({ t: 'cmd', c: name, a }); return orig(...a); }; }
+}
+function readyUp(team) { const W = G.W; if (!W) return; G.readies[team] = 1; if (G.readies[0] && G.readies[1] && (W.phase === 'build' || W.phase === 'rebuild')) { W.phaseLeft = Math.min(W.phaseLeft, 3); G.readies = [0, 0]; } }
+function draftDone(st) { G.myDraft = { ban: st.bans[0], picks: st.picks[0] }; $('draft').innerHTML = '<div class="logo" style="font-size:30px">Waiting for your rival to draft…</div>'; if (G.role === 'guest') G.net.send({ t: 'draft', ...G.myDraft }); else tryStartOnline(); }
+function fill(picks, banned, other) { const free = DRAFTABLE.filter(k => !banned.includes(k)); const out = picks.filter(k => !banned.includes(k) && DRAFTABLE.includes(k)).slice(0, 6); while (out.length < 6) { const k = free[Math.floor(Math.random() * free.length)]; if (!out.includes(k)) out.push(k); } return out; }
+function tryStartOnline() {
+  if (!G.myDraft || !G.oppDraft) return;
+  const p0 = fill(G.myDraft.picks, [G.oppDraft.ban]), p1 = fill(G.oppDraft.picks || [], [G.myDraft.ban]); const seed = (Math.random() * 1e9) | 0;
+  G.net.send({ t: 'start', seed, picks: [p0, p1] }); G.myDraft = G.oppDraft = null; startMatch([p0, p1], { seed, me: 0 }); note('Online battle! Dig toward the middle lane.');
+}
+function onNet(m) {
+  const W = G.W;
+  if (m.t === 'hello' && G.role === 'host') { G.net.send({ t: 'draftNow' }); $('modal').classList.add('hidden'); G.ranked = true; startDraft(); }
+  else if (m.t === 'draftNow' && G.role === 'guest') { $('modal').classList.add('hidden'); G.ranked = true; startDraft(); }
+  else if (m.t === 'draft' && G.role === 'host') { G.oppDraft = { ban: String(m.ban), picks: Array.isArray(m.picks) ? m.picks.map(String) : [] }; tryStartOnline(); }
+  else if (m.t === 'start' && G.role === 'guest') { G.myDraft = null; startMatch(m.picks, { seed: m.seed, me: 1 }); note('Online battle! Dig toward the middle lane.'); }
+  else if (m.t === 'in' && G.role === 'host') G.remoteCtrl = m.ctrl && typeof m.ctrl === 'object' ? m.ctrl : {};
+  else if (m.t === 'cmd' && G.role === 'host' && W && GUEST_ACTIONS.includes(m.c)) { const a = Array.isArray(m.a) ? m.a.slice() : []; a[0] = 1; try { W[m.c](...a); } catch (e) { console.warn(e); } }
+  else if (m.t === 'ready' && G.role === 'host') readyUp(1);
+  else if (m.t === 'quit') { if (G.W && G.screen === 'hud') { const r = G.W.result(); finishMatch(false, { ...r, winner: G.team, why: 'your rival left' }); } }
+  else if (m.t === 'snap' && G.role === 'guest' && W) applySnap(W, m);
+}
+function onNetClose() { const was = G.role; G.net = null; G.role = null; if (G.W && G.screen === 'hud' && G.mode === 'match') { note('Your rival left the battle.'); const r = G.W.result(); finishMatch(false, { ...r, winner: G.team, why: 'your rival left' }); } else if (was && G.screen !== 'result') { $('modal').classList.add('hidden'); showMenu(); } }
+function onlineMenu() {
+  const m = $('modal'); m.classList.remove('hidden');
+  m.innerHTML = `<div class="card"><div class="logo" style="font-size:30px">Play online</div><div class="tag">Battle a real keeper. You both draft, then dig, trap and raid at the same time.</div>
+  <button class="btn gold" id="oQuick">Quick match</button><div class="tag" style="font-size:12px">Finds anyone else who is looking right now.</div>
+  <button class="btn" id="oMake">Make a room for a friend</button>
+  <div class="row"><input id="oCode" maxlength="5" placeholder="CODE" autocapitalize="characters" style="width:110px;font-size:18px;text-align:center;border-radius:10px;border:2px solid #5a3a7a;background:#1a1026;color:#fff;padding:8px"><button class="btn small" id="oJoin">Join</button></div>
+  <div class="tag" id="oMsg"></div><button class="btn small" id="oClose">Close</button></div>`;
+  m.onclick = null; const msg = (t) => { const el = $('oMsg'); if (el) el.textContent = t; };
+  const fresh = () => { G.net?.close(); G.net = new Net('delvewar'); G.net.onmsg = onNet; G.net.onclose = onNetClose; return G.net; };
+  const joined = () => { G.role = G.net.role; if (G.role === 'guest') { G.net.send({ t: 'hello' }); msg('Connected. Starting the draft…'); } };
+  $('oClose').onclick = () => { G.net?.close(); G.net = null; G.role = null; m.classList.add('hidden'); };
+  $('oQuick').onclick = async () => { msg('Looking for a keeper…'); try { const r = await fresh().quick(() => { G.role = 'host'; msg('Keeper found!'); }, () => msg('Waiting for another keeper… keep this open.')); if (r === 'guest') joined(); } catch (e) { msg(e.message || 'Could not connect.'); } };
+  $('oMake').onclick = async () => { const code = newCode(); msg('Making room…'); try { await fresh().host(code, () => { G.role = 'host'; msg('Friend joined!'); }); msg('Room code: ' + code + '. Send it to your friend and keep this open.'); } catch (e) { msg(e.message || 'Could not make a room.'); } };
+  $('oJoin').onclick = async () => { const code = ($('oCode').value || '').trim().toUpperCase(); if (code.length < 5) return msg('Codes have 5 letters.'); msg('Joining ' + code + '…'); try { await fresh().join(code); joined(); } catch (e) { msg(e.message || 'Could not join.'); } };
 }

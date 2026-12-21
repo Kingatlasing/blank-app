@@ -82,6 +82,7 @@ export class World {
     const c = this.teams[t].champ; if (!c || c.dead) return null; const b = this.units.filter(u => u.team === 2 && !u.dead && dist(u, c) < 3.2).sort((a, b) => dist(a, c) - dist(b, c))[0]; return b || null;
   }
   tameResult(t, beast, quality) { // quality 0..1 from the timing bar
+    if (typeof beast === 'number') beast = this.units.find(u => u.id === beast);
     if (!beast || beast.dead || beast.team !== 2) return false; const chance = quality * 0.7 + (1 - beast.hp / beast.maxhp) * 0.6;
     if (chance >= 0.75) { beast.team = t; beast.camp = null; beast.hp = beast.maxhp; beast.tamed = true; this.teams[t].tamed++; this.teams[t].favor += 10; this.emit({ type: 'tamed', team: t, id: beast.id }); return true; }
     beast.enraged = 6; beast.target = this.teams[t].champ; this.emit({ type: 'tameFail', team: t, id: beast.id }); return false;
