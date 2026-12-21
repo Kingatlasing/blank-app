@@ -6,8 +6,8 @@
   <title>Caveman Royale</title>
   <meta name="claude:search" content="A 3D stone-age battle royale you play in the browser: 30 survivors drop onto an island, gather rocks, sticks, flint and grass, craft knives, axes, spears, bows and a pin gun, and fight while lava and gas close in. Third and first person views, inventory bag, weapon wheel, supply crates and a cosmetic skin shop. Similar to survival battle royale games." />
   <link rel="icon" href="data:," />
-  <script type="module" crossorigin src="./assets/index-BrX2V8Ti.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-x8Z9G94v.css">
+  <script type="module" crossorigin src="./assets/index-_zofLf6b.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CsNyr9uO.css">
 </head>
 <body>
   <canvas id="c"></canvas>
@@ -26,6 +26,7 @@
       <div class="tag">30 survivors. Five islands. Lava and gas close in.</div>
       <div class="islpick"><div class="lbl">ISLAND</div><div id="islands"></div><div id="isltag" class="muted"></div></div>
       <button class="big" data-go="play">PLAY</button>
+      <button class="big online-btn hidden" data-go="online">PLAY ONLINE</button>
       <button class="big arena-btn" data-go="arena">COLOSSEUM</button>
       <button data-go="locker">LOCKER &amp; SHOP</button>
       <button data-go="howto">HOW TO PLAY</button>
@@ -35,6 +36,17 @@
     <div class="menu-right">
       <div class="wallet"><img class="ico" src="assets/icons/shells.webp" alt="" draggable="false"> <b id="shells">0</b> Shells</div>
       <div class="stats" id="menustats"></div>
+    </div>
+  </div>
+
+  <!-- online lobby: waiting for players -->
+  <div id="online" class="screen panel-screen hidden">
+    <div class="panel">
+      <div class="phead"><h2>Online match</h2></div>
+      <p id="onstatus" class="onstatus">Connecting to the server...</p>
+      <div id="oncount" class="oncount"></div>
+      <p class="muted">Up to 30 cavemen per island. Empty seats are filled with bots.</p>
+      <button id="oncancel">CANCEL</button>
     </div>
   </div>
 
