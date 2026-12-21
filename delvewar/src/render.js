@@ -189,7 +189,8 @@ export class View {
       if (u.dead) state = 'die'; else if (u.prisoner || u.stun > 0.2) state = 'hit'; else if (working) state = 'work'; else if (ud.spd > 0.35) state = ud.spd > 2.6 ? 'run' : 'move';
       if (!u.dead && u.atkAnim > 0.25 && !ud.atkFired) { pup.fire('attack'); ud.atkFired = true; } if (u.atkAnim <= 0) ud.atkFired = false;
       if (!u.dead && u.hitT > 0 && !ud.hitFired && state !== 'work') { pup.fire('hit'); ud.hitFired = true; } if (u.hitT <= 0) ud.hitFired = false;
-      pup.update(dt * (u.haste > 0 ? 1.5 : 1) * (u.freeze > 0 ? 0 : 1), state, ud.spd / 1.6);
+      // far-away units animate less often, which saves a lot of work on phones
+      const c0 = this.camCur, far = Math.abs(u.x - c0.x) + Math.abs(u.z - c0.z) > c0.dist * 1.4; ud.acc = (ud.acc || 0) + dt; if (!far || (ud.tick = ((ud.tick || 0) + 1) % 4) === 0) { pup.update(ud.acc * (u.haste > 0 ? 1.5 : 1) * (u.freeze > 0 ? 0 : 1), state, ud.spd / 1.6); ud.acc = 0; }
       if (u.dead) { ud.bar.visible = false; ud.ring.visible = false; ud.deadT = (ud.deadT || 0) + dt; g.position.y = -Math.max(0, (ud.deadT - 1.6) * 0.3); continue; }
       const f = Math.max(0, u.hp / u.maxhp); ud.fg.scale.x = 0.78 * f; ud.fg.position.x = -0.39 * (1 - f);
       ud.bar.quaternion.copy(g.quaternion).invert().multiply(this.cam.quaternion); ud.bar.visible = f < 0.999 || u.possessed > 0;

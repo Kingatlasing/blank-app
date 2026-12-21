@@ -29703,7 +29703,12 @@ var View = class {
         ud.hitFired = true;
       }
       if (u.hitT <= 0) ud.hitFired = false;
-      pup.update(dt * (u.haste > 0 ? 1.5 : 1) * (u.freeze > 0 ? 0 : 1), state, ud.spd / 1.6);
+      const c0 = this.camCur, far = Math.abs(u.x - c0.x) + Math.abs(u.z - c0.z) > c0.dist * 1.4;
+      ud.acc = (ud.acc || 0) + dt;
+      if (!far || (ud.tick = ((ud.tick || 0) + 1) % 4) === 0) {
+        pup.update(ud.acc * (u.haste > 0 ? 1.5 : 1) * (u.freeze > 0 ? 0 : 1), state, ud.spd / 1.6);
+        ud.acc = 0;
+      }
       if (u.dead) {
         ud.bar.visible = false;
         ud.ring.visible = false;

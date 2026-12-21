@@ -1,11 +1,13 @@
 // Saved progress: trophies, leagues, gems, unlocks, daily chest and daily quests.
 import { LEAGUES, CHAMPS, GODS } from './data.js';
-const KEY = 'mythfall.v1';
+const KEY = 'mythfall.v2'; // v1 belongs to Mythfall Classic, which keeps its own heroes
 const day = () => new Date().toISOString().slice(0, 10);
 const QUESTS = [['win', 'Win a match', 1], ['tame', 'Tame wild beasts', 3], ['power', 'Cast god powers', 6], ['shrine', 'Capture shrines', 4], ['kills', 'Defeat enemies', 40], ['age', 'Reach the Age of Myth', 1]];
 export function load() {
   let p; try { p = JSON.parse(localStorage.getItem(KEY)); } catch { p = null; }
+  if (!p) { let old = null; try { old = JSON.parse(localStorage.getItem('mythfall.v1')); } catch {} if (old) p = { trophies: old.trophies || 0, gems: old.gems || 120, xp: old.xp || 0, level: old.level || 1, wins: old.wins || 0, games: old.games || 0, streak: 0, gods: old.gods || ['storm'], champXp: {}, daily: null }; }
   p ||= { trophies: 0, gems: 120, xp: 0, level: 1, wins: 0, games: 0, streak: 0, champs: Object.keys(CHAMPS).filter(k => CHAMPS[k].start), gods: ['storm'], champXp: {}, daily: null };
+  p.champs = (p.champs || []).filter(k => CHAMPS[k]); for (const k of Object.keys(CHAMPS)) if (CHAMPS[k].start && !p.champs.includes(k)) p.champs.push(k); p.campaign ||= 0; p.campaignDone ||= [];
   if (!p.daily || p.daily.day !== day()) { const pick = [...QUESTS].sort(() => Math.random() - 0.5).slice(0, 3); p.daily = { day: day(), chest: false, quests: pick.map(([id, name, goal]) => ({ id, name, goal, n: 0, done: false })) }; }
   save(p); return p;
 }
@@ -24,3 +26,6 @@ export function finishMatch(p, { won, ranked, stats, champ }) {
   for (const q of p.daily.quests) { if (q.done) continue; q.n = Math.min(q.goal, q.n + (add[q.id] || 0)); if (q.n >= q.goal) { q.done = true; out.gems += 40; out.quests.push(q.name); } }
   p.gems += out.gems; save(p); return out;
 }
+
+// campaign: unlock the next mission and pay gems the first time a mission is won
+export function missionWon(p, i) { let gems = 0; if (!p.campaignDone.includes(i)) { p.campaignDone.push(i); gems = 60; p.gems += gems; } p.campaign = Math.max(p.campaign, i + 1); save(p); return gems; }

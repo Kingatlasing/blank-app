@@ -646,27 +646,52 @@ var require_sdp = __commonJS({
 // src/data.js
 var MAP = { W: 120, H: 72 };
 var UNITS = {
-  gatherer: { name: "Gatherer", model: "blob_bird", h: 0.9, hp: 60, atk: 4, rate: 1.2, range: 0.9, speed: 3.2, armor: 0, cost: { gold: 50 }, age: 1, pop: 1, blurb: "Mines gold and carries it home." },
-  brute: { name: "Orc Brute", model: "orc_brute", h: 1.35, hp: 220, atk: 18, rate: 1.1, range: 1.2, speed: 3, armor: 2, cost: { gold: 90 }, age: 1, pop: 1, blurb: "Sturdy front-line fighter with a spiked club." },
-  hexer: { name: "Hex Wizard", model: "blob_wizard", h: 1.1, hp: 120, atk: 16, rate: 1.4, range: 6, speed: 2.8, armor: 0, cost: { gold: 110 }, age: 1, pop: 1, ranged: "hex", blurb: "Hurls hexes from range. Keep it behind the Brutes." },
-  ninja: { name: "Ninja", model: "ninja_brute", h: 1.2, hp: 150, atk: 22, rate: 0.7, range: 1.2, speed: 4.4, armor: 0, cost: { gold: 120 }, age: 2, pop: 1, bonusVs: "ranged", blurb: "Fast blade. Deals double damage to ranged units." },
-  healer: { name: "Spore Healer", model: "mushroom_imp", h: 0.9, hp: 110, atk: 10, rate: 1.4, range: 5, speed: 2.8, armor: 0, cost: { gold: 120, favor: 10 }, age: 2, pop: 1, heals: true, blurb: "Heals the most hurt ally nearby." },
-  yeti: { name: "Yeti", model: "yeti", h: 1.7, hp: 650, atk: 26, rate: 1.4, range: 1.4, speed: 2.5, armor: 5, cost: { gold: 200, favor: 20 }, age: 2, pop: 2, blurb: "A huge tank that smashes buildings.", siege: 2 },
-  whelp: { name: "Dragon Whelp", model: "dragon_whelp", h: 1.3, hp: 260, atk: 20, rate: 1, range: 4, speed: 4.2, armor: 1, cost: { gold: 160, favor: 40 }, age: 2, pop: 2, flying: true, ranged: "fire", myth: true, blurb: "Myth unit. Flies and breathes fire." },
-  dragon: { name: "Elder Dragon", model: "dragon", h: 3, hp: 2400, atk: 70, rate: 1.6, range: 5, speed: 3, armor: 6, cost: { gold: 600, favor: 150 }, age: 3, pop: 6, flying: true, ranged: "fire", myth: true, max: 1, siege: 2, blurb: "Myth titan. One at a time. Burns everything." }
+  // people: villagers and human soldiers (Quaternius human models; weapons are the pack's own sword, greatsword and axe models)
+  gatherer: { name: "Villager", model: "worker", h: 1, hp: 60, atk: 4, rate: 1.2, range: 0.9, speed: 3.2, armor: 0, cost: { food: 50 }, age: 1, pop: 1, cls: "villager", blurb: "Farms, hunts, chops wood, mines gold, prays for favor and builds." },
+  hoplite: { name: "Hoplite", model: "adventurer", weapon: "sword", h: 1.15, hp: 170, atk: 13, rate: 1.1, range: 1.1, speed: 3.2, armor: 3, cost: { food: 50, gold: 40 }, age: 1, pop: 1, cls: "inf", blurb: "Shield-line infantry. Strong against Axemen." },
+  slinger: { name: "Slinger", model: "hooded_adventurer", h: 1.1, hp: 90, atk: 11, rate: 1.3, range: 6, speed: 3.3, armor: 0, cost: { food: 40, wood: 40 }, age: 1, pop: 1, cls: "ranged", ranged: "stone", blurb: "Throws stones from range. Strong against Hoplites." },
+  axeman: { name: "Axeman", model: "worker", weapon: "axe", h: 1.25, hp: 140, atk: 16, rate: 1, range: 1.1, speed: 4.2, armor: 1, cost: { food: 60, gold: 30 }, age: 1, pop: 1, cls: "raider", blurb: "Fast raider. Strong against Slingers and villagers." },
+  hero: { name: "Hero", model: "adventurer", weapon: "greatsword", h: 1.3, hp: 450, atk: 30, rate: 1, range: 1.3, speed: 3.6, armor: 4, cost: { food: 150, gold: 150 }, age: 2, pop: 2, cls: "hero", max: 3, blurb: "A legend in the making. Deals huge damage to myth units." },
+  // myth units: monsters called by your gods (Quaternius monster models)
+  sorcerer: { name: "Hex Sorcerer", model: "blob_wizard", h: 1.1, hp: 130, atk: 18, rate: 1.4, range: 6, speed: 2.8, armor: 0, cost: { food: 40, gold: 70, favor: 8 }, age: 1, pop: 1, cls: "myth", ranged: "hex", blurb: "Myth caster. Hurls hexes from range." },
+  sprite: { name: "Spore Sprite", model: "mushroom_imp", h: 0.9, hp: 110, atk: 10, rate: 1.4, range: 5, speed: 2.8, armor: 0, cost: { food: 50, gold: 60, favor: 10 }, age: 1, pop: 1, cls: "myth", heals: true, blurb: "Myth healer. Mends the most hurt ally nearby." },
+  minotaur: { name: "Minotaur", model: "orc_brute", h: 1.6, hp: 420, atk: 26, rate: 1.1, range: 1.3, speed: 3.4, armor: 3, cost: { food: 100, gold: 60, favor: 15 }, age: 2, pop: 2, cls: "myth", blurb: "Myth brute. Tramples soldiers." },
+  giant: { name: "Frost Giant", model: "yeti", h: 1.9, hp: 700, atk: 30, rate: 1.4, range: 1.4, speed: 2.5, armor: 5, cost: { food: 150, gold: 80, favor: 25 }, age: 2, pop: 3, cls: "myth", siege: 2, blurb: "Myth giant. Smashes buildings." },
+  whelp: { name: "Dragon Whelp", model: "dragon_whelp", h: 1.3, hp: 260, atk: 20, rate: 1, range: 4, speed: 4.2, armor: 1, cost: { food: 60, gold: 120, favor: 30 }, age: 2, pop: 2, flying: true, ranged: "fire", cls: "myth", blurb: "Myth flyer. Breathes fire." },
+  dragon: { name: "Titan Dragon", model: "dragon", h: 3.2, hp: 3200, atk: 80, rate: 1.6, range: 5, speed: 3, armor: 6, cost: { food: 300, gold: 500, favor: 150 }, age: 3, pop: 8, flying: true, ranged: "fire", cls: "titan", max: 1, siege: 2, blurb: "The Titan. One at a time. Burns everything." }
 };
-var TRAIN_ORDER = ["gatherer", "brute", "hexer", "ninja", "healer", "yeti", "whelp", "dragon"];
+var TRAIN_ORDER = ["gatherer", "hoplite", "slinger", "axeman", "hero", "sorcerer", "sprite", "minotaur", "giant", "whelp", "dragon"];
+var BUILDS = {
+  temple: { name: "Temple", hp: 5e3, r: 3.2, trains: ["gatherer"], drop: true, shoots: 30, garrison: 15 },
+  house: { name: "House", hp: 500, r: 1.7, cost: { wood: 60 }, time: 12, age: 1, pop: 5, max: 12, blurb: "Room for 5 more troops." },
+  farm: { name: "Farm", hp: 300, r: 2, cost: { wood: 70 }, time: 12, age: 1, farm: true, blurb: "Endless food for one villager." },
+  store: { name: "Storehouse", hp: 700, r: 1.7, cost: { wood: 80 }, time: 15, age: 1, drop: true, garrison: 5, blurb: "Villagers drop gold, wood and food here. Build it near trees or a mine." },
+  barracks: { name: "Barracks", hp: 1400, r: 2.5, cost: { wood: 150 }, time: 25, age: 1, trains: ["hoplite", "slinger", "axeman", "hero"], blurb: "Trains Hoplites, Slingers, Axemen and Heroes." },
+  hall: { name: "Mage Hall", hp: 1200, r: 2.3, cost: { wood: 150, gold: 60 }, time: 28, age: 1, trains: ["sorcerer", "sprite"], blurb: "Calls Hex Sorcerers and Spore Sprites." },
+  den: { name: "Beast Den", hp: 1600, r: 2.6, cost: { wood: 200, gold: 120 }, time: 35, age: 2, trains: ["minotaur", "giant", "whelp", "dragon"], blurb: "Calls Minotaurs, Frost Giants, dragons and the Titan." },
+  tower: { name: "Watch Tower", hp: 1200, r: 1.2, cost: { wood: 100, gold: 100 }, time: 25, age: 1, shoots: 24, garrison: 5, blurb: "Shoots enemies that come near." }
+};
+var BUILD_ORDER = ["house", "farm", "store", "barracks", "hall", "den", "tower"];
+var RES_ICON = { gold: "\u{1FA99}", wood: "\u{1FAB5}", food: "\u{1F33E}", favor: "\u2726" };
+var JOBS = ["food", "hunt", "wood", "gold", "favor"];
+var JOB_NAME = { food: "Farm", hunt: "Hunt", wood: "Chop", gold: "Mine", favor: "Pray", build: "Build" };
+var JOB_ICON = { food: "\u{1F33E}", hunt: "\u{1F98C}", wood: "\u{1FAB5}", gold: "\u{1FA99}", favor: "\u{1F64F}", build: "\u{1F528}" };
+var COUNTER = { ranged: { inf: 1.5 }, inf: { raider: 1.5 }, raider: { ranged: 1.5, villager: 1.5 }, hero: { myth: 2.5, titan: 2.5, beast: 1.5 }, myth: { inf: 1.4, ranged: 1.4, raider: 1.4, villager: 1.4 } };
 var BEASTS = {
-  dino: { name: "Wild Dino", model: "dino", h: 1.3, hp: 380, atk: 24, rate: 0.9, range: 1.3, speed: 3.6, armor: 1 },
-  crab: { name: "Rock Crab", model: "crab", h: 1, hp: 300, atk: 16, rate: 1, range: 1.2, speed: 2.6, armor: 4 },
-  spiky: { name: "Spike Slime", model: "slime_spiky", h: 1.1, hp: 260, atk: 18, rate: 1, range: 1.2, speed: 2.4, armor: 2 },
-  bee: { name: "Armored Bee", model: "armored_bee", h: 1.1, hp: 200, atk: 14, rate: 0.6, range: 1.2, speed: 4.6, armor: 1, flying: true }
+  // wild myth creatures that guard camps; hurt one and your hero can tame it
+  dino: { name: "Wild Dino", model: "dino", h: 1.3, hp: 380, atk: 24, rate: 0.9, range: 1.3, speed: 3.6, armor: 1, cls: "beast" },
+  crab: { name: "Rock Crab", model: "crab", h: 1, hp: 300, atk: 16, rate: 1, range: 1.2, speed: 2.6, armor: 4, cls: "beast" },
+  spiky: { name: "Spike Slime", model: "slime_spiky", h: 1.1, hp: 260, atk: 18, rate: 1, range: 1.2, speed: 2.4, armor: 2, cls: "beast" },
+  bee: { name: "Armored Bee", model: "armored_bee", h: 1.1, hp: 200, atk: 14, rate: 0.6, range: 1.2, speed: 4.6, armor: 1, flying: true, cls: "beast" },
+  // animals your villagers hunt for food
+  deer: { name: "Deer", model: "deer", h: 1.2, hp: 40, atk: 0, rate: 1, range: 1, speed: 4.2, armor: 0, prey: true, meat: 150, cls: "prey" },
+  stag: { name: "Stag", model: "stag", h: 1.5, hp: 70, atk: 0, rate: 1, range: 1, speed: 4, armor: 0, prey: true, meat: 250, cls: "prey" }
 };
 var CHAMPS = {
-  ignar: { name: "Ignar", title: "Trident Demon", model: "demon", h: 1.6, hp: 950, atk: 44, rate: 0.55, range: 1.8, speed: 5.4, armor: 3, ability: "whirl", abilityName: "Trident Whirl", blurb: "Spins and hits everyone around.", start: true },
-  zorvax: { name: "Zorvax", title: "Star Brute", model: "alien_big", h: 1.7, hp: 1e3, atk: 34, rate: 0.6, range: 1.6, speed: 5, armor: 4, ability: "slam", abilityName: "Ground Slam", blurb: "Slams the ground, stunning enemies.", start: true },
-  grub: { name: "Grub King", title: "Goblin Chief", model: "demon_blue", h: 1.55, hp: 950, atk: 30, rate: 0.5, range: 1.6, speed: 5.4, armor: 3, ability: "warcry", abilityName: "War Cry", blurb: "Rallies the army: faster, harder hits.", gems: 300 },
-  sage: { name: "Spore Sage", title: "Mushroom King", model: "mushroom_king", h: 1.55, hp: 850, atk: 28, rate: 0.6, range: 1.7, speed: 5, armor: 2, ability: "bloom", abilityName: "Healing Bloom", blurb: "Heals the army around it.", gems: 300 }
+  // your hero, who you control yourself
+  aric: { name: "King Aric", title: "Hero King", model: "monarch", weapon: "greatsword", h: 1.6, hp: 950, atk: 40, rate: 0.6, range: 1.8, speed: 5.2, armor: 4, ability: "slam", abilityName: "Ground Slam", blurb: "Slams the ground, stunning enemies.", start: true, cls: "hero" },
+  brenna: { name: "Brenna", title: "the Huntress", model: "hooded_adventurer", weapon: "sword", h: 1.55, hp: 850, atk: 36, rate: 0.5, range: 1.7, speed: 5.8, armor: 2, ability: "whirl", abilityName: "Blade Whirl", blurb: "Spins and hits everyone around.", start: true, cls: "hero" },
+  doran: { name: "Doran", title: "the Wanderer", model: "adventurer", weapon: "greatsword", h: 1.6, hp: 1e3, atk: 34, rate: 0.6, range: 1.8, speed: 5.2, armor: 4, ability: "warcry", abilityName: "War Cry", blurb: "Rallies the army: faster, harder hits.", gems: 300, cls: "hero" }
 };
 var GODS = {
   storm: { name: "Vohr", title: "God of Storms", color: 6994175, powers: ["bolt", "gale", "tempest"] },
@@ -684,14 +709,15 @@ var POWERS = {
   flare: { name: "Sunflare", favor: 45, cd: 35, age: 2, r: 4, icon: 7, blurb: "Burns enemies and buildings." },
   rebirth: { name: "Rebirth", favor: 90, cd: 80, age: 3, r: 6, icon: 8, blurb: "Brings your champion back and heals everyone near." }
 };
-var AGES = [{ name: "Age of Heroes", pop: 20 }, { name: "Age of Legends", pop: 32, cost: { gold: 400, favor: 40 }, time: 30 }, { name: "Age of Myth", pop: 44, cost: { gold: 900, favor: 100 }, time: 40 }];
+var AGES = [{ name: "Age of Heroes", pop: 30 }, { name: "Age of Legends", pop: 50, cost: { food: 400, gold: 250, favor: 30 }, time: 30 }, { name: "Age of Myth", pop: 70, cost: { food: 700, gold: 600, favor: 80 }, time: 40 }];
 var MATCH_TIME = 15 * 60;
 var LEAGUES = [[0, "Clay"], [200, "Bronze"], [500, "Silver"], [900, "Gold"], [1400, "Marble"], [2e3, "Olympian"]];
 
 // src/sim.js
 var dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 var World = class {
-  constructor({ seed = 1, champs = ["ignar", "zorvax"], gods = ["storm", "storm"] } = {}) {
+  constructor({ seed = 1, champs = ["aric", "brenna"], gods = ["storm", "storm"], mission = null } = {}) {
+    this.mission = mission;
     this.seed = seed;
     this.time = 0;
     this.events = [];
@@ -702,7 +728,7 @@ var World = class {
     this.fx = [];
     this.W = MAP.W;
     this.H = MAP.H;
-    this.teams = [0, 1].map((i) => ({ id: i, gold: 300, favor: 20, age: 1, ageT: 0, god: gods[i], champKind: champs[i], champ: null, order: "follow", cds: {}, kills: 0, lost: 0, tamed: 0, powersCast: 0, champRespawn: 0, warcry: 0 }));
+    this.teams = [0, 1].map((i) => ({ id: i, gold: 200, wood: 250, food: 300, favor: 20, split: { food: 4, hunt: 1, wood: 3, gold: 2, favor: 1 }, auto: true, rally: "food", bell: false, age: 1, ageT: 0, god: gods[i], champKind: champs[i], champ: null, order: "follow", cds: {}, kills: 0, lost: 0, tamed: 0, powersCast: 0, champRespawn: 0, warcry: 0 }));
     this.build();
   }
   rand() {
@@ -720,43 +746,172 @@ var World = class {
       this.addBuild(t, "temple", x, z);
       this.addBuild(t, "tower", x + 9 * s, z - 9);
       this.addBuild(t, "tower", x + 9 * s, z + 9);
-      for (const [dx, dz] of [[5, -10], [5, 10]]) this.mines.push({ x: x + dx * s, z: z + dz, gold: 4e3, base: t });
+      for (const [dx, dz] of [[5, -10], [5, 10]]) this.mines.push({ x: x + dx * s, z: z + dz, gold: 3e3, base: t });
+      for (const [dx, dz] of [[-7, -17], [-7, 17], [5, -25], [5, 25]]) this.groves.push({ x: x + dx * s, z: z + dz, wood: 1600, max: 1600 });
+      for (const [dx, dz] of [[-4, -7], [-4, 7]]) this.berries.push({ x: x + dx * s, z: z + dz, food: 700, max: 700 });
       this.spawnChamp(t);
-      for (let k = 0; k < 4; k++) this.spawn(t, "gatherer", x + 3 * s, z - 2 + k);
-      for (let k = 0; k < 2; k++) this.spawn(t, "brute", x + 5 * s, z - 1 + k * 2);
+      for (let k = 0; k < 5; k++) this.spawn(t, "gatherer", x + 3 * s, z - 2 + k);
+      for (let k = 0; k < 2; k++) this.spawn(t, "hoplite", x + 5 * s, z - 1 + k * 2);
+      for (let k = 0; k < 4; k++) {
+        const u = this.spawn(2, k === 0 ? "stag" : "deer", x + 10 * s + k % 2 * 1.5, z + (t ? 13 : -13) + Math.floor(k / 2) * 1.5);
+        u.home = { x: u.x, z: u.z };
+      }
     }
     this.mines.push({ x: W / 2, z: 10, gold: 6e3 }, { x: W / 2, z: H - 10, gold: 6e3 });
+    this.groves.push({ x: W / 2 - 14, z: 4, wood: 2500, max: 2500 }, { x: W / 2 + 14, z: H - 4, wood: 2500, max: 2500 }, { x: W / 2 + 14, z: 4, wood: 2500, max: 2500 }, { x: W / 2 - 14, z: H - 4, wood: 2500, max: 2500 });
+    for (const m of this.mines) m.max = m.gold;
     this.shrines = [{ x: W / 2, z: H / 2, own: -1, cap: 0 }, { x: W / 2 - 22, z: 12, own: -1, cap: 0 }, { x: W / 2 + 22, z: H - 12, own: -1, cap: 0 }, { x: W / 2 - 22, z: H - 12, own: -1, cap: 0 }, { x: W / 2 + 22, z: 12, own: -1, cap: 0 }];
     const camps = [["dino", W / 2 - 12, H / 2 - 14], ["dino", W / 2 + 12, H / 2 + 14], ["crab", W / 2 - 12, H / 2 + 14], ["crab", W / 2 + 12, H / 2 - 14], ["spiky", W / 2 - 34, H / 2], ["spiky", W / 2 + 34, H / 2], ["bee", W / 2, 22], ["bee", W / 2, H - 22]];
     for (const [k, x, z] of camps) for (let i = 0; i < 2; i++) {
       const u = this.spawn(2, k, x + i * 1.5, z + i);
       u.camp = { x, z };
     }
+    for (const [x, z] of [[W / 2 - 26, H / 2 - 4], [W / 2 + 26, H / 2 + 4], [W / 2, 30], [W / 2, H - 30]]) for (let k = 0; k < 4; k++) {
+      const u = this.spawn(2, k === 0 ? "stag" : "deer", x + k % 2 * 1.5, z + Math.floor(k / 2) * 1.5);
+      u.home = { x: u.x, z: u.z };
+    }
     this.deco = [];
     for (let i = 0; i < 140; i++) {
       const x = this.rand() * W, z = this.rand() * H;
       if (Math.abs(z - H / 2) < 8 && x > 20 && x < W - 20) continue;
       if (this.teams.some((t) => Math.hypot(t.home.x - x, t.home.z - z) < 16)) continue;
-      if (this.mines.some((m) => Math.hypot(m.x - x, m.z - z) < 4) || this.shrines.some((m) => Math.hypot(m.x - x, m.z - z) < 5)) continue;
+      if ([...this.mines, ...this.groves, ...this.berries].some((m) => Math.hypot(m.x - x, m.z - z) < 5) || this.shrines.some((m) => Math.hypot(m.x - x, m.z - z) < 5)) continue;
       this.deco.push({ x, z, k: this.rand(), r: this.rand() * 6.28 });
     }
   }
   get mines() {
     return this._mines || (this._mines = []);
   }
-  addBuild(team, kind, x, z) {
-    const hp = kind === "temple" ? 5e3 : 1600;
-    const b = { id: this.nextId++, team, kind, x, z, r: kind === "temple" ? 3.2 : 1.2, hp, maxhp: hp, queue: [], trainT: 0, cd: 0, isBuild: true };
+  get groves() {
+    return this._groves || (this._groves = []);
+  }
+  get berries() {
+    return this._berries || (this._berries = []);
+  }
+  addBuild(team, kind, x, z, done = true) {
+    const d = BUILDS[kind];
+    const hp = d.hp;
+    const b = { id: this.nextId++, team, kind, x, z, r: d.r, hp: done ? hp : Math.ceil(hp * 0.1), maxhp: hp, queue: [], trainT: 0, cd: 0, isBuild: true, prog: done ? 1 : 0, done };
     this.builds.push(b);
     if (kind === "temple") this.teams[team].temple = b;
+    this.emit({ type: "build", id: b.id });
     return b;
+  }
+  // can a building of this size go here? Inside your land, clear of other buildings, mines, trees and shrines.
+  spotOk(t, kind, x, z) {
+    const r = BUILDS[kind].r;
+    if (x < r + 1 || z < r + 1 || x > this.W - r - 1 || z > this.H - r - 1) return "Too close to the edge";
+    for (const b of this.builds) if (!b.dead && Math.hypot(b.x - x, b.z - z) < b.r + r + 0.6) return "Too close to another building";
+    for (const m of [...this.mines, ...this.groves, ...this.berries]) if (Math.hypot(m.x - x, m.z - z) < r + 2.6) return "Too close to a mine or trees";
+    for (const s of this.shrines) if (Math.hypot(s.x - x, s.z - z) < r + 4) return "Too close to a shrine";
+    const home = this.teams[t].temple;
+    const near = Math.hypot(home.x - x, home.z - z) < 30 || this.builds.some((b) => b.team === t && !b.dead && b.done && Math.hypot(b.x - x, b.z - z) < 13);
+    return near ? null : "Build near your temple or your other buildings";
+  }
+  placeBuild(t, kind, x, z) {
+    const d = BUILDS[kind], T = this.teams[t];
+    if (!d || !d.cost) return "Cannot build that";
+    x = +x;
+    z = +z;
+    if (!isFinite(x) || !isFinite(z)) return "Pick a spot";
+    if (d.age > T.age) return "Needs " + AGES[d.age - 1].name;
+    if (d.max && this.builds.filter((b2) => b2.team === t && !b2.dead && b2.kind === kind).length >= d.max) return "You have the most " + d.name + "s you can build";
+    const bad = this.spotOk(t, kind, x, z);
+    if (bad) return bad;
+    if (!this.canAfford(t, d.cost)) return this.short(t, d.cost);
+    this.pay(t, d.cost);
+    const b = this.addBuild(t, kind, x, z, false);
+    const vs = this.units.filter((u) => u.team === t && !u.dead && u.kind === "gatherer" && !u.buildId).sort((a, c) => Math.hypot(a.x - x, a.z - z) - Math.hypot(c.x - x, c.z - z)).slice(0, 2);
+    for (const u of vs) {
+      u.buildId = b.id;
+      u.mine = null;
+    }
+    return null;
+  }
+  // move one villager's worth of attention toward a job: food, wood or gold
+  // players: send one more villager to a job (an idle one first, else one from the busiest other job)
+  shiftWorker(t, job) {
+    const T = this.teams[t];
+    if (!JOBS.includes(job)) return "no such job";
+    if (!T.auto) {
+      T.rally = job;
+      const vs = this.units.filter((u) => u.team === t && !u.dead && u.kind === "gatherer" && !u.inside && u.job !== job && !u.buildId);
+      if (!vs.length) return "No villagers to move";
+      const cnt = {};
+      for (const u of vs) cnt[u.job] = (cnt[u.job] || 0) + 1;
+      const idle = vs.find((u) => !u.node && !u.carry);
+      const from = idle || vs.filter((u) => u.job === Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]).sort((a, b) => a.carry - b.carry)[0];
+      from.job = job;
+      from.node = null;
+      return null;
+    }
+    return this.shiftSplit(t, job);
+  }
+  // players: give chosen villagers a job (or send them to build)
+  assign(t, ids, job) {
+    if (!Array.isArray(ids)) return "no villagers";
+    let n = 0;
+    const open = this.builds.filter((b) => b.team === t && !b.dead && !b.done);
+    for (const id of ids.slice(0, 60)) {
+      const u = this.units.find((v) => v.id === id && v.team === t && !v.dead && v.kind === "gatherer");
+      if (!u) continue;
+      n++;
+      u.inside = null;
+      if (job === "build") {
+        const b = open.sort((a, c) => dist(u, a) - dist(u, c))[0];
+        if (b) u.buildId = b.id;
+        continue;
+      }
+      if (!JOBS.includes(job)) return "no such job";
+      u.job = job;
+      u.node = null;
+      u.buildId = null;
+    }
+    return n ? null : "No villagers picked";
+  }
+  // the town bell: villagers run inside the temple, towers and storehouses, which then shoot harder. Ring again to send them back.
+  ringBell(t) {
+    const T = this.teams[t];
+    T.bell = !T.bell;
+    this.emit({ type: "bell", team: t, on: T.bell });
+    if (!T.bell) {
+      for (const u of this.units) if (u.team === t && u.inside) this.leave(u);
+    }
+    return null;
+  }
+  leave(u) {
+    const b = this.builds.find((x) => x.id === u.inside);
+    u.inside = null;
+    if (b) {
+      const a = this.rand() * 6.28;
+      u.x = b.x + Math.cos(a) * (b.r + 0.8);
+      u.z = b.z + Math.sin(a) * (b.r + 0.8);
+    }
+  }
+  garrisoned(b) {
+    let n = 0;
+    for (const u of this.units) if (u.inside === b.id) n++;
+    return n;
+  }
+  shiftSplit(t, job) {
+    const S = this.teams[t].split;
+    const other = JOBS.filter((j) => j !== job && S[j] > 0).sort((a, b) => S[b] - S[a])[0];
+    if (!other) return null;
+    S[other]--;
+    S[job]++;
+    return null;
+  }
+  short(t, c) {
+    const T = this.teams[t];
+    for (const k of ["food", "wood", "gold", "favor"]) if ((c[k] || 0) > (T[k] || 0)) return "Not enough " + k;
+    return "Not enough";
   }
   statsOf(kind) {
     return UNITS[kind] || BEASTS[kind] || CHAMPS[kind];
   }
   spawn(team, kind, x, z, extra = {}) {
     const d = this.statsOf(kind);
-    const u = { id: this.nextId++, team, kind, x, z, fx: team === 1 ? -1 : 1, fz: 0, hp: d.hp, maxhp: d.hp, cd: 0, atkAnim: 0, hitT: 0, dead: false, deadT: 0, carry: 0, flying: !!d.flying, slow: 0, root: 0, stun: 0, lvl: 1, xp: 0, ...extra };
+    const u = { id: this.nextId++, team, kind, x, z, meat: d.meat || 0, prey: !!d.prey, fx: team === 1 ? -1 : 1, fz: 0, hp: d.hp, maxhp: d.hp, cd: 0, atkAnim: 0, hitT: 0, dead: false, deadT: 0, carry: 0, flying: !!d.flying, slow: 0, root: 0, stun: 0, lvl: 1, xp: 0, ...extra };
     this.units.push(u);
     this.emit({ type: "spawn", id: u.id });
     return u;
@@ -788,28 +943,41 @@ var World = class {
     return v;
   }
   pop(t) {
-    return this.units.filter((u) => u.team === t && !u.dead && !u.champ && !u.summon).reduce((s, u) => s + (UNITS[u.kind]?.pop || 1), 0) + this.teams[t].temple.queue.reduce((s, k) => s + UNITS[k].pop, 0);
+    let n = 0;
+    for (const u of this.units) if (u.team === t && !u.dead && !u.champ && u.summon == null && !u.tamed) n += UNITS[u.kind]?.pop || 1;
+    for (const b of this.builds) if (b.team === t && !b.dead) for (const k of b.queue) n += UNITS[k].pop;
+    return n;
   }
   popCap(t) {
-    return AGES[this.teams[t].age - 1].pop;
+    let houses = 0;
+    for (const b of this.builds) if (b.team === t && !b.dead && b.done && b.kind === "house") houses++;
+    return Math.min(AGES[this.teams[t].age - 1].pop, 10 + houses * BUILDS.house.pop);
   }
   canAfford(t, c) {
     const T = this.teams[t];
-    return (c.gold || 0) <= T.gold && (c.favor || 0) <= T.favor;
+    return (c.gold || 0) <= T.gold && (c.favor || 0) <= T.favor && (c.wood || 0) <= T.wood && (c.food || 0) <= T.food;
   }
   pay(t, c) {
     const T = this.teams[t];
-    T.gold -= c.gold || 0;
-    T.favor -= c.favor || 0;
+    for (const k of ["gold", "wood", "food", "favor"]) T[k] -= c[k] || 0;
   }
   // ---------- player actions ----------
+  trainerFor(t, kind) {
+    const list = this.builds.filter((b) => b.team === t && !b.dead && b.done && BUILDS[b.kind].trains?.includes(kind));
+    return list.sort((a, b) => a.queue.length - b.queue.length)[0] || null;
+  }
   train(t, kind) {
-    const T = this.teams[t], d = UNITS[kind], tm = T.temple;
-    if (!d || !tm || tm.hp <= 0) return "no temple";
+    const T = this.teams[t], d = UNITS[kind];
+    if (!d) return "no such unit";
+    const tm = this.trainerFor(t, kind);
+    if (!tm) {
+      const need = Object.entries(BUILDS).find(([, b]) => b.trains?.includes(kind));
+      return "Build a " + (need ? need[1].name : "building") + " first";
+    }
     if (d.age > T.age) return "Needs " + AGES[d.age - 1].name;
-    if (!this.canAfford(t, d.cost)) return "Not enough " + (d.cost.favor > T.favor ? "favor" : "gold");
-    if (this.pop(t) + d.pop > this.popCap(t)) return "Army is full. Reach the next age for more room.";
-    if (d.max && this.units.filter((u) => u.team === t && u.kind === kind && !u.dead).length + tm.queue.filter((k) => k === kind).length >= d.max) return "Only one at a time";
+    if (!this.canAfford(t, d.cost)) return this.short(t, d.cost);
+    if (this.pop(t) + d.pop > this.popCap(t)) return this.popCap(t) < AGES[T.age - 1].pop ? "No room. Build a House." : "No room. Reach the next age for more.";
+    if (d.max && this.units.filter((u) => u.team === t && u.kind === kind && !u.dead).length + this.builds.reduce((n, b) => n + (b.team === t ? b.queue.filter((k) => k === kind).length : 0), 0) >= d.max) return "Only one at a time";
     if (tm.queue.length >= 6) return "Queue full";
     this.pay(t, d.cost);
     tm.queue.push(kind);
@@ -819,7 +987,7 @@ var World = class {
     const T = this.teams[t];
     const A = AGES[T.age];
     if (!A || T.ageT > 0) return "Already at the top age";
-    if (!this.canAfford(t, A.cost)) return "Not enough " + (A.cost.favor > T.favor ? "favor" : "gold");
+    if (!this.canAfford(t, A.cost)) return this.short(t, A.cost);
     this.pay(t, A.cost);
     T.ageT = A.time;
     return null;
@@ -830,24 +998,24 @@ var World = class {
     this.emit({ type: "order", team: t, o });
   }
   cast(t, key, x, z) {
-    const T = this.teams[t], P = POWERS[key];
-    if (!P || !GODS[T.god].powers.includes(key)) return "not your god";
-    if (P.age > T.age) return "Needs " + AGES[P.age - 1].name;
+    const T = this.teams[t], P2 = POWERS[key];
+    if (!P2 || !GODS[T.god].powers.includes(key)) return "not your god";
+    if (P2.age > T.age) return "Needs " + AGES[P2.age - 1].name;
     if ((T.cds[key] || 0) > 0) return "Recharging";
-    if (T.favor < P.favor) return "Not enough favor";
-    T.favor -= P.favor;
-    T.cds[key] = P.cd;
+    if (T.favor < P2.favor) return "Not enough favor";
+    T.favor -= P2.favor;
+    T.cds[key] = P2.cd;
     T.powersCast++;
     this.emit({ type: "power", team: t, key, x, z });
     const foes = (r) => this.units.filter((u) => !u.dead && u.team !== t && Math.hypot(u.x - x, u.z - z) < r);
     const friends = (r) => this.units.filter((u) => !u.dead && u.team === t && Math.hypot(u.x - x, u.z - z) < r);
     switch (key) {
       case "bolt":
-        for (const u of foes(P.r)) this.damage(u, 140, null, t);
-        for (const b of this.builds) if (b.team !== t && Math.hypot(b.x - x, b.z - z) < P.r + b.r) this.damage(b, 120, null, t);
+        for (const u of foes(P2.r)) this.damage(u, 140, null, t);
+        for (const b of this.builds) if (b.team !== t && Math.hypot(b.x - x, b.z - z) < P2.r + b.r) this.damage(b, 120, null, t);
         break;
       case "gale":
-        for (const u of foes(P.r)) {
+        for (const u of foes(P2.r)) {
           const dx = u.x - x, dz = u.z - z, l = Math.hypot(dx, dz) || 1;
           u.x += dx / l * 4;
           u.z += dz / l * 4;
@@ -858,17 +1026,17 @@ var World = class {
         }
         break;
       case "tempest":
-        this.fx.push({ kind: "tempest", team: t, x, z, r: P.r, t: 7, tick: 0 });
+        this.fx.push({ kind: "tempest", team: t, x, z, r: P2.r, t: 7, tick: 0 });
         break;
       case "pack":
         for (let i = 0; i < 2; i++) this.spawn(t, "dino", x + i, z, { summon: 40 });
         break;
       case "vines":
-        for (const u of foes(P.r)) {
+        for (const u of foes(P2.r)) {
           u.root = 4;
           this.damage(u, 20, null, t);
         }
-        this.fx.push({ kind: "vines", x, z, r: P.r, t: 4 });
+        this.fx.push({ kind: "vines", x, z, r: P2.r, t: 4 });
         break;
       case "stampede": {
         const tgt = this.teams[1 - t].temple;
@@ -878,18 +1046,18 @@ var World = class {
         break;
       }
       case "mend":
-        for (const u of friends(P.r)) u.hp = Math.min(u.maxhp, u.hp + 260);
+        for (const u of friends(P2.r)) u.hp = Math.min(u.maxhp, u.hp + 260);
         break;
       case "flare":
-        for (const u of foes(P.r)) this.damage(u, 110, null, t);
-        for (const b of this.builds) if (b.team !== t && Math.hypot(b.x - x, b.z - z) < P.r + b.r) this.damage(b, 260, null, t);
+        for (const u of foes(P2.r)) this.damage(u, 110, null, t);
+        for (const b of this.builds) if (b.team !== t && Math.hypot(b.x - x, b.z - z) < P2.r + b.r) this.damage(b, 260, null, t);
         break;
       case "rebirth": {
         if (T.champ.dead) {
           T.champRespawn = 0;
           this.reviveChamp(t, x, z);
         }
-        for (const u of friends(P.r)) u.hp = u.maxhp;
+        for (const u of friends(P2.r)) u.hp = u.maxhp;
         break;
       }
     }
@@ -934,7 +1102,11 @@ var World = class {
       const arm = this.statsOf(v.kind).armor || 0;
       a = Math.max(amt * 0.25, amt - arm * 2);
     } else if (src && UNITS[src.kind]?.siege) a *= UNITS[src.kind].siege;
-    if (src && UNITS[src.kind]?.bonusVs === "ranged" && !v.isBuild && this.statsOf(v.kind).ranged) a *= 2;
+    if (src && !v.isBuild) {
+      const m = COUNTER[this.statsOf(src.kind).cls]?.[this.statsOf(v.kind).cls];
+      if (m) a *= m;
+      if (v.prey && src.kind === "gatherer") a *= 3;
+    }
     v.hp -= a;
     v.hitT = 0.25;
     if (src && !v.isBuild && v.team === 2) {
@@ -947,6 +1119,7 @@ var World = class {
       const kt = src ? src.team : team;
       if (v.isBuild) {
         v.dead = true;
+        for (const g of this.units) if (g.inside === v.id) this.leave(g);
         this.emit({ type: "wreck", id: v.id, x: v.x, z: v.z, kind: v.kind });
         if (v.kind === "temple") this.finish(1 - v.team, "temple");
         if (kt === 0 || kt === 1) this.teams[kt].favor += v.kind === "temple" ? 0 : 25;
@@ -955,7 +1128,7 @@ var World = class {
       v.dead = true;
       v.deadT = 0;
       this.emit({ type: "death", id: v.id, x: v.x, z: v.z, champ: !!v.champ });
-      if (kt === 0 || kt === 1) {
+      if ((kt === 0 || kt === 1) && !v.prey) {
         if (v.team !== 2) {
           this.teams[kt].kills++;
           this.teams[kt].favor += v.champ ? 20 : UNITS[v.kind]?.myth ? 8 : 2;
@@ -998,14 +1171,38 @@ var World = class {
     this.over = { winner, why };
     this.emit({ type: "over", winner, why });
   }
+  // a coarse grid of units so nearby lookups don't scan the whole map (big armies stay smooth on phones)
+  buildGrid() {
+    const C = 4, cols = Math.ceil(this.W / C) + 1;
+    this.gC = C;
+    this.gCols = cols;
+    const g = this.grid = /* @__PURE__ */ new Map();
+    for (const u of this.units) {
+      if (u.dead || u.inside) continue;
+      const k = Math.floor(u.z / C) * cols + Math.floor(u.x / C);
+      let a = g.get(k);
+      if (!a) g.set(k, a = []);
+      a.push(u);
+    }
+  }
+  near(x, z, r) {
+    const C = this.gC, cols = this.gCols, out = [];
+    if (!this.grid) return this.units;
+    const x0 = Math.floor((x - r) / C), x1 = Math.floor((x + r) / C), z0 = Math.floor((z - r) / C), z1 = Math.floor((z + r) / C);
+    for (let gz = z0; gz <= z1; gz++) for (let gx = x0; gx <= x1; gx++) {
+      const a = this.grid.get(gz * cols + gx);
+      if (a) for (const u of a) out.push(u);
+    }
+    return out;
+  }
   clamp(u) {
     u.x = Math.max(1, Math.min(this.W - 1, u.x));
     u.z = Math.max(1, Math.min(this.H - 1, u.z));
   }
   enemiesNear(u, r, withBuild = true) {
     let best = null, bd = r;
-    for (const v of this.units) {
-      if (v.dead || v.team === u.team || u.team !== 2 && v.team === 2 && !(v.enraged > 0 && v.target === u) || u.team === 2 && v.team === 2) continue;
+    for (const v of this.near(u.x, u.z, r)) {
+      if (v.dead || v.prey || v.team === u.team || u.team !== 2 && v.team === 2 && !(v.enraged > 0 && v.target === u) || u.team === 2 && v.team === 2) continue;
       if (v.flying && !this.statsOf(u.kind).ranged && !u.flying && !u.champ) continue;
       const d = dist(u, v);
       if (d < bd) {
@@ -1065,6 +1262,12 @@ var World = class {
   step(dt) {
     if (this.over) return;
     this.time += dt;
+    this.buildGrid();
+    this.ecoT = (this.ecoT || 0) - dt;
+    if (this.ecoT <= 0) {
+      this.ecoT = 0.5;
+      for (const T of this.teams) this.rebalance(T.id);
+    }
     for (const T of this.teams) {
       for (const k in T.cds) T.cds[k] = Math.max(0, T.cds[k] - dt);
       if (T.warcry > 0) T.warcry -= dt;
@@ -1080,7 +1283,11 @@ var World = class {
         T.champRespawn -= dt;
         if (T.champRespawn <= 0) this.reviveChamp(T.id);
       }
-      T.favor += dt * 0.15;
+      T.favor += dt * 0.04;
+      if (T.temple && !T.temple.dead) {
+        T.food += dt * 0.8;
+        T.gold += dt * 0.4;
+      }
     }
     for (const s of this.shrines) {
       const near = [0, 1].map((t) => this.units.filter((u) => !u.dead && u.team === t && u.kind !== "gatherer" && Math.hypot(u.x - s.x, u.z - s.z) < 3.5).length);
@@ -1093,28 +1300,44 @@ var World = class {
           this.emit({ type: "shrine", own: nowOwn, x: s.x, z: s.z });
         }
       }
-      if (s.own >= 0) this.teams[s.own].favor += dt * 0.5;
+      if (s.own >= 0) this.teams[s.own].favor += dt * 0.25;
     }
     for (const b of this.builds) {
       if (b.dead) continue;
       const T = this.teams[b.team];
-      if (b.kind === "temple" && b.queue.length) {
+      if (!b.done) {
+        const builders = this.units.filter((u) => u.buildId === b.id && !u.dead && u.building).length;
+        if (builders) {
+          const add = dt / BUILDS[b.kind].time * Math.pow(builders, 0.7);
+          b.prog = Math.min(1, b.prog + add);
+          b.hp = Math.min(b.maxhp, b.hp + add * b.maxhp * 0.9);
+          if (b.prog >= 1) {
+            b.done = true;
+            b.hp = Math.max(b.hp, b.maxhp * 0.98);
+            this.emit({ type: "built", id: b.id, team: b.team, kind: b.kind, x: b.x, z: b.z });
+          }
+        }
+        continue;
+      }
+      if (b.queue.length) {
         b.trainT += dt;
         const k = b.queue[0];
-        const need = 4 + (UNITS[k].pop - 1) * 3 + (UNITS[k].myth ? 4 : 0);
+        const need = (k === "gatherer" ? 3.5 : 4) + (UNITS[k].pop - 1) * 3 + (UNITS[k].myth ? 4 : 0);
         if (b.trainT >= need) {
           b.trainT = 0;
           b.queue.shift();
-          const s = b.team ? -1 : 1;
-          this.spawn(b.team, k, b.x + 4 * s, b.z + (this.rand() - 0.5) * 3);
+          const dx = this.W / 2 - b.x, dz = this.H / 2 - b.z, l = Math.hypot(dx, dz) || 1;
+          this.spawn(b.team, k, b.x + dx / l * (b.r + 1.2) + (this.rand() - 0.5) * 2, b.z + dz / l * (b.r + 1.2) + (this.rand() - 0.5) * 2);
         }
       }
+      const shoots = BUILDS[b.kind].shoots;
+      if (!shoots) continue;
       b.cd -= dt;
       const range = b.kind === "temple" ? 8 : 9;
       if (b.cd <= 0) {
         let tgt = null, bd = range;
-        for (const u of this.units) {
-          if (u.dead || u.team === b.team || u.team === 2) continue;
+        for (const u of this.near(b.x, b.z, range)) {
+          if (u.dead || u.team === b.team || u.team === 2 || u.inside) continue;
           const d = dist(u, b);
           if (d < bd) {
             bd = d;
@@ -1124,8 +1347,8 @@ var World = class {
         if (tgt) {
           b.cd = 1.2;
           this.emit({ type: "shot", x1: b.x, z1: b.z, x2: tgt.x, z2: tgt.z, k: "tower", y: b.kind === "tower" ? 4 : 3 });
-          this.damage(tgt, b.kind === "temple" ? 30 : 24, null, b.team);
-        }
+          this.damage(tgt, shoots * (1 + this.garrisoned(b) * 0.3), null, b.team);
+        } else b.cd = 0.3;
       }
     }
     for (const f of this.fx) {
@@ -1165,15 +1388,16 @@ var World = class {
           continue;
         }
       }
+      if (u.inside) continue;
       if (u.champ) this.champStep(u, dt);
+      else if (u.prey) this.preyStep(u, dt);
       else if (u.team === 2) this.beastStep(u, dt);
       else if (u.kind === "gatherer") this.gatherStep(u, dt);
       else this.armyStep(u, dt);
     }
     const alive = this.units.filter((u) => !u.dead);
-    for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) {
-      const a = alive[i], b = alive[j];
-      if (a.flying !== b.flying) continue;
+    for (const a of alive) for (const b of this.near(a.x, a.z, 0.9)) {
+      if (b.id <= a.id || b.dead || a.flying !== b.flying) continue;
       const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = 0.9;
       if (d > 0 && d < m) {
         const p = (m - d) / 2;
@@ -1183,15 +1407,17 @@ var World = class {
         b.z += dz / d * p;
       }
     }
-    for (const u of alive) for (const b of this.builds) {
-      if (b.dead) continue;
-      const dx = u.x - b.x, dz = u.z - b.z, d = Math.hypot(dx, dz), m = b.r + 0.4;
-      if (!u.flying && d < m && d > 0) {
-        u.x = b.x + dx / d * m;
-        u.z = b.z + dz / d * m;
+    for (const b of this.builds) {
+      if (b.dead || b.kind === "farm") continue;
+      for (const u of this.near(b.x, b.z, b.r + 0.5)) {
+        const dx = u.x - b.x, dz = u.z - b.z, d = Math.hypot(dx, dz), m = b.r + 0.4;
+        if (!u.dead && !u.flying && d < m && d > 0) {
+          u.x = b.x + dx / d * m;
+          u.z = b.z + dz / d * m;
+        }
       }
     }
-    this.units = this.units.filter((u) => !(u.dead && u.deadT > 6 && !u.champ));
+    this.units = this.units.filter((u) => !(u.dead && u.deadT > 6 && !u.champ && !(u.prey && u.meat > 0)));
     if (this.time >= MATCH_TIME) {
       const a = this.teams[0].temple.hp / this.teams[0].temple.maxhp, b = this.teams[1].temple.hp / this.teams[1].temple.maxhp;
       this.finish(a === b ? this.teams[0].kills >= this.teams[1].kills ? 0 : 1 : a > b ? 0 : 1, "time");
@@ -1295,6 +1521,25 @@ var World = class {
     const idx = u.id % 10;
     this.moveTo(u, h.x + (u.team ? -6 : 6) + idx % 3 * 1.2, h.z - 4 + Math.floor(idx / 3) * 1.6, dt, 0.6);
   }
+  preyStep(u, dt) {
+    if (u.hitT > 0 || u.fleeT > 0) {
+      if (u.hitT > 0) u.fleeT = 2.5;
+      u.fleeT -= dt;
+      const foe = this.near(u.x, u.z, 6).find((v) => !v.dead && v.team !== 2);
+      if (foe) {
+        const dx = u.x - foe.x, dz = u.z - foe.z, l = Math.hypot(dx, dz) || 1;
+        this.moveTo(u, u.x + dx / l * 3, u.z + dz / l * 3, dt * 0.8, 0.1);
+      }
+      return;
+    }
+    u.wT = (u.wT || 0) - dt;
+    if (u.wT <= 0) {
+      u.wT = 3 + this.rand() * 4;
+      const h = u.home || u;
+      u.goal = { x: h.x + (this.rand() - 0.5) * 6, z: h.z + (this.rand() - 0.5) * 6 };
+    }
+    if (u.goal && this.moveTo(u, u.goal.x, u.goal.z, dt * 0.25, 0.3)) u.goal = null;
+  }
   beastStep(u, dt) {
     if (u.enraged > 0 && u.target && !u.target.dead) {
       if (dist(u, u.camp || u) > 14) {
@@ -1312,54 +1557,268 @@ var World = class {
       else if (u.hp < u.maxhp) u.hp = Math.min(u.maxhp, u.hp + dt * 15);
     }
   }
+  // villagers: each has a job (food, wood or gold); they also go and build new buildings
+  rebalance(t) {
+    const T = this.teams[t];
+    const vs = this.units.filter((u) => u.team === t && !u.dead && u.kind === "gatherer");
+    if (!vs.length) return;
+    const sum = JOBS.reduce((n, j) => n + T.split[j], 0) || 1;
+    const want = {};
+    let given = 0;
+    for (const j of JOBS) {
+      want[j] = Math.floor(vs.length * T.split[j] / sum);
+      given += want[j];
+    }
+    for (const j of [...JOBS].sort((a, b) => T.split[b] - T.split[a])) {
+      if (given >= vs.length) break;
+      if (T.split[j] > 0) {
+        want[j]++;
+        given++;
+      }
+    }
+    if (!T.auto) {
+      for (const u of vs) if (!JOBS.includes(u.job)) {
+        u.job = T.rally || "food";
+        u.node = null;
+      }
+      this.autoBuilders(t, vs);
+      return;
+    }
+    const have = {};
+    for (const j of JOBS) have[j] = 0;
+    for (const u of vs) {
+      if (!JOBS.includes(u.job)) u.job = null;
+      else have[u.job]++;
+    }
+    for (const u of vs) if (!u.job) {
+      const j = [...JOBS].sort((a, b) => have[a] - want[a] - (have[b] - want[b]))[0];
+      u.job = j;
+      have[j]++;
+    }
+    const over = JOBS.find((j) => have[j] > want[j]), under = JOBS.find((j) => have[j] < want[j]);
+    if (over && under) {
+      const u = vs.filter((v) => v.job === over && !v.buildId).sort((a, b) => a.carry - b.carry)[0];
+      if (u) {
+        u.job = under;
+        u.node = null;
+      }
+    }
+    this.autoBuilders(t, vs);
+  }
+  autoBuilders(t, vs) {
+    for (const b of this.builds) {
+      if (b.team !== t || b.dead || b.done) continue;
+      if (vs.some((v2) => v2.buildId === b.id)) continue;
+      const v = vs.filter((v2) => !v2.buildId).sort((a, c) => dist(a, b) - dist(c, b))[0];
+      if (v) v.buildId = b.id;
+    }
+  }
+  nodesFor(job) {
+    return job === "gold" ? this.mines : job === "wood" ? this.groves : job === "food" ? this.berries : [];
+  }
+  amountOf(n) {
+    return n.prey ? n.meat : n.gold ?? n.wood ?? n.food ?? 0;
+  }
+  dropFor(u) {
+    let best = null, bd = 1e9;
+    for (const b of this.builds) {
+      if (b.team !== u.team || b.dead || !b.done || !BUILDS[b.kind].drop) continue;
+      const d = dist(u, b) - b.r;
+      if (d < bd) {
+        bd = d;
+        best = b;
+      }
+    }
+    return best;
+  }
   gatherStep(u, dt) {
     const T = this.teams[u.team];
-    if (u.carry >= 10) {
-      const tm = T.temple;
-      if (this.moveTo(u, tm.x, tm.z, dt, tm.r + 0.6)) {
-        T.gold += u.carry;
+    u.building = false;
+    if (T.bell) {
+      let best = null, bd = 1e9;
+      for (const b of this.builds) {
+        if (b.team !== u.team || b.dead || !b.done || !BUILDS[b.kind].garrison) continue;
+        if (this.garrisoned(b) >= BUILDS[b.kind].garrison) continue;
+        const d = dist(u, b);
+        if (d < bd) {
+          bd = d;
+          best = b;
+        }
+      }
+      if (best && this.moveTo(u, best.x, best.z, dt, best.r + 0.6)) {
+        u.inside = best.id;
         u.carry = 0;
-        this.emit({ type: "coin", x: u.x, z: u.z, team: u.team });
       }
       return;
     }
-    if (!u.mine || u.mine.gold <= 0) {
-      let best = null, bd = 1e9;
-      for (const m of this.mines) {
-        if (m.gold <= 0) continue;
-        const danger = this.units.some((v) => !v.dead && v.team !== u.team && v.team !== 2 && Math.hypot(v.x - m.x, v.z - m.z) < 7);
-        const d = Math.hypot(m.x - T.home.x, m.z - T.home.z) + (danger ? 60 : 0);
-        if (d < bd) {
-          bd = d;
-          best = m;
+    if (u.fleeT > 0) {
+      u.fleeT -= dt;
+      const h = T.temple;
+      this.moveTo(u, h.x, h.z, dt, h.r + 0.8);
+      return;
+    }
+    if (u.hitT > 0.2 || (u.id + Math.floor(this.time * 30)) % 8 === 0) {
+      const foe = this.near(u.x, u.z, 5.5).find((v) => !v.dead && v.team !== u.team && v.team !== 2 && v.kind !== "gatherer");
+      if (foe) {
+        u.fleeT = 4;
+        return;
+      }
+    }
+    if (u.buildId) {
+      const b = this.builds.find((x) => x.id === u.buildId);
+      if (!b || b.dead || b.done) u.buildId = null;
+      else {
+        if (this.moveTo(u, b.x, b.z, dt, b.r + 0.7)) {
+          u.building = true;
+          u.fx = b.x - u.x || 0.01;
+          u.fz = b.z - u.z;
+          u.work = (u.work || 0) + dt;
+          u.atkAnim = u.work % 1 < 0.3 ? 0.3 : 0;
+        }
+        return;
+      }
+    }
+    if (u.carry >= 10 || u.carry > 0 && (!u.node || this.amountOf(u.node) <= 0) && !u.node?.isBuild) {
+      const d = this.dropFor(u);
+      if (!d) return;
+      if (this.moveTo(u, d.x, d.z, dt, d.r + 0.6)) {
+        T[u.carryType || "gold"] += u.carry;
+        this.emit({ type: "coin", x: u.x, z: u.z, team: u.team, res: u.carryType });
+        u.carry = 0;
+      }
+      return;
+    }
+    const job = u.job || "food";
+    if (job === "favor") {
+      const tm = T.temple;
+      if (!tm || tm.dead) {
+        u.job = "food";
+        return;
+      }
+      if (u.carry > 0) {
+        const d = this.dropFor(u);
+        if (d && this.moveTo(u, d.x, d.z, dt, d.r + 0.6)) {
+          T[u.carryType || "gold"] += u.carry;
+          u.carry = 0;
+        }
+        return;
+      }
+      const a = u.id * 2.4 % 6.28;
+      if (this.moveTo(u, tm.x + Math.cos(a) * (tm.r + 1.1), tm.z + Math.sin(a) * (tm.r + 1.1), dt, 0.4)) {
+        u.fx = tm.x - u.x;
+        u.fz = tm.z - u.z;
+        u.praying = true;
+        T.favor += dt * 0.28;
+        u.work = (u.work || 0) + dt;
+      }
+      return;
+    }
+    u.praying = false;
+    if (job === "hunt" && (!u.node || !u.node.prey || u.node.meat <= 0 || !u.node.dead)) {
+      const carcass = this.units.filter((v) => v.prey && v.dead && v.meat > 0).sort((a, b) => dist(u, a) - dist(u, b))[0];
+      if (carcass && dist(u, carcass) < 40) u.node = carcass;
+      else {
+        const prey = this.units.filter((v) => v.prey && !v.dead).sort((a, b) => dist(u, a) - dist(u, b))[0];
+        if (prey && dist(u, prey) < 45 && u.carry < 10) {
+          u.node = null;
+          u.hunting = prey;
+          return this.attack(u, prey, dt);
+        }
+        u.hunting = null;
+      }
+    }
+    if (job === "hunt" && u.node && u.node.prey) {
+      const n2 = u.node;
+      if (u.carry >= 10) {
+        u.node = n2;
+      } else if (this.moveTo(u, n2.x, n2.z, dt, 1)) {
+        u.fx = n2.x - u.x || 0.01;
+        u.fz = n2.z - u.z;
+        u.work = (u.work || 0) + dt;
+        u.atkAnim = u.work % 1.2 < 0.3 ? 0.3 : 0;
+        if (u.work >= 1.6) {
+          u.work = 0;
+          const g = Math.min(10, n2.meat);
+          n2.meat -= g;
+          n2.deadT = Math.min(n2.deadT, 3);
+          if (u.carryType !== "food") u.carry = 0;
+          u.carryType = "food";
+          u.carry += g;
         }
       }
-      u.mine = best;
-      if (!best) return;
+      return;
     }
-    if (this.moveTo(u, u.mine.x, u.mine.z, dt, 1.4)) {
+    if (!u.node || u.node.dead || !u.node.isBuild && this.amountOf(u.node) <= 0 || u.node.isBuild && u.node.worker && u.node.worker !== u.id) u.node = this.findNode(u, job);
+    if (!u.node) {
+      for (const j of JOBS) if (j !== job) {
+        const n2 = this.findNode(u, j);
+        if (n2) {
+          u.job = j;
+          u.node = n2;
+          break;
+        }
+      }
+      if (!u.node) return;
+    }
+    const n = u.node;
+    const farm = n.isBuild;
+    if (this.moveTo(u, n.x + (farm ? (u.id % 3 - 1) * 0.6 : 0), n.z, dt, farm ? 0.5 : 1.5)) {
+      u.fx = n.x - u.x || 0.01;
+      u.fz = n.z - u.z;
       u.work = (u.work || 0) + dt;
       u.atkAnim = u.work % 1.2 < 0.3 ? 0.3 : 0;
-      if (u.work >= 2.2) {
+      if (u.work >= (farm ? 3 : 2.2)) {
         u.work = 0;
-        const g = Math.min(10, u.mine.gold);
-        u.mine.gold -= g;
-        u.carry += g;
+        const type = farm ? "food" : n.gold != null ? "gold" : n.wood != null ? "wood" : "food";
+        if (u.carryType && u.carryType !== type) u.carry = 0;
+        u.carryType = type;
+        if (farm) u.carry += 10;
+        else {
+          const g = Math.min(10, n[type]);
+          n[type] -= g;
+          u.carry += g;
+          if (n[type] <= 0) this.emit({ type: "depleted", x: n.x, z: n.z });
+        }
       }
     }
+  }
+  findNode(u, job) {
+    const t = u.team;
+    let best = null, bd = 1e9;
+    const danger = (x, z) => this.near(x, z, 7).some((v) => !v.dead && v.team !== t && v.team !== 2);
+    if (job === "food") for (const b of this.builds) {
+      if (b.team !== t || b.dead || !b.done || !BUILDS[b.kind].farm) continue;
+      if (b.worker && b.worker !== u.id && this.units.some((v) => v.id === b.worker && !v.dead && v.node === b)) continue;
+      const d = dist(u, b) - 6;
+      if (d < bd) {
+        bd = d;
+        best = b;
+      }
+    }
+    for (const n of this.nodesFor(job)) {
+      if (this.amountOf(n) <= 0) continue;
+      const d = dist(u, n) + (danger(n.x, n.z) ? 60 : 0);
+      if (d < bd) {
+        bd = d;
+        best = n;
+      }
+    }
+    if (best?.isBuild) best.worker = u.id;
+    return best;
   }
 };
 
 // src/ai.js
 var LV = { easy: { think: 1.2, army: 12, power: 0.5, tame: 0.3 }, normal: { think: 0.7, army: 9, power: 0.8, tame: 0.55 }, hard: { think: 0.4, army: 7, power: 1, tame: 0.8 } };
 var AI = class {
-  constructor(W, team, level = "normal") {
+  constructor(W, team, level = "normal", opts = {}) {
     this.W = W;
     this.t = team;
     this.L = LV[level] || LV.normal;
     this.th = 0;
     this.pt = 0;
     this.mode = "grow";
+    this.passive = !!opts.passive;
   }
   update(dt) {
     const W = this.W, t = this.t, T = W.teams[t];
@@ -1369,27 +1828,53 @@ var AI = class {
     this.pt -= dt;
     if (this.th > 0) return;
     this.th = this.L.think;
-    const mine = W.units.filter((u) => u.team === t && !u.dead);
-    const army = mine.filter((u) => !u.champ && u.kind !== "gatherer");
-    const gath = mine.filter((u) => u.kind === "gatherer").length;
+    const mine2 = W.units.filter((u) => u.team === t && !u.dead);
+    const army = mine2.filter((u) => !u.champ && u.kind !== "gatherer" && !u.prey);
+    const gath = mine2.filter((u) => u.kind === "gatherer").length;
     const nextAge = AGES[T.age];
-    const saving = nextAge && T.ageT <= 0 && W.time > 60 * T.age && gath >= 6;
-    if (saving && W.canAfford(t, nextAge.cost)) W.ageUp(t);
-    else if (T.temple.queue.length < 2) {
-      let want = gath < 5 + T.age * 2 ? "gatherer" : null;
-      if (!want) {
-        const opts = ["brute", "brute", "hexer"];
-        if (T.age >= 2) opts.push("ninja", "healer", "yeti", "whelp");
-        if (T.age >= 3) opts.push("dragon");
-        want = opts[Math.floor(W.rand() * opts.length)];
-      }
-      const reserve = saving ? nextAge.cost.gold : 0;
-      if (T.gold - (UNITS[want].cost.gold || 0) >= reserve || want === "gatherer") W.train(t, want);
-    }
+    const saving = nextAge && T.ageT <= 0 && W.time > 80 * T.age && gath >= 10;
+    const has2 = (k, done) => W.builds.filter((b) => b.team === t && !b.dead && b.kind === k && (!done || b.done)).length;
     const home = T.home;
+    const wantVill = 12 + T.age * 4;
+    if (gath < wantVill && T.temple.queue.length < (gath < 6 ? 3 : 2) && W.pop(t) < W.popCap(t)) W.train(t, "gatherer");
+    const plan = [];
+    if (W.popCap(t) - W.pop(t) <= 3 && W.popCap(t) < AGES[T.age - 1].pop && !W.builds.some((b) => b.team === t && b.kind === "house" && !b.done && !b.dead)) plan.push("house");
+    if (!has2("barracks")) plan.push("barracks");
+    if (!has2("store") && W.time > 40) plan.push("store");
+    if (has2("farm") < Math.min(6, Math.floor(gath / 4)) && W.berries.filter((n) => n.food > 0 && Math.hypot(n.x - home.x, n.z - home.z) < 25).length === 0) plan.push("farm");
+    if (!has2("hall") && W.time > 120) plan.push("hall");
+    if (T.age >= 2 && !has2("den")) plan.push("den");
+    if (has2("barracks", true) && has2("barracks") < 2 && T.age >= 2) plan.push("barracks");
+    if (W.time > 300 && has2("tower") < 4) plan.push("tower");
+    if (T.wood > 400 && has2("farm") < 8 && gath >= 6) plan.push("farm");
+    for (const k of plan) {
+      if (W.canAfford(t, BUILDS[k].cost)) {
+        const p = this.spot(k);
+        if (p) {
+          W.placeBuild(t, k, p.x, p.z);
+          break;
+        }
+      } else if (k === "house" || k === "barracks") break;
+    }
+    const sp = { food: 4, hunt: W.units.some((v) => v.prey && (!v.dead || v.meat > 0) && Math.hypot(v.x - home.x, v.z - home.z) < 30) ? 2 : 0, wood: plan.length ? 4 : 2, gold: T.age >= 2 || W.time > 150 ? 4 : 2, favor: W.time > 90 ? 2 : 1 };
+    if (T.food < 150) sp.food += 3;
+    if (T.wood < 100 && plan.length) sp.wood += 2;
+    if (T.gold < 100) sp.gold += 2;
+    if (T.wood > 800) sp.wood = 1;
+    if (T.gold > 1200) sp.gold = 1;
+    if (T.food > 1200) sp.food = 1;
+    if (T.favor > 200) sp.favor = 0;
+    T.split = sp;
+    if (saving && W.canAfford(t, nextAge.cost)) W.ageUp(t);
+    else if ((!saving || W.rand() < 0.3) && (gath >= wantVill - 3 || T.food >= 150)) for (const b of W.builds) {
+      if (b.team !== t || b.dead || !b.done || b.kind === "temple" || !BUILDS[b.kind].trains || b.queue.length >= 2) continue;
+      const opts = BUILDS[b.kind].trains.filter((k) => UNITS[k].age <= T.age);
+      const want = opts[Math.floor(W.rand() * opts.length)];
+      if (want) W.train(t, want);
+    }
     const threat = W.units.filter((u) => !u.dead && u.team === 1 - t && Math.hypot(u.x - home.x, u.z - home.z) < 18);
     if (threat.length >= 2) this.mode = "defend";
-    else if (army.length >= this.L.army + T.age * 2) this.mode = "attack";
+    else if (army.length >= this.L.army + T.age * 2 && !this.passive) this.mode = "attack";
     else if (army.length < 3) this.mode = "grow";
     else if (this.mode === "defend") this.mode = "grow";
     if (c && !c.dead) {
@@ -1419,11 +1904,29 @@ var AI = class {
       this.usePower();
     }
   }
+  // find a free spot for a building near home, toward the middle of the map
+  spot(kind) {
+    const W = this.W, t = this.t, h = W.teams[t].home;
+    const inward = t ? -1 : 1;
+    for (let i = 0; i < 40; i++) {
+      const r = 7 + W.rand() * 18, a = (W.rand() - 0.5) * Math.PI * 1.4;
+      let x = h.x + Math.cos(a) * r * inward, z = h.z + Math.sin(a) * r;
+      if (kind === "store") {
+        const g = W.groves.filter((n) => n.wood > 0).sort((p, q) => Math.hypot(p.x - h.x, p.z - h.z) - Math.hypot(q.x - h.x, q.z - h.z))[0];
+        if (g) {
+          x = g.x + (W.rand() - 0.5) * 10;
+          z = g.z + (W.rand() - 0.5) * 10;
+        }
+      }
+      if (!W.spotOk(t, kind, x, z)) return { x, z };
+    }
+    return null;
+  }
   usePower() {
     const W = this.W, t = this.t, T = W.teams[t];
     for (const key of GODS[T.god].powers) {
-      const P = POWERS[key];
-      if (P.age > T.age || (T.cds[key] || 0) > 0 || T.favor < P.favor) continue;
+      const P2 = POWERS[key];
+      if (P2.age > T.age || (T.cds[key] || 0) > 0 || T.favor < P2.favor) continue;
       const foes = W.units.filter((u) => !u.dead && u.team === 1 - t);
       const friends = W.units.filter((u) => !u.dead && u.team === t);
       const best = (list, r) => {
@@ -1439,14 +1942,14 @@ var AI = class {
       };
       if (["bolt", "gale", "tempest", "vines", "flare"].includes(key)) {
         const near = foes.filter((f) => friends.some((a) => Math.hypot(a.x - f.x, a.z - f.z) < 10));
-        const [b, n] = best(near, P.r);
+        const [b, n] = best(near, P2.r);
         if (b && n >= (key === "bolt" ? 2 : 3)) {
           W.cast(t, key, b.x, b.z);
           return;
         }
       } else if (key === "mend") {
         const hurt = friends.filter((u) => u.hp < u.maxhp * 0.6);
-        const [b, n] = best(hurt, P.r);
+        const [b, n] = best(hurt, P2.r);
         if (b && n >= 3) {
           W.cast(t, key, b.x, b.z);
           return;
@@ -14058,7 +14561,7 @@ function WebGLPrograms(renderer, cubemaps, cubeuvmaps, extensions, capabilities,
 }
 function WebGLProperties() {
   let properties = /* @__PURE__ */ new WeakMap();
-  function has(object) {
+  function has2(object) {
     return properties.has(object);
   }
   function get(object) {
@@ -14079,7 +14582,7 @@ function WebGLProperties() {
     properties = /* @__PURE__ */ new WeakMap();
   }
   return {
-    has,
+    has: has2,
     get,
     remove,
     update,
@@ -26962,8 +27465,9 @@ var texLoad = (url) => new Promise((res, rej) => new TextureLoader().load(url, (
 var defs = { ...UNITS, ...BEASTS, ...CHAMPS };
 async function loadAll(onProgress) {
   const files = [...new Set(Object.values(defs).map((d) => d.model))];
+  const weapons = [...new Set(Object.values(defs).map((d) => d.weapon).filter(Boolean))];
   let done = 0;
-  const total = files.length + 2;
+  const total = files.length + weapons.length + 2;
   const tick = () => onProgress && onProgress(++done / total);
   const [leaf, bark] = await Promise.all([texLoad("assets/models/Leaf_Texture.png"), texLoad("assets/models/Bark_Texture.jpg")]);
   for (const t of [leaf, bark]) {
@@ -26975,6 +27479,13 @@ async function loadAll(onProgress) {
     ...files.map((f) => loadOne(`assets/models/${f}.glb`).then((g) => {
       prep(g);
       cache.set(f, g);
+      tick();
+    })),
+    ...weapons.map((f) => loadOne(`assets/models/${f}.glb`).then((g) => {
+      const b = new Box3().setFromObject(g.scene);
+      const sz = b.getSize(new Vector3());
+      g.userData.len = Math.max(sz.x, sz.y, sz.z);
+      cache.set("w:" + f, g);
       tick();
     })),
     ...["ruins_kit", "dungeon_kit"].map((k) => loadOne(`assets/models/${k}.glb`).then((g) => {
@@ -27019,16 +27530,19 @@ function prep(g) {
   m.uncacheRoot(g.scene);
 }
 var CLIPS = {
-  idle: [/\|Idle$/, /Flying_Idle$/, /\|Flying$/],
-  move: [/\|Walk$/, /Fast_Flying$/, /\|Flying$/],
-  run: [/\|Run$/, /Fast_Flying$/, /\|Walk$/, /\|Flying$/],
-  attack: [/\|Punch$/, /Headbutt$/, /Bite_Front$/],
-  weapon: [/\|Weapon$/, /Headbutt$/, /Bite_Front$/, /\|Punch$/],
-  hit: [/HitReact$/, /HitRecieve$/],
+  idle: [/^Idle_Sword$/, /^Idle$/, /^Man_Idle$/, /^Flying_Idle$/, /^Flying$/, /^Dragon_Flying$/],
+  move: [/^Walk$/, /^Man_Walk$/, /^Fast_Flying$/, /^Flying$/, /^Dragon_Flying$/],
+  run: [/^Run$/, /^Man_Run$/, /^Gallop$/, /^Fast_Flying$/, /^Walk$/, /^Flying$/],
+  attack: [/^Punch$/, /^Punch_Right$/, /^Man_Punch$/, /^Headbutt$/, /^Bite_Front$/, /^Attack_Headbutt$/, /^Attack$/],
+  weapon: [/^Sword_Slash$/, /^Man_SwordSlash$/, /^Weapon$/, /^Headbutt$/, /^Bite_Front$/, /^Punch$/],
+  shoot: [/^Gun_Shoot$/, /^Idle_Gun_Shoot$/, /^Weapon$/, /^Punch$/],
+  hit: [/HitReact/, /HitRecieve$/, /^RecieveHit$/, /^Idle_HitReact_Left$/],
   die: [/Death$/],
-  work: [/\|Punch$/, /Bite_InPlace$/, /Headbutt$/, /Bite_Front$/],
-  cheer: [/\|Yes$/, /Dance$/, /\|Wave$/]
+  work: [/^Interact$/, /^Man_SwordSlash$/, /^Man_Punch$/, /^Punch$/, /^Bite_InPlace$/, /^Headbutt$/, /^Eating$/],
+  pray: [/^Man_Clapping$/, /^Wave$/, /^Yes$/, /^Interact$/],
+  cheer: [/^Yes$/, /Dance$/, /^Wave$/, /^Man_Clapping$/]
 };
+var bare = (n) => n.replace(/^.*\|/, "");
 var WEAPON = /* @__PURE__ */ new Set(["ninja_brute", "orc_brute", "demon", "mushroom_king", "demon_blue"]);
 var Puppet = class {
   constructor(kind) {
@@ -27045,14 +27559,31 @@ var Puppet = class {
     this.actions = {};
     const find = (list) => {
       for (const re of list) {
-        const c = g.animations.find((a) => re.test(a.name));
+        const c = g.animations.find((a) => re.test(bare(a.name)));
         if (c) return c;
       }
       return null;
     };
+    const armed = d.weapon || WEAPON.has(d.model);
     for (const k of Object.keys(CLIPS)) {
-      const c = find(k === "attack" && WEAPON.has(d.model) ? CLIPS.weapon : CLIPS[k]);
+      const c = find(k === "attack" ? d.ranged && d.model === "hooded_adventurer" ? CLIPS.shoot : armed ? CLIPS.weapon : CLIPS.attack : k === "idle" && !armed ? CLIPS.idle.slice(1) : CLIPS[k]);
       if (c) this.actions[k] = this.mixer.clipAction(c);
+    }
+    if (d.weapon) {
+      let hand = null;
+      this.model.traverse((o) => {
+        if (!hand && o.isBone && /WristR$|PalmR$/.test(o.name)) hand = o;
+      });
+      const w = cache.get("w:" + d.weapon);
+      if (hand && w) {
+        this.model.updateMatrixWorld(true);
+        const ws = new Vector3();
+        hand.getWorldScale(ws);
+        const m = w.scene.clone(true);
+        const frac = d.weapon === "greatsword" ? 0.55 : d.weapon === "axe" ? 0.33 : 0.45;
+        m.scale.setScalar(frac * d.h / w.userData.len / ws.x);
+        hand.add(m);
+      }
     }
     for (const k of ["attack", "hit", "die", "cheer"]) {
       const a = this.actions[k];
@@ -27200,6 +27731,109 @@ function turn(cam, dir) {
   cam.t.yaw = (cam.t.yaw || 0) + dir * Math.PI / 4;
 }
 
+// src/buildings.js
+var P = (name, x, y, z, ry = 0, s = 1) => ({ name, x, y, z, ry, s });
+var floor = (n, size, piece2 = "Floor_SquareLarge") => {
+  const out = [];
+  const step = 1.98 * size;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) out.push(P(piece2, (i - (n - 1) / 2) * step, 0, (j - (n - 1) / 2) * step, 0, size));
+  return out;
+};
+var BUILD_PARTS = {
+  house: [
+    ...floor(2, 0.85),
+    P("Wall", -0.85, 0.08, -1.55, 0, 0.85),
+    P("Wall", 0.85, 0.08, -1.55, 0, 0.85),
+    P("Wall", -1.55, 0.08, -0.85, Math.PI / 2, 0.85),
+    P("Wall", -1.55, 0.08, 0.85, Math.PI / 2, 0.85),
+    P("Wall", 1.55, 0.08, -0.85, Math.PI / 2, 0.85),
+    P("Wall_Broken", 1.55, 0.08, 0.85, Math.PI / 2, 0.85),
+    P("Arch_Round", 0, 0.08, 1.55, 0, 0.5),
+    P("FLAG", 0, 0.5, -1.38, 0, 0.6),
+    P("Barrel", -2.1, 0, 1.2, 0, 0.6),
+    P("Crate", 2.1, 0, 1.4, 0.4, 0.6)
+  ],
+  farm: [
+    ...[-1.3, 0, 1.3].flatMap((x) => [-1.3, 0, 1.3].map((z) => P("Bush_Round", x, 0, z, (x + z) * 2, 0.75))),
+    P("Column_Round_Short", -2.1, 0, -2.1, 0, 0.45),
+    P("Column_Round_Short", 2.1, 0, -2.1, 0, 0.45),
+    P("Column_Round_Short", -2.1, 0, 2.1, 0, 0.45),
+    P("Column_Round_Short", 2.1, 0, 2.1, 0, 0.45),
+    P("Bucket", 2.3, 0, 0.3, 0, 1.2),
+    P("FLAG", -2.1, 0.8, -2.1, 0, 0.4)
+  ],
+  store: [
+    ...floor(2, 0.8),
+    P("Crate", -0.8, 0.1, -0.8, 0.2, 0.55),
+    P("Crate", -0.8, 0.82, -0.8, 0.9, 0.5),
+    P("Crate", 0.2, 0.1, -1, 0, 0.55),
+    P("Barrel", 0.9, 0.1, -0.2, 0, 0.55),
+    P("Barrel", 0.9, 0.1, 0.6, 0, 0.55),
+    P("Chest", -0.6, 0.1, 0.7, 0.3, 0.7),
+    P("Cart", 2.5, 0, 0.2, Math.PI / 2, 0.5),
+    P("FLAG", -1.5, 0.1, -1.5, Math.PI / 4, 0.6)
+  ],
+  barracks: [
+    ...floor(3, 0.8),
+    P("Wall_Modular", -1.6, 0.1, -2.35, 0, 0.8),
+    P("Wall_Modular", 0, 0.1, -2.35, 0, 0.8),
+    P("Wall_Modular", 1.6, 0.1, -2.35, 0, 0.8),
+    P("Sword_WallMount", -1.6, 1, -2.1, 0, 0.9),
+    P("Sword_WallMount", 1.6, 1, -2.1, 0, 0.9),
+    P("FLAG", 0, 0.6, -2.08, 0, 0.75),
+    P("Column", -2.3, 0.1, 2.3, 0, 0.45),
+    P("Column", 2.3, 0.1, 2.3, 0, 0.45),
+    P("Table_Big", 1, 0.1, 0.4, 0, 0.55),
+    P("Woodfire", -1, 0.1, 0.6, 0, 0.9),
+    P("Barrel", -2, 0.1, -1.2, 0, 0.5)
+  ],
+  hall: [
+    P("Floor_Diamond", 0, 0, 0, 0, 2.2),
+    ...[0, 1, 2, 3, 4, 5].map((i) => P("Column_Round", Math.cos(i * Math.PI / 3) * 2, 0.1, Math.sin(i * Math.PI / 3) * 2, 0, 0.62)),
+    P("Pedestal", 0, 0.1, 0, 0, 0.55),
+    P("Vase", 0, 1.3, 0, 0, 2.2),
+    P("Arch_Round", 0, 0.1, -2.3, 0, 0.75),
+    P("FLAG", -0.9, 0.3, -2.2, 0, 0.5),
+    P("FLAG", 0.9, 0.3, -2.2, 0, 0.5),
+    P("Torch", -1.2, 0, 2.3, 0, 1.1),
+    P("Torch", 1.2, 0, 2.3, 0, 1.1)
+  ],
+  den: [
+    ...floor(3, 0.85, "Floor_Modular").map((p) => ({ ...p, s: p.s })),
+    P("Arch", 0, 0.2, -1.6, 0, 0.8),
+    P("Arch_bars", 0, 0.2, -1.9, 0, 0.75),
+    P("Wall_Modular", -2.4, 0.2, -0.6, Math.PI / 2, 0.85),
+    P("Wall_Modular", 2.4, 0.2, -0.6, Math.PI / 2, 0.85),
+    P("Skull", -1.4, 0.25, 1.2, 0.6, 1.3),
+    P("Skull", 1.6, 0.25, 0.8, -0.4, 1.2),
+    P("Floor_BricksSeparate", 0.6, 0.2, 1.6, 0.5, 1),
+    P("Spikes", -2.2, 0, 2.2, 0, 0.45),
+    P("Spikes", 2.2, 0, 2.2, 0, 0.45),
+    P("FLAG", 0, 2, -1.2, 0, 0.6)
+  ],
+  tower: [
+    P("Column_Round", 0, 0, 0, 0, 1.1),
+    P("Floor_SquareLarge", 0, 4.4, 0, 0, 0.8),
+    P("Torch", 0, 4.5, 0, 0, 1.4),
+    P("FLAG", 0, 1.4, 0.4, 0, 1)
+  ],
+  temple: [
+    ...floor(3, 1),
+    P("Stairs", 0, 0, 3.6, Math.PI, 1),
+    ...[[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6], [-2.6, 0], [2.6, 0]].map(([x, z]) => P("Column_Round", x, 0.1, z, 0, 1)),
+    P("Arch_Round", 0, 0.1, -2.6, 0, 1.15),
+    P("Statue_Stag", 0, 0.1, -0.6, 0, 0.7),
+    P("FLAG", -1.7, 0.1, -2.75, 0, 1),
+    P("FLAG", 1.7, 0.1, -2.75, 0, 1),
+    P("Torch", -3.3, 0, 3.4, 0, 1.3),
+    P("Torch", 3.3, 0, 3.4, 0, 1.3)
+  ]
+};
+var NODE_PARTS = {
+  grove: [P("Tree_1", 0, 0, 0, 0, 1.6), P("Tree_3", 1.8, 0, 0.9, 1, 1.5), P("Tree_1", -1.6, 0, 1.2, 2, 1.4), P("Tree_3", 0.4, 0, -1.9, 3, 1.6), P("Tree_1", -1.2, 0, -1.4, 4, 1.3), P("Tree_3", 2, 0, -1.5, 5, 1.3)],
+  berries: [P("Bush_Large", 0, 0, 0, 0, 1), P("Bush_Round", 1.4, 0, 0.6, 1, 1), P("Bush_Round", -1.3, 0, 0.8, 2, 0.9), P("Bush_Round", 0.3, 0, -1.4, 3, 1), P("Bush_Round", -0.9, 0, -1, 4, 0.8)]
+};
+
 // src/render.js
 var TEAMC = [3842303, 16730682, 12303291];
 var lerpAng = (a, b, t) => {
@@ -27248,12 +27882,8 @@ var View = class {
     const q = gfxLevel();
     this.r.setPixelRatio(pixelRatio(q, this.canvas.clientWidth || innerWidth));
     const size = q === "ultra" ? 4096 : 2048;
-    this.sun.castShadow = q !== "low";
-    if (this.sun.shadow.mapSize.x !== size) {
-      this.sun.shadow.mapSize.set(size, size);
-      this.sun.shadow.map?.dispose();
-      this.sun.shadow.map = null;
-    }
+    const touch2 = matchMedia("(pointer:coarse)").matches;
+    this.sun.castShadow = q === "ultra" || q === "high" && !touch2;
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     if (w && h) this.r.setSize(w, h, false);
   }
@@ -27331,13 +27961,19 @@ var View = class {
     this.inst("Bush_Large", bushL, 0.9);
     this.inst("Grass", grass, 0.9);
     this.bmesh = /* @__PURE__ */ new Map();
-    for (const b of W.builds) {
-      const g = b.kind === "temple" ? this.temple(b.team) : this.tower(b.team);
-      g.position.set(b.x, 0, b.z);
-      g.rotation.y = b.team ? -Math.PI / 2 : Math.PI / 2;
-      world.add(g);
-      this.bmesh.set(b.id, g);
+    if (this.ghostG) {
+      this.scene.remove(this.ghostG);
+      this.ghostG = null;
+      this.ghostK = null;
     }
+    this.syncBuilds();
+    this.nmesh = [...W.groves.map((n) => [n, "grove"]), ...W.berries.map((n) => [n, "berries"])].map(([n, k]) => {
+      const g = this.assemble(NODE_PARTS[k]);
+      g.position.set(n.x, 0, n.z);
+      g.rotation.y = (n.x * 7 + n.z) % 6;
+      world.add(g);
+      return { n, g, k };
+    });
     this.mmesh = W.mines.map((m) => {
       const g = new Group();
       for (const [dx, dz, s] of [[0, 0, 7], [0.9, 0.4, 5], [-0.7, 0.6, 6], [0.2, -0.8, 5]]) {
@@ -27400,54 +28036,77 @@ var View = class {
     });
     return f;
   }
-  temple(team) {
+  // put a building or a grove together from its kit pieces (see buildings.js)
+  assemble(parts, team) {
     const g = new Group();
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
-      const f = piece("Floor_SquareLarge", 1);
-      f.position.set(i * 2, 0, j * 2);
-      g.add(f);
+    for (const p of parts) {
+      const m = p.name === "FLAG" ? this.flag(team) : piece(p.name, 1);
+      m.scale.setScalar(p.s);
+      m.position.set(p.x, p.y, p.z);
+      m.rotation.y = p.ry;
+      g.add(m);
     }
-    const st = piece("Stairs", 1);
-    st.position.set(0, 0, 3.6);
-    st.rotation.y = Math.PI;
-    g.add(st);
-    for (const [x, z] of [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6], [-2.6, 0], [2.6, 0]]) {
-      const c = piece("Column_Round", 1);
-      c.position.set(x, 0.1, z);
-      g.add(c);
-    }
-    const arch = piece("Arch_Round", 1.15);
-    arch.position.set(0, 0.1, -2.6);
-    g.add(arch);
-    const stag = piece("Statue_Stag", 0.7);
-    stag.position.set(0, 0.1, -0.6);
-    g.add(stag);
-    for (const x of [-1.7, 1.7]) {
-      const f = this.flag(team);
-      f.position.set(x, 0.1, -2.75);
-      g.add(f);
-    }
-    for (const x of [-3.3, 3.3]) {
-      const t = piece("Torch", 1.3);
-      t.position.set(x, 0, 3.4);
-      g.add(t);
-    }
+    if (this.sun?.castShadow !== void 0) g.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
     return g;
   }
-  tower(team) {
-    const g = new Group();
-    const c = piece("Column_Round", 1.1);
-    g.add(c);
-    const top = piece("Floor_SquareLarge", 0.8);
-    top.position.y = 4.4;
-    g.add(top);
-    const t = piece("Torch", 1.4);
-    t.position.y = 4.5;
-    g.add(t);
-    const f = this.flag(team);
-    f.position.set(0, 1.4, 0.4);
-    g.add(f);
-    return g;
+  syncBuilds() {
+    const W = this.W;
+    if (!W || !this.world) return;
+    for (const b of W.builds) {
+      let g = this.bmesh.get(b.id);
+      if (!g) {
+        g = this.assemble(BUILD_PARTS[b.kind] || BUILD_PARTS.tower, b.team);
+        g.position.set(b.x, 0, b.z);
+        const ang = Math.atan2(W.W / 2 - b.x, W.H / 2 - b.z);
+        g.rotation.y = b.kind === "temple" || b.kind === "tower" ? b.team ? -Math.PI / 2 : Math.PI / 2 : Math.round(ang / (Math.PI / 2)) * Math.PI / 2;
+        this.world.add(g);
+        this.bmesh.set(b.id, g);
+      }
+      if (b.dead) {
+        g.visible = false;
+        continue;
+      }
+      const p = b.done ? 1 : Math.max(0.12, b.prog || 0);
+      g.scale.set(1, p, 1);
+    }
+  }
+  // a see-through copy of a building that follows the pointer while you choose where to put it
+  ghost(kind, x, z, ok) {
+    if (!kind) {
+      if (this.ghostG) this.ghostG.visible = false;
+      return;
+    }
+    if (!this.ghostG || this.ghostK !== kind) {
+      if (this.ghostG) this.scene.remove(this.ghostG);
+      this.ghostK = kind;
+      this.ghostG = this.assemble(BUILD_PARTS[kind], this.team);
+      this.ghostMats = [];
+      this.ghostG.traverse((o) => {
+        if (o.isMesh) {
+          o.material = o.material.clone();
+          o.material.transparent = true;
+          o.material.opacity = 0.55;
+          o.material.depthWrite = false;
+          o.castShadow = false;
+          this.ghostMats.push(o.material);
+        }
+      });
+      const ring = new Mesh(new RingGeometry(BUILDS[kind].r - 0.1, BUILDS[kind].r + 0.15, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 6356864, transparent: true, opacity: 0.9, depthWrite: false }));
+      ring.position.y = 0.08;
+      this.ghostG.add(ring);
+      this.ghostRing = ring;
+      this.scene.add(this.ghostG);
+    }
+    this.ghostG.visible = true;
+    this.ghostG.position.set(x, 0, z);
+    const ang = Math.atan2(this.W.W / 2 - x, this.W.H / 2 - z);
+    this.ghostG.rotation.y = Math.round(ang / (Math.PI / 2)) * Math.PI / 2;
+    this.ghostRing.material.color.set(ok ? 6356864 : 16732224);
   }
   unitObj(u) {
     const pup = new Puppet(u.kind);
@@ -27473,11 +28132,15 @@ var View = class {
     fg.renderOrder = 11;
     bar.position.y = d.h + (u.flying ? 1.6 : 0.35);
     g.add(bar);
-    const sack = piece("Coin_Pile", 4);
-    sack.position.set(0, d.h * 0.9, 0);
-    sack.visible = false;
-    g.add(sack);
-    return { g, pup, ring, bar, fg, bgW: bg.scale.x, sack, lx: u.x, lz: u.z, spd: 0, team: u.team };
+    const loads = {};
+    if (u.kind === "gatherer") for (const [k, name, sc2] of [["gold", "Coin_Pile", 4], ["wood", "Crate", 0.28], ["food", "Bucket", 0.9]]) {
+      const m = piece(name, sc2);
+      m.position.set(0, d.h * 0.9, 0);
+      m.visible = false;
+      g.add(m);
+      loads[k] = m;
+    }
+    return { g, pup, ring, bar, fg, bgW: bg.scale.x, loads, lx: u.x, lz: u.z, spd: 0, team: u.team };
   }
   syncUnits(dt) {
     const W = this.W;
@@ -27496,6 +28159,8 @@ var View = class {
         o.g.position.set(u.x, 0, u.z);
       }
       seen.add(u.id);
+      o.g.visible = !u.inside;
+      if (u.inside) continue;
       const mv = Math.hypot(u.x - o.lx, u.z - o.lz) / Math.max(dt, 1e-3);
       o.lx = u.x;
       o.lz = u.z;
@@ -27505,8 +28170,9 @@ var View = class {
       o.g.rotation.y = lerpAng(o.g.rotation.y, Math.atan2(u.fx || 0, u.fz || 1), Math.min(1, dt * 12));
       let st = "idle";
       if (u.dead) st = "die";
+      else if (u.praying && o.spd < 0.3) st = "pray";
       else if (u.stun > 0.1 || u.root > 0) st = "hit";
-      else if (u.kind === "gatherer" && u.work > 0 && o.spd < 0.3) st = "work";
+      else if (u.kind === "gatherer" && (u.work > 0 || u.building) && o.spd < 0.3 && u.atkAnim > -1) st = "work";
       else if (o.spd > 0.3) st = o.spd > 3.8 ? "run" : "move";
       if (!u.dead && u.atkAnim > 0.2 && !o.af) {
         o.pup.fire("attack");
@@ -27518,10 +28184,15 @@ var View = class {
         o.hf = true;
       }
       if (u.hitT <= 0) o.hf = false;
-      o.pup.update(dt, st, o.spd / 2.5);
+      const far = Math.abs(u.x - this.camC.x) + Math.abs(u.z - this.camC.z) > this.camC.dist * 1.6;
+      o.acc = (o.acc || 0) + dt;
+      if (!far || u.champ || (o.tick = ((o.tick || 0) + 1) % 4) === 0) {
+        o.pup.update(o.acc, st, o.spd / 2.5);
+        o.acc = 0;
+      }
       if (u.dead) {
         o.ring.visible = o.bar.visible = false;
-        o.g.position.y -= Math.max(0, u.deadT - 2) * 0.3;
+        if (!(u.prey && u.meat > 0)) o.g.position.y -= Math.max(0, u.deadT - 2) * 0.3;
         continue;
       }
       o.ring.visible = true;
@@ -27530,8 +28201,14 @@ var View = class {
       o.fg.position.x = -(o.bgW - 0.04) / 2 * (1 - f);
       o.bar.quaternion.copy(o.g.quaternion).invert().multiply(this.cam.quaternion);
       o.bar.visible = f < 0.999 || !!u.champ;
-      o.sack.visible = u.carry > 0;
+      for (const k in o.loads) o.loads[k].visible = u.carry > 0 && (u.carryType || "gold") === k;
       o.ring.material.opacity = u.root > 0 ? 1 : 0.9;
+      const sel = !!this.selIds?.has(u.id);
+      if (sel !== !!o.sel) {
+        o.sel = sel;
+        o.ring.material.color.set(sel ? 16769120 : u.prey ? 9075280 : this.tc(u.team));
+        o.ring.scale.multiplyScalar(sel ? 1.35 : 1 / 1.35);
+      }
     }
     for (const [id, o] of this.units) if (!seen.has(id)) {
       this.scene.remove(o.g);
@@ -27642,10 +28319,19 @@ var View = class {
       r.scale.setScalar(0.6 + 0.4 * (s.own >= 0 ? 1 : Math.abs(s.cap)));
     });
     W.mines.forEach((m, i) => {
-      const s = 0.35 + 0.65 * Math.min(1, m.gold / 4e3);
+      const s = 0.35 + 0.65 * Math.min(1, m.gold / (m.max || 4e3));
       this.mmesh[i].scale.set(s, s, s);
       this.mmesh[i].visible = m.gold > 0;
     });
+    for (const o of this.nmesh) {
+      const amt = o.n.wood ?? o.n.food, f = Math.max(0, amt / o.n.max);
+      const kids = o.g.children;
+      const show2 = Math.ceil(f * kids.length);
+      kids.forEach((c2, i) => {
+        c2.visible = i < show2;
+      });
+    }
+    this.syncBuilds();
     for (const b of W.builds) {
       const g = this.bmesh.get(b.id);
       if (g && !b.dead) g.position.y = b.hitT > 0 ? Math.sin(W.time * 60) * 0.03 : 0;
@@ -27684,8 +28370,152 @@ var View = class {
   }
 };
 
+// src/campaign.js
+var mine = (W, t, f) => W.units.filter((u) => u.team === t && !u.dead && f(u)).length;
+var has = (W, t, k) => W.builds.some((b) => b.team === t && !b.dead && b.done && b.kind === k);
+var MISSIONS = [
+  {
+    name: "A New Home",
+    brief: "Your people have reached the valley. Build a House, a Farm and a Barracks. Open \u{1F528} Build, pick a building and tap the ground. Your villagers will build it.",
+    ai: null,
+    goal: (W, t) => {
+      const need = ["house", "farm", "barracks"];
+      const got = need.filter((k) => has(W, t, k));
+      return { text: "Built " + got.length + " of 3: House, Farm, Barracks", done: got.length === 3 };
+    }
+  },
+  {
+    name: "The Hunt",
+    brief: "Winter is coming. Tap a villager, then pick Hunt, Chop or Farm. Store 600 food and 400 wood at the same time.",
+    ai: null,
+    goal: (W, t) => {
+      const T = W.teams[t];
+      return { text: `Food ${T.food | 0}/600 \xB7 Wood ${T.wood | 0}/400`, done: T.food >= 600 && T.wood >= 400 };
+    }
+  },
+  {
+    name: "Shield Wall",
+    brief: "Raiders hide behind two watch towers. Train Hoplites and Slingers at your Barracks and knock both towers down.",
+    ai: "easy",
+    passive: true,
+    goal: (W, t) => {
+      const left = W.builds.filter((b) => b.team !== t && b.kind === "tower" && !b.dead).length;
+      return { text: "Enemy towers left: " + left, done: left === 0 };
+    }
+  },
+  {
+    name: "Voices of the Gods",
+    brief: "Send villagers to Pray for favor. Hold 3 shrines at once and cast 3 god powers.",
+    ai: "easy",
+    goal: (W, t) => {
+      const held = W.shrines.filter((s) => s.own === t).length;
+      const cast = W.teams[t].powersCast;
+      return { text: `Shrines held ${held}/3 \xB7 Powers cast ${Math.min(cast, 3)}/3`, done: held >= 3 && cast >= 3 };
+    }
+  },
+  {
+    name: "The Bell Tolls",
+    brief: "Raiders will attack in waves for 6 minutes. Ring the \u{1F514} bell to send villagers inside, build towers, and keep your temple standing.",
+    ai: null,
+    waves: true,
+    goal: (W, t) => {
+      const left = Math.max(0, 360 - W.time);
+      return { text: "Hold out: " + Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0"), done: left <= 0 };
+    }
+  },
+  {
+    name: "Age of Legends",
+    brief: "Gather food, gold and favor, reach the Age of Legends, build a Beast Den and call a Minotaur or a Frost Giant.",
+    ai: "normal",
+    goal: (W, t) => {
+      const T = W.teams[t];
+      const myth = mine(W, t, (u) => u.kind === "minotaur" || u.kind === "giant");
+      return { text: (T.age >= 2 ? "Age of Legends \u2713" : "Reach the Age of Legends") + " \xB7 Minotaur or Frost Giant " + Math.min(myth, 1) + "/1", done: T.age >= 2 && myth >= 1 };
+    }
+  },
+  {
+    name: "Fall of the Black Temple",
+    brief: "The enemy king has gathered his whole army. Build up, call your gods and break his temple.",
+    ai: "hard",
+    goal: (W, t) => {
+      const e = W.teams[1 - t].temple;
+      return { text: "Enemy temple " + Math.max(0, Math.round(e.hp / e.maxhp * 100)) + "%", done: e.dead || e.hp <= 0 };
+    }
+  }
+];
+function waveTick(W, t, dt, state) {
+  state.next = (state.next ?? 40) - dt;
+  if (state.next > 0 || W.time > 350) return null;
+  state.next = 50;
+  state.n = (state.n || 0) + 1;
+  const e = 1 - t, from = W.teams[e].home, to = W.teams[t].temple;
+  const kinds = ["axeman", "hoplite", "slinger", state.n >= 3 ? "minotaur" : "axeman"];
+  for (let i = 0; i < 2 + state.n * 2; i++) W.spawn(e, kinds[i % kinds.length], from.x + (e ? -6 : 6), from.z + i % 5 - 2, { charge: { x: to.x, z: to.z } });
+  return "Wave " + state.n + " is coming!";
+}
+
+// src/icons.js
+var ICONS = {};
+function makeIcons(view2) {
+  let r;
+  try {
+    r = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  } catch (e) {
+    return;
+  }
+  const S = 192;
+  r.setPixelRatio(1);
+  r.setSize(S, S, false);
+  r.outputColorSpace = SRGBColorSpace;
+  const scene = new Scene();
+  scene.add(new HemisphereLight(16777215, 4478310, 2.2));
+  const sun = new DirectionalLight(16777215, 2.2);
+  sun.position.set(3, 5, 4);
+  scene.add(sun);
+  const cam = new PerspectiveCamera(28, 1, 0.01, 500);
+  const shoot = (name, obj, dir = [0.55, 0.35, 1.8]) => {
+    scene.add(obj);
+    obj.updateMatrixWorld(true);
+    const b = new Box3().setFromObject(obj, true);
+    if (b.isEmpty()) {
+      scene.remove(obj);
+      return;
+    }
+    const c = b.getCenter(new Vector3()), rad = b.getSize(new Vector3()).length() * 0.5;
+    cam.position.copy(c).add(new Vector3(...dir).normalize().multiplyScalar(rad / Math.tan(14 * Math.PI / 180)));
+    cam.near = rad * 0.05;
+    cam.far = rad * 30;
+    cam.lookAt(c);
+    cam.updateProjectionMatrix();
+    r.setClearColor(0, 0);
+    r.render(scene, cam);
+    ICONS[name] = r.domElement.toDataURL("image/png");
+    scene.remove(obj);
+  };
+  for (const [prefix, list] of [["u_", UNITS], ["u_", BEASTS], ["ch_", CHAMPS]]) for (const k of Object.keys(list)) {
+    try {
+      const p = new Puppet(k);
+      p.update(0.4, "idle", 1);
+      shoot(prefix + k, p.root);
+      p.dispose();
+    } catch (e) {
+    }
+  }
+  const team = view2.team;
+  view2.team = 0;
+  for (const k of Object.keys(BUILD_PARTS)) {
+    try {
+      shoot("b_" + k, view2.assemble(BUILD_PARTS[k], 0), [0.8, 0.75, 1.4]);
+    } catch (e) {
+    }
+  }
+  view2.team = team;
+  r.dispose();
+  r.forceContextLoss?.();
+}
+
 // src/profile.js
-var KEY = "mythfall.v1";
+var KEY = "mythfall.v2";
 var day = () => (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
 var QUESTS = [["win", "Win a match", 1], ["tame", "Tame wild beasts", 3], ["power", "Cast god powers", 6], ["shrine", "Capture shrines", 4], ["kills", "Defeat enemies", 40], ["age", "Reach the Age of Myth", 1]];
 function load() {
@@ -27695,7 +28525,19 @@ function load() {
   } catch {
     p = null;
   }
+  if (!p) {
+    let old = null;
+    try {
+      old = JSON.parse(localStorage.getItem("mythfall.v1"));
+    } catch {
+    }
+    if (old) p = { trophies: old.trophies || 0, gems: old.gems || 120, xp: old.xp || 0, level: old.level || 1, wins: old.wins || 0, games: old.games || 0, streak: 0, gods: old.gods || ["storm"], champXp: {}, daily: null };
+  }
   p || (p = { trophies: 0, gems: 120, xp: 0, level: 1, wins: 0, games: 0, streak: 0, champs: Object.keys(CHAMPS).filter((k) => CHAMPS[k].start), gods: ["storm"], champXp: {}, daily: null });
+  p.champs = (p.champs || []).filter((k) => CHAMPS[k]);
+  for (const k of Object.keys(CHAMPS)) if (CHAMPS[k].start && !p.champs.includes(k)) p.champs.push(k);
+  p.campaign || (p.campaign = 0);
+  p.campaignDone || (p.campaignDone = []);
   if (!p.daily || p.daily.day !== day()) {
     const pick = [...QUESTS].sort(() => Math.random() - 0.5).slice(0, 3);
     p.daily = { day: day(), chest: false, quests: pick.map(([id, name, goal]) => ({ id, name, goal, n: 0, done: false })) };
@@ -27765,6 +28607,17 @@ function finishMatch(p, { won, ranked, stats, champ }) {
   p.gems += out.gems;
   save(p);
   return out;
+}
+function missionWon(p, i) {
+  let gems = 0;
+  if (!p.campaignDone.includes(i)) {
+    p.campaignDone.push(i);
+    gems = 60;
+    p.gems += gems;
+  }
+  p.campaign = Math.max(p.campaign, i + 1);
+  save(p);
+  return gems;
 }
 
 // ../delvewar-build/node_modules/peerjs-js-binarypack/dist/binarypack.mjs
@@ -31984,11 +32837,13 @@ function snapshot(W, events) {
   return {
     t: "snap",
     time: R(W.time),
-    u: W.units.map((u) => [u.id, u.kind, u.team, R(u.x), R(u.z), R(u.fx || 0), R(u.fz || 0), Math.round(u.hp), u.maxhp, (u.dead ? 1 : 0) | (u.flying ? 2 : 0) | (u.champ ? 4 : 0) | (u.summon != null ? 8 : 0), R(u.deadT), R(u.atkAnim), R(u.hitT), u.carry, u.lvl, R(u.stun), R(u.root), R(u.work || 0), R(u.abCd || 0), R(u.dashCd || 0), u.xp || 0]),
-    b: W.builds.map((b) => [b.id, Math.round(b.hp), b.dead ? 1 : 0, b.queue, R(b.trainT)]),
-    T: W.teams.map((T) => [Math.floor(T.gold), R(T.favor), T.age, R(T.ageT), T.order, T.cds, R(T.champRespawn), T.kills, T.tamed, T.powersCast, T.champ?.id, R(T.warcry || 0), T.lost]),
+    u: W.units.map((u) => [u.id, u.kind, u.team, R(u.x), R(u.z), R(u.fx || 0), R(u.fz || 0), Math.round(u.hp), u.maxhp, (u.dead ? 1 : 0) | (u.flying ? 2 : 0) | (u.champ ? 4 : 0) | (u.summon != null ? 8 : 0), R(u.deadT), R(u.atkAnim), R(u.hitT), u.carry, u.lvl, R(u.stun), R(u.root), R(u.work || 0), R(u.abCd || 0), R(u.dashCd || 0), u.xp || 0, u.carryType || 0, u.building ? 1 : 0, u.inside || 0, u.praying ? 1 : 0, u.meat || 0]),
+    b: W.builds.map((b) => [b.id, Math.round(b.hp), b.dead ? 1 : 0, b.queue, R(b.trainT), b.kind, b.team, R(b.x), R(b.z), R(b.prog)]),
+    T: W.teams.map((T) => [Math.floor(T.gold), R(T.favor), Math.floor(T.wood), Math.floor(T.food), T.split, T.age, R(T.ageT), T.order, T.cds, R(T.champRespawn), T.kills, T.tamed, T.powersCast, T.champ?.id, R(T.warcry || 0), T.lost, T.bell ? 1 : 0]),
     s: W.shrines.map((s) => [s.own, R(s.cap)]),
     m: W.mines.map((m) => Math.floor(m.gold)),
+    g: W.groves.map((n) => Math.floor(n.wood)),
+    f: W.berries.map((n) => Math.floor(n.food)),
     e: events,
     over: W.over
   };
@@ -32001,26 +32856,32 @@ function applySnap(W, s) {
     let u = byId.get(a[0]);
     const fresh = !u || u.kind !== a[1];
     if (fresh) u = { id: a[0], kind: a[1], x: a[3], z: a[4] };
-    Object.assign(u, { team: a[2], tx: a[3], tz: a[4], fx: a[5], fz: a[6], hp: a[7], maxhp: a[8], dead: !!(a[9] & 1), flying: !!(a[9] & 2), champ: !!(a[9] & 4), summon: a[9] & 8 ? 1 : null, deadT: a[10], atkAnim: a[11], hitT: a[12], carry: a[13], lvl: a[14], stun: a[15], root: a[16], work: a[17], abCd: a[18], dashCd: a[19], xp: a[20] });
+    Object.assign(u, { team: a[2], tx: a[3], tz: a[4], fx: a[5], fz: a[6], hp: a[7], maxhp: a[8], dead: !!(a[9] & 1), flying: !!(a[9] & 2), champ: !!(a[9] & 4), summon: a[9] & 8 ? 1 : null, deadT: a[10], atkAnim: a[11], hitT: a[12], carry: a[13], lvl: a[14], stun: a[15], root: a[16], work: a[17], abCd: a[18], dashCd: a[19], xp: a[20], carryType: a[21] || null, building: !!a[22], inside: a[23] || null, praying: !!a[24], meat: a[25] || 0, prey: !!BEASTS[a[1]]?.prey });
     next.push(u);
   }
   W.units = next;
   const ub = new Map(next.map((u) => [u.id, u]));
-  s.b.forEach((a, i) => {
-    const b = W.builds.find((x) => x.id === a[0]);
-    if (!b) return;
+  s.b.forEach((a) => {
+    let b = W.builds.find((x) => x.id === a[0]);
+    if (!b) {
+      b = { id: a[0], kind: a[5], team: a[6], x: a[7], z: a[8], r: BUILDS[a[5]]?.r || 2, maxhp: BUILDS[a[5]]?.hp || 1e3, isBuild: true, queue: [], cd: 0 };
+      W.builds.push(b);
+    }
     if (a[1] < b.hp) b.hitT = 0.25;
     b.hp = a[1];
     b.dead = !!a[2];
     b.queue = a[3];
     b.trainT = a[4];
+    b.prog = a[9];
+    b.done = a[9] >= 1;
   });
   s.T.forEach((a, i) => {
     const T = W.teams[i];
-    [T.gold, T.favor, T.age, T.ageT, T.order, T.cds, T.champRespawn, T.kills, T.tamed, T.powersCast] = a;
-    T.champ = ub.get(a[10]) || T.champ;
-    T.warcry = a[11];
-    T.lost = a[12];
+    [T.gold, T.favor, T.wood, T.food, T.split, T.age, T.ageT, T.order, T.cds, T.champRespawn, T.kills, T.tamed, T.powersCast] = a;
+    T.champ = ub.get(a[13]) || T.champ;
+    T.warcry = a[14];
+    T.lost = a[15];
+    T.bell = !!a[16];
   });
   s.s.forEach((a, i) => {
     W.shrines[i].own = a[0];
@@ -32028,6 +32889,12 @@ function applySnap(W, s) {
   });
   s.m.forEach((g, i) => {
     W.mines[i].gold = g;
+  });
+  (s.g || []).forEach((v, i) => {
+    if (W.groves[i]) W.groves[i].wood = v;
+  });
+  (s.f || []).forEach((v, i) => {
+    if (W.berries[i]) W.berries[i].food = v;
   });
   if (s.over) W.over = s.over;
   for (const e of s.e) W.events.push(e);
@@ -32170,7 +33037,7 @@ var $ = (id) => document.getElementById(id);
 var G = { me: 0, net: null, role: null, remoteIn: {}, outEv: [], snapT: 0, inT: 0, W: null, ai: null, team: 0, level: "normal", ranked: false, champ: null, god: null, armed: null, keys: /* @__PURE__ */ new Set(), joy: { x: 0, z: 0 }, btn: {}, prof: load(), stats: null, tame: null, last: 0, acc: 0 };
 G.champ = G.prof.champs[0];
 G.god = G.prof.gods[0];
-var icon = (f) => `assets/icons/${f}.png`;
+var icon = (f) => ICONS[f] || `assets/icons/${f}.png`;
 var powerIcon = (k) => `assets/art/power_${k}.jpg`;
 var canvas = $("c");
 var view;
@@ -32189,8 +33056,13 @@ onResize();
 $("menu").innerHTML = `<img class="title" src="assets/art/mythfall_title.jpg" alt="Mythfall"><p class="tag" id="ld">Loading champions, monsters and temples\u2026 0%</p>`;
 loadAll((f) => {
   const el = $("ld");
-  if (el) el.textContent = "Loading champions, monsters and temples\u2026 " + Math.round(f * 100) + "%";
+  if (el) el.textContent = "Loading heroes, villagers, myth units and temples\u2026 " + Math.round(f * 100) + "%";
 }).then(() => {
+  try {
+    makeIcons(view);
+  } catch (e) {
+    console.warn("icons", e);
+  }
   menu();
   requestAnimationFrame(loop);
 }).catch((e) => {
@@ -32218,7 +33090,7 @@ function menu() {
   <h3>Your champion</h3><div class="cards">${Object.keys(CHAMPS).map(champCard).join("")}</div>
   <h3>Your god</h3><div class="cards">${Object.keys(GODS).map(godCard).join("")}</div>
   <div class="seg">${["easy", "normal", "hard"].map((l) => `<button data-l="${l}" class="${G.level === l ? "on" : ""}">${l[0].toUpperCase() + l.slice(1)}</button>`).join("")}</div>
-  <div class="row"><button class="btn gold" id="online">\u2694 Play online</button></div><div class="row"><button class="btn" id="quick">Battle the computer</button><button class="btn" id="ranked">Ranked vs computer</button></div>
+  <div class="modes"><button class="btn gold" id="campaign">\u{1F4DC} Campaign<small>${Math.min(p.campaign, MISSIONS.length)}/${MISSIONS.length} missions</small></button><button class="btn" id="ranked">\u2694 Battle<small>Ranked vs the computer</small></button><button class="btn" id="quick">\u{1F3AF} Practice<small>Pick the difficulty, no trophies</small></button><button class="btn" id="online">\u{1F310} Online<small>Play a real person</small></button></div>
   <div class="row"><button class="btn" id="daily">${p.daily.chest ? "Daily quests" : "\u{1F381} Daily chest"}</button><button class="btn" id="help">How to play</button></div>
   `;
   $("menu").onclick = (e) => {
@@ -32247,15 +33119,31 @@ function menu() {
       G.level = l.dataset.l;
       return menu();
     }
-    if (e.target.id === "quick" || e.target.id === "ranked") {
+    const id = e.target.closest("button")?.id;
+    if (id === "quick" || id === "ranked") {
       unlockAudio();
-      G.ranked = e.target.id === "ranked";
+      G.ranked = id === "ranked";
+      G.mission = null;
       start();
     }
-    if (e.target.id === "online") online();
-    if (e.target.id === "daily") daily();
-    if (e.target.id === "help") help();
+    if (id === "online") online();
+    if (id === "campaign") campaign();
+    if (id === "daily") daily();
+    if (id === "help") help();
   };
+}
+function campaign() {
+  const p = G.prof;
+  modal(`<h2>\u{1F4DC} Campaign</h2><p class="small">Lead your people from a few huts to the fall of the Black Temple. Your hero and god go with you.</p>${MISSIONS.map((m, i) => `<button class="btn mis ${i > p.campaign ? "lockd" : ""}" data-m="${i}"><b>${i + 1}. ${m.name}</b>${p.campaignDone.includes(i) ? " \u2713" : i > p.campaign ? " \u{1F512}" : ""}<small>${m.brief}</small></button>`).join("")}`);
+  $("modal").querySelectorAll("[data-m]").forEach((b) => b.onclick = () => {
+    const i = +b.dataset.m;
+    if (i > p.campaign) return toast("Win the mission before it first.");
+    $("modal").classList.add("hidden");
+    unlockAudio();
+    G.ranked = false;
+    G.mission = i;
+    start();
+  });
 }
 function daily() {
   const p = G.prof;
@@ -32264,7 +33152,7 @@ function daily() {
   modal(`<h2>${got ? "\u{1F381} +" + got + " gems" : "Daily quests"}</h2>${p.daily.quests.map((q) => `<div class="q ${q.done ? "done" : ""}"><b>${q.name}</b><span>${q.n}/${q.goal}</span><small>${q.done ? "Done" : "+40 gems"}</small></div>`).join("")}<p class="small">New quests and a new chest every day.</p>`);
 }
 function help() {
-  modal(`<h2>How to play</h2><p><b>You are the Champion.</b> Move with WASD or the stick, attack with the mouse or the \u2694 button, dash with Shift or \u27A4, and use your special with E or \u2738.</p><p><b>Camera:</b> Z and X (or the \u27F2 \u27F3 buttons, or right-drag) turn it, V or \u{1F441} switches between Normal, Close, Top-down and Wide, and the mouse wheel zooms. The quality button sets Ultra (4K), High or Low.</p><p><b>Your army follows you</b> by default. Switch to Attack to send it at the enemy temple, or Defend to keep it home.</p><p><b>Gold</b> comes from Gatherers at the mines. <b>Favor</b> comes from shrines you hold, kills and taming. Stand on a shrine with your troops to take it.</p><p><b>God powers:</b> pick one (1, 2, 3) then tap the ground to cast it.</p><p><b>Tame wild beasts:</b> hurt one, stand next to it and press T or \u{1F43E}, then stop the marker in the gold zone.</p><p><b>Advance ages</b> for bigger armies, myth units and stronger powers. Destroy the enemy temple to win.</p>`);
+  modal(`<h2>How to play</h2><p><b>Your town.</b> Tap a villager (or press Q for all of them), then pick a job: \u{1F33E} Farm, \u{1F98C} Hunt, \u{1FAB5} Chop, \u{1FA99} Mine, \u{1F64F} Pray or \u{1F528} Build. The buttons at the bottom left send one more villager to a job. Praying at the temple earns \u2726 favor for god powers and myth units.</p><p><b>Build.</b> Open \u{1F528} Build (or press B), pick a building and tap the ground. Houses give room for troops, Farms give endless food, a Storehouse near trees or a mine saves walking, the Barracks trains Hoplites, Slingers, Axemen and Heroes, and the Mage Hall and Beast Den call myth units and the Titan.</p><p><b>The bell.</b> Press \u{1F514} (or H) when raiders come: villagers run inside and your buildings shoot harder. Press it again to send them back to work.</p><p><b>Your hero.</b> Move with WASD or the stick, attack with the mouse or \u2694, dash with Shift or \u27A4, special with E or \u2738. Your army follows you, or switch to Attack or Defend.</p><p><b>Who beats whom:</b> Slingers beat Hoplites, Hoplites beat Axemen, Axemen beat Slingers. Heroes crush myth units, and myth units crush soldiers.</p><p><b>God powers:</b> pick one (1, 2, 3) then tap the ground. <b>Camera:</b> Z and X turn it, V changes the view, the wheel zooms.</p>`);
 }
 function modal(html) {
   $("modal").innerHTML = `<div class="box">${html}<button class="btn" id="mClose">Close</button></div>`;
@@ -32286,25 +33174,39 @@ function start() {
   G.net?.close();
   G.net = null;
   G.role = null;
-  begin({ seed: Date.now() % 1e5 + 1, champs: [G.champ, foeChamps[Math.floor(Math.random() * foeChamps.length)]], gods: [G.god, foeGods[Math.floor(Math.random() * foeGods.length)]] }, 0);
+  const seed = G.mission != null ? 1e3 + G.mission * 17 : Date.now() % 1e5 + 1;
+  begin({ seed, champs: [G.champ, foeChamps[Math.floor((G.mission ?? Math.random() * 9) % foeChamps.length)]], gods: [G.god, foeGods[Math.floor((G.mission ?? Math.random() * 9) % foeGods.length)]] }, 0);
 }
 function begin(cfg, me) {
   const W = new World(cfg);
   G.W = W;
   G.me = me;
   G.cfg = cfg;
-  G.ai = G.net ? null : new AI(W, 1, G.ranked ? G.prof.trophies > 600 ? "hard" : "normal" : G.level);
+  const M = G.net ? null : MISSIONS[G.mission];
+  G.mstate = {};
+  G.mdone = false;
+  for (const T of W.teams) T.auto = !(T.id === me || G.net && G.role === "host");
+  G.ai = G.net ? null : M ? M.ai ? new AI(W, 1, M.ai, { passive: M.passive }) : null : new AI(W, 1, G.ranked ? G.prof.trophies > 600 ? "hard" : "normal" : G.level);
   G.armed = null;
+  G.sel = [];
+  view.selIds = /* @__PURE__ */ new Set();
   G.tame = null;
   G.stats = { shrines: 0 };
   G.acc = 0;
   G.outEv = [];
   G.remoteIn = {};
+  stopPlacing();
+  G.hudMode = "train";
+  G.hudT = 0;
+  G.mmT = 0;
   view.setWorld(W, me);
   setView(CAM, VIEWS, CAM.view);
   show("hud");
   buildHud();
-  feed(G.net ? "Online battle! Lead your army and break their temple." : "Lead your army. Take the shrines, tame the beasts, break their temple.");
+  if (M) {
+    modal(`<h2>${G.mission + 1}. ${M.name}</h2><p>${M.brief}</p>`);
+    feed(M.brief);
+  } else feed(G.net ? "Online battle! Build up, lead your army and break their temple." : "Tap villagers and give them jobs, build a Barracks and Houses (\u{1F528} Build), then break their temple.");
 }
 function act(name, ...args) {
   if (G.role === "guest") {
@@ -32313,10 +33215,10 @@ function act(name, ...args) {
   }
   return G.W[name](G.me, ...args);
 }
-var GUEST_CMDS = /* @__PURE__ */ new Set(["train", "ageUp", "setOrder", "cast", "tameResult"]);
+var GUEST_CMDS = /* @__PURE__ */ new Set(["train", "ageUp", "setOrder", "cast", "tameResult", "placeBuild", "shiftWorker", "assign", "ringBell"]);
 function onNet(m) {
   if (m.t === "hello" && G.role === "host" && !G.W) {
-    const cfg = { seed: Date.now() % 1e5 + 1, champs: [G.champ, CHAMPS[m.champ] ? m.champ : "ignar"], gods: [G.god, GODS[m.god] ? m.god : "storm"] };
+    const cfg = { seed: Date.now() % 1e5 + 1, champs: [G.champ, CHAMPS[m.champ] ? m.champ : "aric"], gods: [G.god, GODS[m.god] ? m.god : "storm"] };
     G.net.send({ t: "start", cfg });
     $("modal").classList.add("hidden");
     G.ranked = true;
@@ -32410,20 +33312,130 @@ function online() {
     }
   };
 }
+var costTxt = (c) => Object.entries(c || {}).map(([k, v]) => v + RES_ICON[k]).join(" ");
 function buildHud() {
   const W = G.W, T = W.teams[G.me];
-  $("train").innerHTML = TRAIN_ORDER.map((k) => `<button class="tb" data-k="${k}"><img src="${icon("u_" + k)}" alt=""><span>${UNITS[k].name}</span><small>${UNITS[k].cost.gold}${UNITS[k].cost.favor ? " +" + UNITS[k].cost.favor + "\u2726" : ""}</small></button>`).join("");
+  G.hudMode || (G.hudMode = "train");
+  const tabs = `<button class="tb tab ${G.hudMode === "train" ? "on" : ""}" data-tab="train"><b>\u2694</b><span>Train</span></button><button class="tb tab ${G.hudMode === "build" ? "on" : ""}" data-tab="build"><b>\u{1F528}</b><span>Build</span></button>`;
+  $("train").innerHTML = tabs + (G.hudMode === "train" ? TRAIN_ORDER.map((k) => `<button class="tb" data-k="${k}"><img src="${icon("u_" + k)}" alt=""><span>${UNITS[k].name}</span><small>${costTxt(UNITS[k].cost)}</small><em></em></button>`).join("") : BUILD_ORDER.map((k) => `<button class="tb" data-b="${k}"><img src="${icon("b_" + k)}" alt=""><span>${BUILDS[k].name}</span><small>${costTxt(BUILDS[k].cost)}</small><em></em></button>`).join(""));
+  $("eco").innerHTML = JOBS.map((j) => `<button data-j="${j}" title="${JOB_NAME[j]}: send one more villager">${JOB_ICON[j]}<b>0</b><small>${JOB_NAME[j]}</small></button>`).join("") + `<button id="bell" title="Ring the town bell">\u{1F514}<small>Bell</small></button>`;
+  setText($("goal"), G.mission != null ? "\u{1F3AF}" : "");
+  $("goal").classList.toggle("hidden", G.mission == null);
   $("powers").innerHTML = GODS[T.god].powers.map((k, i) => `<button class="pw" data-p="${k}"><img src="${powerIcon(k)}" alt=""><span>${i + 1}</span><i></i></button>`).join("");
   $("orders").innerHTML = [["follow", "Follow me"], ["attack", "Attack"], ["defend", "Defend"]].map(([k, n]) => `<button data-o="${k}">${n}</button>`).join("");
   $("champPic").src = icon("ch_" + G.champ);
 }
 $("train").onclick = (e) => {
+  if (!G.W) return;
+  const tab = e.target.closest("[data-tab]");
+  if (tab) {
+    G.hudMode = tab.dataset.tab;
+    stopPlacing();
+    buildHud();
+    return;
+  }
+  const bb = e.target.closest("[data-b]");
+  if (bb) {
+    const k = bb.dataset.b, T = G.W.teams[G.me];
+    if (BUILDS[k].age > T.age) return toast("Needs " + AGES[BUILDS[k].age - 1].name);
+    if (!G.W.canAfford(G.me, BUILDS[k].cost)) return toast(G.W.short(G.me, BUILDS[k].cost));
+    G.placing = k;
+    G.ghostAt = null;
+    $("placeBar").classList.remove("hidden");
+    $("placeOk").classList.toggle("hidden", !matchMedia("(pointer:coarse)").matches);
+    $("placeTxt").textContent = "Place the " + BUILDS[k].name + ": " + (matchMedia("(pointer:coarse)").matches ? "tap the ground, then Place." : "click the ground.");
+    sfx("click");
+    return;
+  }
   const b = e.target.closest("[data-k]");
-  if (!b || !G.W) return;
+  if (!b) return;
   const err = act("train", b.dataset.k);
   if (err) toast(err);
   else sfx("click");
 };
+$("eco").onclick = (e) => {
+  if (!G.W) return;
+  if (e.target.closest("#bell")) {
+    act("ringBell");
+    sfx("boom");
+    return;
+  }
+  const b = e.target.closest("[data-j]");
+  if (!b) return;
+  const err = act("shiftWorker", b.dataset.j);
+  if (err) toast(err);
+  else {
+    toast("One more villager to " + JOB_NAME[b.dataset.j]);
+    sfx("click");
+  }
+};
+$("selBar").onclick = (e) => {
+  const b = e.target.closest("[data-sj]");
+  if (b) {
+    const err = act("assign", G.sel, b.dataset.sj);
+    if (err) toast(err);
+    else {
+      toast(G.sel.length + (G.sel.length > 1 ? " villagers" : " villager") + ": " + JOB_NAME[b.dataset.sj]);
+      sfx("click");
+    }
+    clearSel();
+    return;
+  }
+  if (e.target.closest("#selAll")) {
+    selectAll();
+    return;
+  }
+  if (e.target.closest("#selX")) clearSel();
+};
+function clearSel() {
+  G.sel = [];
+  view.selIds = /* @__PURE__ */ new Set();
+  $("selBar").classList.add("hidden");
+}
+function showSel() {
+  view.selIds = new Set(G.sel);
+  $("selBar").classList.toggle("hidden", !G.sel.length);
+  setText($("selN"), G.sel.length + (G.sel.length > 1 ? " villagers" : " villager"));
+}
+function selectAll() {
+  G.sel = G.W.units.filter((u) => u.team === G.me && !u.dead && u.kind === "gatherer" && !u.inside).map((u) => u.id);
+  showSel();
+}
+function pickVillager(p) {
+  const W = G.W;
+  let best = null, bd = 1.3;
+  for (const u of W.units) {
+    if (u.team !== G.me || u.dead || u.kind !== "gatherer" || u.inside) continue;
+    const d = Math.hypot(u.x - p.x, u.z - p.z);
+    if (d < bd) {
+      bd = d;
+      best = u;
+    }
+  }
+  return best;
+}
+function stopPlacing() {
+  G.placing = null;
+  G.ghostAt = null;
+  view.ghost(null);
+  $("placeBar").classList.add("hidden");
+}
+function tryPlace(x, z) {
+  const err = act("placeBuild", G.placing, x, z);
+  if (err) {
+    toast(err);
+    sfx("hit");
+    return false;
+  }
+  sfx("coin");
+  feed("Villagers are on their way to build it.");
+  stopPlacing();
+  return true;
+}
+$("placeOk").onclick = () => {
+  if (G.placing && G.ghostAt) tryPlace(G.ghostAt.x, G.ghostAt.z);
+};
+$("placeX").onclick = () => stopPlacing();
 $("powers").onclick = (e) => {
   const b = e.target.closest("[data-p]");
   if (b) armPower(b.dataset.p);
@@ -32464,7 +33476,16 @@ addEventListener("keydown", (e) => {
   if (!G.W || G.screen !== "hud") return;
   if (["1", "2", "3"].includes(k)) armPower(GODS[G.W.teams[G.me].god].powers[+k - 1]);
   if (k === "t") tameStart();
-  if (k === "escape") G.armed = null;
+  if (k === "escape") {
+    G.armed = null;
+    stopPlacing();
+  }
+  if (k === "b") {
+    G.hudMode = G.hudMode === "build" ? "train" : "build";
+    buildHud();
+  }
+  if (k === "h") act("ringBell");
+  if (k === "q") selectAll();
   if (k === " ") e.preventDefault();
   if (k === "z") camUI.act("l");
   if (k === "x") camUI.act("r");
@@ -32477,6 +33498,7 @@ canvas.addEventListener("pointermove", (e) => {
     view.camT.yaw -= (e.clientX - turnDrag.x) * 8e-3;
     turnDrag.x = e.clientX;
   }
+  if (G.placing && e.pointerType === "mouse") G.ghostAt = view.pick(e.clientX, e.clientY);
 });
 var endTurn = (e) => {
   if (turnDrag && e.pointerId === turnDrag.id) turnDrag = null;
@@ -32494,6 +33516,22 @@ canvas.addEventListener("pointerdown", (e) => {
   unlockAudio();
   const p = view.pick(e.clientX, e.clientY);
   if (!p) return;
+  if (G.placing) {
+    if (e.pointerType === "mouse") tryPlace(p.x, p.z);
+    else {
+      G.ghostAt = p;
+    }
+    return;
+  }
+  const v = pickVillager(p);
+  if (v) {
+    const i = G.sel.indexOf(v.id);
+    if (i >= 0) G.sel.splice(i, 1);
+    else G.sel.push(v.id);
+    showSel();
+    sfx("click");
+    return;
+  }
   if (G.armed) {
     const err = act("cast", G.armed, p.x, p.z);
     if (err) toast(err);
@@ -32603,9 +33641,9 @@ function handleEvents() {
         break;
       case "death":
         if (e.champ) {
-          const mine = W.units.find((u) => u.id === e.id)?.team === G.me;
-          feed(mine ? "Your champion fell. Back soon." : "Enemy champion defeated!");
-          sfx(mine ? "hit" : "level");
+          const mine2 = W.units.find((u) => u.id === e.id)?.team === G.me;
+          feed(mine2 ? "Your champion fell. Back soon." : "Enemy champion defeated!");
+          sfx(mine2 ? "hit" : "level");
         }
         break;
       case "power":
@@ -32623,9 +33661,21 @@ function handleEvents() {
           sfx("hit");
         }
         break;
-      case "wreck":
-        feed(e.kind === "temple" ? "A temple falls!" : "A tower is destroyed.");
+      case "wreck": {
+        const b = W.builds.find((x) => x.id === e.id);
+        feed(e.kind === "temple" ? "A temple falls!" : (b && b.team === G.me ? "Your " : "An enemy ") + (BUILDS[e.kind]?.name || "building") + " was destroyed.");
         sfx("boom");
+        break;
+      }
+      case "bell":
+        if (e.team === G.me) feed(e.on ? "\u{1F514} The bell rings! Villagers run inside, and your buildings shoot harder." : "All clear. Villagers go back to work.");
+        break;
+      case "built":
+        if (e.team === G.me) {
+          feed("Your " + BUILDS[e.kind].name + " is built.");
+          sfx("level");
+          if (G.hudMode === "train") buildHud();
+        }
         break;
       case "swing":
         if (W.units.find((u) => u.id === e.id)?.team === G.me && e.hit) sfx("hit");
@@ -32640,20 +33690,58 @@ function handleEvents() {
   }
   W.events.length = 0;
 }
+function setText(el, t) {
+  if (el._t !== t) {
+    el._t = t;
+    el.innerHTML = t;
+  }
+}
 function updateHud() {
   const W = G.W, T = W.teams[G.me], E = W.teams[1 - G.me];
-  $("res").innerHTML = `<span>\u{1FA99} ${T.gold | 0}</span><span>\u2726 ${T.favor | 0}</span><span>\u{1F465} ${W.pop(G.me)}/${W.popCap(G.me)}</span>`;
+  if (G.placing) {
+    const a = G.ghostAt;
+    if (a) view.ghost(G.placing, a.x, a.z, !W.spotOk(G.me, G.placing, a.x, a.z));
+    else view.ghost(null);
+  }
+  G.hudT = (G.hudT || 0) - 1;
+  if (G.hudT > 0) return;
+  G.hudT = 5;
+  setText($("res"), `<span>\u{1FA99} ${T.gold | 0}</span><span>\u{1FAB5} ${T.wood | 0}</span><span>\u{1F33E} ${T.food | 0}</span><span>\u2726 ${T.favor | 0}</span><span>\u{1F465} ${W.pop(G.me)}/${W.popCap(G.me)}</span>`);
+  const jobs = { food: 0, hunt: 0, wood: 0, gold: 0, favor: 0 };
+  let builders = 0;
+  for (const u of W.units) if (u.team === G.me && !u.dead && u.kind === "gatherer") {
+    if (u.buildId || u.building) builders++;
+    else if (jobs[u.job] != null) jobs[u.job]++;
+  }
+  $("bell").classList.toggle("on", !!T.bell);
+  if (G.sel.length) {
+    G.sel = G.sel.filter((id) => W.units.some((u) => u.id === id && !u.dead));
+    if (!G.sel.length) clearSel();
+  }
+  for (const b of $("eco").querySelectorAll("[data-j]")) setText(b.querySelector("b"), String(jobs[b.dataset.j]));
   const next = AGES[T.age];
   $("ageBtn").innerHTML = T.ageT > 0 ? `Rising\u2026 ${Math.ceil(T.ageT)}s` : next ? `${AGES[T.age - 1].name}<small>Next: ${next.cost.gold}\u{1FA99} ${next.cost.favor}\u2726</small>` : AGES[T.age - 1].name;
   const left = Math.max(0, MATCH_TIME - W.time);
   $("timer").textContent = Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0");
   $("score").innerHTML = `<div><b style="color:#7cc4ff">Your temple</b><i style="width:${T.temple.hp / T.temple.maxhp * 100}%;background:#3aa0ff"></i></div><div><b style="color:#ff8a7a">Enemy temple</b><i style="width:${E.temple.hp / E.temple.maxhp * 100}%;background:#ff4a3a"></i></div>`;
-  for (const b of $("train").children) {
-    const d = UNITS[b.dataset.k];
+  for (const b of $("train").querySelectorAll("[data-k]")) {
+    const k = b.dataset.k, d = UNITS[k];
+    const where = W.trainerFor(G.me, k);
+    b.classList.toggle("lock", d.age > T.age || !where);
+    b.classList.toggle("poor", !W.canAfford(G.me, d.cost));
+    setText(b.querySelector("em"), !where ? "Needs " + (Object.values(BUILDS).find((x) => x.trains?.includes(k))?.name || "") : d.age > T.age ? AGES[d.age - 1].name : "");
+  }
+  for (const b of $("train").querySelectorAll("[data-b]")) {
+    const d = BUILDS[b.dataset.b];
     b.classList.toggle("lock", d.age > T.age);
     b.classList.toggle("poor", !W.canAfford(G.me, d.cost));
+    b.classList.toggle("on", G.placing === b.dataset.b);
+    setText(b.querySelector("em"), d.age > T.age ? AGES[d.age - 1].name : "");
   }
-  $("queue").textContent = T.temple.queue.length ? "Training: " + T.temple.queue.map((k) => UNITS[k].name).join(", ") : "";
+  const q = [];
+  for (const b of W.builds) if (b.team === G.me && !b.dead && b.queue.length) q.push(...b.queue.map((k) => UNITS[k].name));
+  const building = W.builds.filter((b) => b.team === G.me && !b.dead && !b.done).length;
+  setText($("queue"), (q.length ? "Training: " + q.join(", ") : "") + (building ? (q.length ? " \xB7 " : "") + "Building " + building + (builders ? " (" + builders + " villagers)" : " (waiting for villagers)") : ""));
   for (const b of $("powers").children) {
     const k = b.dataset.p, d = POWERS[k];
     const cd = T.cds[k] || 0;
@@ -32668,7 +33756,11 @@ function updateHud() {
   $("bDash").classList.toggle("cd", c.dashCd > 0);
   const near = W.tryTame(G.me);
   $("bTame").classList.toggle("glow", !!near && !c.dead);
-  minimap();
+  G.mmT = (G.mmT || 0) - 1;
+  if (G.mmT <= 0) {
+    G.mmT = 3;
+    minimap();
+  }
 }
 function minimap() {
   const W = G.W, cv = $("mini"), x = cv.getContext("2d");
@@ -32710,6 +33802,25 @@ $("mini").addEventListener("pointerdown", (e) => {
     G.armed = null;
   } else toast("Your champion leads from the front. The camera follows you.");
 });
+function missionTick(dt) {
+  const W = G.W, M = MISSIONS[G.mission];
+  if (!M) return;
+  if (M.waves) {
+    const msg = waveTick(W, G.me, dt, G.mstate);
+    if (msg) {
+      feed(msg);
+      toast(msg);
+      sfx("boom");
+    }
+  }
+  const g = M.goal(W, G.me);
+  setText($("goal"), "\u{1F3AF} " + g.text);
+  if (g.done && !G.mdone) {
+    G.mdone = true;
+    W.over = { winner: G.me, why: "mission" };
+    W.emit({ type: "over", winner: G.me, why: "mission" });
+  }
+}
 function endMatch(won) {
   const W = G.W;
   if (!W) return;
@@ -32723,13 +33834,20 @@ function endMatch(won) {
     }, 500);
   }
   const out = finishMatch(G.prof, { won, ranked: G.ranked, champ: G.champ, stats: { kills: T.kills, tamed: T.tamed, powersCast: T.powersCast, shrines: G.stats.shrines, age: T.age } });
+  const mi = G.mission;
+  const mgems = won && mi != null ? missionWon(G.prof, mi) : 0;
   show("result");
   sfx(won ? "level" : "hit");
   $("result").innerHTML = `<h1>${won ? "Victory!" : "Defeat"}</h1><div class="stats"><span>\u2694 ${T.kills} defeated</span><span>\u{1F43E} ${T.tamed} tamed</span><span>\u26A1 ${T.powersCast} powers</span><span>\u26E9 ${G.stats.shrines} shrines</span><span>\u{1F3DB} ${AGES[T.age - 1].name}</span></div>
   <div class="rew">${G.ranked ? `<b>${out.trophies >= 0 ? "+" : ""}${out.trophies} trophies</b>` : ""}<b>+${out.gems} \u{1F48E}</b><b>+${out.xp} XP</b>${out.levelUp ? `<b>Level ${out.levelUp}!</b>` : ""}</div>${out.quests.length ? `<p>Quests done: ${out.quests.join(", ")}</p>` : ""}
-  <div class="row"><button class="btn gold" id="again">Battle again</button><button class="btn" id="toMenu">Menu</button></div>`;
+  ${mi != null ? `<p>${won ? "Mission complete: " + MISSIONS[mi].name + (mgems ? " \xB7 +" + mgems + " \u{1F48E}" : "") : "Mission failed. Try again!"}</p>` : ""}
+  <div class="row">${mi != null && won && mi + 1 < MISSIONS.length ? '<button class="btn gold" id="next">Next mission</button>' : ""}<button class="btn ${mi != null && won ? "" : "gold"}" id="again">${mi != null ? "Play again" : "Battle again"}</button><button class="btn" id="toMenu">Menu</button></div>`;
   $("again").onclick = start;
   $("toMenu").onclick = menu;
+  if ($("next")) $("next").onclick = () => {
+    G.mission = mi + 1;
+    start();
+  };
 }
 var STEP = 1 / 30;
 function loop(now) {
@@ -32765,7 +33883,7 @@ function loop(now) {
             c1.fz = r.fz;
           }
           W.controlChamp(1, r.mx || 0, r.mz || 0, { attack: r.attack, dash: r.dash, ability: r.ability });
-        } else G.ai.update(STEP);
+        } else G.ai?.update(STEP);
         W.step(STEP);
         G.acc -= STEP;
         n++;
@@ -32774,7 +33892,7 @@ function loop(now) {
         G.outEv.push(...W.events);
         G.snapT -= dt;
         if (G.snapT <= 0 || W.over) {
-          G.snapT = 1 / 15;
+          G.snapT = 1 / 12;
           G.net.send(snapshot(W, G.outEv));
           G.outEv = [];
         }
@@ -32791,6 +33909,7 @@ function loop(now) {
         $("tame").classList.add("hidden");
       }
     }
+    if (G.mission != null && !G.net && !W.over) missionTick(dt);
     handleEvents();
     if (G.W) updateHud();
     const c = W.teams[G.me].champ;

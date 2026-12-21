@@ -15,12 +15,13 @@ const texLoad = (url) => new Promise((res, rej) => new THREE.TextureLoader().loa
 export const defs = { ...UNITS, ...BEASTS, ...CHAMPS };
 
 export async function loadAll(onProgress) {
-  const files = [...new Set(Object.values(defs).map(d => d.model))];
-  let done = 0; const total = files.length + 2; const tick = () => onProgress && onProgress(++done / total);
+  const files = [...new Set(Object.values(defs).map(d => d.model))]; const weapons = [...new Set(Object.values(defs).map(d => d.weapon).filter(Boolean))];
+  let done = 0; const total = files.length + weapons.length + 2; const tick = () => onProgress && onProgress(++done / total);
   const [leaf, bark] = await Promise.all([texLoad('assets/models/Leaf_Texture.png'), texLoad('assets/models/Bark_Texture.jpg')]);
   for (const t of [leaf, bark]) { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; }
   await Promise.all([
     ...files.map(f => loadOne(`assets/models/${f}.glb`).then(g => { prep(g); cache.set(f, g); tick(); })),
+    ...weapons.map(f => loadOne(`assets/models/${f}.glb`).then(g => { const b = new THREE.Box3().setFromObject(g.scene); const sz = b.getSize(new THREE.Vector3()); g.userData.len = Math.max(sz.x, sz.y, sz.z); cache.set('w:' + f, g); tick(); })),
     ...['ruins_kit', 'dungeon_kit'].map(k => loadOne(`assets/models/${k}.glb`).then(g => {
       const root = g.scene.children.length === 1 ? g.scene.children[0] : g.scene;
       for (const c of root.children) { c.traverse(o => { if (!o.isMesh) return; const n = o.material.name; if (n === 'Texture_Leaves') { o.material = o.material.clone(); o.material.map = leaf; o.material.alphaTest = 0.5; o.material.side = THREE.DoubleSide; o.material.color.set(0xffffff); } else if (n === 'Bark') { o.material = o.material.clone(); o.material.map = bark; o.material.color.set(0xffffff); } }); kit[c.name] = c; }
@@ -34,11 +35,20 @@ function prep(g) {
   const m = new THREE.AnimationMixer(g.scene); if (clip) { m.clipAction(clip).play(); m.update(0.01); }
   g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene, true); g.userData.h = b.max.y - Math.min(0, b.min.y); g.userData.minY = b.min.y; m.stopAllAction(); m.uncacheRoot(g.scene);
 }
+// animation clips by what they are for; names are matched without the armature prefix (e.g. 'CharacterArmature|Run')
 const CLIPS = {
-  idle: [/\|Idle$/, /Flying_Idle$/, /\|Flying$/], move: [/\|Walk$/, /Fast_Flying$/, /\|Flying$/], run: [/\|Run$/, /Fast_Flying$/, /\|Walk$/, /\|Flying$/],
-  attack: [/\|Punch$/, /Headbutt$/, /Bite_Front$/], weapon: [/\|Weapon$/, /Headbutt$/, /Bite_Front$/, /\|Punch$/], hit: [/HitReact$/, /HitRecieve$/],
-  die: [/Death$/], work: [/\|Punch$/, /Bite_InPlace$/, /Headbutt$/, /Bite_Front$/], cheer: [/\|Yes$/, /Dance$/, /\|Wave$/],
+  idle: [/^Idle_Sword$/, /^Idle$/, /^Man_Idle$/, /^Flying_Idle$/, /^Flying$/, /^Dragon_Flying$/],
+  move: [/^Walk$/, /^Man_Walk$/, /^Fast_Flying$/, /^Flying$/, /^Dragon_Flying$/],
+  run: [/^Run$/, /^Man_Run$/, /^Gallop$/, /^Fast_Flying$/, /^Walk$/, /^Flying$/],
+  attack: [/^Punch$/, /^Punch_Right$/, /^Man_Punch$/, /^Headbutt$/, /^Bite_Front$/, /^Attack_Headbutt$/, /^Attack$/],
+  weapon: [/^Sword_Slash$/, /^Man_SwordSlash$/, /^Weapon$/, /^Headbutt$/, /^Bite_Front$/, /^Punch$/],
+  shoot: [/^Gun_Shoot$/, /^Idle_Gun_Shoot$/, /^Weapon$/, /^Punch$/],
+  hit: [/HitReact/, /HitRecieve$/, /^RecieveHit$/, /^Idle_HitReact_Left$/],
+  die: [/Death$/], work: [/^Interact$/, /^Man_SwordSlash$/, /^Man_Punch$/, /^Punch$/, /^Bite_InPlace$/, /^Headbutt$/, /^Eating$/],
+  pray: [/^Man_Clapping$/, /^Wave$/, /^Yes$/, /^Interact$/],
+  cheer: [/^Yes$/, /Dance$/, /^Wave$/, /^Man_Clapping$/],
 };
+const bare = (n) => n.replace(/^.*\|/, '');
 const WEAPON = new Set(['ninja_brute', 'orc_brute', 'demon', 'mushroom_king', 'demon_blue']);
 export class Puppet {
   constructor(kind) {
@@ -46,8 +56,13 @@ export class Puppet {
     this.root = new THREE.Group(); this.model = SkeletonUtils.clone(g.scene); this.root.add(this.model);
     const s = d.h / (g.userData.h || 1); this.model.scale.setScalar(s); this.model.position.y = -Math.min(0, g.userData.minY) * s; this.height = d.h;
     this.mixer = new THREE.AnimationMixer(this.model); this.actions = {};
-    const find = (list) => { for (const re of list) { const c = g.animations.find(a => re.test(a.name)); if (c) return c; } return null; };
-    for (const k of Object.keys(CLIPS)) { const c = find(k === 'attack' && WEAPON.has(d.model) ? CLIPS.weapon : CLIPS[k]); if (c) this.actions[k] = this.mixer.clipAction(c); }
+    const find = (list) => { for (const re of list) { const c = g.animations.find(a => re.test(bare(a.name))); if (c) return c; } return null; };
+    const armed = d.weapon || WEAPON.has(d.model);
+    for (const k of Object.keys(CLIPS)) { const c = find(k === 'attack' ? (d.ranged && d.model === 'hooded_adventurer' ? CLIPS.shoot : armed ? CLIPS.weapon : CLIPS.attack) : k === 'idle' && !armed ? CLIPS.idle.slice(1) : CLIPS[k]); if (c) this.actions[k] = this.mixer.clipAction(c); }
+    if (d.weapon) { // put the pack's sword, greatsword or axe in the right hand
+      let hand = null; this.model.traverse(o => { if (!hand && o.isBone && /WristR$|PalmR$/.test(o.name)) hand = o; }); const w = cache.get('w:' + d.weapon);
+      if (hand && w) { this.model.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); const m = w.scene.clone(true); const frac = d.weapon === 'greatsword' ? 0.55 : d.weapon === 'axe' ? 0.33 : 0.45; m.scale.setScalar(frac * d.h / w.userData.len / ws.x); hand.add(m); }
+    }
     for (const k of ['attack', 'hit', 'die', 'cheer']) { const a = this.actions[k]; if (a) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } }
     this.set('idle');
   }

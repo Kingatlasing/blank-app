@@ -2,10 +2,13 @@
 
 No art in this game is drawn in code. Every model and picture comes from these sources:
 
-- **Champions, army units and wild beasts:** Quaternius "Ultimate Monsters" style animated models, CC0 1.0 (public domain), from the `@netforge/asset-library-files` npm package (a republish of Quaternius CC0 uploads from Poly Pizza): demon, alien_big, demon_blue, mushroom_king, blob_bird, orc_brute, blob_wizard, ninja_brute, mushroom_imp, yeti, dragon_whelp, dragon, dino, crab, slime_spiky, armored_bee.
+- **Villagers, Hoplites, Slingers, Axemen, Heroes and the three playable heroes:** Quaternius human character models (worker, adventurer, hooded_adventurer, monarch), CC0 1.0, from the `@netforge/asset-library-files` npm package (a republish of Quaternius CC0 uploads from Poly Pizza). Their weapons are the same pack's sword, greatsword and axe models, held in the hand bone.
+- **Deer and stags to hunt:** Quaternius animated animal models (deer, stag), CC0 1.0, same package.
+- **Myth units, the Titan and wild beasts:** Quaternius "Ultimate Monsters" style animated models, CC0 1.0, same package: orc_brute, blob_wizard, mushroom_imp, yeti, dragon_whelp, dragon, dino, crab, slime_spiky, armored_bee.
 - **Temples, towers, trees, bushes, grass, statues, shrines, carts:** Quaternius "Ultimate Modular Ruins Pack" (Aug 2021), CC0 1.0, with its own leaf and bark textures. OBJ files converted to one compressed GLB (`assets/models/ruins_kit.glb`).
 - **Gold piles, chests, thrown pots and fire:** Quaternius "Modular Dungeon" pack (May 2019), CC0 1.0 (`assets/models/dungeon_kit.glb`).
-- **Unit and champion pictures (`assets/icons`):** snapshots rendered from the models above.
+- **Unit, hero and building pictures:** rendered from the models above, in your browser when the game loads (with textures), with pre-rendered copies in `assets/icons` as a fallback.
+- **Buildings (houses, farms, storehouses, barracks, mage hall, beast den):** put together from the ruins and dungeon kit pieces above; see `src/buildings.js`.
 - **Title art and the nine god power icons (`assets/art`):** made with ChatGPT image generation.
 - **Ground colour:** the grass colour from the ruins pack's own material file.
 
