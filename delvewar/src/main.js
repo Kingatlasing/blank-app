@@ -19,9 +19,9 @@ export const G = {
 
 // ---------- boot ----------
 const canvas = $('c');
-G.view = new View(canvas);
-const onResize = () => G.view.resize(); window.addEventListener('resize', onResize); onResize();
 G.prof = Home.loadProfile();
+try { G.view = new View(canvas); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<div class="screen" style="z-index:99"><div class="logo">DELVEWAR</div><p class="tag">This browser could not start 3D graphics (WebGL 2). Try Safari or Chrome with hardware acceleration on.</p></div>'); throw e; }
+const onResize = () => G.view.resize(); window.addEventListener('resize', onResize); onResize();
 showMenu();
 requestAnimationFrame(loop);
 
