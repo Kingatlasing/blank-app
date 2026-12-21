@@ -27467,7 +27467,7 @@ async function loadAll(onProgress) {
   const files = [...new Set(Object.values(defs).map((d) => d.model))];
   const weapons = [...new Set(Object.values(defs).map((d) => d.weapon).filter(Boolean))];
   let done = 0;
-  const total = files.length + weapons.length + 2;
+  const total = files.length + weapons.length + 3;
   const tick = () => onProgress && onProgress(++done / total);
   const [leaf, bark] = await Promise.all([texLoad("assets/models/Leaf_Texture.png"), texLoad("assets/models/Bark_Texture.jpg")]);
   for (const t of [leaf, bark]) {
@@ -27488,7 +27488,7 @@ async function loadAll(onProgress) {
       cache.set("w:" + f, g);
       tick();
     })),
-    ...["ruins_kit", "dungeon_kit"].map((k) => loadOne(`assets/models/${k}.glb`).then((g) => {
+    ...["ruins_kit", "dungeon_kit", "medieval_kit"].map((k) => loadOne(`assets/models/${k}.glb`).then((g) => {
       const root = g.scene.children.length === 1 ? g.scene.children[0] : g.scene;
       for (const c of root.children) {
         c.traverse((o) => {
@@ -27741,81 +27741,66 @@ var floor = (n, size, piece2 = "Floor_SquareLarge") => {
 };
 var BUILD_PARTS = {
   house: [
-    ...floor(2, 0.85),
-    P("Wall", -0.85, 0.08, -1.55, 0, 0.85),
-    P("Wall", 0.85, 0.08, -1.55, 0, 0.85),
-    P("Wall", -1.55, 0.08, -0.85, Math.PI / 2, 0.85),
-    P("Wall", -1.55, 0.08, 0.85, Math.PI / 2, 0.85),
-    P("Wall", 1.55, 0.08, -0.85, Math.PI / 2, 0.85),
-    P("Wall_Broken", 1.55, 0.08, 0.85, Math.PI / 2, 0.85),
-    P("Arch_Round", 0, 0.08, 1.55, 0, 0.5),
-    P("FLAG", 0, 0.5, -1.38, 0, 0.6),
-    P("Barrel", -2.1, 0, 1.2, 0, 0.6),
-    P("Crate", 2.1, 0, 1.4, 0.4, 0.6)
+    P("SmallBarn", 0, 0, 0, Math.PI, 0.55),
+    P("FLAG", 0, 1.6, 1.75, 0, 0.5),
+    P("Barrel", -1.9, 0, 1.3, 0, 0.55),
+    P("Crate", 1.9, 0, 1.4, 0.4, 0.55)
   ],
   farm: [
     ...[-1.3, 0, 1.3].flatMap((x) => [-1.3, 0, 1.3].map((z) => P("Bush_Round", x, 0, z, (x + z) * 2, 0.75))),
-    P("Column_Round_Short", -2.1, 0, -2.1, 0, 0.45),
-    P("Column_Round_Short", 2.1, 0, -2.1, 0, 0.45),
-    P("Column_Round_Short", -2.1, 0, 2.1, 0, 0.45),
-    P("Column_Round_Short", 2.1, 0, 2.1, 0, 0.45),
-    P("Bucket", 2.3, 0, 0.3, 0, 1.2),
+    P("Fence", 0, 0, -2.05, 0, 0.68),
+    P("Fence", 0, 0, 2.05, 0, 0.68),
+    P("Fence", -2.05, 0, 0, Math.PI / 2, 0.68),
+    P("Fence", 2.05, 0, 0, Math.PI / 2, 0.68),
+    P("Bucket", 2.3, 0, 2.3, 0, 1.2),
     P("FLAG", -2.1, 0.8, -2.1, 0, 0.4)
   ],
   store: [
-    ...floor(2, 0.8),
-    P("Crate", -0.8, 0.1, -0.8, 0.2, 0.55),
-    P("Crate", -0.8, 0.82, -0.8, 0.9, 0.5),
-    P("Crate", 0.2, 0.1, -1, 0, 0.55),
-    P("Barrel", 0.9, 0.1, -0.2, 0, 0.55),
-    P("Barrel", 0.9, 0.1, 0.6, 0, 0.55),
-    P("Chest", -0.6, 0.1, 0.7, 0.3, 0.7),
-    P("Cart", 2.5, 0, 0.2, Math.PI / 2, 0.5),
-    P("FLAG", -1.5, 0.1, -1.5, Math.PI / 4, 0.6)
+    P("Silo", -0.7, 0, -0.5, 0, 0.36),
+    P("Crate", 0.9, 0, -0.9, 0.2, 0.55),
+    P("Crate", 0.9, 0.72, -0.9, 0.9, 0.5),
+    P("Barrel", 1.1, 0, 0.2, 0, 0.55),
+    P("Chest", 0.2, 0, 1, 0.3, 0.7),
+    P("Cart", -1, 0, 1.4, Math.PI / 2, 0.45),
+    P("FLAG", 1.4, 0, 1.3, Math.PI / 4, 0.6)
   ],
   barracks: [
     ...floor(3, 0.8),
-    P("Wall_Modular", -1.6, 0.1, -2.35, 0, 0.8),
-    P("Wall_Modular", 0, 0.1, -2.35, 0, 0.8),
-    P("Wall_Modular", 1.6, 0.1, -2.35, 0, 0.8),
-    P("Sword_WallMount", -1.6, 1, -2.1, 0, 0.9),
-    P("Sword_WallMount", 1.6, 1, -2.1, 0, 0.9),
-    P("FLAG", 0, 0.6, -2.08, 0, 0.75),
-    P("Column", -2.3, 0.1, 2.3, 0, 0.45),
-    P("Column", 2.3, 0.1, 2.3, 0, 0.45),
-    P("Table_Big", 1, 0.1, 0.4, 0, 0.55),
-    P("Woodfire", -1, 0.1, 0.6, 0, 0.9),
-    P("Barrel", -2, 0.1, -1.2, 0, 0.5)
+    P("TallWallEntrance", -1.15, 0.1, -2.2, 0, 1.1),
+    P("TallWallEntrance", 0.55, 0.1, -2.2, 0, 1.1),
+    P("Tower", -2.2, 0.1, -2.2, 0, 0.7),
+    P("Tower", 2.2, 0.1, -2.2, 0, 0.7),
+    P("FLAG", 0, 1.4, -1.95, 0, 0.75),
+    P("TargetWithArrows", 1.5, 0.1, 0.6, -0.3, 1.6),
+    P("Dummy", -1.4, 0.1, 0.5, 0.4, 1.2),
+    P("Dummy", -0.4, 0.1, 1.3, -0.2, 1.2),
+    P("Woodfire", 0.3, 0.1, -0.7, 0, 0.9),
+    P("Barrel", 2.1, 0.1, 1.9, 0, 0.5)
   ],
   hall: [
     P("Floor_Diamond", 0, 0, 0, 0, 2.2),
-    ...[0, 1, 2, 3, 4, 5].map((i) => P("Column_Round", Math.cos(i * Math.PI / 3) * 2, 0.1, Math.sin(i * Math.PI / 3) * 2, 0, 0.62)),
-    P("Pedestal", 0, 0.1, 0, 0, 0.55),
-    P("Vase", 0, 1.3, 0, 0, 2.2),
-    P("Arch_Round", 0, 0.1, -2.3, 0, 0.75),
-    P("FLAG", -0.9, 0.3, -2.2, 0, 0.5),
-    P("FLAG", 0.9, 0.3, -2.2, 0, 0.5),
+    P("PointyTower", 0, 0.1, -0.2, 0, 0.9),
+    ...[0, 1, 2, 3, 4, 5].map((i) => P("Column_Round", Math.cos(i * Math.PI / 3) * 2, 0.1, Math.sin(i * Math.PI / 3) * 2, 0, 0.5)),
+    P("FLAG", -0.9, 0.3, 0.7, 0, 0.5),
+    P("FLAG", 0.9, 0.3, 0.7, 0, 0.5),
     P("Torch", -1.2, 0, 2.3, 0, 1.1),
     P("Torch", 1.2, 0, 2.3, 0, 1.1)
   ],
   den: [
-    ...floor(3, 0.85, "Floor_Modular").map((p) => ({ ...p, s: p.s })),
-    P("Arch", 0, 0.2, -1.6, 0, 0.8),
-    P("Arch_bars", 0, 0.2, -1.9, 0, 0.75),
+    ...floor(3, 0.85, "Floor_Modular"),
+    P("Tunnel", 0, 0.2, -0.9, 0, 2.6),
+    P("Arch_bars", 0, 0.2, 0.4, 0, 0.75),
     P("Wall_Modular", -2.4, 0.2, -0.6, Math.PI / 2, 0.85),
     P("Wall_Modular", 2.4, 0.2, -0.6, Math.PI / 2, 0.85),
-    P("Skull", -1.4, 0.25, 1.2, 0.6, 1.3),
-    P("Skull", 1.6, 0.25, 0.8, -0.4, 1.2),
-    P("Floor_BricksSeparate", 0.6, 0.2, 1.6, 0.5, 1),
+    P("Skull", -1.4, 0.25, 1.4, 0.6, 1.3),
+    P("Skull", 1.6, 0.25, 1.1, -0.4, 1.2),
     P("Spikes", -2.2, 0, 2.2, 0, 0.45),
     P("Spikes", 2.2, 0, 2.2, 0, 0.45),
-    P("FLAG", 0, 2, -1.2, 0, 0.6)
+    P("FLAG", 0, 2.6, -1, 0, 0.6)
   ],
   tower: [
-    P("Column_Round", 0, 0, 0, 0, 1.1),
-    P("Floor_SquareLarge", 0, 4.4, 0, 0, 0.8),
-    P("Torch", 0, 4.5, 0, 0, 1.4),
-    P("FLAG", 0, 1.4, 0.4, 0, 1)
+    P("WatchTowerWRoof", 0, 0, 0, 0, 1.3),
+    P("FLAG", 0, 1.6, 1, 0, 0.9)
   ],
   temple: [
     ...floor(3, 1),

@@ -16,3 +16,5 @@ No art in this game is drawn in code. Every model and picture comes from these s
 
 - Players connect directly to each other (WebRTC) through PeerJS (MIT licence) and its free public connection broker. No account or game server is needed.
 - The player who makes the room runs the battle; the other player sends their moves and sees the battle as it happens.
+
+- Buildings (mythfall): Quaternius "Modular Medieval Buildings" and "Farm Buildings" packs, CC0, converted to medieval_kit.glb. Colours follow the matching materials of the other Quaternius kits, because these OBJ exports came with flat grey materials.

@@ -29093,7 +29093,8 @@ var loadOne = (url) => new Promise((res, rej) => loader.load(url, (g) => res(sha
 async function loadAll(onProgress) {
   const files = [...new Set(Object.values(MODEL).map((m) => m[0]))];
   let done = 0;
-  const total = files.length + 1;
+  const total = files.length + 2;
+  kit = {};
   const tick2 = () => onProgress && onProgress(++done / total);
   await Promise.all([
     ...files.map((f) => loadOne(base(f)).then((g) => {
@@ -29101,9 +29102,8 @@ async function loadAll(onProgress) {
       cache.set(f, g);
       tick2();
     })),
-    loadOne(KIT_URL).then((g) => {
-      kit = {};
-      const root = g.scene.getObjectByName("DungeonKit") || g.scene;
+    ...[KIT_URL, "assets/models/medieval_kit.glb"].map((u) => loadOne(u).then((g) => {
+      const root = g.scene.getObjectByName("DungeonKit") || g.scene.getObjectByName("MedievalKit") || g.scene;
       for (const c of root.children) {
         c.traverse((o) => {
           if (o.isMesh) {
@@ -29114,7 +29114,7 @@ async function loadAll(onProgress) {
         kit[c.name] = c;
       }
       tick2();
-    })
+    }))
   ]);
 }
 function prepModel(g) {
@@ -29400,6 +29400,8 @@ var View = class {
       table: inst("Table_Big", P, 0.3, 0.45, 0.3),
       rack: inst("Sword_WallMount", P, 0.7, 0.7, 0.7, 0.35),
       pedestal: inst("Pedestal", P, 0.3, 0.3, 0.3),
+      dummy: inst("Dummy", P, 0.75, 0.75, 0.75),
+      target: inst("TargetWithArrows", P, 1.1, 1.1, 1.1),
       bars: inst("Arch_bars", P, 0.4, 0.4, 0.4),
       fire: inst("Woodfire", P, 0.6, 0.6, 0.6),
       chest: inst("Chest", P, 0.55, 0.55, 0.55),
@@ -29551,8 +29553,8 @@ var View = class {
           if (odd) put("bucket", cx, 0.04, cz, 1, null, rot);
           else if (n % 3 === 0) put("barrel", cx, 0.04, cz, 1, null, rot);
         } else if (rt === "pit") {
-          if (odd) put("rack", cx, 0.04, cz, 1, null, rot);
-          else if (n % 3 === 0) put("column", cx, 0.04, cz);
+          if (odd) put(n % 2 ? "dummy" : "target", cx, 0.04, cz, 1, null, rot);
+          else if (n % 3 === 0) put("rack", cx, 0.04, cz, 1, null, rot);
         } else if (rt === "workshop") {
           if (odd) put("table", cx, 0.04, cz, 1, null, rot);
           else if (n % 2) put("crate", cx, 0.04, cz, 0.8, null, rot);
