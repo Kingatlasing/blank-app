@@ -5,6 +5,7 @@ import { View } from './render.js';
 import { TILE, DIGGABLE, CREATURES, DRAFTABLE, ROOMS, ROOM_ORDER, TRAPS, TRAP_ORDER, SPELLS, SPELL_ORDER, QUIPS } from './data.js';
 import * as Home from './home.js';
 import { sfx, unlockAudio } from './audio.js';
+import { loadAll } from './assets.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -22,8 +23,10 @@ const canvas = $('c');
 G.prof = Home.loadProfile();
 try { G.view = new View(canvas); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<div class="screen" style="z-index:99"><div class="logo">DELVEWAR</div><p class="tag">This browser could not start 3D graphics (WebGL 2). Try Safari or Chrome with hardware acceleration on.</p></div>'); throw e; }
 const onResize = () => G.view.resize(); window.addEventListener('resize', onResize); onResize();
-showMenu();
-requestAnimationFrame(loop);
+$('menu').innerHTML = '<img class="title" src="assets/art/delvewar_title.jpg" alt="Delvewar"><div class="tag" id="loadTxt">Loading monsters and dungeon pieces… 0%</div>';
+loadAll(f => { const el = $('loadTxt'); if (el) el.textContent = 'Loading monsters and dungeon pieces… ' + Math.round(f * 100) + '%'; })
+  .then(() => { G.loaded = true; showMenu(); requestAnimationFrame(loop); })
+  .catch(e => { $('menu').innerHTML = '<div class="tag">Could not load the game models: ' + e.message + '</div>'; console.error(e); });
 
 function show(id) { for (const s of ['menu', 'draft', 'result', 'help']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); G.screen = id; }
 
@@ -32,7 +35,7 @@ export function showMenu() {
   show('menu'); G.W = null;
   const P = G.prof; const lg = Home.league(P.trophies);
   $('menu').innerHTML = `
-    <div class="logo">DELVEWAR</div>
+    <img class="title" src="assets/art/delvewar_title.jpg" alt="Delvewar">
     <div class="tag">Dig a dungeon, trap it, raise monsters, then raid your rival while they raid you. Three stars for a total wipe.</div>
     <div class="pill">${lg.name} league · ${P.trophies} trophies · ${'★'.repeat(Math.min(3, P.streak))} ${P.streak > 1 ? P.streak + ' win streak' : ''}</div>
     <div class="seg" id="lvl">${['easy', 'normal', 'hard'].map(l => `<button data-l="${l}" class="${G.level === l ? 'on' : ''}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>
@@ -78,7 +81,7 @@ function startDraft() {
     $('draft').innerHTML = `<div class="logo" style="font-size:34px">Creature draft</div><div id="draftMsg">${msg}</div>
       <div class="tag" style="font-size:13px">Grublings always come. Each pick needs certain rooms before it will join you.</div>
       <div class="grid">${pool.map(k => { const d = CREATURES[k]; const cls = st.bans.includes(k) ? 'ban' : st.picks[0].includes(k) ? 'mine' : st.picks[1].includes(k) ? 'theirs' : '';
-        return `<button class="cr ${cls}" data-k="${k}"><span class="sw" style="background:${hex(d.color)}"></span><b>${d.name}</b><i>${d.role} · ${d.hp} hp · ${d.atk} dmg</i><i>${d.blurb}</i><div class="need">Needs: ${d.needs.map(([r, n]) => `${ROOMS[r].name} ${n}`).join(', ')}</div></button>`; }).join('')}</div>
+        return `<button class="cr ${cls}" data-k="${k}"><img class="ic" src="assets/icons/c_${k}.png" alt=""><b>${d.name}</b><i>${d.role} · ${d.hp} hp · ${d.atk} dmg</i><i>${d.blurb}</i><div class="need">Needs: ${d.needs.map(([r, n]) => `${ROOMS[r].name} ${n}`).join(', ')}</div></button>`; }).join('')}</div>
       <div class="row"><button class="btn small" id="dAuto">Auto-pick for me</button><button class="btn small" id="dBack">Back</button></div>`;
     $('draft').querySelector('.grid').onclick = (e) => { const b = e.target.closest('.cr'); if (!b) return; const k = b.dataset.k; const c = order[st.step]; if (taken().has(k)) return;
       if (c === 'b0') { st.bans[0] = k; st.step++; } else if (c === 'p0') { st.picks[0].push(k); st.step++; } else return; sfx('click'); advance(); };
@@ -107,10 +110,10 @@ export function beginWorld(W) {
 const api = { beginWorld, showMenu, note, show, G };
 
 // ---------- toolbar ----------
-const TOOLS = [['hand', '✋', 'Hand'], ['dig', '⛏', 'Dig'], ['rooms', '▦', 'Rooms'], ['traps', '⚙', 'Traps'], ['spells', '✦', 'Spells'], ['army', '⚔', 'Army']];
+const TOOLS = [['hand', '✋', 'Hand'], ['dig', 'img:c_imp', 'Dig'], ['rooms', 'img:r_treasury', 'Rooms'], ['traps', 'img:t_spike', 'Traps'], ['spells', 'img:s_possess', 'Spells'], ['army', 'img:c_ogrok', 'Army']];
 function buildBar() {
   const tools = G.mode === 'raid' ? TOOLS.filter(t => ['hand', 'spells', 'army'].includes(t[0])) : TOOLS;
-  $('bar').innerHTML = tools.map(([k, i, n]) => `<button class="tool ${G.tool === k ? 'on' : ''}" data-t="${k}"><span>${i}</span>${n}</button>`).join('') + (G.mode !== 'match' ? `<button class="tool" data-t="leave"><span>⏏</span>${G.mode === 'raid' ? 'Retreat' : 'Menu'}</button>` : `<button class="tool" data-t="menu"><span>☰</span>Menu</button>`);
+  $('bar').innerHTML = tools.map(([k, i, n]) => `<button class="tool ${G.tool === k ? 'on' : ''}" data-t="${k}">${i.startsWith('img:') ? `<img src="assets/icons/${i.slice(4)}.png" alt="">` : `<span>${i}</span>`}${n}</button>`).join('') + (G.mode !== 'match' ? `<button class="tool" data-t="leave"><span>⏏</span>${G.mode === 'raid' ? 'Retreat' : 'Menu'}</button>` : `<button class="tool" data-t="menu"><span>☰</span>Menu</button>`);
   $('bar').onclick = (e) => { const b = e.target.closest('.tool'); if (!b) return; setTool(b.dataset.t); };
 }
 function setTool(t) {
@@ -125,9 +128,9 @@ function buildSub() {
   const W = G.W, tm = G.team; const el = $('sub');
   if (!['rooms', 'traps', 'spells'].includes(G.tool)) { el.classList.add('hidden'); tip(G.tool === 'dig' ? 'Drag over rock to mark it for digging. Drag again to unmark.' : 'Tap your creature to grab, tap your floor to drop, double-tap to slap. Tap a Flame Jet, Boulder or Lightning Rune to fire it.'); return; }
   el.classList.remove('hidden'); let html = '';
-  if (G.tool === 'rooms') html = ROOM_ORDER.map(k => `<button class="chip ${G.sub === k ? 'on' : ''}" data-k="${k}">${ROOMS[k].name}<small>${ROOMS[k].cost}/tile</small></button>`).join('') + `<button class="chip ${G.sub === 'sellroom' ? 'on' : ''}" data-k="sellroom">Sell<small>half back</small></button>`;
-  if (G.tool === 'traps') html = TRAP_ORDER.map(k => { const ok = W.canTrap(tm, k); return `<button class="chip ${G.sub === k ? 'on' : ''} ${ok ? '' : 'lock'}" data-k="${k}">${TRAPS[k].name}<small>${ok ? TRAPS[k].cost : 'Workshop ' + TRAPS[k].workshop}</small></button>`; }).join('') + `<button class="chip ${G.sub === 'selltrap' ? 'on' : ''}" data-k="selltrap">Sell<small>half back</small></button>` + `<button class="chip" data-k="imp">Buy imp<small>${W.impPrice(tm) || 'max'}</small></button>`;
-  if (G.tool === 'spells') html = SPELL_ORDER.map(k => { const ok = W.libraryTiles(tm) >= SPELLS[k].library; return `<button class="chip ${G.sub === k ? 'on' : ''} ${ok ? '' : 'lock'}" data-k="${k}">${SPELLS[k].name}<small>${ok ? SPELLS[k].mana + ' mana' : 'Library ' + SPELLS[k].library}</small></button>`; }).join('');
+  if (G.tool === 'rooms') html = ROOM_ORDER.map(k => `<button class="chip ${G.sub === k ? 'on' : ''}" data-k="${k}"><img src="assets/icons/r_${k}.png" alt="">${ROOMS[k].name}<small>${ROOMS[k].cost}/tile</small></button>`).join('') + `<button class="chip ${G.sub === 'sellroom' ? 'on' : ''}" data-k="sellroom"><img src="assets/icons/m_sell.png" alt="">Sell<small>half back</small></button>`;
+  if (G.tool === 'traps') html = TRAP_ORDER.map(k => { const ok = W.canTrap(tm, k); return `<button class="chip ${G.sub === k ? 'on' : ''} ${ok ? '' : 'lock'}" data-k="${k}"><img src="assets/icons/t_${k}.png" alt="">${TRAPS[k].name}<small>${ok ? TRAPS[k].cost : 'Workshop ' + TRAPS[k].workshop}</small></button>`; }).join('') + `<button class="chip ${G.sub === 'selltrap' ? 'on' : ''}" data-k="selltrap"><img src="assets/icons/m_sell.png" alt="">Sell<small>half back</small></button>` + `<button class="chip" data-k="imp">Buy imp<small>${W.impPrice(tm) || 'max'}</small></button>`;
+  if (G.tool === 'spells') html = SPELL_ORDER.map(k => { const ok = W.libraryTiles(tm) >= SPELLS[k].library; return `<button class="chip ${G.sub === k ? 'on' : ''} ${ok ? '' : 'lock'}" data-k="${k}"><img src="assets/icons/s_${k}.png" alt="">${SPELLS[k].name}<small>${ok ? SPELLS[k].mana + ' mana' : 'Library ' + SPELLS[k].library}</small></button>`; }).join('');
   el.innerHTML = html;
   el.onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; if (b.dataset.k === 'imp') { if (W.buyImp(tm)) { sfx('coin'); note('New imp ready to dig.'); } else note('Not enough gold for an imp.'); buildSub(); return; } G.sub = b.dataset.k; sfx('click'); buildSub(); };
   const d = ROOMS[G.sub] || TRAPS[G.sub] || SPELLS[G.sub]; tip(d ? d.blurb + (TRAPS[G.sub]?.manual ? ' You can fire it by hand.' : '') : G.sub === 'sellroom' ? 'Tap a room tile to sell it.' : 'Tap a trap or door to sell it.');
@@ -143,8 +146,8 @@ function renderArmy() {
   el.innerHTML = `<div class="row" style="justify-content:space-between"><b>Army · ${cr.length}</b><button class="btn small" id="aClose">Close</button></div>
     <div class="row"><button class="btn small" id="aSend">Send all</button><button class="btn small" id="aHalf">Send half</button><button class="btn small" id="aRecall">Recall all</button></div>
     ${canRaid ? '' : '<div class="tag" style="font-size:12px">Raiders leave when the seal opens.</div>'}
-    <div class="list">${cr.map(u => { const d = CREATURES[u.kind]; const mood = u.happy < 30 ? '😠' : u.happy < 60 ? '😐' : '🙂'; return `<div class="ar"><span class="dot" style="background:${hex(d.color)}"></span><div class="nm">${d.name} <small>Lv ${u.lvl} · ${mood}${u.held ? ' · in hand' : ''}${u.carry ? ' · carrying ' + Math.round(u.carry) : ''}</small><div class="hp"><div style="width:${Math.round(u.hp / u.maxhp * 100)}%"></div></div></div><button data-id="${u.id}" data-a="look">👁</button><button data-id="${u.id}" data-a="mode" class="${u.mode === 'raid' ? 'raid' : ''}">${u.mode === 'raid' ? 'Raider' : 'Guard'}</button></div>`; }).join('')}
-    ${pris.length ? '<b>Prisoners</b>' + pris.map(u => `<div class="ar"><span class="dot" style="background:${hex(CREATURES[u.kind].color)}"></span><div class="nm">${CREATURES[u.kind].name}<small>${u.turning > 0 ? 'turning… ' + Math.ceil(u.turning) + 's' : 'Lv ' + u.lvl}</small></div><button data-id="${u.id}" data-a="turn">Turn</button><button data-id="${u.id}" data-a="ransom">Ransom</button></div>`).join('') : ''}</div>`;
+    <div class="list">${cr.map(u => { const d = CREATURES[u.kind]; const mood = u.happy < 30 ? '😠' : u.happy < 60 ? '😐' : '🙂'; return `<div class="ar"><img class="dot" src="assets/icons/c_${u.kind}.png" alt=""><div class="nm">${d.name} <small>Lv ${u.lvl} · ${mood}${u.held ? ' · in hand' : ''}${u.carry ? ' · carrying ' + Math.round(u.carry) : ''}</small><div class="hp"><div style="width:${Math.round(u.hp / u.maxhp * 100)}%"></div></div></div><button data-id="${u.id}" data-a="look">👁</button><button data-id="${u.id}" data-a="mode" class="${u.mode === 'raid' ? 'raid' : ''}">${u.mode === 'raid' ? 'Raider' : 'Guard'}</button></div>`; }).join('')}
+    ${pris.length ? '<b>Prisoners</b>' + pris.map(u => `<div class="ar"><img class="dot" src="assets/icons/c_${u.kind}.png" alt=""><div class="nm">${CREATURES[u.kind].name}<small>${u.turning > 0 ? 'turning… ' + Math.ceil(u.turning) + 's' : 'Lv ' + u.lvl}</small></div><button data-id="${u.id}" data-a="turn">Turn</button><button data-id="${u.id}" data-a="ransom">Ransom</button></div>`).join('') : ''}</div>`;
   $('aClose').onclick = () => el.classList.add('hidden');
   const setAll = (frac, mode) => { const list = cr.filter(u => !u.held); const n = Math.ceil(list.length * frac); list.sort((a, b) => b.maxhp * CREATURES[b.kind].atk - a.maxhp * CREATURES[a.kind].atk).forEach((u, i) => W.setMode(tm, u.id, i < n ? mode : (mode === 'raid' ? u.mode : mode))); sfx('click'); renderArmy(); };
   $('aSend').onclick = () => setAll(1, 'raid'); $('aHalf').onclick = () => { cr.forEach(u => W.setMode(tm, u.id, 'guard')); setAll(0.5, 'raid'); }; $('aRecall').onclick = () => setAll(1, 'guard');
@@ -261,7 +264,7 @@ function tapAt(p, e) {
 function doDrop(p) { const W = G.W, tm = G.team; const T = W.teams[tm]; const id = G.handSel >= 0 && T.hand.includes(G.handSel) ? G.handSel : -1; if (W.drop(tm, p.tx, p.tz, id)) { sfx('drop'); G.handSel = -1; renderHand(); } else note('Drop creatures on your own ground.'); }
 function renderHand() {
   const W = G.W; if (!W) return; const T = W.teams[G.team];
-  $('handTray').innerHTML = T.hand.map(id => { const u = W.unitById(id); if (!u) return ''; const c = u.kind === 'imp' ? 0xd0503a : CREATURES[u.kind].color; return `<button data-id="${id}" class="${G.handSel === id ? 'sel' : ''}" style="background:${hex(c)}">${u.kind === 'imp' ? 'Imp' : CREATURES[u.kind].name.slice(0, 5)}</button>`; }).join('');
+  $('handTray').innerHTML = T.hand.map(id => { const u = W.unitById(id); if (!u) return ''; const c = u.kind === 'imp' ? 0xd0503a : CREATURES[u.kind].color; return `<button data-id="${id}" class="${G.handSel === id ? 'sel' : ''}" ><img src="assets/icons/c_${u.kind}.png" alt="">${u.kind === 'imp' ? 'Imp' : CREATURES[u.kind].name.slice(0, 5)}</button>`; }).join('');
   $('handTray').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; G.handSel = +b.dataset.id; renderHand(); };
 }
 

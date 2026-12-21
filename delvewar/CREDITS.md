@@ -1,0 +1,9 @@
+# Delvewar art credits
+
+No art in this game is drawn in code. Every model and picture comes from these sources:
+
+- **Monsters (all 16 creatures and the imp):** Quaternius, "Ultimate Monsters" style animated models, CC0 1.0 (public domain). Obtained from the `@netforge/asset-library-files` npm package, which republishes Quaternius CC0 uploads from Poly Pizza.
+  imp, slime_green, yeti, ninja_brute, crab, fluffy_flyer, blob_wizard, mushroom_king, dino, ghost_skull, orc_brute, demon, ghost, skull_hopper, mushroom_imp, alien_big, dragon.
+- **Dungeon pieces (walls, floors, traps, doors, gold, furniture):** Quaternius, "Modular Dungeon" pack (May 2019), CC0 1.0. OBJ files converted to one compressed GLB (`assets/models/dungeon_kit.glb`), colours taken from the pack's own material files.
+- **Item pictures (`assets/icons`):** snapshots of the models above, rendered from the models themselves.
+- **Title art (`assets/art/delvewar_title.jpg`):** made with ChatGPT image generation.
