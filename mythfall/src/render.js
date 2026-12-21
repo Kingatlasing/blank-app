@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Puppet, piece, pieceParts, defs } from './assets.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { camPos, gfxLevel, pixelRatio, lerpYaw } from './camera.js';
 export const TEAMC = [0x3aa0ff, 0xff4a3a, 0xbbbbbb];
 const lerpAng = (a, b, t) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
 const GRASS = new THREE.Color().setRGB(0.07 * 2.2, 0.1219 * 2.2, 0.0479 * 2.2, THREE.LinearSRGBColorSpace); // the pack's own grass colour
@@ -10,14 +11,20 @@ const GRASS = new THREE.Color().setRGB(0.07 * 2.2, 0.1219 * 2.2, 0.0479 * 2.2, T
 export class View {
   constructor(canvas) {
     this.canvas = canvas; this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); this.r.outputColorSpace = THREE.SRGBColorSpace;
+    this.r.outputColorSpace = THREE.SRGBColorSpace; this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x9ccbe8); this.scene.fog = new THREE.Fog(0x9ccbe8, 40, 90);
-    this.cam = new THREE.PerspectiveCamera(45, 1, 0.1, 300); this.camT = { x: 12, z: 36, dist: 22, pitch: 0.95 }; this.camC = { ...this.camT };
-    this.scene.add(new THREE.HemisphereLight(0xeef4ff, 0x4a5a30, 1.9)); const sun = new THREE.DirectionalLight(0xfff0d8, 2.4); sun.position.set(-30, 50, 20); this.scene.add(sun);
+    this.cam = new THREE.PerspectiveCamera(45, 1, 0.1, 300); this.camT = { x: 12, z: 36, dist: 22, pitch: 0.95, yaw: 0 }; this.camC = { ...this.camT };
+    this.scene.add(new THREE.HemisphereLight(0xeef4ff, 0x4a5a30, 1.9)); const sun = this.sun = new THREE.DirectionalLight(0xfff0d8, 2.4); sun.position.set(-30, 50, 20); this.scene.add(sun); this.scene.add(sun.target);
+    const sc = sun.shadow.camera; sc.left = sc.bottom = -44; sc.right = sc.top = 44; sc.near = 1; sc.far = 140; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; this.applyQuality();
     this.units = new Map(); this.fx = []; this.ringGeo = new THREE.RingGeometry(0.34, 0.44, 20).rotateX(-Math.PI / 2); this.plane = new THREE.PlaneGeometry(1, 1);
   }
   tc(t) { return t === 2 || t == null ? TEAMC[2] : t === this.team ? TEAMC[0] : TEAMC[1]; } // you are always blue
-  resize() { const w = this.canvas.clientWidth, h = this.canvas.clientHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+  applyQuality() { // sharper rendering, real shadows on High and Ultra
+    const q = gfxLevel(); this.r.setPixelRatio(pixelRatio(q, this.canvas.clientWidth || innerWidth)); const size = q === 'ultra' ? 4096 : 2048;
+    this.sun.castShadow = q !== 'low'; if (this.sun.shadow.mapSize.x !== size) { this.sun.shadow.mapSize.set(size, size); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (w && h) this.r.setSize(w, h, false);
+  }
+  resize() { const w = this.canvas.clientWidth, h = this.canvas.clientHeight; this.r.setPixelRatio(pixelRatio(gfxLevel(), w || innerWidth)); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   inst(name, list, scale = 1) { // many copies of one kit model in one draw call
     const parts = pieceParts(name); if (!parts.length || !list.length) return null; const geos = [], mats = [];
     for (const p of parts) { const g = p.geo.clone(); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); for (const k of ['position', 'normal', 'uv']) { const a = g.attributes[k]; if (a && (a.normalized || !(a.array instanceof Float32Array))) { const n = a.itemSize, f = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let c = 0; c < n; c++) f[i * n + c] = a.getComponent(i, c); g.setAttribute(k, new THREE.BufferAttribute(f, n)); } } geos.push(g); mats.push(p.mat); }
@@ -43,6 +50,7 @@ export class View {
     this.mmesh = W.mines.map(m => { const g = new THREE.Group(); for (const [dx, dz, s] of [[0, 0, 7], [0.9, 0.4, 5], [-0.7, 0.6, 6], [0.2, -0.8, 5]]) { const c = piece('Coin_Pile', s); c.position.set(dx, 0, dz); g.add(c); } const ch = piece('Chest', 0.9); ch.position.set(-0.4, 0, -1.2); g.add(ch); const cart = piece('Cart', 0.6); cart.position.set(1.8, 0, -1.2); cart.rotation.y = 0.6; g.add(cart); g.position.set(m.x, 0, m.z); world.add(g); return g; });
     // shrines: a fox statue on a stone floor, ring shows the owner
     this.smesh = W.shrines.map(s => { const g = new THREE.Group(); const f = piece('Floor_Diamond', 1.6); g.add(f); const st = piece('Statue_Fox', 0.75); st.position.y = 0.18; g.add(st); for (const a of [0, 1, 2, 3]) { const c = piece('Column_Round_Short', 0.8); c.position.set(Math.cos(a * Math.PI / 2 + 0.78) * 2.4, 0, Math.sin(a * Math.PI / 2 + 0.78) * 2.4); g.add(c); } const ring = new THREE.Mesh(new THREE.RingGeometry(3.3, 3.6, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 })); ring.position.y = 0.06; g.add(ring); g.userData.ring = ring; g.position.set(s.x, 0, s.z); world.add(g); return g; });
+    world.traverse(o => { if (o.isMesh) { o.castShadow = o !== ground; o.receiveShadow = true; } });
     this.selRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe060, transparent: true, opacity: 0.8, depthWrite: false })); this.selRing.visible = false; this.selRing.position.y = 0.08; world.add(this.selRing);
     const h = W.teams[team].home; this.camT.x = this.camC.x = h.x; this.camT.z = this.camC.z = h.z;
   }
@@ -60,7 +68,7 @@ export class View {
   }
   tower(team) { const g = new THREE.Group(); const c = piece('Column_Round', 1.1); g.add(c); const top = piece('Floor_SquareLarge', 0.8); top.position.y = 4.4; g.add(top); const t = piece('Torch', 1.4); t.position.y = 4.5; g.add(t); const f = this.flag(team); f.position.set(0, 1.4, 0.4); g.add(f); return g; }
   unitObj(u) {
-    const pup = new Puppet(u.kind); const g = new THREE.Group(); g.add(pup.root); const d = defs[u.kind];
+    const pup = new Puppet(u.kind); pup.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); const g = new THREE.Group(); g.add(pup.root); const d = defs[u.kind];
     const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: this.tc(u.team), transparent: true, opacity: 0.9, depthWrite: false })); ring.position.y = 0.05; ring.scale.setScalar(u.champ ? 2.4 : Math.max(1.1, d.h * 0.9)); g.add(ring);
     const bar = new THREE.Group(); const bg = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ color: 0x000000, depthTest: false, transparent: true, opacity: 0.6 })); bg.scale.set(u.champ ? 1.6 : 0.9, 0.12, 1); bar.add(bg);
     const fg = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ color: this.tc(u.team), depthTest: false })); fg.scale.set(bg.scale.x - 0.04, 0.08, 1); fg.position.z = 0.001; bar.add(fg); bg.renderOrder = 10; fg.renderOrder = 11; bar.position.y = d.h + (u.flying ? 1.6 : 0.35); g.add(bar);
@@ -112,9 +120,11 @@ export class View {
     W.shrines.forEach((s, i) => { const r = this.smesh[i].userData.ring; r.material.color.set(s.own >= 0 ? this.tc(s.own) : s.cap < 0 ? 0x9cd0ff : s.cap > 0 ? 0xffb0a0 : 0xffffff); r.scale.setScalar(0.6 + 0.4 * (s.own >= 0 ? 1 : Math.abs(s.cap))); });
     W.mines.forEach((m, i) => { const s = 0.35 + 0.65 * Math.min(1, m.gold / 4000); this.mmesh[i].scale.set(s, s, s); this.mmesh[i].visible = m.gold > 0; });
     for (const b of W.builds) { const g = this.bmesh.get(b.id); if (g && !b.dead) g.position.y = b.hitT > 0 ? Math.sin(W.time * 60) * 0.03 : 0; if (b.hitT > 0) b.hitT -= dt; }
-    if (follow) { this.camT.x = follow.x; this.camT.z = follow.z + 2; }
-    const c = this.camC, t = this.camT, k = Math.min(1, dt * 6); for (const key of ['x', 'z', 'dist', 'pitch']) c[key] += (t[key] - c[key]) * k;
-    this.cam.position.set(c.x, Math.sin(c.pitch) * c.dist, c.z + Math.cos(c.pitch) * c.dist); this.cam.lookAt(c.x, 0, c.z);
+    if (follow) { const lead = 2 * Math.cos(this.camT.pitch); this.camT.x = follow.x + Math.sin(this.camT.yaw) * lead; this.camT.z = follow.z + Math.cos(this.camT.yaw) * lead; }
+    const c = this.camC, t = this.camT, k = Math.min(1, dt * 6); for (const key of ['x', 'z', 'dist', 'pitch']) c[key] += (t[key] - c[key]) * k; c.yaw = lerpYaw(c.yaw || 0, t.yaw || 0, k);
+    const cp = camPos(c); this.cam.position.set(cp.x, cp.y, cp.z); this.cam.lookAt(c.x, 0, c.z);
+    this.scene.fog.near = c.dist + 18; this.scene.fog.far = c.dist + 75;
+    this.sun.target.position.set(c.x, 0, c.z); this.sun.position.set(c.x - 30, 50, c.z + 20);
     if (this.flash > 0) { this.flash -= dt; this.scene.background.set(0xffffff); } else this.scene.background.set(0x9ccbe8);
     this.r.render(this.scene, this.cam);
   }

@@ -17,7 +17,9 @@ const base = (n) => `assets/models/${n}.glb`;
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map(); let kit = null;
-const loadOne = (url) => new Promise((res, rej) => loader.load(url, res, undefined, rej));
+// every texture is sampled with full anisotropic filtering so surfaces stay sharp at an angle
+const sharpen = (g) => { g.scene.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'emissiveMap', 'roughnessMap', 'metalnessMap']) if (m[k]) { m[k].anisotropy = 16; m[k].needsUpdate = true; } }); return g; };
+const loadOne = (url) => new Promise((res, rej) => loader.load(url, g => res(sharpen(g)), undefined, rej));
 
 export async function loadAll(onProgress) {
   const files = [...new Set(Object.values(MODEL).map(m => m[0]))];

@@ -8,8 +8,10 @@ import { UNITS, BEASTS, CHAMPS } from './data.js';
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map(); const kit = {};
-const loadOne = (url) => new Promise((res, rej) => loader.load(url, res, undefined, rej));
-const texLoad = (url) => new Promise((res, rej) => new THREE.TextureLoader().load(url, res, undefined, rej));
+// every texture is sampled with full anisotropic filtering so surfaces stay sharp at an angle
+const sharpen = (g) => { g.scene.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'emissiveMap', 'roughnessMap', 'metalnessMap']) if (m[k]) { m[k].anisotropy = 16; m[k].needsUpdate = true; } }); return g; };
+const loadOne = (url) => new Promise((res, rej) => loader.load(url, g => res(sharpen(g)), undefined, rej));
+const texLoad = (url) => new Promise((res, rej) => new THREE.TextureLoader().load(url, t => { t.anisotropy = 16; res(t); }, undefined, rej));
 export const defs = { ...UNITS, ...BEASTS, ...CHAMPS };
 
 export async function loadAll(onProgress) {

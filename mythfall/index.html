@@ -46,8 +46,9 @@ h3{margin:12px 0 6px;font-size:15px;color:var(--gold)}
 #modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:40}#modal .box{background:#162232;border:2px solid var(--edge);border-radius:16px;padding:16px;max-width:min(92vw,460px);max-height:84vh;overflow:auto}
 .q{display:grid;grid-template-columns:1fr auto;gap:2px;background:#0d1620;border-radius:10px;padding:8px;margin:5px 0}.q small{color:var(--gold)}.q.done{opacity:.6}
 #result h1{font-size:48px;margin:30px 0 10px;color:var(--gold)}.stats,.rew{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px}.stats span,.rew b{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:6px 10px}
+#camBar{top:192px;right:8px;display:flex;gap:4px}#camBar button{background:var(--panel);border:1px solid var(--edge);color:#fff;border-radius:9px;padding:5px 8px;font-weight:800;font-size:12px;min-width:34px;touch-action:none}
 @media (pointer:coarse){#stick{display:block}}
-@media (max-width:700px){#score{width:140px}#mini{width:140px;height:84px;top:66px}#feed{display:none}.tb{width:56px}.tb img{width:32px;height:32px}#powers{bottom:236px}.pw{width:50px;height:50px}#acts{right:66px}}
+@media (max-width:700px){#camBar{top:156px}#score{width:140px}#mini{width:140px;height:84px;top:66px}#feed{display:none}.tb{width:56px}.tb img{width:32px;height:32px}#powers{bottom:236px}.pw{width:50px;height:50px}#acts{right:66px}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="menu" class="screen"></div>
@@ -63,5 +64,5 @@ h3{margin:12px 0 6px;font-size:15px;color:var(--gold)}
 <div id="modal" class="hidden"></div><div id="toast"></div>
 <div id="err" style="display:none;position:fixed;left:0;right:0;bottom:0;background:#300;color:#fbb;font:12px monospace;padding:6px;z-index:99;white-space:pre-wrap"></div>
 <script>addEventListener('error',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent+=(e.message||e)+'\n'});addEventListener('unhandledrejection',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent+='promise: '+(e.reason&&e.reason.stack||e.reason)+'\n'});</script>
-<script type="module" src="./main.js"></script>
+<script type="module" src="./main.js?v=1221c"></script>
 </body></html>

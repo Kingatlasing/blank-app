@@ -1,5 +1,6 @@
 // Delvewar 3D view (three.js, low-poly). Reads World state; never changes it.
 import * as THREE from 'three';
+import { camPos, gfxLevel, pixelRatio, lerpYaw } from './camera.js';
 import { TILE, CREATURES, ROOMS, TRAPS } from './data.js';
 import { Puppet, piece, pieceGeometry } from './assets.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -16,7 +17,7 @@ export class View {
   constructor(canvas) {
     this.canvas = canvas;
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.r.setPixelRatio(pixelRatio(gfxLevel(), canvas.clientWidth || innerWidth));
     this.r.outputColorSpace = THREE.SRGBColorSpace;
     this.scene = new THREE.Scene(); this.scene.background = c3(0x07050a); this.scene.fog = new THREE.Fog(0x07050a, 26, 60);
     this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
@@ -32,7 +33,8 @@ export class View {
     this.buildStatic();
   }
   mat(hex, opts = {}) { const k = hex + JSON.stringify(opts); if (!this.mats.has(k)) this.mats.set(k, new THREE.MeshLambertMaterial({ color: hex, ...opts })); return this.mats.get(k); }
-  resize() { const w = this.canvas.clientWidth, h = this.canvas.clientHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+  applyQuality() { this.resize(); }
+  resize() { const w = this.canvas.clientWidth, h = this.canvas.clientHeight; this.r.setPixelRatio(pixelRatio(gfxLevel(), w || innerWidth)); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
 
   buildStatic() {
     this.mapGroup = new THREE.Group(); this.scene.add(this.mapGroup);
@@ -65,7 +67,7 @@ export class View {
       floor: inst('Floor_Modular', N, 0.5, 0.4, 0.5, -0.05),
       seal: inst('Arch_bars', W.H * 2, 0.4, 0.4, 0.4),
       gold: inst('Coin_Pile', N, 2.6, 2.6, 2.6),
-      vein: inst('Bag_Coins', N, 1.2, 1.2, 1.2),
+      vein: inst('Coin_Pile', N, 2.6, 2.6, 2.6),
       crate: inst('Crate', P, 0.45, 0.45, 0.45), barrel: inst('Barrel', P, 0.4, 0.4, 0.4), bucket: inst('Bucket', P, 0.8, 0.8, 0.8),
       table: inst('Table_Big', P, 0.3, 0.45, 0.3), rack: inst('Sword_WallMount', P, 0.7, 0.7, 0.7, 0.35), pedestal: inst('Pedestal', P, 0.3, 0.3, 0.3),
       bars: inst('Arch_bars', P, 0.4, 0.4, 0.4), fire: inst('Woodfire', P, 0.6, 0.6, 0.6), chest: inst('Chest', P, 0.55, 0.55, 0.55), column: inst('Column', P, 0.25, 0.3, 0.25),
@@ -108,16 +110,16 @@ export class View {
       if (t.t === TILE.ROCK || t.t === TILE.HARD || t.t === TILE.GOLD || t.t === TILE.GEM) {
         const col = (t.t === TILE.HARD ? c3(0x6a6878) : t.t === TILE.GOLD ? c3(0xffe090) : t.t === TILE.GEM ? c3(0xd8a0ff) : c3(0xffffff)).multiplyScalar(j * (now ? 1 : 0.5));
         put('rock', cx, 0, cz, 1, col, (n & 1) * Math.PI, (t.t === TILE.HARD ? 1.15 : 1) + (n % 5) * 0.02);
-        if (t.t === TILE.GOLD) put('vein', cx, ROCK_H, cz, 1, null, rot); if (t.t === TILE.GEM) put('vase', cx, ROCK_H, cz, 1, null, rot);
+        if (t.t === TILE.GOLD && t.gold > 0) put('vein', cx, ROCK_H, cz, 0.35 + 1.05 * Math.cbrt(Math.min(1, t.gold / 420)), null, rot); if (t.t === TILE.GEM) put('vase', cx, ROCK_H, cz, 1, null, rot);
         if (t.mark[team]) put('mark', cx, ROCK_H + 0.04, cz);
         continue;
       }
       put('floor', cx, 0, cz, 1, this.tileColor(t, x, z, now), rot);
-      if (t.pile > 0) put('gold', cx, 0.04, cz, 0.7 + Math.min(1, t.pile / 600));
+      if (t.pile > 0) put('gold', cx, 0.04, cz, 0.3 + 1.3 * Math.cbrt(Math.min(1, t.pile / 600)));
       if (t.t === TILE.ROOM) {
         const enemyDecoy = t.room === 'decoy' && t.own !== team; const rt = enemyDecoy ? 'treasury' : t.room;
         const dmg = t.maxhp ? t.hp / t.maxhp : 1; const odd = (x + z) % 2 === 0;
-        if (rt === 'treasury') { const g = t.room === 'decoy' ? 220 : t.gold; if (g > 0 || enemyDecoy) { put('gold', cx - 0.2, 0.04, cz - 0.15, 0.8 + g / 500); put('gold', cx + 0.2, 0.04, cz + 0.15, 0.6 + g / 700); if (g > 250 && odd) put('chest', cx, 0.04, cz, 1, null, rot); } }
+        if (rt === 'treasury') { const g = t.room === 'decoy' ? 220 : t.gold; if (g > 0 || enemyDecoy) { const f = Math.cbrt(Math.min(1, g / 400)); put('gold', cx - 0.2, 0.04, cz - 0.15, 0.25 + 1.1 * f); if (g > 120) put('gold', cx + 0.2, 0.04, cz + 0.15, 0.2 + 0.9 * f); if (g > 250 && odd) put('chest', cx, 0.04, cz, 1, null, rot); } }
         else if (rt === 'lair') { if (odd) put('fire', cx, 0.04, cz, 1, null, rot); else put('crate', cx, 0.04, cz, 1, null, rot); }
         else if (rt === 'hatchery') { if (odd) put('bucket', cx, 0.04, cz, 1, null, rot); else if (n % 3 === 0) put('barrel', cx, 0.04, cz, 1, null, rot); }
         else if (rt === 'pit') { if (odd) put('rack', cx, 0.04, cz, 1, null, rot); else if (n % 3 === 0) put('column', cx, 0.04, cz); }
@@ -276,8 +278,8 @@ export class View {
       this.scene.fog.near = 6; this.scene.fog.far = 22;
     } else {
       this.ptarget = null;
-      for (const key of ['x', 'z', 'dist', 'pitch']) c[key] += (t[key] - c[key]) * k;
-      this.cam.position.set(c.x, Math.sin(c.pitch) * c.dist, c.z + Math.cos(c.pitch) * c.dist); this.cam.lookAt(c.x, 0, c.z);
+      for (const key of ['x', 'z', 'dist', 'pitch']) c[key] += (t[key] - c[key]) * k; c.yaw = lerpYaw(c.yaw || 0, t.yaw || 0, k);
+      const cp = camPos(c); this.cam.position.set(cp.x, cp.y, cp.z); this.cam.lookAt(c.x, 0, c.z);
       this.scene.fog.near = c.dist + 4; this.scene.fog.far = c.dist + 34;
     }
     this.light.position.set(c.x, 3, c.z);

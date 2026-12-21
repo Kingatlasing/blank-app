@@ -56,6 +56,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .chip{flex:0 0 auto;background:var(--panel);border:2px solid var(--edge);border-radius:12px;padding:6px 10px;font-size:12px;font-weight:900;text-align:center;min-width:76px}
 .chip small{display:block;color:var(--gold);font-weight:800}.chip.on{border-color:var(--gold);background:#3a2410}.chip.lock{opacity:.4}
 #tip{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 140px);left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:5px 10px;font-size:13px;max-width:92vw;text-align:center;pointer-events:none}
+#camBar{position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 96px);display:flex;gap:4px}#camBar button{background:var(--panel);border:2px solid var(--edge);color:#fff;border-radius:10px;padding:5px 8px;font-weight:900;font-size:12px;min-width:34px;touch-action:none}
 #handTray{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 76px);display:flex;flex-direction:column-reverse;gap:4px}
 #handTray button{width:46px;height:46px;border-radius:50%;border:3px solid #c9a0ff;font-size:10px;font-weight:900;color:#000}
 #handTray button.sel{border-color:#fff;box-shadow:0 0 10px #fff}
@@ -114,6 +115,6 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 <div id="modal" class="modal hidden"></div>
 <div id="err" style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#400;color:#fff;font:12px monospace;white-space:pre-wrap;display:none;padding:6px;max-height:40vh;overflow:auto"></div>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent+=(e.message||e)+' @'+(e.lineno||'')+':'+(e.colno||'')+'\n'});window.addEventListener('unhandledrejection',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent+='promise: '+(e.reason&&e.reason.stack||e.reason)+'\n'});</script>
-<script type="module" src="./main.js"></script>
+<script type="module" src="./main.js?v=1221c"></script>
 </body>
 </html>

@@ -8,6 +8,7 @@ import * as P from './profile.js';
 import { Net, newCode } from './net.js';
 import { snapshot, applySnap, smooth } from './online.js';
 import { sfx, unlockAudio } from './audio.js';
+import { cameraBar, rotMove, setView, turn } from './camera.js';
 const $ = (id) => document.getElementById(id);
 const G = { me: 0, net: null, role: null, remoteIn: {}, outEv: [], snapT: 0, inT: 0, W: null, ai: null, team: 0, level: 'normal', ranked: false, champ: null, god: null, armed: null, keys: new Set(), joy: { x: 0, z: 0 }, btn: {}, prof: P.load(), stats: null, tame: null, last: 0, acc: 0 };
 G.champ = G.prof.champs[0]; G.god = G.prof.gods[0];
@@ -15,6 +16,9 @@ const icon = (f) => `assets/icons/${f}.png`;
 const powerIcon = (k) => `assets/art/power_${k}.jpg`;
 const canvas = $('c'); let view;
 try { view = new View(canvas); } catch (e) { $('menu').innerHTML = '<p class="tag">This browser could not start 3D graphics. Try Safari or Chrome with hardware acceleration on.</p>'; throw e; }
+// camera views: Normal, Close, Top-down, Wide. Z / X turn the camera, V changes the view, right-drag turns it with a mouse.
+const VIEWS = [{ name: 'Normal', pitch: 0.95, dist: 22 }, { name: 'Close', pitch: 0.55, dist: 13 }, { name: 'Top-down', pitch: 1.53, dist: 34 }, { name: 'Wide', pitch: 1.05, dist: 38 }];
+const CAM = { t: view.camT, view: 0 }; const camUI = cameraBar($('hud'), VIEWS, CAM, () => view.applyQuality());
 const onResize = () => view.resize(); window.addEventListener('resize', onResize); onResize();
 $('menu').innerHTML = `<img class="title" src="assets/art/mythfall_title.jpg" alt="Mythfall"><p class="tag" id="ld">Loading champions, monsters and temples… 0%</p>`;
 loadAll(f => { const el = $('ld'); if (el) el.textContent = 'Loading champions, monsters and temples… ' + Math.round(f * 100) + '%'; }).then(() => { menu(); requestAnimationFrame(loop); }).catch(e => { $('menu').innerHTML = '<p class="tag">Could not load the game models: ' + e.message + '</p>'; });
@@ -43,7 +47,7 @@ function menu() {
   };
 }
 function daily() { const p = G.prof; let got = 0; if (!p.daily.chest) got = P.openChest(p); modal(`<h2>${got ? '🎁 +' + got + ' gems' : 'Daily quests'}</h2>${p.daily.quests.map(q => `<div class="q ${q.done ? 'done' : ''}"><b>${q.name}</b><span>${q.n}/${q.goal}</span><small>${q.done ? 'Done' : '+40 gems'}</small></div>`).join('')}<p class="small">New quests and a new chest every day.</p>`); }
-function help() { modal(`<h2>How to play</h2><p><b>You are the Champion.</b> Move with WASD or the stick, attack with the mouse or the ⚔ button, dash with Shift or ➤, and use your special with E or ✸.</p><p><b>Your army follows you</b> by default. Switch to Attack to send it at the enemy temple, or Defend to keep it home.</p><p><b>Gold</b> comes from Gatherers at the mines. <b>Favor</b> comes from shrines you hold, kills and taming. Stand on a shrine with your troops to take it.</p><p><b>God powers:</b> pick one (1, 2, 3) then tap the ground to cast it.</p><p><b>Tame wild beasts:</b> hurt one, stand next to it and press T or 🐾, then stop the marker in the gold zone.</p><p><b>Advance ages</b> for bigger armies, myth units and stronger powers. Destroy the enemy temple to win.</p>`); }
+function help() { modal(`<h2>How to play</h2><p><b>You are the Champion.</b> Move with WASD or the stick, attack with the mouse or the ⚔ button, dash with Shift or ➤, and use your special with E or ✸.</p><p><b>Camera:</b> Z and X (or the ⟲ ⟳ buttons, or right-drag) turn it, V or 👁 switches between Normal, Close, Top-down and Wide, and the mouse wheel zooms. The quality button sets Ultra (4K), High or Low.</p><p><b>Your army follows you</b> by default. Switch to Attack to send it at the enemy temple, or Defend to keep it home.</p><p><b>Gold</b> comes from Gatherers at the mines. <b>Favor</b> comes from shrines you hold, kills and taming. Stand on a shrine with your troops to take it.</p><p><b>God powers:</b> pick one (1, 2, 3) then tap the ground to cast it.</p><p><b>Tame wild beasts:</b> hurt one, stand next to it and press T or 🐾, then stop the marker in the gold zone.</p><p><b>Advance ages</b> for bigger armies, myth units and stronger powers. Destroy the enemy temple to win.</p>`); }
 function modal(html) { $('modal').innerHTML = `<div class="box">${html}<button class="btn" id="mClose">Close</button></div>`; $('modal').classList.remove('hidden'); $('mClose').onclick = () => { $('modal').classList.add('hidden'); if (G.screen === 'menu') menu(); }; }
 let toastT; function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 2200); }
 
@@ -56,7 +60,7 @@ function start() {
 function begin(cfg, me) {
   const W = new World(cfg); G.W = W; G.me = me; G.cfg = cfg;
   G.ai = G.net ? null : new AI(W, 1, G.ranked ? (G.prof.trophies > 600 ? 'hard' : 'normal') : G.level); G.armed = null; G.tame = null; G.stats = { shrines: 0 }; G.acc = 0; G.outEv = []; G.remoteIn = {};
-  view.setWorld(W, me); show('hud'); buildHud(); feed(G.net ? 'Online battle! Lead your army and break their temple.' : 'Lead your army. Take the shrines, tame the beasts, break their temple.');
+  view.setWorld(W, me); setView(CAM, VIEWS, CAM.view); show('hud'); buildHud(); feed(G.net ? 'Online battle! Lead your army and break their temple.' : 'Lead your army. Take the shrines, tame the beasts, break their temple.');
 }
 // every player action goes through here: the guest sends it to the host, everyone else runs it
 function act(name, ...args) { if (G.role === 'guest') { G.net.send({ t: 'cmd', c: name, a: args }); return null; } return G.W[name](G.me, ...args); }
@@ -98,9 +102,14 @@ function armPower(k) { const W = G.W, T = W.teams[G.me], d = POWERS[k]; if (d.ag
 function feed(t) { const d = document.createElement('div'); d.textContent = t; $('feed').prepend(d); setTimeout(() => d.remove(), 6000); while ($('feed').children.length > 4) $('feed').lastChild.remove(); }
 
 // input: keyboard, mouse, touch stick and buttons
-addEventListener('keydown', e => { const k = e.key.toLowerCase(); G.keys.add(k); if (!G.W || G.screen !== 'hud') return; if (['1', '2', '3'].includes(k)) armPower(GODS[G.W.teams[G.me].god].powers[+k - 1]); if (k === 't') tameStart(); if (k === 'escape') G.armed = null; if (k === ' ') e.preventDefault(); });
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); G.keys.add(k); if (!G.W || G.screen !== 'hud') return; if (['1', '2', '3'].includes(k)) armPower(GODS[G.W.teams[G.me].god].powers[+k - 1]); if (k === 't') tameStart(); if (k === 'escape') G.armed = null; if (k === ' ') e.preventDefault(); if (k === 'z') camUI.act('l'); if (k === 'x') camUI.act('r'); if (k === 'v') camUI.act('v'); });
 addEventListener('keyup', e => G.keys.delete(e.key.toLowerCase()));
+let turnDrag = null;
+canvas.addEventListener('pointermove', e => { if (turnDrag && e.pointerId === turnDrag.id) { view.camT.yaw -= (e.clientX - turnDrag.x) * 0.008; turnDrag.x = e.clientX; } });
+const endTurn = e => { if (turnDrag && e.pointerId === turnDrag.id) turnDrag = null; }; canvas.addEventListener('pointerup', endTurn); canvas.addEventListener('pointercancel', endTurn);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && (e.button === 2 || e.button === 1)) { turnDrag = { id: e.pointerId, x: e.clientX }; canvas.setPointerCapture(e.pointerId); return; }
   if (!G.W || G.screen !== 'hud') return; unlockAudio(); const p = view.pick(e.clientX, e.clientY); if (!p) return;
   if (G.armed) { const err = act('cast', G.armed, p.x, p.z); if (err) toast(err); else sfx('spell'); G.armed = null; return; }
   if (e.pointerType === 'mouse') { const c = G.W.teams[G.me].champ; if (c && !c.dead) { const dx = p.x - c.x, dz = p.z - c.z, l = Math.hypot(dx, dz) || 1; c.fx = dx / l; c.fz = dz / l; } G.btn.attack = 0.15; }
@@ -172,6 +181,7 @@ function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(0.1, (now - (G.last || now)) / 1000); G.last = now; const W = G.W;
   if (W && G.screen === 'hud') {
     let mx = G.joy.x, mz = G.joy.z; if (G.keys.has('w') || G.keys.has('arrowup')) mz -= 1; if (G.keys.has('s') || G.keys.has('arrowdown')) mz += 1; if (G.keys.has('a') || G.keys.has('arrowleft')) mx -= 1; if (G.keys.has('d') || G.keys.has('arrowright')) mx += 1;
+    [mx, mz] = rotMove(mx, mz, view.camC.yaw); // moves follow the camera's turn
     const atk = G.keys.has(' ') || G.keys.has('j') || G.btn.attack > 0, dash = G.keys.has('shift') || G.btn.dash > 0, ab = G.keys.has('e') || G.btn.ability > 0;
     if (G.role === 'guest') { G.inT -= dt; if (G.inT <= 0) { G.inT = 0.05; G.net.send({ t: 'in', mx, mz, attack: atk, dash, ability: ab, fx: W.teams[G.me].champ?.fx, fz: W.teams[G.me].champ?.fz }); } smooth(W, dt); }
     else { G.acc += dt; let n = 0; while (G.acc >= STEP && n < 4) { W.controlChamp(G.me, mx, mz, { attack: atk, dash, ability: ab }); if (G.net) { const r = G.remoteIn; const c1 = W.teams[1].champ; if (c1 && !c1.dead && r.fx != null && !(r.mx || r.mz)) { c1.fx = r.fx; c1.fz = r.fz; } W.controlChamp(1, r.mx || 0, r.mz || 0, { attack: r.attack, dash: r.dash, ability: r.ability }); } else G.ai.update(STEP); W.step(STEP); G.acc -= STEP; n++; }

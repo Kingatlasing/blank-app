@@ -530,6 +530,11 @@ export class World {
       const need = jt.t === TILE.GOLD ? 0.9 : jt.t === TILE.GEM ? 1.4 : 1.5;
       if (jt.t === TILE.GEM) {
         if (j.work >= need) { j.work = 0; u.carry += 40; this.emit({ type: 'coin', x: u.x, z: u.z }); if (u.carry >= 120) u.job = null; }
+      } else if (jt.t === TILE.GOLD) {
+        // gold is mined a scoop at a time, so the pile on the vein shrinks until nothing is left
+        if (j.work >= need) { j.work = 0; const k = Math.min(jt.gold, 60); jt.gold -= k; u.carry += k; this.mapDirtyGold = true; this.emit({ type: 'coin', x: j.x + 0.5, z: j.z + 0.5 });
+          if (jt.gold <= 0) { jt.gold = 0; jt.t = TILE.FLOOR; jt.mark = [0, 0]; jt.own = -1; this.mapDirty = true; this.fieldDirty = true; this.onDug(j.x, j.z, u.team); u.job = null; }
+          else if (u.carry >= 120) u.job = null; }
       } else if (j.work >= need * (jt.t === TILE.GOLD ? 2.6 : 1)) { const wasGold = jt.t === TILE.GOLD; jt.t = TILE.FLOOR; jt.mark = [0, 0]; jt.own = -1; if (wasGold) { jt.pile += jt.gold; jt.gold = 0; this.emit({ type: 'coin', x: j.x + 0.5, z: j.z + 0.5 }); } this.mapDirty = true; this.fieldDirty = true; this.onDug(j.x, j.z, u.team); u.job = null; }
     } else if (j.kind === 'claim' || j.kind === 'convert') {
       j.work += dt * rate; u.anim += dt * 8;
@@ -698,7 +703,7 @@ export class World {
     for (const [dx, dz] of DIRS4) { const nx = cx + dx, nz = cz + dz; if (!this.in(nx, nz)) continue; const v = f[this.idx(nx, nz)]; if (v < bv) { bv = v; best = [nx, nz]; } }
     if (!best) { this.wander(u, dt, speed * 0.4); return; }
     const t = this.tile(best[0], best[1]);
-    if (DIGGABLE.has(t.t)) { u.digT = (u.digT || 0) + dt; u.fx = best[0] + 0.5 - u.x; u.fz = best[1] + 0.5 - u.z; u.atkAnim = 0.2; if (this.rand() < dt * 3) this.emit({ type: 'dig', x: best[0] + 0.5, z: best[1] + 0.5 }); if (u.digT > 1.1) { u.digT = 0; if (t.t === TILE.GOLD && u.kind === 'burrower') u.carry = Math.min(CREATURES.burrower.carry, u.carry + 40); else if (t.t === TILE.GOLD) { t.pile += t.gold; } t.t = TILE.FLOOR; t.own = -1; t.mark = [0, 0]; this.mapDirty = true; this.fieldDirty = true; } return; }
+    if (DIGGABLE.has(t.t)) { u.digT = (u.digT || 0) + dt; u.fx = best[0] + 0.5 - u.x; u.fz = best[1] + 0.5 - u.z; u.atkAnim = 0.2; if (this.rand() < dt * 3) this.emit({ type: 'dig', x: best[0] + 0.5, z: best[1] + 0.5 }); if (u.digT > 1.1) { u.digT = 0; if (t.t === TILE.GOLD) { const k = Math.min(t.gold, u.kind === 'burrower' ? 40 : 140); t.gold -= k; if (u.kind === 'burrower') u.carry = Math.min(CREATURES.burrower.carry, u.carry + k); else t.pile += k; this.mapDirtyGold = true; if (t.gold > 0) return; } t.t = TILE.FLOOR; t.own = -1; t.mark = [0, 0]; this.mapDirty = true; this.fieldDirty = true; } return; }
     this.moveTo(u, best[0] + 0.5, best[1] + 0.5, speed, dt);
   }
   updatePossessed(u, dt, speed) {

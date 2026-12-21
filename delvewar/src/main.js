@@ -8,6 +8,7 @@ import { sfx, unlockAudio } from './audio.js';
 import { loadAll } from './assets.js';
 import { Net, newCode } from './net.js';
 import { Sender, applySnap, smooth, GUEST_ACTIONS } from './online.js';
+import { cameraBar, rotMove, setView } from './camera.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -24,6 +25,9 @@ export const G = {
 const canvas = $('c');
 G.prof = Home.loadProfile();
 try { G.view = new View(canvas); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<div class="screen" style="z-index:99"><div class="logo">DELVEWAR</div><p class="tag">This browser could not start 3D graphics (WebGL 2). Try Safari or Chrome with hardware acceleration on.</p></div>'); throw e; }
+// camera views: Normal, Close, Top-down, Wide. Z / X turn the camera, V changes the view, right-drag or a two-finger twist turns it.
+const VIEWS = [{ name: 'Normal', pitch: 0.95, dist: 22 }, { name: 'Close', pitch: 0.6, dist: 12 }, { name: 'Top-down', pitch: 1.53, dist: 30 }, { name: 'Wide', pitch: 1.1, dist: 36 }];
+const CAM = { t: G.view.camT, view: 0 }; const camUI = cameraBar($('hud'), VIEWS, CAM, () => G.view.applyQuality());
 const onResize = () => G.view.resize(); window.addEventListener('resize', onResize); onResize();
 $('menu').innerHTML = '<img class="title" src="assets/art/delvewar_title.jpg" alt="Delvewar"><div class="tag" id="loadTxt">Loading monsters and dungeon pieces… 0%</div>';
 loadAll(f => { const el = $('loadTxt'); if (el) el.textContent = 'Loading monsters and dungeon pieces… ' + Math.round(f * 100) + '%'; })
@@ -63,7 +67,7 @@ function showHelp() {
   <h3>Send or save</h3>Open <b>Army</b> to mark creatures as raiders or guards. Raiders head for enemy rooms and treasure. Anything you send is not home to defend. Gold your raiders carry only counts once they get it home.
   <h3>Possess</h3>Spells → Possess, then tap a creature to play it yourself for 25 seconds with a damage boost. WASD or the joystick to move, click or HIT to attack, POWER for its special move.
   <h3>Scoring</h3>★ for 50% of the enemy dungeon destroyed, ★ for their Heart, ★ for 100%. Ties go to gold stolen, then kills.
-  <h3>Keys</h3>1 Hand · 2 Dig · 3 Rooms · 4 Traps · 5 Spells · Tab Army · WASD or arrows to pan · wheel to zoom · Space Ready · Esc cancel</div>
+  <h3>Keys</h3>1 Hand · 2 Dig · 3 Rooms · 4 Traps · 5 Spells · Tab Army · WASD or arrows to pan · wheel to zoom · Z / X or right-drag to turn the camera · V to change view (Normal, Close, Top-down, Wide) · Space Ready · Esc cancel</div>
   <button class="btn" id="hBack">Back</button>`;
   $('hBack').onclick = showMenu;
 }
@@ -109,7 +113,7 @@ function startMatch(picks, online) {
   if (!online) W.say(0, 'start'); note('Dig toward the middle lane. Build a Treasury, a Lair, and the rooms your picks need.');
 }
 export function beginWorld(W) {
-  G.W = W; G.view.setWorld(W, G.team); G.tool = 'hand'; G.sub = null; G.feed = []; $('feed').innerHTML = ''; G.handSel = -1;
+  G.W = W; G.view.setWorld(W, G.team); setView(CAM, VIEWS, CAM.view); G.tool = 'hand'; G.sub = null; G.feed = []; $('feed').innerHTML = ''; G.handSel = -1;
   show('hud'); buildBar(); $('army').classList.add('hidden'); G.acc = 0; W.events.length = 0;
 }
 const api = { beginWorld, showMenu, note, show, G };
@@ -178,7 +182,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (ptrs.size === 2) { drag = { kind: 'pinch' }; return; }
   const paint = (G.tool === 'dig' || G.tool === 'rooms') && e.button === 0 && !possessed();
   const p = G.view.pick(e.clientX, e.clientY);
-  drag = { kind: paint && p ? 'paint' : 'pan', start: p, cur: p, moved: false, cam: { x: G.view.camT.x, z: G.view.camT.z }, btn: e.button };
+  drag = { kind: paint && p ? 'paint' : (e.pointerType === 'mouse' && (e.button === 2 || e.button === 1)) ? 'turn' : 'pan', start: p, cur: p, moved: false, cam: { x: G.view.camT.x, z: G.view.camT.z }, btn: e.button };
 });
 canvas.addEventListener('pointermove', (e) => {
   if (!G.W) return; const pt = ptrs.get(e.pointerId);
@@ -188,9 +192,11 @@ canvas.addEventListener('pointermove', (e) => {
   if (!drag) return;
   if (drag.kind === 'pinch' && ptrs.size === 2) {
     const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (drag.d) { G.view.camT.dist = clamp(G.view.camT.dist * drag.d / d, 8, 40); } drag.d = d;
-    const s = G.view.camT.dist / 600; G.view.camT.x -= dx * s * 0.5; G.view.camT.z -= dy * s * 0.5; clampCam(); return;
+    const ang = Math.atan2(b.y - a.y, b.x - a.x); if (drag.ang != null) { let da = ang - drag.ang; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; G.view.camT.yaw -= da; } drag.ang = ang; // two-finger twist turns the camera
+    const s = G.view.camT.dist / 600; const [wx, wz] = rotMove(dx, dy, G.view.camCur.yaw); G.view.camT.x -= wx * s * 0.5; G.view.camT.z -= wz * s * 0.5; clampCam(); return;
   }
-  if (drag.kind === 'pan' && !possessed()) { const s = G.view.camT.dist / Math.max(400, canvas.clientHeight * 0.9) * 1.3; G.view.camT.x -= dx * s; G.view.camT.z -= dy * s; clampCam(); }
+  if (drag.kind === 'turn') { G.view.camT.yaw -= dx * 0.008; return; }
+  if (drag.kind === 'pan' && !possessed()) { const s = G.view.camT.dist / Math.max(400, canvas.clientHeight * 0.9) * 1.3; const [wx, wz] = rotMove(dx, dy, G.view.camCur.yaw); G.view.camT.x -= wx * s; G.view.camT.z -= wz * s; clampCam(); }
   if (drag.kind === 'paint' && p) { drag.cur = p; showRect(drag.start, p); }
 });
 const endPtr = (e) => {
@@ -200,6 +206,7 @@ const endPtr = (e) => {
   const p = G.view.pick(e.clientX, e.clientY);
   if (drag.kind === 'paint') { G.view.rect.visible = false; if (drag.start && (drag.cur || p)) applyRect(drag.start, drag.cur || p); }
   else if (!drag.moved && p && drag.btn === 0 && !possessed()) tapAt(p, e);
+  else if (drag.kind === 'turn' && drag.moved) { /* turned the camera */ }
   else if (!drag.moved && drag.btn === 2 && p) { /* right click: drop */ if (G.W.teams[G.team].hand.length) doDrop(p); }
   drag = null;
 };
@@ -214,6 +221,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'tab') { e.preventDefault(); setTool('army'); }
   if (k === ' ') { e.preventDefault(); $('ready').click(); }
   if (k === 'escape') setTool('hand');
+  if (k === 'z') camUI.act('l'); if (k === 'x') camUI.act('r'); if (k === 'v') camUI.act('v');
 });
 window.addEventListener('keyup', (e) => { keys.delete(e.key.toLowerCase()); if (possessed() && (e.key === ' ' || e.key.toLowerCase() === 'j')) posCtrl().attack = false; });
 canvas.addEventListener('mousedown', (e) => { if (possessed() && e.button === 0) posCtrl().attack = true; });
@@ -383,7 +391,7 @@ function loop(now) {
   const W = G.W;
   if (W && G.screen === 'hud') {
     // keyboard pan
-    if (!possessed()) { const s = G.view.camT.dist * 0.9 * dt; if (keys.has('w') || keys.has('arrowup')) G.view.camT.z -= s; if (keys.has('s') || keys.has('arrowdown')) G.view.camT.z += s; if (keys.has('a') || keys.has('arrowleft')) G.view.camT.x -= s; if (keys.has('d') || keys.has('arrowright')) G.view.camT.x += s; }
+    if (!possessed()) { const s = G.view.camT.dist * 0.9 * dt; let px = 0, pz = 0; if (keys.has('w') || keys.has('arrowup')) pz -= 1; if (keys.has('s') || keys.has('arrowdown')) pz += 1; if (keys.has('a') || keys.has('arrowleft')) px -= 1; if (keys.has('d') || keys.has('arrowright')) px += 1; if (px || pz) { const [wx, wz] = rotMove(px, pz, G.view.camCur.yaw); G.view.camT.x += wx * s; G.view.camT.z += wz * s; clampCam(); } }
     updatePossess();
     G.acc += dt; let n = 0;
     if (G.role === 'guest') { G.inT -= dt; if (G.inT <= 0) { G.inT = 0.05; const pu = possessed(); G.net.send({ t: 'in', ctrl: pu ? pu.ctrl || {} : null }); } smooth(W, dt); }
