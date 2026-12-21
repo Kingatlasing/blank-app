@@ -14,22 +14,22 @@ var TILE = {
 var WALKABLE = /* @__PURE__ */ new Set([TILE.FLOOR, TILE.CLAIM, TILE.ROOM, TILE.HEART, TILE.PORTAL]);
 var DIGGABLE = /* @__PURE__ */ new Set([TILE.ROCK, TILE.GOLD, TILE.GEM]);
 var CREATURES = {
-  grubling: { name: "Grubling", role: "melee", hp: 140, atk: 14, rate: 0.9, range: 1.1, speed: 2.4, armor: 0, carry: 80, wage: 10, color: 10207050, size: 0.55, needs: [["lair", 1]], blurb: "Cheap, angry, always shows up." },
-  stonehide: { name: "Stonehide", role: "tank", hp: 520, atk: 18, rate: 1.4, range: 1.2, speed: 1.6, armor: 6, carry: 60, wage: 30, color: 9080729, size: 0.85, needs: [["pit", 9]], blurb: "A wall with legs. Soaks traps for the rest." },
-  skulker: { name: "Skulker", role: "sneak", hp: 120, atk: 16, rate: 0.7, range: 1.1, speed: 3.4, armor: 0, carry: 220, wage: 25, color: 5980042, size: 0.5, needs: [["treasury", 9]], blurb: "Hidden until close. Dodges most traps. Steals big." },
-  burrower: { name: "Burrower", role: "digger", hp: 200, atk: 15, rate: 1, range: 1.1, speed: 2.2, armor: 2, carry: 100, wage: 20, color: 11037500, size: 0.6, needs: [["workshop", 4]], blurb: "Tunnels straight through rock to surprise the enemy." },
-  duskwing: { name: "Duskwing", role: "flyer", hp: 90, atk: 10, rate: 0.6, range: 1.1, speed: 4.2, armor: 0, carry: 50, wage: 12, color: 3947605, size: 0.45, needs: [["lair", 6]], blurb: "Fast scout. Flies over floor traps. Reveals hidden traps." },
-  hexcaster: { name: "Hexcaster", role: "caster", hp: 150, atk: 30, rate: 1.6, range: 4.5, speed: 2, armor: 0, carry: 60, wage: 35, color: 3832789, size: 0.6, needs: [["library", 9]], blurb: "Hurls hexes that splash nearby enemies." },
-  mirewitch: { name: "Mirewitch", role: "healer", hp: 160, atk: 8, rate: 1.2, range: 4, speed: 2.1, armor: 0, carry: 60, wage: 35, color: 5219178, size: 0.6, needs: [["library", 4], ["hatchery", 4]], blurb: "Heals nearby allies. Keep her behind the front." },
-  gloomfang: { name: "Gloomfang", role: "melee", hp: 230, atk: 26, rate: 0.8, range: 1.2, speed: 3.2, armor: 1, carry: 80, wage: 25, color: 2829099, size: 0.7, needs: [["hatchery", 9]], blurb: "Fast hunting beast with savage crits." },
-  bonelash: { name: "Bonelash", role: "melee", hp: 200, atk: 20, rate: 1, range: 1.6, speed: 2.4, armor: 2, carry: 80, wage: 18, color: 15262408, size: 0.6, needs: [["prison", 4]], blurb: "Skeleton spearman with extra reach." },
-  ogrok: { name: "Ogrok", role: "brute", hp: 600, atk: 48, rate: 1.8, range: 1.3, speed: 1.7, armor: 3, carry: 120, wage: 45, color: 8018490, size: 0.95, needs: [["pit", 16]], blurb: "Slow, huge, flattens doors and imps alike." },
-  cinderfiend: { name: "Cinderfiend", role: "melee", hp: 260, atk: 24, rate: 1, range: 1.2, speed: 2.5, armor: 1, carry: 80, wage: 30, color: 14833451, size: 0.65, needs: [["workshop", 9]], blurb: "Burns through doors and rooms twice as fast." },
-  wailwraith: { name: "Wailwraith", role: "ghost", hp: 150, atk: 14, rate: 1, range: 1.4, speed: 2.8, armor: 0, carry: 70, wage: 28, color: 12576511, size: 0.6, needs: [["prison", 9]], blurb: "Drifts through doors. Its wail slows enemies." },
-  mawling: { name: "Mawling", role: "tank", hp: 700, atk: 22, rate: 1.5, range: 1.2, speed: 1.5, armor: 2, carry: 150, wage: 30, color: 14258080, size: 0.9, needs: [["hatchery", 16]], blurb: "A stomach with teeth. Eats chickens to heal." },
-  sporeling: { name: "Sporeling", role: "ranged", hp: 130, atk: 14, rate: 1.1, range: 4, speed: 2.2, armor: 0, carry: 60, wage: 20, color: 11979082, size: 0.55, needs: [["lair", 4], ["hatchery", 4]], blurb: "Spits poison that keeps hurting." },
-  shardknight: { name: "Shardknight", role: "melee", hp: 380, atk: 28, rate: 1.1, range: 1.3, speed: 2.1, armor: 5, carry: 90, wage: 40, color: 7329488, size: 0.75, needs: [["pit", 9], ["treasury", 16]], blurb: "Crystal armor. Shrugs off spells and hunts casters." },
-  colossus: { name: "Abyss Colossus", role: "brute", hp: 1500, atk: 80, rate: 2, range: 1.6, speed: 1.6, armor: 6, carry: 200, wage: 90, color: 4198442, size: 1.35, needs: [["pit", 16], ["library", 16]], rare: true, blurb: "One per dungeon. Needs a big Training Pit AND a big Library." }
+  grubling: { name: "Grubling", role: "melee", hp: 140, atk: 14, rate: 0.9, range: 1.1, speed: 2.4, armor: 0, carry: 80, wage: 10, color: 10207050, size: 0.55, needs: [["lair", 1]], blurb: "A cheap, angry slime that always shows up." },
+  stonehide: { name: "Stonehide", role: "tank", hp: 520, atk: 18, rate: 1.4, range: 1.2, speed: 1.6, armor: 6, carry: 60, wage: 30, color: 9080729, size: 0.85, needs: [["pit", 9]], blurb: "A huge yeti. Soaks traps for the rest." },
+  skulker: { name: "Skulker", role: "sneak", hp: 120, atk: 16, rate: 0.7, range: 1.1, speed: 3.4, armor: 0, carry: 220, wage: 25, color: 5980042, size: 0.5, needs: [["treasury", 9]], blurb: "A ninja, hidden until close. Dodges most traps. Steals big." },
+  burrower: { name: "Burrower", role: "digger", hp: 200, atk: 15, rate: 1, range: 1.1, speed: 2.2, armor: 2, carry: 100, wage: 20, color: 11037500, size: 0.6, needs: [["workshop", 4]], blurb: "A digging crab that tunnels straight through rock." },
+  duskwing: { name: "Duskwing", role: "flyer", hp: 90, atk: 10, rate: 0.6, range: 1.1, speed: 4.2, armor: 0, carry: 50, wage: 12, color: 3947605, size: 0.45, needs: [["lair", 6]], blurb: "Fast fluffy flyer. Flies over floor traps. Reveals hidden traps." },
+  hexcaster: { name: "Hexcaster", role: "caster", hp: 150, atk: 30, rate: 1.6, range: 4.5, speed: 2, armor: 0, carry: 60, wage: 35, color: 3832789, size: 0.6, needs: [["library", 9]], blurb: "A blob wizard that hurls hexes at groups." },
+  mirewitch: { name: "Mirewitch", role: "healer", hp: 160, atk: 8, rate: 1.2, range: 4, speed: 2.1, armor: 0, carry: 60, wage: 35, color: 5219178, size: 0.6, needs: [["library", 4], ["hatchery", 4]], blurb: "A mushroom king that heals nearby allies. Keep it behind the front." },
+  gloomfang: { name: "Gloomfang", role: "melee", hp: 230, atk: 26, rate: 0.8, range: 1.2, speed: 3.2, armor: 1, carry: 80, wage: 25, color: 2829099, size: 0.7, needs: [["hatchery", 9]], blurb: "A fast little dino with savage bites." },
+  bonelash: { name: "Bonelash", role: "melee", hp: 200, atk: 20, rate: 1, range: 1.6, speed: 2.4, armor: 2, carry: 80, wage: 18, color: 15262408, size: 0.6, needs: [["prison", 4]], blurb: "A flying skull with extra reach." },
+  ogrok: { name: "Ogrok", role: "brute", hp: 600, atk: 48, rate: 1.8, range: 1.3, speed: 1.7, armor: 3, carry: 120, wage: 45, color: 8018490, size: 0.95, needs: [["pit", 16]], blurb: "A huge orc with a spiked club. Flattens doors and imps alike." },
+  cinderfiend: { name: "Cinderfiend", role: "melee", hp: 260, atk: 24, rate: 1, range: 1.2, speed: 2.5, armor: 1, carry: 80, wage: 30, color: 14833451, size: 0.65, needs: [["workshop", 9]], blurb: "A trident demon. Burns through doors and rooms twice as fast." },
+  wailwraith: { name: "Wailwraith", role: "ghost", hp: 150, atk: 14, rate: 1, range: 1.4, speed: 2.8, armor: 0, carry: 70, wage: 28, color: 12576511, size: 0.6, needs: [["prison", 9]], blurb: "A ghost that drifts through doors. Its wail slows enemies." },
+  mawling: { name: "Mawling", role: "tank", hp: 700, atk: 22, rate: 1.5, range: 1.2, speed: 1.5, armor: 2, carry: 150, wage: 30, color: 14258080, size: 0.9, needs: [["hatchery", 16]], blurb: "A hopping skull that eats from the Hatchery to heal." },
+  sporeling: { name: "Sporeling", role: "ranged", hp: 130, atk: 14, rate: 1.1, range: 4, speed: 2.2, armor: 0, carry: 60, wage: 20, color: 11979082, size: 0.55, needs: [["lair", 4], ["hatchery", 4]], blurb: "A little mushroom that spits poison." },
+  shardknight: { name: "Shardknight", role: "melee", hp: 380, atk: 28, rate: 1.1, range: 1.3, speed: 2.1, armor: 5, carry: 90, wage: 40, color: 7329488, size: 0.75, needs: [["pit", 9], ["treasury", 16]], blurb: "An armored alien brute. Shrugs off spells and hunts casters." },
+  colossus: { name: "Abyss Colossus", role: "brute", hp: 1500, atk: 80, rate: 2, range: 1.6, speed: 1.6, armor: 6, carry: 200, wage: 90, color: 4198442, size: 1.35, needs: [["pit", 16], ["library", 16]], rare: true, blurb: "A dragon. One per dungeon. Needs a big Training Pit AND a big Library." }
 };
 var DRAFTABLE = Object.keys(CREATURES).filter((k) => k !== "grubling");
 var RIVALS = [["gloomfang", "mawling"], ["hexcaster", "shardknight"], ["skulker", "bonelash"], ["cinderfiend", "wailwraith"]];
@@ -51,16 +51,16 @@ var COMBOS = [
 ];
 var TRAPS = {
   spike: { name: "Spike Floor", cost: 100, workshop: 1, dmg: 40, rearm: 3, color: 10066329, clash: true, blurb: "Stabs whatever walks over it. Rearms." },
-  tar: { name: "Tar Pit", cost: 90, workshop: 1, dmg: 0, rearm: 0, color: 2236962, clash: true, blurb: "Slows raiders to a crawl." },
-  alarm: { name: "Alarm Bell", cost: 60, workshop: 1, dmg: 0, rearm: 8, color: 13938487, clash: true, blurb: "Rings your guards over and reveals sneaks." },
+  tar: { name: "Tar Bucket", cost: 90, workshop: 1, dmg: 0, rearm: 0, color: 2236962, clash: true, blurb: "Slows raiders to a crawl." },
+  alarm: { name: "Alarm Torch", cost: 60, workshop: 1, dmg: 0, rearm: 8, color: 13938487, clash: true, blurb: "Rings your guards over and reveals sneaks." },
   wooddoor: { name: "Wooden Door", cost: 80, workshop: 1, hp: 350, door: true, color: 9067050, clash: true, blurb: "Raiders must break it down." },
-  gas: { name: "Poison Gas", cost: 160, workshop: 4, dmg: 12, rearm: 10, color: 8046915, blurb: "A choking cloud that keeps hurting." },
-  flame: { name: "Flame Jet", cost: 180, workshop: 4, dmg: 70, rearm: 6, color: 16738842, manual: true, blurb: "Tap it at the right moment for a wall of fire." },
-  boulder: { name: "Boulder", cost: 250, workshop: 6, dmg: 160, rearm: 0, color: 6969930, manual: true, blurb: "Tap to roll it down the corridor. One use." },
-  freeze: { name: "Freeze Rune", cost: 150, workshop: 6, dmg: 10, rearm: 9, color: 8379647, blurb: "Freezes everything nearby for 3 seconds." },
+  gas: { name: "Poison Urn", cost: 160, workshop: 4, dmg: 12, rearm: 10, color: 8046915, blurb: "A choking cloud that keeps hurting." },
+  flame: { name: "Fire Pit", cost: 180, workshop: 4, dmg: 70, rearm: 6, color: 16738842, manual: true, blurb: "Tap it at the right moment for a wall of fire." },
+  boulder: { name: "Rolling Barrel", cost: 250, workshop: 6, dmg: 160, rearm: 0, color: 6969930, manual: true, blurb: "Tap to roll it down the corridor. One use." },
+  freeze: { name: "Frost Spikes", cost: 150, workshop: 6, dmg: 10, rearm: 9, color: 8379647, blurb: "Freezes everything nearby for 3 seconds." },
   pit: { name: "Trapdoor", cost: 200, workshop: 9, dmg: 90, rearm: 0, color: 3811866, blurb: "Drops a raider into the dark. One use." },
-  lightning: { name: "Lightning Rune", cost: 220, workshop: 9, dmg: 70, rearm: 7, color: 12094719, manual: true, blurb: "Chains lightning through 3 raiders." },
-  blades: { name: "Bladespinner", cost: 200, workshop: 12, dmg: 18, rearm: 0.4, color: 13619151, blurb: "Spinning blades hurt anything next to it." },
+  lightning: { name: "Storm Pillar", cost: 220, workshop: 9, dmg: 70, rearm: 7, color: 12094719, manual: true, blurb: "Chains lightning through 3 raiders." },
+  blades: { name: "Blade Rack", cost: 200, workshop: 12, dmg: 18, rearm: 0.4, color: 13619151, blurb: "Spinning blades hurt anything next to it." },
   steeldoor: { name: "Steel Door", cost: 200, workshop: 6, hp: 1e3, door: true, color: 8952234, blurb: "Takes a long time to break." }
 };
 var TRAP_ORDER = ["spike", "tar", "alarm", "wooddoor", "gas", "flame", "boulder", "freeze", "steeldoor", "pit", "lightning", "blades"];
@@ -82,7 +82,7 @@ var QUIPS = {
   heartHit: ["Your Heart is under attack!"],
   grumpy: ["Your creatures are grumbling about pay.", "Unpaid monsters make poor guards."],
   rival: ["A brawl in the lair! Some monsters cannot share."],
-  chicken: ["A chicken exploded. It happens."],
+  chicken: ["A bucket of slop went missing. It happens."],
   clash: ["The seal is broken. Go get them.", "Doors open. Let the screaming begin."],
   win: ["Evil prevails. Yours, specifically."],
   lose: ["Even keepers have off days."]
@@ -28522,8 +28522,8 @@ var View = class {
     this.cam = new PerspectiveCamera(42, 1, 0.1, 200);
     this.camT = { x: 8, z: 18, dist: 22, pitch: 0.95, yaw: 0 };
     this.camCur = { ...this.camT };
-    this.scene.add(new HemisphereLight(12101887, 2759184, 0.9));
-    const sun = new DirectionalLight(16769712, 1.4);
+    this.scene.add(new HemisphereLight(14208255, 4864552, 1.7));
+    const sun = new DirectionalLight(16769712, 2.2);
     sun.position.set(-10, 30, 14);
     this.scene.add(sun);
     this.team = 0;
@@ -28711,7 +28711,7 @@ var View = class {
       default:
         col = c3(14208192);
     }
-    col.multiplyScalar(j);
+    col.multiplyScalar(j * 2.4);
     if (!seenNow) col.multiplyScalar(0.45);
     return col;
   }
@@ -28760,7 +28760,7 @@ var View = class {
       }
       if (t.t === TILE.SEAL) {
         put("seal", cx, 0, cz, 1, null, Math.PI / 2);
-        put("floor", cx, 0, cz, 1, c3(16752800));
+        put("floor", cx, 0, cz, 1, c3(16752800).multiplyScalar(2));
         continue;
       }
       if (t.t === TILE.ROCK || t.t === TILE.HARD || t.t === TILE.GOLD || t.t === TILE.GEM) {
@@ -30165,7 +30165,7 @@ function showHelp() {
   $("help").innerHTML = `<div class="card"><div class="logo" style="font-size:34px">How to play</div>
   <h3>A match</h3>Draft 6 creature types, then 4 rounds: <b>Build</b> (2:30), <b>Clash</b> (2:30), <b>Rebuild</b> (0:45), <b>Final Clash</b> (2:00). A glowing seal splits the map until each Clash.
   <h3>Your dungeon</h3><b>Dig</b>: drag over rock, your imps dig it out and claim the floor. Gold veins drop gold your imps carry to the Treasury. <b>Rooms</b>: paint them on claimed floor. Each room attracts certain creatures through your portal. <b>Traps</b> need a Workshop; bigger Workshops unlock more traps.
-  <h3>Your hand</h3>Tap your creature to <b>grab</b> it (only on your own ground), tap your floor to <b>drop</b> it. Dropping on enemies hurts them. Double-tap to <b>slap</b>: faster for 8 seconds, a little damage. Tap a Flame Jet, Boulder or Lightning Rune to fire it yourself.
+  <h3>Your hand</h3>Tap your creature to <b>grab</b> it (only on your own ground), tap your floor to <b>drop</b> it. Dropping on enemies hurts them. Double-tap to <b>slap</b>: faster for 8 seconds, a little damage. Tap a Fire Pit, Rolling Barrel or Storm Pillar to fire it yourself.
   <h3>Send or save</h3>Open <b>Army</b> to mark creatures as raiders or guards. Raiders head for enemy rooms and treasure. Anything you send is not home to defend. Gold your raiders carry only counts once they get it home.
   <h3>Possess</h3>Spells \u2192 Possess, then tap a creature to play it yourself for 25 seconds with a damage boost. WASD or the joystick to move, click or HIT to attack, POWER for its special move.
   <h3>Scoring</h3>\u2605 for 50% of the enemy dungeon destroyed, \u2605 for their Heart, \u2605 for 100%. Ties go to gold stolen, then kills.
@@ -30313,7 +30313,7 @@ function buildSub() {
   const el = $("sub");
   if (!["rooms", "traps", "spells"].includes(G.tool)) {
     el.classList.add("hidden");
-    tip(G.tool === "dig" ? "Drag over rock to mark it for digging. Drag again to unmark." : "Tap your creature to grab, tap your floor to drop, double-tap to slap. Tap a Flame Jet, Boulder or Lightning Rune to fire it.");
+    tip(G.tool === "dig" ? "Drag over rock to mark it for digging. Drag again to unmark." : "Tap your creature to grab, tap your floor to drop, double-tap to slap. Tap a Fire Pit, Rolling Barrel or Storm Pillar to fire it.");
     return;
   }
   el.classList.remove("hidden");

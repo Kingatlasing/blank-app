@@ -55,7 +55,7 @@ function showHelp() {
   $('help').innerHTML = `<div class="card"><div class="logo" style="font-size:34px">How to play</div>
   <h3>A match</h3>Draft 6 creature types, then 4 rounds: <b>Build</b> (2:30), <b>Clash</b> (2:30), <b>Rebuild</b> (0:45), <b>Final Clash</b> (2:00). A glowing seal splits the map until each Clash.
   <h3>Your dungeon</h3><b>Dig</b>: drag over rock, your imps dig it out and claim the floor. Gold veins drop gold your imps carry to the Treasury. <b>Rooms</b>: paint them on claimed floor. Each room attracts certain creatures through your portal. <b>Traps</b> need a Workshop; bigger Workshops unlock more traps.
-  <h3>Your hand</h3>Tap your creature to <b>grab</b> it (only on your own ground), tap your floor to <b>drop</b> it. Dropping on enemies hurts them. Double-tap to <b>slap</b>: faster for 8 seconds, a little damage. Tap a Flame Jet, Boulder or Lightning Rune to fire it yourself.
+  <h3>Your hand</h3>Tap your creature to <b>grab</b> it (only on your own ground), tap your floor to <b>drop</b> it. Dropping on enemies hurts them. Double-tap to <b>slap</b>: faster for 8 seconds, a little damage. Tap a Fire Pit, Rolling Barrel or Storm Pillar to fire it yourself.
   <h3>Send or save</h3>Open <b>Army</b> to mark creatures as raiders or guards. Raiders head for enemy rooms and treasure. Anything you send is not home to defend. Gold your raiders carry only counts once they get it home.
   <h3>Possess</h3>Spells → Possess, then tap a creature to play it yourself for 25 seconds with a damage boost. WASD or the joystick to move, click or HIT to attack, POWER for its special move.
   <h3>Scoring</h3>★ for 50% of the enemy dungeon destroyed, ★ for their Heart, ★ for 100%. Ties go to gold stolen, then kills.
@@ -126,7 +126,7 @@ function setTool(t) {
 }
 function buildSub() {
   const W = G.W, tm = G.team; const el = $('sub');
-  if (!['rooms', 'traps', 'spells'].includes(G.tool)) { el.classList.add('hidden'); tip(G.tool === 'dig' ? 'Drag over rock to mark it for digging. Drag again to unmark.' : 'Tap your creature to grab, tap your floor to drop, double-tap to slap. Tap a Flame Jet, Boulder or Lightning Rune to fire it.'); return; }
+  if (!['rooms', 'traps', 'spells'].includes(G.tool)) { el.classList.add('hidden'); tip(G.tool === 'dig' ? 'Drag over rock to mark it for digging. Drag again to unmark.' : 'Tap your creature to grab, tap your floor to drop, double-tap to slap. Tap a Fire Pit, Rolling Barrel or Storm Pillar to fire it.'); return; }
   el.classList.remove('hidden'); let html = '';
   if (G.tool === 'rooms') html = ROOM_ORDER.map(k => `<button class="chip ${G.sub === k ? 'on' : ''}" data-k="${k}"><img src="assets/icons/r_${k}.png" alt="">${ROOMS[k].name}<small>${ROOMS[k].cost}/tile</small></button>`).join('') + `<button class="chip ${G.sub === 'sellroom' ? 'on' : ''}" data-k="sellroom"><img src="assets/icons/m_sell.png" alt="">Sell<small>half back</small></button>`;
   if (G.tool === 'traps') html = TRAP_ORDER.map(k => { const ok = W.canTrap(tm, k); return `<button class="chip ${G.sub === k ? 'on' : ''} ${ok ? '' : 'lock'}" data-k="${k}"><img src="assets/icons/t_${k}.png" alt="">${TRAPS[k].name}<small>${ok ? TRAPS[k].cost : 'Workshop ' + TRAPS[k].workshop}</small></button>`; }).join('') + `<button class="chip ${G.sub === 'selltrap' ? 'on' : ''}" data-k="selltrap"><img src="assets/icons/m_sell.png" alt="">Sell<small>half back</small></button>` + `<button class="chip" data-k="imp">Buy imp<small>${W.impPrice(tm) || 'max'}</small></button>`;

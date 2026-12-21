@@ -21,8 +21,8 @@ export class View {
     this.scene = new THREE.Scene(); this.scene.background = c3(0x07050a); this.scene.fog = new THREE.Fog(0x07050a, 26, 60);
     this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
     this.camT = { x: 8, z: 18, dist: 22, pitch: 0.95, yaw: 0 }; this.camCur = { ...this.camT };
-    this.scene.add(new THREE.HemisphereLight(0xb8a8ff, 0x2a1a10, 0.9));
-    const sun = new THREE.DirectionalLight(0xffe2b0, 1.4); sun.position.set(-10, 30, 14); this.scene.add(sun);
+    this.scene.add(new THREE.HemisphereLight(0xd8ccff, 0x4a3a28, 1.7));
+    const sun = new THREE.DirectionalLight(0xffe2b0, 2.2); sun.position.set(-10, 30, 14); this.scene.add(sun);
     this.team = 0; this.units = new Map(); this.fxObjs = []; this.parts = []; this.labels = [];
     this.geo = {
       box: new THREE.BoxGeometry(1, 1, 1), sph: new THREE.IcosahedronGeometry(0.5, 1), sphLo: new THREE.IcosahedronGeometry(0.5, 0), cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 8), cone: new THREE.ConeGeometry(0.5, 1, 6),
@@ -88,7 +88,7 @@ export class View {
       case TILE.PORTAL: col = c3(0xd8b8ff); break;
       default: col = c3(0xd8ccc0);
     }
-    col.multiplyScalar(j); if (!seenNow) col.multiplyScalar(0.45);
+    col.multiplyScalar(j * 2.4); if (!seenNow) col.multiplyScalar(0.45);
     return col;
   }
   refreshMap(force) {
@@ -104,7 +104,7 @@ export class View {
       const n = ((x * 73856093) ^ (z * 19349663)) & 255; const j = 0.85 + (n / 255) * 0.25; const rot = (n & 3) * Math.PI / 2;
       const cx = x + 0.5, cz = z + 0.5;
       if (!seen) { put('rock', cx, 0, cz, 1, c3(0x3a3440).multiplyScalar(j), 0, 1 + (n % 7) * 0.02); if (t.mark[team]) put('mark', cx, ROCK_H + 0.04, cz); continue; }
-      if (t.t === TILE.SEAL) { put('seal', cx, 0, cz, 1, null, Math.PI / 2); put('floor', cx, 0, cz, 1, c3(0xffa0a0)); continue; }
+      if (t.t === TILE.SEAL) { put('seal', cx, 0, cz, 1, null, Math.PI / 2); put('floor', cx, 0, cz, 1, c3(0xffa0a0).multiplyScalar(2)); continue; }
       if (t.t === TILE.ROCK || t.t === TILE.HARD || t.t === TILE.GOLD || t.t === TILE.GEM) {
         const col = (t.t === TILE.HARD ? c3(0x6a6878) : t.t === TILE.GOLD ? c3(0xffe090) : t.t === TILE.GEM ? c3(0xd8a0ff) : c3(0xffffff)).multiplyScalar(j * (now ? 1 : 0.5));
         put('rock', cx, 0, cz, 1, col, (n & 1) * Math.PI, (t.t === TILE.HARD ? 1.15 : 1) + (n % 5) * 0.02);
