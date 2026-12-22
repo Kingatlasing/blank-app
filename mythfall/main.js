@@ -666,19 +666,19 @@ var BUILDS = {
   temple: { name: "Temple", hp: 5e3, r: 3.2, trains: ["gatherer", "scout"], drop: true, shoots: 30, garrison: 15 },
   house: { name: "House", hp: 500, r: 1.7, cost: { wood: 60 }, time: 12, age: 1, pop: 5, max: 12, blurb: "Room for 5 more troops." },
   farm: { name: "Farm", hp: 300, r: 2, cost: { wood: 70 }, time: 12, age: 1, farm: true, blurb: "Endless food for one villager." },
-  store: { name: "Storehouse", hp: 700, r: 1.7, cost: { wood: 80 }, time: 15, age: 1, drop: true, garrison: 5, blurb: "Villagers drop gold, wood and food here. Build it near trees or a mine." },
+  store: { name: "Storehouse", hp: 700, r: 1.7, cost: { wood: 80 }, time: 15, age: 1, drop: true, garrison: 5, blurb: "Villagers drop gold, wood, stone and food here. Build it near trees, rocks or a gold mine." },
   barracks: { name: "Barracks", hp: 1400, r: 2.5, cost: { wood: 150 }, time: 25, age: 1, trains: ["hoplite", "slinger", "axeman", "hero"], blurb: "Trains Hoplites, Slingers, Axemen and Heroes." },
   hall: { name: "Mage Hall", hp: 1200, r: 2.3, cost: { wood: 150, gold: 60 }, time: 28, age: 1, trains: ["sorcerer", "sprite"], blurb: "Calls Hex Sorcerers and Spore Sprites." },
   den: { name: "Beast Den", hp: 1600, r: 2.6, cost: { wood: 200, gold: 120 }, time: 35, age: 2, trains: ["minotaur", "giant", "whelp", "dragon"], blurb: "Calls Minotaurs, Frost Giants, dragons and the Titan." },
   wall: { name: "Wall", hp: 500, r: 1.3, cost: { wood: 15 }, time: 5, age: 1, wall: true, blurb: "A wall piece. Place several in a row to block the way. Tap a wall to make all your walls stronger." },
-  archer: { name: "Archer Tower", hp: 1e3, r: 1.2, cost: { wood: 110, gold: 50 }, time: 22, age: 1, shoots: 16, rate: 0.8, range: 11, arrows: true, garrison: 3, blurb: "Shoots arrows fast and far at enemies." },
-  tower: { name: "Watch Tower", hp: 1200, r: 1.2, cost: { wood: 100, gold: 100 }, time: 25, age: 1, shoots: 24, garrison: 5, blurb: "Shoots enemies that come near." }
+  archer: { name: "Archer Tower", hp: 1e3, r: 1.2, cost: { wood: 90, stone: 60 }, time: 22, age: 1, shoots: 16, rate: 0.8, range: 11, arrows: true, garrison: 3, blurb: "Shoots arrows fast and far at enemies." },
+  tower: { name: "Watch Tower", hp: 1200, r: 1.2, cost: { wood: 60, stone: 120 }, time: 25, age: 1, shoots: 24, garrison: 5, blurb: "Shoots enemies that come near." }
 };
 var BUILD_ORDER = ["house", "farm", "store", "barracks", "hall", "den", "tower", "archer", "wall"];
-var RES_ICON = { gold: "\u{1FA99}", wood: "\u{1FAB5}", food: "\u{1F33E}", favor: "\u2726" };
-var JOBS = ["food", "hunt", "wood", "gold", "favor"];
-var JOB_NAME = { food: "Farm", hunt: "Hunt", wood: "Chop", gold: "Mine", favor: "Pray", build: "Build" };
-var JOB_ICON = { food: "\u{1F33E}", hunt: "\u{1F98C}", wood: "\u{1FAB5}", gold: "\u{1FA99}", favor: "\u{1F64F}", build: "\u{1F528}" };
+var RES_ICON = { gold: "\u{1FA99}", wood: "\u{1FAB5}", stone: "\u{1FAA8}", food: "\u{1F33E}", favor: "\u2726" };
+var JOBS = ["food", "hunt", "wood", "gold", "stone", "favor"];
+var JOB_NAME = { food: "Farm", hunt: "Hunt", wood: "Chop", gold: "Mine", stone: "Quarry", favor: "Pray", build: "Build", idle: "Idle" };
+var JOB_ICON = { food: "\u{1F33E}", hunt: "\u{1F98C}", wood: "\u{1FAB5}", gold: "\u{1FA99}", stone: "\u{1FAA8}", favor: "\u{1F64F}", build: "\u{1F528}", idle: "\u{1F4A4}" };
 var COUNTER = { ranged: { inf: 1.5 }, inf: { raider: 1.5 }, raider: { ranged: 1.5, villager: 1.5 }, hero: { myth: 2.5, titan: 2.5, beast: 1.5 }, myth: { inf: 1.4, ranged: 1.4, raider: 1.4, villager: 1.4 } };
 var BEASTS = {
   // wild myth creatures that guard camps; hurt one and your hero can tame it
@@ -727,7 +727,7 @@ var UPGRADES = {
   irrigation: { b: "farm", name: "Irrigation", icon: "i_Heart", cost: { food: 100, wood: 150, gold: 50 }, time: 30, age: 2, gather: { farm: 1.3 }, blurb: "Farms give food 30% faster again." },
   hounds: { b: "farm", name: "Hunting Dogs", icon: "i_Bone", cost: { food: 75, gold: 50 }, time: 20, age: 1, gather: { hunt: 1.4 }, blurb: "Villagers hunt and butcher 40% faster." },
   baskets: { b: "store", name: "Bigger Baskets", icon: "i_Scroll", cost: { food: 100, wood: 100 }, time: 25, age: 1, carry: 5, blurb: "Villagers carry 15 instead of 10, so fewer trips." },
-  masonry: { b: "store", name: "Masonry", icon: "i_Armor_Metal", cost: { wood: 150, gold: 100 }, time: 30, age: 2, bhp: { all: 1.25 }, blurb: "Every building and wall gets 25% more health." },
+  masonry: { b: "store", name: "Masonry", icon: "i_Armor_Metal", cost: { wood: 100, stone: 150 }, time: 30, age: 2, bhp: { all: 1.25 }, blurb: "Every building and wall gets 25% more health." },
   bronzew: { b: "barracks", name: "Bronze Weapons", icon: "i_Sword_big", cost: { food: 100, gold: 100 }, time: 25, age: 1, units: BAR, eff: { atk: 1.15 }, blurb: "Hoplites, Slingers, Axemen and Heroes hit 15% harder." },
   bronzea: { b: "barracks", name: "Bronze Armor", icon: "i_Armor_Metal", cost: { food: 100, gold: 100 }, time: 25, age: 1, units: BAR, eff: { armor: 1, hp: 1.1 }, blurb: "+1 armor and 10% more health for barracks troops." },
   ironw: { b: "barracks", name: "Iron Weapons", icon: "i_Sword_big", cost: { food: 200, gold: 200 }, time: 35, age: 2, need: "bronzew", units: BAR, eff: { atk: 1.15 }, blurb: "Barracks troops hit another 15% harder." },
@@ -738,10 +738,10 @@ var UPGRADES = {
   fury: { b: "den", name: "Beast Fury", icon: "i_Bone", cost: { food: 200, gold: 150, favor: 15 }, time: 35, age: 2, units: BEAST, eff: { atk: 1.15 }, blurb: "Beast Den units hit 15% harder." },
   hides: { b: "den", name: "Thick Hides", icon: "i_Armor_Metal", cost: { food: 200, gold: 150, favor: 15 }, time: 35, age: 2, units: BEAST, eff: { hp: 1.2 }, blurb: "Beast Den units get 20% more health." },
   stride: { b: "den", name: "Swift Stride", icon: "i_Bone", cost: { food: 150, gold: 100 }, time: 25, age: 2, units: BEAST, eff: { speed: 1.15 }, blurb: "Beast Den units move 15% faster." },
-  stonewall: { b: "wall", name: "Stone Walls", icon: "b_wall2", cost: { wood: 100, gold: 75 }, time: 25, age: 1, bhp: { wall: 2 }, wall: 2, blurb: "Every wooden wall is rebuilt in stone, with twice the health." },
-  fortwall: { b: "wall", name: "Fortified Walls", icon: "b_wall3", cost: { wood: 200, gold: 200 }, time: 35, age: 2, need: "stonewall", bhp: { wall: 1.6 }, wall: 3, blurb: "Stone walls get towers and banners, with 60% more health again." },
+  stonewall: { b: "wall", name: "Stone Walls", icon: "b_wall2", cost: { wood: 50, stone: 150 }, time: 25, age: 1, bhp: { wall: 2 }, wall: 2, blurb: "Every wooden wall is rebuilt in stone, with twice the health." },
+  fortwall: { b: "wall", name: "Fortified Walls", icon: "b_wall3", cost: { stone: 300, gold: 150 }, time: 35, age: 2, need: "stonewall", bhp: { wall: 1.6 }, wall: 3, blurb: "Stone walls get towers and banners, with 60% more health again." },
   arrows: { b: "archer", name: "Barbed Arrows", icon: "i_Arrow", cost: { wood: 100, gold: 100 }, time: 25, age: 1, shoot: { archer: 1.3, tower: 1.3 }, blurb: "Archer and Watch Towers shoot 30% harder." },
-  stonetw: { b: "archer", name: "Stone Towers", icon: "i_Armor_Metal", cost: { wood: 150, gold: 50 }, time: 25, age: 2, bhp: { archer: 1.4, tower: 1.4 }, blurb: "Archer and Watch Towers get 40% more health." },
+  stonetw: { b: "archer", name: "Stone Towers", icon: "i_Armor_Metal", cost: { stone: 200, gold: 50 }, time: 25, age: 2, bhp: { archer: 1.4, tower: 1.4 }, blurb: "Archer and Watch Towers get 40% more health." },
   lookout: { b: "tower", name: "Lookouts", icon: "i_Arrow", cost: { wood: 80, gold: 60 }, time: 20, age: 1, shoot: { tower: 1.25 }, blurb: "Watch Towers shoot 25% harder." }
 };
 
@@ -760,7 +760,7 @@ var World = class {
     this.fx = [];
     this.W = MAP.W;
     this.H = MAP.H;
-    this.teams = [0, 1].map((i) => ({ id: i, gold: 200, wood: 250, food: 300, favor: 20, split: { food: 4, hunt: 1, wood: 3, gold: 2, favor: 1 }, auto: true, rally: "food", bell: false, age: 1, ageT: 0, god: gods[i], champKind: champs[i], champ: null, order: "follow", cds: {}, kills: 0, lost: 0, tamed: 0, powersCast: 0, champRespawn: 0, warcry: 0, ups: {}, mod: { unit: {}, gather: {}, carry: 0, shoot: {}, bhp: {} } }));
+    this.teams = [0, 1].map((i) => ({ id: i, gold: 200, wood: 250, stone: 100, food: 300, favor: 20, split: { food: 4, hunt: 1, wood: 3, gold: 2, stone: 1, favor: 1 }, auto: true, rally: "food", bell: false, age: 1, ageT: 0, god: gods[i], champKind: champs[i], champ: null, order: "follow", cds: {}, kills: 0, lost: 0, tamed: 0, powersCast: 0, champRespawn: 0, warcry: 0, ups: {}, mod: { unit: {}, gather: {}, carry: 0, shoot: {}, bhp: {} } }));
     this.build();
   }
   rand() {
@@ -779,7 +779,8 @@ var World = class {
       this.addBuild(t, "tower", x + 9 * s, z - 9);
       this.addBuild(t, "tower", x + 9 * s, z + 9);
       for (const [dx, dz] of [[5, -10], [5, 10]]) this.mines.push({ x: x + dx * s, z: z + dz, gold: 3e3, base: t });
-      for (const [dx, dz] of [[-7, -17], [-7, 17], [5, -25], [5, 25]]) this.groves.push({ x: x + dx * s, z: z + dz, wood: 1600, max: 1600 });
+      for (const [dx, dz, n] of [[-7, -17, 9], [-7, 17, 9], [5, -25, 8], [5, 25, 8], [-9, -2, 0]]) if (n) this.forest(x + dx * s, z + dz, n, 3.2);
+      for (const dz of [-13, 13]) this.quarries.push({ x: x - 3 * s, z: z + dz * 1 + (dz > 0 ? 1 : -1), stone: 900, base: t });
       for (const [dx, dz] of [[-4, -7], [-4, 7]]) this.berries.push({ x: x + dx * s, z: z + dz, food: 700, max: 700 });
       this.spawnChamp(t);
       for (let k = 0; k < 5; k++) this.spawn(t, "gatherer", x + 3 * s, z - 2 + k);
@@ -790,7 +791,9 @@ var World = class {
       }
     }
     this.mines.push({ x: W / 2, z: 10, gold: 6e3 }, { x: W / 2, z: H - 10, gold: 6e3 });
-    this.groves.push({ x: W / 2 - 14, z: 4, wood: 2500, max: 2500 }, { x: W / 2 + 14, z: H - 4, wood: 2500, max: 2500 }, { x: W / 2 + 14, z: 4, wood: 2500, max: 2500 }, { x: W / 2 - 14, z: H - 4, wood: 2500, max: 2500 });
+    for (const [x, z, n] of [[W / 2 - 14, 5, 12], [W / 2 + 14, H - 5, 12], [W / 2 + 14, 5, 12], [W / 2 - 14, H - 5, 12], [30, 4, 10], [W - 30, H - 4, 10], [30, H - 4, 10], [W - 30, 4, 10], [W / 2 - 40, H / 2 - 16, 7], [W / 2 + 40, H / 2 + 16, 7]]) this.forest(x, z, n, 4.2);
+    this.quarries.push({ x: W / 2 - 30, z: 8, stone: 2e3 }, { x: W / 2 + 30, z: H - 8, stone: 2e3 });
+    for (const q of this.quarries) q.max = q.stone;
     for (const m of this.mines) m.max = m.gold;
     this.shrines = [{ x: W / 2, z: H / 2, own: -1, cap: 0 }, { x: W / 2 - 22, z: 12, own: -1, cap: 0 }, { x: W / 2 + 22, z: H - 12, own: -1, cap: 0 }, { x: W / 2 - 22, z: H - 12, own: -1, cap: 0 }, { x: W / 2 + 22, z: 12, own: -1, cap: 0 }];
     const camps = [["dino", W / 2 - 12, H / 2 - 14], ["dino", W / 2 + 12, H / 2 + 14], ["crab", W / 2 - 12, H / 2 + 14], ["crab", W / 2 + 12, H / 2 - 14], ["spiky", W / 2 - 34, H / 2], ["spiky", W / 2 + 34, H / 2], ["bee", W / 2, 22], ["bee", W / 2, H - 22]];
@@ -807,7 +810,7 @@ var World = class {
       const x = this.rand() * W, z = this.rand() * H;
       if (Math.abs(z - H / 2) < 8 && x > 20 && x < W - 20) continue;
       if (this.teams.some((t) => Math.hypot(t.home.x - x, t.home.z - z) < 16)) continue;
-      if ([...this.mines, ...this.groves, ...this.berries].some((m) => Math.hypot(m.x - x, m.z - z) < 5) || this.shrines.some((m) => Math.hypot(m.x - x, m.z - z) < 5)) continue;
+      if ([...this.mines, ...this.groves, ...this.berries, ...this.quarries].some((m) => Math.hypot(m.x - x, m.z - z) < 5) || this.shrines.some((m) => Math.hypot(m.x - x, m.z - z) < 5)) continue;
       this.deco.push({ x, z, k: this.rand(), r: this.rand() * 6.28 });
     }
   }
@@ -819,6 +822,24 @@ var World = class {
   }
   get berries() {
     return this._berries || (this._berries = []);
+  }
+  get quarries() {
+    return this._quarries || (this._quarries = []);
+  }
+  // a forest: single trees to chop, each with a little wood, scattered around a spot
+  forest(cx, cz, n, spread) {
+    for (let i = 0; i < n; i++) {
+      let x, z, k = 0;
+      do {
+        const a = this.rand() * 6.28, r = Math.sqrt(this.rand()) * spread;
+        x = cx + Math.cos(a) * r;
+        z = cz + Math.sin(a) * r;
+        k++;
+      } while (k < 12 && this.groves.some((g) => Math.hypot(g.x - x, g.z - z) < 1.3));
+      x = Math.max(1.5, Math.min(this.W - 1.5, x));
+      z = Math.max(1.5, Math.min(this.H - 1.5, z));
+      this.groves.push({ x, z, wood: 150, max: 150, tree: true, v: this.rand() });
+    }
   }
   addBuild(team, kind, x, z, done = true) {
     const d = BUILDS[kind];
@@ -834,13 +855,14 @@ var World = class {
     const r = BUILDS[kind].r;
     if (x < r + 1 || z < r + 1 || x > this.W - r - 1 || z > this.H - r - 1) return "Too close to the edge";
     for (const b of this.builds) if (!b.dead && Math.hypot(b.x - x, b.z - z) < (kind === "wall" && b.kind === "wall" ? 2.2 : b.r + r + (kind === "wall" || b.kind === "wall" ? 0.2 : 0.6))) return "Too close to another building";
-    for (const m of [...this.mines, ...this.groves, ...this.berries]) if (Math.hypot(m.x - x, m.z - z) < r + 2.6) return "Too close to a mine or trees";
+    for (const m of [...this.mines, ...this.berries, ...this.quarries]) if (Math.hypot(m.x - x, m.z - z) < r + 2.6) return "Too close to a mine or rocks";
+    for (const m of this.groves) if (m.wood > 0 && Math.hypot(m.x - x, m.z - z) < r + 0.9) return "Too close to trees";
     for (const s of this.shrines) if (Math.hypot(s.x - x, s.z - z) < r + 4) return "Too close to a shrine";
     const home = this.teams[t].temple;
     const near = Math.hypot(home.x - x, home.z - z) < 30 || this.builds.some((b) => b.team === t && !b.dead && b.done && Math.hypot(b.x - x, b.z - z) < 13);
     return near ? null : "Build near your temple or your other buildings";
   }
-  placeBuild(t, kind, x, z) {
+  placeBuild(t, kind, x, z, ids) {
     const d = BUILDS[kind], T = this.teams[t];
     if (!d || !d.cost) return "Cannot build that";
     x = +x;
@@ -853,7 +875,13 @@ var World = class {
     if (!this.canAfford(t, d.cost)) return this.short(t, d.cost);
     this.pay(t, d.cost);
     const b = this.addBuild(t, kind, x, z, false);
-    const vs = this.units.filter((u) => u.team === t && !u.dead && u.kind === "gatherer" && !u.buildId).sort((a, c) => Math.hypot(a.x - x, a.z - z) - Math.hypot(c.x - x, c.z - z)).slice(0, 2);
+    const mine2 = this.units.filter((u) => u.team === t && !u.dead && u.kind === "gatherer" && !u.inside);
+    const near = (a, c) => Math.hypot(a.x - x, a.z - z) - Math.hypot(c.x - x, c.z - z);
+    let vs = Array.isArray(ids) ? mine2.filter((u) => ids.includes(u.id)) : [];
+    if (!vs.length) {
+      vs = mine2.filter((u) => !u.buildId && (u.job === "idle" || !u.job)).sort(near).slice(0, 2);
+      if (!vs.length) vs = mine2.filter((u) => !u.buildId).sort(near).slice(0, 1);
+    }
     for (const u of vs) {
       u.buildId = b.id;
       u.mine = null;
@@ -880,7 +908,7 @@ var World = class {
     return this.shiftSplit(t, job);
   }
   // players: give chosen villagers a job (or send them to build)
-  assign(t, ids, job) {
+  assign(t, ids, job, x, z, bid) {
     if (!Array.isArray(ids)) return "no villagers";
     let n = 0;
     const open = this.builds.filter((b) => b.team === t && !b.dead && !b.done);
@@ -890,16 +918,68 @@ var World = class {
       n++;
       u.inside = null;
       if (job === "build") {
-        const b = open.sort((a, c) => dist(u, a) - dist(u, c))[0];
+        const b = bid && open.find((o) => o.id === bid) || open.sort((a, c) => dist(u, a) - dist(u, c))[0];
         if (b) u.buildId = b.id;
+        continue;
+      }
+      if (job === "move") {
+        u.job = "idle";
+        u.node = null;
+        u.buildId = null;
+        const k = n - 1;
+        u.goTo = { x: +x + k % 4 * 0.9 - 1.3, z: +z + Math.floor(k / 4) * 0.9 };
         continue;
       }
       if (!JOBS.includes(job)) return "no such job";
       u.job = job;
       u.node = null;
       u.buildId = null;
+      u.goTo = null;
+      if (x != null && isFinite(+x)) {
+        if (job === "food" && bid) {
+          const f = this.builds.find((b) => b.id === bid && b.team === t && BUILDS[b.kind].farm && b.done);
+          if (f && (!f.worker || !this.units.some((v) => v.id === f.worker && !v.dead && v.node === f))) {
+            u.node = f;
+            f.worker = u.id;
+          }
+        } else {
+          const ns = this.nodesFor(job).filter((m) => this.amountOf(m) > 0).sort((a, c) => Math.hypot(a.x - x, a.z - z) - Math.hypot(c.x - x, c.z - z));
+          if (ns[0] && Math.hypot(ns[0].x - x, ns[0].z - z) < 8) u.node = ns[(n - 1) % Math.min(ns.length, job === "wood" ? 4 : 1)];
+        }
+      }
     }
     return n ? null : "No villagers picked";
+  }
+  // players: send picked soldiers somewhere, or at an enemy (tid). They hold that spot afterwards and fight anything that comes near.
+  command(t, ids, x, z, tid = null) {
+    if (!Array.isArray(ids)) return "no units";
+    x = +x;
+    z = +z;
+    if (!isFinite(x) || !isFinite(z)) return "Pick a spot";
+    const us = ids.slice(0, 80).map((id) => this.units.find((v) => v.id === id && v.team === t && !v.dead && !v.champ && v.kind !== "gatherer" && !v.inside)).filter(Boolean);
+    if (!us.length) return "No soldiers picked";
+    us.forEach((u, i) => {
+      const ring = i === 0 ? 0 : 1 + Math.floor((i - 1) / 6), a = i * 1.05, rad = ring * 1.4;
+      u.cmd = { x: x + Math.cos(a) * rad, z: z + Math.sin(a) * rad, tid };
+      u.hold = null;
+    });
+    this.emit({ type: "command", team: t, x, z, tid });
+    return null;
+  }
+  stop(t, ids) {
+    if (!Array.isArray(ids)) return null;
+    for (const u of this.units) if (u.team === t && ids.includes(u.id) && !u.dead) {
+      if (u.kind === "gatherer") {
+        u.job = "idle";
+        u.node = null;
+        u.buildId = null;
+        u.goTo = null;
+      } else {
+        u.cmd = null;
+        u.hold = { x: u.x, z: u.z };
+      }
+    }
+    return null;
   }
   // the town bell: villagers run inside the temple, towers and storehouses, which then shoot harder. Ring again to send them back.
   ringBell(t) {
@@ -935,7 +1015,7 @@ var World = class {
   }
   short(t, c) {
     const T = this.teams[t];
-    for (const k of ["food", "wood", "gold", "favor"]) if ((c[k] || 0) > (T[k] || 0)) return "Not enough " + k;
+    for (const k of ["food", "wood", "stone", "gold", "favor"]) if ((c[k] || 0) > (T[k] || 0)) return "Not enough " + k;
     return "Not enough";
   }
   statsOf(kind) {
@@ -1044,11 +1124,11 @@ var World = class {
   }
   canAfford(t, c) {
     const T = this.teams[t];
-    return (c.gold || 0) <= T.gold && (c.favor || 0) <= T.favor && (c.wood || 0) <= T.wood && (c.food || 0) <= T.food;
+    return (c.gold || 0) <= T.gold && (c.favor || 0) <= T.favor && (c.wood || 0) <= T.wood && (c.food || 0) <= T.food && (c.stone || 0) <= (T.stone || 0);
   }
   pay(t, c) {
     const T = this.teams[t];
-    for (const k of ["gold", "wood", "food", "favor"]) T[k] -= c[k] || 0;
+    for (const k of ["gold", "wood", "stone", "food", "favor"]) T[k] -= c[k] || 0;
   }
   // ---------- player actions ----------
   trainerFor(t, kind) {
@@ -1082,6 +1162,10 @@ var World = class {
     return null;
   }
   setOrder(t, o) {
+    for (const u of this.units) if (u.team === t) {
+      u.cmd = null;
+      u.hold = null;
+    }
     if (this.teams[t].order === o) return;
     this.teams[t].order = o;
     this.emit({ type: "order", team: t, o });
@@ -1224,7 +1308,10 @@ var World = class {
         } else this.teams[kt].gold += 60;
         if (src && src.champ) this.gainXp(src, v.champ ? 120 : v.team === 2 ? 50 : 25);
       }
-      if (v.team === 0 || v.team === 1) this.teams[v.team].lost++;
+      if (v.team === 0 || v.team === 1) {
+        this.teams[v.team].lost++;
+        if (v.kind === "gatherer") this.teams[v.team].lostV = (this.teams[v.team].lostV || 0) + 1;
+      }
       if (v.champ) {
         const T = this.teams[v.team];
         T.champRespawn = 10 + v.lvl * 2;
@@ -1403,6 +1490,14 @@ var World = class {
           if (b.prog >= 1) {
             b.done = true;
             b.hp = Math.max(b.hp, b.maxhp * 0.98);
+            for (const v of this.units) if (v.buildId === b.id) {
+              v.buildId = null;
+              if (BUILDS[b.kind].farm && (v.job === "idle" || !v.job) && !b.worker) {
+                v.job = "food";
+                v.node = b;
+                b.worker = v.id;
+              }
+            }
             this.emit({ type: "built", id: b.id, team: b.team, kind: b.kind, x: b.x, z: b.z });
           }
         }
@@ -1595,6 +1690,27 @@ var World = class {
       if (this.moveTo(u, u.charge.x, u.charge.z, dt, 3)) u.charge = null;
       return;
     }
+    if (!isChampAI && u.cmd) {
+      const c2 = u.cmd;
+      if (c2.tid) {
+        const v = this.units.find((w) => w.id === c2.tid) || this.builds.find((b) => b.id === c2.tid);
+        if (v && !v.dead) return this.attack(u, v, dt);
+        u.cmd = null;
+        u.hold = { x: u.x, z: u.z };
+      } else {
+        if (this.moveTo(u, c2.x, c2.z, dt, 0.4)) {
+          u.hold = { x: c2.x, z: c2.z };
+          u.cmd = null;
+        }
+        return;
+      }
+    }
+    if (!isChampAI && u.hold) {
+      const tgt2 = this.enemiesNear(u, d.ranged ? Math.max(8, d.range + 1) : 8);
+      if (tgt2 && Math.hypot(tgt2.x - u.hold.x, tgt2.z - u.hold.z) < 14) return this.attack(u, tgt2, dt);
+      this.moveTo(u, u.hold.x, u.hold.z, dt, 0.5);
+      return;
+    }
     const order = isChampAI ? u.aiOrder || "attack" : T.order;
     const c = T.champ;
     const aggro = order === "defend" ? 10 : 7;
@@ -1720,11 +1836,10 @@ var World = class {
       }
     }
     if (!T.auto) {
-      for (const u of vs) if (!JOBS.includes(u.job)) {
-        u.job = T.rally || "food";
+      for (const u of vs) if (!JOBS.includes(u.job) && u.job !== "idle") {
+        u.job = "idle";
         u.node = null;
       }
-      this.autoBuilders(t, vs);
       return;
     }
     const have = {};
@@ -1757,10 +1872,13 @@ var World = class {
     }
   }
   nodesFor(job) {
-    return job === "gold" ? this.mines : job === "wood" ? this.groves : job === "food" ? this.berries : [];
+    return job === "gold" ? this.mines : job === "wood" ? this.groves : job === "stone" ? this.quarries : job === "food" ? this.berries : [];
   }
   amountOf(n) {
-    return n.prey ? n.meat : n.gold ?? n.wood ?? n.food ?? 0;
+    return n.prey ? n.meat : n.gold ?? n.wood ?? n.stone ?? n.food ?? 0;
+  }
+  resOf(n) {
+    return n.gold != null ? "gold" : n.wood != null ? "wood" : n.stone != null ? "stone" : "food";
   }
   dropFor(u) {
     let best = null, bd = 1e9;
@@ -1831,7 +1949,22 @@ var World = class {
       }
       return;
     }
-    const job = u.job || "food";
+    const job = u.job || (T.auto ? "food" : "idle");
+    if (job === "idle") {
+      u.praying = false;
+      u.node = null;
+      if (u.carry > 0) {
+        const d = this.dropFor(u);
+        if (d && this.moveTo(u, d.x, d.z, dt, d.r + 0.6)) {
+          T[u.carryType || "gold"] += u.carry;
+          this.emit({ type: "coin", x: u.x, z: u.z, team: u.team, res: u.carryType });
+          u.carry = 0;
+        }
+        return;
+      }
+      if (u.goTo && this.moveTo(u, u.goTo.x, u.goTo.z, dt, 0.3)) u.goTo = null;
+      return;
+    }
     if (job === "favor") {
       const tm = T.temple;
       if (!tm || tm.dead) {
@@ -1893,6 +2026,11 @@ var World = class {
     }
     if (!u.node || u.node.dead || !u.node.isBuild && this.amountOf(u.node) <= 0 || u.node.isBuild && u.node.worker && u.node.worker !== u.id) u.node = this.findNode(u, job);
     if (!u.node) {
+      if (!T.auto) {
+        u.job = "idle";
+        this.emit({ type: "idle", id: u.id, team: u.team });
+        return;
+      }
       for (const j of JOBS) if (j !== job) {
         const n2 = this.findNode(u, j);
         if (n2) {
@@ -1908,11 +2046,11 @@ var World = class {
     if (this.moveTo(u, n.x + (farm ? (u.id % 3 - 1) * 0.6 : 0), n.z, dt, farm ? 0.5 : 1.5)) {
       u.fx = n.x - u.x || 0.01;
       u.fz = n.z - u.z;
-      u.work = (u.work || 0) + dt * this.gMul(u.team, farm ? "farm" : n.gold != null ? "gold" : n.wood != null ? "wood" : "berry");
+      u.work = (u.work || 0) + dt * this.gMul(u.team, farm ? "farm" : n.food != null ? "berry" : this.resOf(n));
       u.atkAnim = u.work % 1.2 < 0.3 ? 0.3 : 0;
       if (u.work >= (farm ? 3 : 2.2)) {
         u.work = 0;
-        const type = farm ? "food" : n.gold != null ? "gold" : n.wood != null ? "wood" : "food";
+        const type = farm ? "food" : this.resOf(n);
         if (u.carryType && u.carryType !== type) u.carry = 0;
         u.carryType = type;
         if (farm) u.carry += 10;
@@ -1976,22 +2114,22 @@ var AI = class {
     const gath = mine2.filter((u) => u.kind === "gatherer").length;
     const nextAge = AGES[T.age];
     const saving = nextAge && T.ageT <= 0 && W.time > 80 * T.age && gath >= 10;
-    const has2 = (k, done) => W.builds.filter((b) => b.team === t && !b.dead && b.kind === k && (!done || b.done)).length;
+    const has = (k, done) => W.builds.filter((b) => b.team === t && !b.dead && b.kind === k && (!done || b.done)).length;
     const home = T.home;
     const wantVill = 12 + T.age * 4;
     if (gath >= 6 && !W.units.some((u) => u.team === t && u.kind === "scout" && !u.dead) && !T.temple.queue.includes("scout") && W.canAfford(t, UNITS.scout.cost)) W.train(t, "scout");
     if (gath < wantVill && T.temple.queue.length < (gath < 6 ? 3 : 2) && W.pop(t) < W.popCap(t)) W.train(t, "gatherer");
     const plan = [];
     if (W.popCap(t) - W.pop(t) <= 3 && W.popCap(t) < AGES[T.age - 1].pop && !W.builds.some((b) => b.team === t && b.kind === "house" && !b.done && !b.dead)) plan.push("house");
-    if (!has2("barracks")) plan.push("barracks");
-    if (!has2("store") && W.time > 40) plan.push("store");
-    if (has2("farm") < Math.min(6, Math.floor(gath / 4)) && W.berries.filter((n) => n.food > 0 && Math.hypot(n.x - home.x, n.z - home.z) < 25).length === 0) plan.push("farm");
-    if (!has2("hall") && W.time > 120) plan.push("hall");
-    if (T.age >= 2 && !has2("den")) plan.push("den");
-    if (has2("barracks", true) && has2("barracks") < 2 && T.age >= 2) plan.push("barracks");
-    if (W.time > 300 && has2("tower") < 3) plan.push("tower");
-    if (W.time > 240 && has2("archer") < 2) plan.push("archer");
-    if (T.wood > 400 && has2("farm") < 8 && gath >= 6) plan.push("farm");
+    if (!has("barracks")) plan.push("barracks");
+    if (!has("store") && W.time > 40) plan.push("store");
+    if (has("farm") < Math.min(6, Math.floor(gath / 4)) && W.berries.filter((n) => n.food > 0 && Math.hypot(n.x - home.x, n.z - home.z) < 25).length === 0) plan.push("farm");
+    if (!has("hall") && W.time > 120) plan.push("hall");
+    if (T.age >= 2 && !has("den")) plan.push("den");
+    if (has("barracks", true) && has("barracks") < 2 && T.age >= 2) plan.push("barracks");
+    if (W.time > 300 && has("tower") < 3) plan.push("tower");
+    if (W.time > 240 && has("archer") < 2) plan.push("archer");
+    if (T.wood > 400 && has("farm") < 8 && gath >= 6) plan.push("farm");
     for (const k of plan) {
       if (W.canAfford(t, BUILDS[k].cost)) {
         const p = this.spot(k);
@@ -2001,7 +2139,9 @@ var AI = class {
         }
       } else if (k === "house" || k === "barracks") break;
     }
-    const sp = { food: 4, hunt: W.units.some((v) => v.prey && (!v.dead || v.meat > 0) && Math.hypot(v.x - home.x, v.z - home.z) < 30) ? 2 : 0, wood: plan.length ? 4 : 2, gold: T.age >= 2 || W.time > 150 ? 4 : 2, favor: W.time > 90 ? 2 : 1 };
+    const sp = { food: 4, hunt: W.units.some((v) => v.prey && (!v.dead || v.meat > 0) && Math.hypot(v.x - home.x, v.z - home.z) < 30) ? 2 : 0, wood: plan.length ? 4 : 2, gold: T.age >= 2 || W.time > 150 ? 4 : 2, favor: W.time > 90 ? 2 : 1, stone: W.time > 60 ? 2 : 1 };
+    if ((T.stone || 0) < 120) sp.stone += 1;
+    if ((T.stone || 0) > 600) sp.stone = 0;
     if (T.food < 150) sp.food += 3;
     if (T.wood < 100 && plan.length) sp.wood += 2;
     if (T.gold < 100) sp.gold += 2;
@@ -3961,8 +4101,8 @@ var RenderTarget = class extends EventDispatcher {
     texture.generateMipmaps = options.generateMipmaps;
     texture.internalFormat = options.internalFormat;
     this.textures = [];
-    const count = options.count;
-    for (let i = 0; i < count; i++) {
+    const count2 = options.count;
+    for (let i = 0; i < count2; i++) {
       this.textures[i] = texture.clone();
       this.textures[i].isRenderTargetTexture = true;
     }
@@ -8158,8 +8298,8 @@ var BufferAttribute = class {
     this.usage = value;
     return this;
   }
-  addUpdateRange(start2, count) {
-    this.updateRanges.push({ start: start2, count });
+  addUpdateRange(start2, count2) {
+    this.updateRanges.push({ start: start2, count: count2 });
   }
   clearUpdateRanges() {
     this.updateRanges.length = 0;
@@ -8408,19 +8548,19 @@ var BufferGeometry = class _BufferGeometry extends EventDispatcher {
   hasAttribute(name) {
     return this.attributes[name] !== void 0;
   }
-  addGroup(start2, count, materialIndex = 0) {
+  addGroup(start2, count2, materialIndex = 0) {
     this.groups.push({
       start: start2,
-      count,
+      count: count2,
       materialIndex
     });
   }
   clearGroups() {
     this.groups = [];
   }
-  setDrawRange(start2, count) {
+  setDrawRange(start2, count2) {
     this.drawRange.start = start2;
-    this.drawRange.count = count;
+    this.drawRange.count = count2;
   }
   applyMatrix4(matrix) {
     const position = this.attributes.position;
@@ -8655,8 +8795,8 @@ var BufferGeometry = class _BufferGeometry extends EventDispatcher {
     for (let i = 0, il = groups.length; i < il; ++i) {
       const group = groups[i];
       const start2 = group.start;
-      const count = group.count;
-      for (let j = start2, jl = start2 + count; j < jl; j += 3) {
+      const count2 = group.count;
+      for (let j = start2, jl = start2 + count2; j < jl; j += 3) {
         handleTriangle(
           index.getX(j + 0),
           index.getX(j + 1),
@@ -8680,8 +8820,8 @@ var BufferGeometry = class _BufferGeometry extends EventDispatcher {
     for (let i = 0, il = groups.length; i < il; ++i) {
       const group = groups[i];
       const start2 = group.start;
-      const count = group.count;
-      for (let j = start2, jl = start2 + count; j < jl; j += 3) {
+      const count2 = group.count;
+      for (let j = start2, jl = start2 + count2; j < jl; j += 3) {
         handleVertex(index.getX(j + 0));
         handleVertex(index.getX(j + 1));
         handleVertex(index.getX(j + 2));
@@ -11428,14 +11568,14 @@ function WebGLBufferRenderer(gl, extensions, info) {
   function setMode(value) {
     mode = value;
   }
-  function render(start2, count) {
-    gl.drawArrays(mode, start2, count);
-    info.update(count, mode, 1);
+  function render(start2, count2) {
+    gl.drawArrays(mode, start2, count2);
+    info.update(count2, mode, 1);
   }
-  function renderInstances(start2, count, primcount) {
+  function renderInstances(start2, count2, primcount) {
     if (primcount === 0) return;
-    gl.drawArraysInstanced(mode, start2, count, primcount);
-    info.update(count, mode, primcount);
+    gl.drawArraysInstanced(mode, start2, count2, primcount);
+    info.update(count2, mode, primcount);
   }
   function renderMultiDraw(starts, counts, drawCount) {
     if (drawCount === 0) return;
@@ -12445,12 +12585,12 @@ function WebGLCubeUVMaps(renderer) {
     return texture;
   }
   function isCubeTextureComplete(image) {
-    let count = 0;
+    let count2 = 0;
     const length = 6;
     for (let i = 0; i < length; i++) {
-      if (image[i] !== void 0) count++;
+      if (image[i] !== void 0) count2++;
     }
-    return count === length;
+    return count2 === length;
   }
   function onTextureDispose(event) {
     const texture = event.target;
@@ -12632,14 +12772,14 @@ function WebGLIndexedBufferRenderer(gl, extensions, info) {
     type = value.type;
     bytesPerElement = value.bytesPerElement;
   }
-  function render(start2, count) {
-    gl.drawElements(mode, count, type, start2 * bytesPerElement);
-    info.update(count, mode, 1);
+  function render(start2, count2) {
+    gl.drawElements(mode, count2, type, start2 * bytesPerElement);
+    info.update(count2, mode, 1);
   }
-  function renderInstances(start2, count, primcount) {
+  function renderInstances(start2, count2, primcount) {
     if (primcount === 0) return;
-    gl.drawElementsInstanced(mode, count, type, start2 * bytesPerElement, primcount);
-    info.update(count, mode, primcount);
+    gl.drawElementsInstanced(mode, count2, type, start2 * bytesPerElement, primcount);
+    info.update(count2, mode, primcount);
   }
   function renderMultiDraw(starts, counts, drawCount) {
     if (drawCount === 0) return;
@@ -12686,23 +12826,23 @@ function WebGLInfo(gl) {
     points: 0,
     lines: 0
   };
-  function update(count, mode, instanceCount) {
+  function update(count2, mode, instanceCount) {
     render.calls++;
     switch (mode) {
       case gl.TRIANGLES:
-        render.triangles += instanceCount * (count / 3);
+        render.triangles += instanceCount * (count2 / 3);
         break;
       case gl.LINES:
-        render.lines += instanceCount * (count / 2);
+        render.lines += instanceCount * (count2 / 2);
         break;
       case gl.LINE_STRIP:
-        render.lines += instanceCount * (count - 1);
+        render.lines += instanceCount * (count2 - 1);
         break;
       case gl.LINE_LOOP:
-        render.lines += instanceCount * count;
+        render.lines += instanceCount * count2;
         break;
       case gl.POINTS:
-        render.points += instanceCount * count;
+        render.points += instanceCount * count2;
         break;
       default:
         console.error("THREE.WebGLInfo: Unknown draw mode:", mode);
@@ -14712,7 +14852,7 @@ function WebGLPrograms(renderer, cubemaps, cubeuvmaps, extensions, capabilities,
 }
 function WebGLProperties() {
   let properties = /* @__PURE__ */ new WeakMap();
-  function has2(object) {
+  function has(object) {
     return properties.has(object);
   }
   function get(object) {
@@ -14733,7 +14873,7 @@ function WebGLProperties() {
     properties = /* @__PURE__ */ new WeakMap();
   }
   return {
-    has: has2,
+    has,
     get,
     remove,
     update,
@@ -15823,13 +15963,13 @@ function WebGLState(gl, extensions) {
   const viewportParam = gl.getParameter(gl.VIEWPORT);
   const currentScissor = new Vector4().fromArray(scissorParam);
   const currentViewport = new Vector4().fromArray(viewportParam);
-  function createTexture(type, target, count, dimensions) {
+  function createTexture(type, target, count2, dimensions) {
     const data = new Uint8Array(4);
     const texture = gl.createTexture();
     gl.bindTexture(type, texture);
     gl.texParameteri(type, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(type, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < count2; i++) {
       if (type === gl.TEXTURE_3D || type === gl.TEXTURE_2D_ARRAY) {
         gl.texImage3D(target, 0, gl.RGBA, 1, 1, dimensions, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
       } else {
@@ -20508,8 +20648,8 @@ var InterleavedBuffer = class {
     this.usage = value;
     return this;
   }
-  addUpdateRange(start2, count) {
-    this.updateRanges.push({ start: start2, count });
+  addUpdateRange(start2, count2) {
+    this.updateRanges.push({ start: start2, count: count2 });
   }
   clearUpdateRanges() {
     this.updateRanges.length = 0;
@@ -21063,22 +21203,22 @@ var _identity = /* @__PURE__ */ new Matrix4();
 var _mesh$1 = /* @__PURE__ */ new Mesh();
 var _sphere$3 = /* @__PURE__ */ new Sphere();
 var InstancedMesh = class extends Mesh {
-  constructor(geometry, material, count) {
+  constructor(geometry, material, count2) {
     super(geometry, material);
     this.isInstancedMesh = true;
-    this.instanceMatrix = new InstancedBufferAttribute(new Float32Array(count * 16), 16);
+    this.instanceMatrix = new InstancedBufferAttribute(new Float32Array(count2 * 16), 16);
     this.instanceColor = null;
     this.morphTexture = null;
-    this.count = count;
+    this.count = count2;
     this.boundingBox = null;
     this.boundingSphere = null;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < count2; i++) {
       this.setMatrixAt(i, _identity);
     }
   }
   computeBoundingBox() {
     const geometry = this.geometry;
-    const count = this.count;
+    const count2 = this.count;
     if (this.boundingBox === null) {
       this.boundingBox = new Box3();
     }
@@ -21086,7 +21226,7 @@ var InstancedMesh = class extends Mesh {
       geometry.computeBoundingBox();
     }
     this.boundingBox.makeEmpty();
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < count2; i++) {
       this.getMatrixAt(i, _instanceLocalMatrix);
       _box3.copy(geometry.boundingBox).applyMatrix4(_instanceLocalMatrix);
       this.boundingBox.union(_box3);
@@ -21094,7 +21234,7 @@ var InstancedMesh = class extends Mesh {
   }
   computeBoundingSphere() {
     const geometry = this.geometry;
-    const count = this.count;
+    const count2 = this.count;
     if (this.boundingSphere === null) {
       this.boundingSphere = new Sphere();
     }
@@ -21102,7 +21242,7 @@ var InstancedMesh = class extends Mesh {
       geometry.computeBoundingSphere();
     }
     this.boundingSphere.makeEmpty();
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < count2; i++) {
       this.getMatrixAt(i, _instanceLocalMatrix);
       _sphere$3.copy(geometry.boundingSphere).applyMatrix4(_instanceLocalMatrix);
       this.boundingSphere.union(_sphere$3);
@@ -24777,17 +24917,17 @@ function mergeGeometries(geometries, useGroups = false) {
       morphAttributes[name].push(geometry.morphAttributes[name]);
     }
     if (useGroups) {
-      let count;
+      let count2;
       if (isIndexed) {
-        count = geometry.index.count;
+        count2 = geometry.index.count;
       } else if (geometry.attributes.position !== void 0) {
-        count = geometry.attributes.position.count;
+        count2 = geometry.attributes.position.count;
       } else {
         console.error("THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index " + i + ". The geometry must have either an index or a position attribute");
         return null;
       }
-      mergedGeometry.addGroup(offset, count, i);
-      offset += count;
+      mergedGeometry.addGroup(offset, count2, i);
+      offset += count2;
     }
   }
   if (isIndexed) {
@@ -25740,17 +25880,17 @@ var GLTFMeshoptCompression = class {
       return buffer.then(function(res) {
         const byteOffset = extensionDef.byteOffset || 0;
         const byteLength = extensionDef.byteLength || 0;
-        const count = extensionDef.count;
+        const count2 = extensionDef.count;
         const stride = extensionDef.byteStride;
         const source = new Uint8Array(res, byteOffset, byteLength);
         if (decoder.decodeGltfBufferAsync) {
-          return decoder.decodeGltfBufferAsync(count, stride, source, extensionDef.mode, extensionDef.filter).then(function(res2) {
+          return decoder.decodeGltfBufferAsync(count2, stride, source, extensionDef.mode, extensionDef.filter).then(function(res2) {
             return res2.buffer;
           });
         } else {
           return decoder.ready.then(function() {
-            const result = new ArrayBuffer(count * stride);
-            decoder.decodeGltfBuffer(new Uint8Array(result), count, stride, source, extensionDef.mode, extensionDef.filter);
+            const result = new ArrayBuffer(count2 * stride);
+            decoder.decodeGltfBuffer(new Uint8Array(result), count2, stride, source, extensionDef.mode, extensionDef.filter);
             return result;
           });
         }
@@ -25794,15 +25934,15 @@ var GLTFMeshGpuInstancing = class {
     return Promise.all(pending).then((results) => {
       const nodeObject = results.pop();
       const meshes = nodeObject.isGroup ? nodeObject.children : [nodeObject];
-      const count = results[0].count;
+      const count2 = results[0].count;
       const instancedMeshes = [];
       for (const mesh of meshes) {
         const m = new Matrix4();
         const p = new Vector3();
         const q = new Quaternion();
         const s = new Vector3(1, 1, 1);
-        const instancedMesh = new InstancedMesh(mesh.geometry, mesh.material, count);
-        for (let i = 0; i < count; i++) {
+        const instancedMesh = new InstancedMesh(mesh.geometry, mesh.material, count2);
+        for (let i = 0; i < count2; i++) {
           if (attributes.TRANSLATION) {
             p.fromBufferAttribute(attributes.TRANSLATION, i);
           }
@@ -27452,18 +27592,18 @@ var MeshoptDecoder = function() {
     }
     return result.buffer.slice(0, write);
   }
-  function decode(fun, target, count, size, source, filter) {
+  function decode(fun, target, count2, size, source, filter) {
     var sbrk = instance.exports.sbrk;
-    var count4 = count + 3 & ~3;
+    var count4 = count2 + 3 & ~3;
     var tp = sbrk(count4 * size);
     var sp = sbrk(source.length);
     var heap = new Uint8Array(instance.exports.memory.buffer);
     heap.set(source, sp);
-    var res = fun(tp, count, size, sp, source.length);
+    var res = fun(tp, count2, size, sp, source.length);
     if (res == 0 && filter) {
       filter(tp, count4, size);
     }
-    target.set(heap.subarray(tp, tp + count * size));
+    target.set(heap.subarray(tp, tp + count2 * size));
     sbrk(tp - sbrk(0));
     if (res != 0) {
       throw new Error("Malformed buffer data: " + res);
@@ -27496,16 +27636,16 @@ var MeshoptDecoder = function() {
     };
     return worker;
   }
-  function initWorkers(count) {
+  function initWorkers(count2) {
     var source = "var instance; var ready = WebAssembly.instantiate(new Uint8Array([" + new Uint8Array(unpack(wasm)) + "]), {}).then(function(result) { instance = result.instance; instance.exports.__wasm_call_ctors(); });self.onmessage = workerProcess;" + decode.toString() + workerProcess.toString();
     var blob = new Blob([source], { type: "text/javascript" });
     var url = URL.createObjectURL(blob);
-    for (var i = 0; i < count; ++i) {
+    for (var i = 0; i < count2; ++i) {
       workers[i] = createWorker(url);
     }
     URL.revokeObjectURL(url);
   }
-  function decodeWorker(count, size, source, mode, filter) {
+  function decodeWorker(count2, size, source, mode, filter) {
     var worker = workers[0];
     for (var i = 1; i < workers.length; ++i) {
       if (workers[i].pending < worker.pending) {
@@ -27515,9 +27655,9 @@ var MeshoptDecoder = function() {
     return new Promise(function(resolve, reject) {
       var data = new Uint8Array(source);
       var id = requestId++;
-      worker.pending += count;
+      worker.pending += count2;
       worker.requests[id] = { resolve, reject };
-      worker.object.postMessage({ id, count, size, source: data, mode, filter }, [data.buffer]);
+      worker.object.postMessage({ id, count: count2, size, source: data, mode, filter }, [data.buffer]);
     });
   }
   function workerProcess(event) {
@@ -27535,28 +27675,28 @@ var MeshoptDecoder = function() {
   return {
     ready,
     supported: true,
-    useWorkers: function(count) {
-      initWorkers(count);
+    useWorkers: function(count2) {
+      initWorkers(count2);
     },
-    decodeVertexBuffer: function(target, count, size, source, filter) {
-      decode(instance.exports.meshopt_decodeVertexBuffer, target, count, size, source, instance.exports[filters[filter]]);
+    decodeVertexBuffer: function(target, count2, size, source, filter) {
+      decode(instance.exports.meshopt_decodeVertexBuffer, target, count2, size, source, instance.exports[filters[filter]]);
     },
-    decodeIndexBuffer: function(target, count, size, source) {
-      decode(instance.exports.meshopt_decodeIndexBuffer, target, count, size, source);
+    decodeIndexBuffer: function(target, count2, size, source) {
+      decode(instance.exports.meshopt_decodeIndexBuffer, target, count2, size, source);
     },
-    decodeIndexSequence: function(target, count, size, source) {
-      decode(instance.exports.meshopt_decodeIndexSequence, target, count, size, source);
+    decodeIndexSequence: function(target, count2, size, source) {
+      decode(instance.exports.meshopt_decodeIndexSequence, target, count2, size, source);
     },
-    decodeGltfBuffer: function(target, count, size, source, mode, filter) {
-      decode(instance.exports[decoders[mode]], target, count, size, source, instance.exports[filters[filter]]);
+    decodeGltfBuffer: function(target, count2, size, source, mode, filter) {
+      decode(instance.exports[decoders[mode]], target, count2, size, source, instance.exports[filters[filter]]);
     },
-    decodeGltfBufferAsync: function(count, size, source, mode, filter) {
+    decodeGltfBufferAsync: function(count2, size, source, mode, filter) {
       if (workers.length > 0) {
-        return decodeWorker(count, size, source, decoders[mode], filters[filter]);
+        return decodeWorker(count2, size, source, decoders[mode], filters[filter]);
       }
       return ready.then(function() {
-        var target = new Uint8Array(count * size);
-        decode(instance.exports[decoders[mode]], target, count, size, source, instance.exports[filters[filter]]);
+        var target = new Uint8Array(count2 * size);
+        decode(instance.exports[decoders[mode]], target, count2, size, source, instance.exports[filters[filter]]);
         return target;
       });
     }
@@ -27652,8 +27792,8 @@ async function loadAll(onProgress) {
   const files = [...new Set(Object.values(defs).map((d) => d.model))];
   const weapons = [...new Set(Object.values(defs).map((d) => d.weapon).filter(Boolean))];
   let done = 0;
-  const total = files.length + weapons.length + 7;
-  const tick = () => onProgress && onProgress(++done / total);
+  const total = files.length + weapons.length + 11;
+  const tick2 = () => onProgress && onProgress(++done / total);
   const [leaf, bark] = await Promise.all([texLoad("assets/models/Leaf_Texture.png"), texLoad("assets/models/Bark_Texture.jpg")]);
   for (const t of [leaf, bark]) {
     t.colorSpace = SRGBColorSpace;
@@ -27664,14 +27804,14 @@ async function loadAll(onProgress) {
     ...files.map((f) => loadOne(`assets/models/${f}.glb`).then((g) => {
       prep(g);
       cache.set(f, g);
-      tick();
+      tick2();
     })),
     ...weapons.map((f) => loadOne(`assets/models/${f}.glb`).then((g) => {
       const b = new Box3().setFromObject(g.scene);
       const sz = b.getSize(new Vector3());
       g.userData.len = Math.max(sz.x, sz.y, sz.z);
       cache.set("w:" + f, g);
-      tick();
+      tick2();
     })),
     // spell and missile pieces: a crystal (magic), a small rock (sling stones and tower shots) and a meteor (fire)
     ...[["crystal", "Crystal"], ["rock_small", "Rock"], ["meteor", "Meteor"]].map(([f, n]) => loadOne(`assets/models/${f}.glb`).then((g) => {
@@ -27682,7 +27822,33 @@ async function loadAll(onProgress) {
       w.add(g.scene);
       w.name = n;
       kit[n] = w;
-      tick();
+      tick2();
+    })),
+    // ground props (rocks, gold ore, stumps): shapes baked in, standing on the ground, centred
+    ...[["rock_large", "RockLarge"], ["rock_tall", "RockTall"], ["crystal_rock", "CrystalRock"], ["stump", "Stump"]].map(([f, n]) => loadOne(`assets/models/${f}.glb`).then((g) => {
+      g.scene.updateMatrixWorld(true);
+      const w = new Group();
+      const meshes = [];
+      g.scene.traverse((o) => {
+        if (o.isMesh) {
+          const m = new Mesh(o.geometry.clone().applyMatrix4(o.matrixWorld), o.material);
+          m.name = o.name;
+          meshes.push(m);
+        }
+      });
+      const b = new Box3();
+      for (const m of meshes) {
+        m.geometry.computeBoundingBox();
+        b.union(m.geometry.boundingBox);
+      }
+      const c = b.getCenter(new Vector3());
+      for (const m of meshes) {
+        m.geometry.translate(-c.x, -b.min.y, -c.z);
+        w.add(m);
+      }
+      w.name = n;
+      kit[n] = w;
+      tick2();
     })),
     ...["ruins_kit", "dungeon_kit", "medieval_kit", "items_kit"].map((k) => loadOne(`assets/models/${k}.glb`).then((g) => {
       const root = g.scene.children.length === 1 ? g.scene.children[0] : g.scene;
@@ -27704,7 +27870,7 @@ async function loadAll(onProgress) {
         });
         kit[c.name] = c;
       }
-      tick();
+      tick2();
     }))
   ]);
 }
@@ -27843,7 +28009,7 @@ function setGfxLevel(v) {
 function pixelRatio(level, cssWidth) {
   const dpr = typeof window !== "undefined" && window.devicePixelRatio || 1;
   if (level === "low") return Math.min(dpr, 1);
-  if (level === "high") return Math.min(dpr, 2);
+  if (level === "high") return Math.min(dpr, 3);
   return Math.min(3, Math.max(dpr, 3840 / Math.max(320, cssWidth)));
 }
 function camPos(c) {
@@ -28125,6 +28291,8 @@ var View = class {
     this.canvas = canvas2;
     this.r = new WebGLRenderer({ canvas: canvas2, antialias: true, powerPreference: "high-performance" });
     this.r.outputColorSpace = SRGBColorSpace;
+    this.r.toneMapping = ACESFilmicToneMapping;
+    this.r.toneMappingExposure = 1.15;
     this.r.shadowMap.enabled = true;
     this.r.shadowMap.type = PCFSoftShadowMap;
     this.scene = new Scene();
@@ -28139,8 +28307,8 @@ var View = class {
     this.scene.add(sun);
     this.scene.add(sun.target);
     const sc2 = sun.shadow.camera;
-    sc2.left = sc2.bottom = -44;
-    sc2.right = sc2.top = 44;
+    sc2.left = sc2.bottom = -34;
+    sc2.right = sc2.top = 34;
     sc2.near = 1;
     sc2.far = 140;
     sun.shadow.bias = -5e-4;
@@ -28160,7 +28328,12 @@ var View = class {
     this.r.setPixelRatio(pixelRatio(q, this.canvas.clientWidth || innerWidth));
     const size = q === "ultra" ? 4096 : 2048;
     const touch2 = matchMedia("(pointer:coarse)").matches;
-    this.sun.castShadow = q === "ultra" || q === "high" && !touch2;
+    this.sun.castShadow = q !== "low";
+    if (this.sun.shadow.mapSize.x !== size) {
+      this.sun.shadow.mapSize.set(size, size);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+    }
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     if (w && h) this.r.setSize(w, h, false);
   }
@@ -28219,21 +28392,19 @@ var View = class {
     for (const d of W.deco) {
       const k = d.k;
       const o = { x: d.x, z: d.z, r: d.r, s: 0.9 + k * 0.5 };
-      if (k < 0.28) trees.push(o);
-      else if (k < 0.45) trees3.push(o);
-      else if (k < 0.52) dead.push(o);
-      else if (k < 0.72) bush.push(o);
+      if (k < 0.6) bush.push(o);
       else bushL.push(o);
     }
+    for (const g of W.groves) (g.v < 0.5 ? trees : trees3).push({ x: g.x, z: g.z, r: g.v * 40, s: 0.85 + g.v * 7 % 1 * 0.35, n: g });
     let sd = 7;
     const rr = () => {
       sd = sd * 16807 % 2147483647;
       return sd / 2147483647;
     };
     for (let i = 0; i < 700; i++) grass.push({ x: rr() * W.W, z: rr() * W.H, r: rr() * 6, s: 0.5 + rr() * 0.6 });
-    this.inst("Tree_1", trees, 1.6);
-    this.inst("Tree_3", trees3, 1.5);
-    this.inst("DeadTree_1", dead, 1.2);
+    this.treeSets = [[this.inst("Tree_1", trees, 1.6), trees, 1.6], [this.inst("Tree_3", trees3, 1.5), trees3, 1.5]];
+    this.stumps = this.inst("Stump", W.groves.map((g) => ({ x: g.x, z: g.z, r: g.v * 40, s: 1e-4 })), 2.4);
+    this.felled = /* @__PURE__ */ new Set();
     this.inst("Bush_Round", bush, 1.1);
     this.inst("Bush_Large", bushL, 0.9);
     this.inst("Grass", grass, 0.9);
@@ -28244,28 +28415,55 @@ var View = class {
       this.ghostK = null;
     }
     this.syncBuilds();
-    this.nmesh = [...W.groves.map((n) => [n, "grove"]), ...W.berries.map((n) => [n, "berries"])].map(([n, k]) => {
+    this.nmesh = W.berries.map((n) => [n, "berries"]).map(([n, k]) => {
       const g = this.assemble(NODE_PARTS[k]);
       g.position.set(n.x, 0, n.z);
       g.rotation.y = (n.x * 7 + n.z) % 6;
       world.add(g);
       return { n, g, k };
     });
+    const GOLD = new MeshStandardMaterial({ color: 15909198, metalness: 0.75, roughness: 0.32, emissive: 3810816 });
+    const ore = (s) => {
+      const c = piece("CrystalRock", s);
+      let i = 0;
+      c.traverse((o) => {
+        if (o.isMesh) {
+          if (i++ > 0) o.material = GOLD;
+        }
+      });
+      return c;
+    };
     this.mmesh = W.mines.map((m) => {
       const g = new Group();
-      for (const [dx, dz, s] of [[0, 0, 7], [0.9, 0.4, 5], [-0.7, 0.6, 6], [0.2, -0.8, 5]]) {
-        const c = piece("Coin_Pile", s);
+      const parts = [];
+      for (const [dx, dz, s, k] of [[0, 0, 2.6, "RockTall"], [1.3, 0.7, 2.2, "ore"], [-1.1, 0.8, 2, "ore"], [0.3, -1.2, 1.9, "ore"], [-1.4, -0.9, 1.6, "RockLarge"], [1.5, -0.9, 1.7, "ore"]]) {
+        const c = k === "ore" ? ore(s) : piece(k, s);
         c.position.set(dx, 0, dz);
+        c.rotation.y = dx * 3 + dz;
         g.add(c);
+        parts.push(c);
       }
-      const ch = piece("Chest", 0.9);
-      ch.position.set(-0.4, 0, -1.2);
-      g.add(ch);
       const cart = piece("Cart", 0.6);
-      cart.position.set(1.8, 0, -1.2);
+      cart.position.set(2.4, 0, 1.6);
       cart.rotation.y = 0.6;
       g.add(cart);
+      g.userData.parts = parts;
       g.position.set(m.x, 0, m.z);
+      world.add(g);
+      return g;
+    });
+    this.qmesh = W.quarries.map((q) => {
+      const g = new Group();
+      const parts = [];
+      for (const [dx, dz, s, k] of [[0, 0, 2.8, "RockLarge"], [1.4, 0.8, 2.2, "RockTall"], [-1.2, 0.9, 2.4, "RockLarge"], [0.4, -1.3, 2, "RockTall"], [-1.3, -1, 1.8, "RockLarge"], [1.6, -0.8, 1.6, "RockLarge"]]) {
+        const c = piece(k, s);
+        c.position.set(dx, 0, dz);
+        c.rotation.y = dx * 2.3 + dz * 1.7;
+        g.add(c);
+        parts.push(c);
+      }
+      g.userData.parts = parts;
+      g.position.set(q.x, 0, q.z);
       world.add(g);
       return g;
     });
@@ -28289,10 +28487,15 @@ var View = class {
       world.add(g);
       return g;
     });
+    const aniso = this.r.capabilities.getMaxAnisotropy();
     world.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = o !== ground;
         o.receiveShadow = true;
+        for (const m of [].concat(o.material)) if (m?.map && m.map.anisotropy !== aniso) {
+          m.map.anisotropy = aniso;
+          m.map.needsUpdate = true;
+        }
       }
     });
     this.selRing = new Mesh(new RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 16769120, transparent: true, opacity: 0.8, depthWrite: false }));
@@ -28777,13 +28980,54 @@ var View = class {
       r.material.color.set(s.own >= 0 ? this.tc(s.own) : s.cap < 0 ? 10277119 : s.cap > 0 ? 16756896 : 16777215);
       r.scale.setScalar(0.6 + 0.4 * (s.own >= 0 ? 1 : Math.abs(s.cap)));
     });
-    W.mines.forEach((m, i) => {
-      const s = 0.35 + 0.65 * Math.min(1, m.gold / (m.max || 4e3));
-      this.mmesh[i].scale.set(s, s, s);
-      this.mmesh[i].visible = m.gold > 0;
-    });
+    const shrink = (g, f) => {
+      const ps = g.userData.parts, show2 = Math.ceil(f * ps.length);
+      ps.forEach((c2, i) => {
+        c2.visible = i < show2;
+      });
+      g.visible = f > 0;
+    };
+    W.mines.forEach((m, i) => shrink(this.mmesh[i], Math.max(0, m.gold / (m.max || 4e3))));
+    W.quarries.forEach((q, i) => shrink(this.qmesh[i], Math.max(0, q.stone / (q.max || 900))));
+    if (this.treeSets) {
+      const M2 = new Matrix4(), Q = new Quaternion(), P2 = new Vector3(), S = new Vector3();
+      for (const [m, list, sc2] of this.treeSets) {
+        if (!m) continue;
+        let dirty = false;
+        list.forEach((o, i) => {
+          const g = o.n;
+          const gone = g.wood <= 0;
+          if (gone && !this.felled.has(g)) {
+            this.felled.add(g);
+            M2.makeScale(0, 0, 0);
+            m.setMatrixAt(i, M2);
+            dirty = true;
+            const k2 = W.groves.indexOf(g);
+            Q.setFromAxisAngle(Object3D.DEFAULT_UP, g.v * 40);
+            M2.compose(P2.set(g.x, 0, g.z), Q, S.setScalar(2.4));
+            if (this.stumps) {
+              this.stumps.setMatrixAt(k2, M2);
+              this.stumps.instanceMatrix.needsUpdate = true;
+            }
+          } else if (!gone && g.wood < g.max && g.wood !== o.last) {
+            o.last = g.wood;
+            o.shake = 0.35;
+          }
+          if (o.shake > 0) {
+            o.shake -= dt;
+            const a = Math.sin(o.shake * 40) * 0.04 * (o.shake / 0.35);
+            Q.setFromEuler(new Euler(a, o.r || 0, a * 0.6));
+            const s = (o.s || 1) * sc2;
+            M2.compose(P2.set(o.x, 0, o.z), Q, S.setScalar(s));
+            m.setMatrixAt(i, M2);
+            dirty = true;
+          }
+        });
+        if (dirty) m.instanceMatrix.needsUpdate = true;
+      }
+    }
     for (const o of this.nmesh) {
-      const amt = o.n.wood ?? o.n.food, f = Math.max(0, amt / o.n.max);
+      const amt = o.n.food, f = Math.max(0, amt / o.n.max);
       const kids = o.g.children;
       const show2 = Math.ceil(f * kids.length);
       kids.forEach((c2, i) => {
@@ -28807,8 +29051,8 @@ var View = class {
     const cp = camPos(c);
     this.cam.position.set(cp.x, cp.y, cp.z);
     this.cam.lookAt(c.x, 0, c.z);
-    this.scene.fog.near = c.dist + 18;
-    this.scene.fog.far = c.dist + 75;
+    this.scene.fog.near = c.dist + 40;
+    this.scene.fog.far = c.dist + 120;
     this.sun.target.position.set(c.x, 0, c.z);
     this.sun.position.set(c.x - 30, 50, c.z + 20);
     if (this.flash > 0) {
@@ -28831,86 +29075,141 @@ var View = class {
 
 // src/campaign.js
 var mine = (W, t, f) => W.units.filter((u) => u.team === t && !u.dead && f(u)).length;
-var has = (W, t, k) => W.builds.some((b) => b.team === t && !b.dead && b.done && b.kind === k);
+var count = (W, t, k) => W.builds.filter((b) => b.team === t && !b.dead && b.done && b.kind === k).length;
+var clock = (s) => Math.floor(Math.max(0, s) / 60) + ":" + String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0");
+var tick = (ok) => ok ? "\u2713" : "\xB7";
+var villagers = (W, t) => mine(W, t, (u) => u.kind === "gatherer");
+var myth = (W, t) => mine(W, t, (u) => UNITS[u.kind]?.cls === "myth" || UNITS[u.kind]?.cls === "titan");
+var limit = (W, secs) => ({ left: secs - W.time, over: W.time > secs });
+function raid(W, t, kinds, n, from) {
+  const e = 1 - t, f = from || W.teams[e].home, to = W.teams[t].temple;
+  for (let i = 0; i < n; i++) W.spawn(e, kinds[i % kinds.length], f.x + (e ? -6 : 6) + i % 3, f.z + i % 5 - 2, { charge: { x: to.x + i % 3 * 2 - 2, z: to.z } });
+}
 var MISSIONS = [
   {
     name: "A New Home",
-    brief: "Your people have reached the valley. Build a House, a Farm and a Barracks. Open \u{1F528} Build, pick a building and tap the ground. Your villagers will build it.",
     ai: null,
+    limit: 600,
+    brief: "Your people have reached the valley. Build 3 Houses, 2 Farms, a Storehouse by the trees and a Barracks, and grow to 15 villagers. You have 10 minutes before winter.",
+    story: [["Queen Ilsa", "female", "At last, the valley. Every family here is looking to you now."], ["Old Teodor", "villager", "Our villagers wait for orders. Tap them and send them to the trees, the rocks or the fields."], ["Queen Ilsa", "female", "Build homes and farms, and a barracks to guard them. Winter comes in ten minutes."]],
     goal: (W, t) => {
-      const need = ["house", "farm", "barracks"];
-      const got = need.filter((k) => has(W, t, k));
-      return { text: "Built " + got.length + " of 3: House, Farm, Barracks", done: got.length === 3 };
+      const L = limit(W, 600);
+      const p = [count(W, t, "house") >= 3, count(W, t, "farm") >= 2, count(W, t, "store") >= 1, count(W, t, "barracks") >= 1, villagers(W, t) >= 15];
+      return { text: `${clock(L.left)} \xB7 Houses ${count(W, t, "house")}/3 ${tick(p[0])} \xB7 Farms ${count(W, t, "farm")}/2 ${tick(p[1])} \xB7 Storehouse ${tick(p[2])} \xB7 Barracks ${tick(p[3])} \xB7 Villagers ${villagers(W, t)}/15 ${tick(p[4])}`, done: p.every(Boolean), fail: L.over && "Winter came before your town was ready." };
     }
   },
   {
-    name: "The Hunt",
-    brief: "Winter is coming. Tap a villager, then pick Hunt, Chop or Farm. Store 600 food and 400 wood at the same time.",
+    name: "The Long Winter",
     ai: null,
+    limit: 780,
+    raids: { every: 90, kinds: ["axeman", "slinger"], n: (k) => 2 + k },
+    brief: "Store 1500 food, 1200 wood, 600 stone and 500 gold at the same time within 13 minutes. Raiders will come for your villagers every 90 seconds. If more than 6 villagers die, the mission is lost.",
+    story: [["Old Teodor", "villager", "The snow is deep and the stores are empty. We need food, wood, stone and gold, and a lot of it."], ["Scout Mira", "female", "Raiders in the hills! They will hunt our villagers. Train soldiers, or ring the bell when they come."]],
     goal: (W, t) => {
-      const T = W.teams[t];
-      return { text: `Food ${T.food | 0}/600 \xB7 Wood ${T.wood | 0}/400`, done: T.food >= 600 && T.wood >= 400 };
+      const T = W.teams[t], L = limit(W, 780);
+      const v = T.lostV || 0;
+      const p = [T.food >= 1500, T.wood >= 1200, (T.stone || 0) >= 600, T.gold >= 500];
+      return { text: `${clock(L.left)} \xB7 \u{1F33E} ${T.food | 0}/1500 ${tick(p[0])} \xB7 \u{1FAB5} ${T.wood | 0}/1200 ${tick(p[1])} \xB7 \u{1FAA8} ${T.stone | 0}/600 ${tick(p[2])} \xB7 \u{1FA99} ${T.gold | 0}/500 ${tick(p[3])} \xB7 Villagers lost ${v}/6`, done: p.every(Boolean), fail: L.over && "The winter stores ran out." || v > 6 && "Too many villagers were lost." };
     }
   },
   {
     name: "Shield Wall",
-    brief: "Raiders hide behind two watch towers. Train Hoplites and Slingers at your Barracks and knock both towers down.",
-    ai: "easy",
-    passive: true,
+    ai: "normal",
+    limit: 1080,
+    brief: "The raiders\u2019 camp sits behind two watch towers. Destroy both towers and their Barracks within 18 minutes. Their army will fight back.",
+    story: [["General Varro", "soldier", "Their towers watch every road. Hoplites hold the line, slingers break the towers from behind."], ["General Varro", "soldier", "Pick your soldiers with a box or the Army button, then tap where they should go. Tap an enemy to attack it."]],
     goal: (W, t) => {
-      const left = W.builds.filter((b) => b.team !== t && b.kind === "tower" && !b.dead).length;
-      return { text: "Enemy towers left: " + left, done: left === 0 };
+      const e = 1 - t, L = limit(W, 1080);
+      const tw = W.builds.filter((b) => b.team === e && b.kind === "tower" && !b.dead).length, br = W.builds.filter((b) => b.team === e && b.kind === "barracks" && !b.dead).length;
+      return { text: `${clock(L.left)} \xB7 Enemy towers left ${tw} \xB7 Enemy Barracks left ${br}`, done: tw === 0 && br === 0 && W.time > 5, fail: L.over && "The raiders held their camp." };
+    },
+    setup: (W, t) => {
+      const e = 1 - t, h = W.teams[e].home, s = e ? -1 : 1;
+      W.addBuild(e, "barracks", h.x + 8 * s, h.z, true);
+      for (let i = 0; i < 6; i++) W.spawn(e, ["hoplite", "slinger"][i % 2], h.x + 12 * s, h.z - 3 + i);
     }
   },
   {
     name: "Voices of the Gods",
-    brief: "Send villagers to Pray for favor. Hold 3 shrines at once and cast 3 god powers.",
-    ai: "easy",
-    goal: (W, t) => {
+    ai: "normal",
+    brief: "Hold 4 shrines at once for a total of 60 seconds, and cast 5 god powers. Pray at your temple for favor. The enemy wants the shrines too.",
+    story: [["High Priestess Selene", "female", "The old shrines still listen. Hold them, and the gods will hear only us."], ["High Priestess Selene", "female", "Send villagers to pray for favor, then call down the powers of your god."]],
+    goal: (W, t, st) => {
       const held = W.shrines.filter((s) => s.own === t).length;
+      st.hold = (st.hold || 0) + (held >= 4 ? 1 / 30 : 0);
       const cast = W.teams[t].powersCast;
-      return { text: `Shrines held ${held}/3 \xB7 Powers cast ${Math.min(cast, 3)}/3`, done: held >= 3 && cast >= 3 };
+      return { text: `Shrines held ${held}/4 \xB7 Held for ${Math.min(60, st.hold | 0)}/60s ${tick(st.hold >= 60)} \xB7 Powers cast ${Math.min(cast, 5)}/5 ${tick(cast >= 5)}`, done: st.hold >= 60 && cast >= 5 };
     }
   },
   {
     name: "The Bell Tolls",
-    brief: "Raiders will attack in waves for 6 minutes. Ring the \u{1F514} bell to send villagers inside, build towers, and keep your temple standing.",
     ai: null,
     waves: true,
+    brief: "Waves of raiders, then beasts, will attack for 10 minutes, each bigger than the last. Ring the \u{1F514} bell, build walls and towers, and keep your temple standing. Lose no more than 8 villagers.",
+    story: [["Scout Mira", "female", "Drums in the east! A great horde is coming, wave after wave."], ["General Varro", "soldier", "Walls and archer towers will win this. When they break through, ring the bell and get our people inside."]],
     goal: (W, t) => {
-      const left = Math.max(0, 360 - W.time);
-      return { text: "Hold out: " + Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0"), done: left <= 0 };
+      const left = 600 - W.time, lost = W.teams[t].lostV || 0;
+      return { text: `Hold out ${clock(left)} \xB7 Villagers lost ${lost}/8`, done: left <= 0, fail: lost > 8 && "Too many villagers fell." };
     }
   },
   {
     name: "Age of Legends",
-    brief: "Gather food, gold and favor, reach the Age of Legends, build a Beast Den and call a Minotaur or a Frost Giant.",
     ai: "normal",
+    limit: 1200,
+    brief: "Within 20 minutes: reach the Age of Legends, build a Beast Den, have 3 myth units at once and research 6 upgrades. The enemy will attack you as you grow.",
+    story: [["High Priestess Selene", "female", "Our people are ready for a new age. Gold and favor will raise the temple higher."], ["Old Teodor", "villager", "And with the new age come the beasts of legend. Minotaurs, giants, dragons."]],
+    goal: (W, t) => {
+      const T = W.teams[t], L = limit(W, 1200);
+      const ups = Object.keys(T.ups || {}).length;
+      const p = [T.age >= 2, count(W, t, "den") >= 1, myth(W, t) >= 3, ups >= 6];
+      return { text: `${clock(L.left)} \xB7 Age of Legends ${tick(p[0])} \xB7 Beast Den ${tick(p[1])} \xB7 Myth units ${myth(W, t)}/3 ${tick(p[2])} \xB7 Upgrades ${ups}/6 ${tick(p[3])}`, done: p.every(Boolean), fail: L.over && "The enemy grew stronger first." };
+    }
+  },
+  {
+    name: "Walls of Stone",
+    ai: null,
+    raids: { every: 60, start: 300, kinds: ["axeman", "hoplite", "minotaur", "slinger", "giant"], n: (k) => 4 + k * 2 },
+    brief: "You have 5 minutes of peace. Research Stone Walls and Fortified Walls, build 3 Archer Towers, then survive 6 minutes of siege until the 11 minute mark.",
+    story: [["General Varro", "soldier", "Five minutes, then the siege begins. Quarry stone, raise the walls, and put archers on every road."], ["Old Teodor", "villager", "Stone comes from the grey rocks. Send villagers to quarry it."]],
     goal: (W, t) => {
       const T = W.teams[t];
-      const myth = mine(W, t, (u) => u.kind === "minotaur" || u.kind === "giant");
-      return { text: (T.age >= 2 ? "Age of Legends \u2713" : "Reach the Age of Legends") + " \xB7 Minotaur or Frost Giant " + Math.min(myth, 1) + "/1", done: T.age >= 2 && myth >= 1 };
+      const p = [!!T.ups?.stonewall, !!T.ups?.fortwall, count(W, t, "archer") >= 3, W.time >= 660];
+      return { text: `${W.time < 300 ? "Siege in " + clock(300 - W.time) : "Hold until " + clock(660 - W.time)} \xB7 Stone Walls ${tick(p[0])} \xB7 Fortified ${tick(p[1])} \xB7 Archer Towers ${count(W, t, "archer")}/3 ${tick(p[2])}`, done: p.every(Boolean), fail: W.time >= 660 && !p.slice(0, 3).every(Boolean) && "The walls were not ready." };
     }
   },
   {
     name: "Fall of the Black Temple",
-    brief: "The enemy king has gathered his whole army. Build up, call your gods and break his temple.",
     ai: "hard",
+    bonus: { gold: 600, wood: 600, food: 600, stone: 300, favor: 60 },
+    brief: "The Black King has gathered his whole army, and he starts richer than you. Build up, call your gods and break his temple.",
+    story: [["The Black King", "enemy", "You have come far, little chief. This valley ends at my gates."], ["Queen Ilsa", "female", "Then we break the gates. Everything we built leads to this."]],
     goal: (W, t) => {
       const e = W.teams[1 - t].temple;
       return { text: "Enemy temple " + Math.max(0, Math.round(e.hp / e.maxhp * 100)) + "%", done: e.dead || e.hp <= 0 };
     }
   }
 ];
-function waveTick(W, t, dt, state) {
-  state.next = (state.next ?? 40) - dt;
-  if (state.next > 0 || W.time > 350) return null;
-  state.next = 50;
-  state.n = (state.n || 0) + 1;
-  const e = 1 - t, from = W.teams[e].home, to = W.teams[t].temple;
-  const kinds = ["axeman", "hoplite", "slinger", state.n >= 3 ? "minotaur" : "axeman"];
-  for (let i = 0; i < 2 + state.n * 2; i++) W.spawn(e, kinds[i % kinds.length], from.x + (e ? -6 : 6), from.z + i % 5 - 2, { charge: { x: to.x, z: to.z } });
-  return "Wave " + state.n + " is coming!";
+function waveTick(W, t, dt, state, M2) {
+  if (M2.waves) {
+    state.next = (state.next ?? 45) - dt;
+    if (state.next > 0 || W.time > 585) return null;
+    state.next = 55;
+    state.n = (state.n || 0) + 1;
+    const n = state.n;
+    raid(W, t, ["axeman", "hoplite", "slinger", n >= 3 ? "minotaur" : "axeman", n >= 5 ? "giant" : "slinger", n >= 7 ? "dragon" : "hoplite"], 3 + n * 3);
+    return "Wave " + n + " is coming!";
+  }
+  if (M2.raids) {
+    const R2 = M2.raids;
+    if (W.time < (R2.start || 0)) return null;
+    state.next = (state.next ?? (R2.start ? 0 : R2.every)) - dt;
+    if (state.next > 0) return null;
+    state.next = R2.every;
+    state.n = (state.n || 0) + 1;
+    raid(W, t, R2.kinds, R2.n(state.n));
+    return "Raiders attack! (" + state.n + ")";
+  }
+  return null;
 }
 
 // src/icons.js
@@ -29095,8 +29394,8 @@ var $e8379818650e2442$export$93654d4f2d6cd524 = class {
   }
   flush() {
     if (this._pieces.length > 0) {
-      const buf = new Uint8Array(this._pieces);
-      this._parts.push(buf);
+      const buf2 = new Uint8Array(this._pieces);
+      this._parts.push(buf2);
       this._pieces = [];
     }
   }
@@ -29108,13 +29407,13 @@ var $e8379818650e2442$export$93654d4f2d6cd524 = class {
 };
 function $e8379818650e2442$var$concatArrayBuffers(bufs) {
   let size = 0;
-  for (const buf of bufs) size += buf.byteLength;
+  for (const buf2 of bufs) size += buf2.byteLength;
   const result = new Uint8Array(size);
   let offset = 0;
-  for (const buf of bufs) {
-    const view2 = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+  for (const buf2 of bufs) {
+    const view2 = new Uint8Array(buf2.buffer, buf2.byteOffset, buf2.byteLength);
     result.set(view2, offset);
-    offset += buf.byteLength;
+    offset += buf2.byteLength;
   }
   return result;
 }
@@ -29248,9 +29547,9 @@ var $0cfd7828ad59115f$var$Unpacker = class {
   }
   unpack_raw(size) {
     if (this.length < this.index + size) throw new Error(`BinaryPackFailure: index is out of range ${this.index} ${size} ${this.length}`);
-    const buf = this.dataBuffer.slice(this.index, this.index + size);
+    const buf2 = this.dataBuffer.slice(this.index, this.index + size);
     this.index += size;
-    return buf;
+    return buf2;
   }
   unpack_string(size) {
     const bytes = this.read(size);
@@ -31616,12 +31915,12 @@ var $fcbcc7538a6776d5$export$f1c5f4c9cb95390b = class {
 };
 function $fcbcc7538a6776d5$export$52c89ebcdc4f53f2(bufs) {
   let size = 0;
-  for (const buf of bufs) size += buf.byteLength;
+  for (const buf2 of bufs) size += buf2.byteLength;
   const result = new Uint8Array(size);
   let offset = 0;
-  for (const buf of bufs) {
-    result.set(buf, offset);
-    offset += buf.byteLength;
+  for (const buf2 of bufs) {
+    result.set(buf2, offset);
+    offset += buf2.byteLength;
   }
   return result;
 }
@@ -33298,11 +33597,12 @@ function snapshot(W, events) {
     time: R(W.time),
     u: W.units.map((u) => [u.id, u.kind, u.team, R(u.x), R(u.z), R(u.fx || 0), R(u.fz || 0), Math.round(u.hp), u.maxhp, (u.dead ? 1 : 0) | (u.flying ? 2 : 0) | (u.champ ? 4 : 0) | (u.summon != null ? 8 : 0), R(u.deadT), R(u.atkAnim), R(u.hitT), u.carry, u.lvl, R(u.stun), R(u.root), R(u.work || 0), R(u.abCd || 0), R(u.dashCd || 0), u.xp || 0, u.carryType || 0, u.building ? 1 : 0, u.inside || 0, u.praying ? 1 : 0, u.meat || 0]),
     b: W.builds.map((b) => [b.id, Math.round(b.hp), b.dead ? 1 : 0, b.queue, R(b.trainT), b.kind, b.team, R(b.x), R(b.z), R(b.prog), b.res ? [b.res.id, R(b.res.t)] : 0]),
-    T: W.teams.map((T) => [Math.floor(T.gold), R(T.favor), Math.floor(T.wood), Math.floor(T.food), T.split, T.age, R(T.ageT), T.order, T.cds, R(T.champRespawn), T.kills, T.tamed, T.powersCast, T.champ?.id, R(T.warcry || 0), T.lost, T.bell ? 1 : 0, T.ups]),
+    T: W.teams.map((T) => [Math.floor(T.gold), R(T.favor), Math.floor(T.wood), Math.floor(T.food), T.split, T.age, R(T.ageT), T.order, T.cds, R(T.champRespawn), T.kills, T.tamed, T.powersCast, T.champ?.id, R(T.warcry || 0), T.lost, T.bell ? 1 : 0, T.ups, Math.floor(T.stone || 0)]),
     s: W.shrines.map((s) => [s.own, R(s.cap)]),
     m: W.mines.map((m) => Math.floor(m.gold)),
     g: W.groves.map((n) => Math.floor(n.wood)),
     f: W.berries.map((n) => Math.floor(n.food)),
+    q: W.quarries.map((n) => Math.floor(n.stone)),
     e: events,
     over: W.over
   };
@@ -33343,6 +33643,7 @@ function applySnap(W, s) {
     T.lost = a[15];
     T.bell = !!a[16];
     T.ups = a[17] || T.ups || {};
+    T.stone = a[18] || 0;
   });
   s.s.forEach((a, i) => {
     W.shrines[i].own = a[0];
@@ -33356,6 +33657,9 @@ function applySnap(W, s) {
   });
   (s.f || []).forEach((v, i) => {
     if (W.berries[i]) W.berries[i].food = v;
+  });
+  (s.q || []).forEach((v, i) => {
+    if (W.quarries[i]) W.quarries[i].stone = v;
   });
   if (s.over) W.over = s.over;
   for (const e of s.e) W.events.push(e);
@@ -33378,7 +33682,30 @@ function smooth(W, dt) {
 // src/audio.js
 var ctx = null;
 var master = null;
+var sfxBus = null;
+var musicBus = null;
+var music = null;
 var last = {};
+var buf = {};
+var SET = (() => {
+  try {
+    return Object.assign({ sound: true, music: true, voice: true }, JSON.parse(localStorage.getItem("mf_audio") || "{}"));
+  } catch {
+    return { sound: true, music: true, voice: true };
+  }
+})();
+var audioSettings = SET;
+function saveAudio() {
+  try {
+    localStorage.setItem("mf_audio", JSON.stringify(SET));
+  } catch {
+  }
+  if (sfxBus) sfxBus.gain.value = SET.sound ? 1 : 0;
+  if (musicBus) musicBus.gain.value = SET.music ? 0.22 : 0;
+  if (!SET.voice) window.speechSynthesis?.cancel?.();
+}
+var FILES = ["hit", "impact", "die", "coin", "level", "click", "confirm", "shoot", "dash", "hurt", "revive", "bigkill", "boss", "step", "land", "boom", "thunder", "horn", "slam", "spell", "holy", "arrow", "swing", "chop", "build", "crash", "mine", "cheer", "lose", "coins", "bell"];
+var MAP2 = { click: ["click", 0.5], hit: ["hit", 0.45, 0.15], die: ["die", 0.5, 0.1], coin: ["coin", 0.35, 0.1], level: ["level", 0.7], win: ["cheer", 0.8], lose: ["lose", 0.8], boom: ["boom", 0.8, 0.1], spell: ["spell", 0.6, 0.1], zap: ["thunder", 0.8], holy: ["holy", 0.6], arrow: ["arrow", 0.35, 0.2], shoot: ["shoot", 0.4, 0.2], swing: ["swing", 0.35, 0.2], chop: ["chop", 0.4, 0.2], mine: ["mine", 0.35, 0.2], build: ["build", 0.5, 0.1], built: ["confirm", 0.6], crash: ["crash", 0.7, 0.1], horn: ["horn", 0.8], bell: ["bell", 0.7], spawn: ["confirm", 0.45, 0.1], revive: ["revive", 0.6], roar: ["boss", 0.6, 0.15], slam: ["slam", 0.8], dash: ["dash", 0.5], hurt: ["hurt", 0.5, 0.15], coins: ["coins", 0.5], bigkill: ["bigkill", 0.6], drop: ["land", 0.5], grab: ["click", 0.4], trap: ["impact", 0.6], slap: ["hit", 0.6] };
 function unlockAudio() {
   if (ctx) {
     if (ctx.state === "suspended") ctx.resume();
@@ -33387,11 +33714,42 @@ function unlockAudio() {
   try {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain();
-    master.gain.value = 0.35;
+    master.gain.value = 0.9;
     master.connect(ctx.destination);
-  } catch (e) {
-    ctx = null;
+    sfxBus = ctx.createGain();
+    sfxBus.connect(master);
+    musicBus = ctx.createGain();
+    musicBus.connect(master);
+    saveAudio();
+  } catch {
+    return;
   }
+  const base = new URL("assets/sfx/", document.baseURI).href;
+  for (const f of FILES) fetch(base + f + ".mp3").then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a)).then((b) => {
+    buf[f] = b;
+  }).catch(() => {
+  });
+  fetch(base + "music.mp3").then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a)).then((b) => {
+    music = ctx.createBufferSource();
+    music.buffer = b;
+    music.loop = true;
+    music.connect(musicBus);
+    music.start();
+  }).catch(() => {
+  });
+}
+function play(f, vol = 0.5, spread = 0) {
+  const b = buf[f];
+  if (!b) return false;
+  const s = ctx.createBufferSource();
+  s.buffer = b;
+  s.playbackRate.value = 1 + (Math.random() - 0.5) * 2 * spread;
+  const g = ctx.createGain();
+  g.gain.value = vol;
+  s.connect(g);
+  g.connect(sfxBus);
+  s.start();
+  return true;
 }
 function tone(f, d, type = "square", vol = 0.3, slide = 0, delay = 0) {
   const t = ctx.currentTime + delay;
@@ -33402,95 +33760,64 @@ function tone(f, d, type = "square", vol = 0.3, slide = 0, delay = 0) {
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(1e-3, t + d);
   o.connect(g);
-  g.connect(master);
+  g.connect(sfxBus);
   o.start(t);
   o.stop(t + d + 0.02);
 }
-function noise(d, vol = 0.3, hp = 400, delay = 0) {
-  const t = ctx.currentTime + delay;
-  const len = Math.floor(ctx.sampleRate * d);
-  const b = ctx.createBuffer(1, len, ctx.sampleRate);
-  const a = b.getChannelData(0);
-  for (let i = 0; i < len; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / len);
-  const s = ctx.createBufferSource();
-  s.buffer = b;
-  const f = ctx.createBiquadFilter();
-  f.type = "highpass";
-  f.frequency.value = hp;
-  const g = ctx.createGain();
-  g.gain.value = vol;
-  s.connect(f);
-  f.connect(g);
-  g.connect(master);
-  s.start(t);
-}
-function sfx(k) {
-  if (!ctx) return;
+function sfx(k, vol = 1) {
+  if (!ctx || !SET.sound) return;
   const now = ctx.currentTime;
-  if (last[k] && now - last[k] < 0.05) return;
+  if (last[k] && now - last[k] < 0.06) return;
   last[k] = now;
-  switch (k) {
-    case "click":
-      tone(660, 0.05, "square", 0.08);
-      break;
-    case "slap":
-      noise(0.12, 0.5, 1200);
-      tone(220, 0.08, "triangle", 0.2, -100);
-      break;
-    case "grab":
-      tone(300, 0.1, "sine", 0.2, 200);
-      break;
-    case "drop":
-      noise(0.2, 0.4, 100);
-      tone(120, 0.2, "sine", 0.3, -60);
-      break;
-    case "coin":
-      tone(990, 0.06, "square", 0.12);
-      tone(1320, 0.1, "square", 0.12, 0, 0.06);
-      break;
-    case "hit":
-      noise(0.06, 0.15, 800);
-      break;
-    case "die":
-      tone(200, 0.3, "sawtooth", 0.12, -150);
-      break;
-    case "build":
-      tone(440, 0.05, "square", 0.1);
-      tone(550, 0.06, "square", 0.1, 0, 0.05);
-      break;
-    case "boom":
-      noise(0.5, 0.6, 60);
-      tone(80, 0.4, "sine", 0.4, -40);
-      break;
-    case "zap":
-      tone(1200, 0.2, "sawtooth", 0.15, -900);
-      noise(0.15, 0.2, 2e3);
-      break;
-    case "spell":
-      tone(520, 0.25, "sine", 0.2, 400);
-      break;
-    case "trap":
-      noise(0.1, 0.3, 600);
-      tone(300, 0.1, "square", 0.1, -100);
-      break;
-    case "spawn":
-      tone(180, 0.3, "triangle", 0.15, 240);
-      break;
-    case "bell":
-      tone(880, 0.6, "sine", 0.2);
-      tone(1320, 0.5, "sine", 0.1, 0, 0.02);
-      break;
-    case "horn":
-      tone(150, 0.8, "sawtooth", 0.2, 20);
-      tone(225, 0.8, "sawtooth", 0.12);
-      break;
-    case "win":
-      [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.25, "square", 0.12, 0, i * 0.12));
-      break;
-    case "lose":
-      [392, 330, 262].forEach((f, i) => tone(f, 0.35, "triangle", 0.15, 0, i * 0.2));
-      break;
-  }
+  const m = MAP2[k];
+  if (m && play(m[0], m[1] * vol, m[2] || 0)) return;
+  tone(k === "coin" ? 990 : k === "hit" ? 180 : 660, 0.06, "square", 0.06);
+}
+var LINES = {
+  select_v: ["Yes?", "Ready to work.", "What is it?", "At your service."],
+  select_s: ["Ready!", "Orders?", "For the gods!", "Awaiting command."],
+  select_h: ["I am here.", "Point the way."],
+  select_m: [],
+  ok: ["Right away.", "Off to work.", "Yes, chief.", "As you wish."],
+  move: ["On our way.", "Moving out.", "As you say.", "Marching."],
+  attack: ["Attack!", "To battle!", "Charge!", "For glory!"],
+  underAttack: ["We are under attack!", "Enemies at the gates!"],
+  idle: ["A villager is idle."],
+  built: ["Building complete.", "Construction finished."],
+  age: ["A new age has begun!"],
+  trained: ["Unit ready."],
+  lowPop: ["Build more houses."],
+  favor: ["The gods are pleased."]
+};
+var voices = [];
+var loadVoices = () => {
+  voices = (window.speechSynthesis?.getVoices?.() || []).filter((v) => /^en/i.test(v.lang));
+};
+if (window.speechSynthesis) {
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+var lastVoice = 0;
+function say(text, who = "narrator", force = false) {
+  if (!SET.voice || !window.speechSynthesis || !text) return;
+  const now = performance.now();
+  if (!force && (speechSynthesis.speaking || now - lastVoice < 900)) return;
+  lastVoice = now;
+  if (force) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const pick = (re) => voices.find((v) => re.test(v.name));
+  u.voice = who === "female" && pick(/female|samantha|victoria|karen|moira|zira|google uk english female/i) || who !== "female" && pick(/daniel|arthur|alex|fred|male|google uk english male/i) || voices[0] || null;
+  u.rate = who === "narrator" ? 0.95 : who === "villager" ? 1.05 : 1;
+  u.pitch = who === "narrator" ? 0.85 : who === "villager" ? 1.1 : who === "enemy" ? 0.6 : 0.95;
+  u.volume = 0.9;
+  speechSynthesis.speak(u);
+}
+function voice(kind, unit) {
+  const cls = unit === "gatherer" ? "v" : ["hero", "champ"].includes(unit) ? "h" : ["minotaur", "giant", "whelp", "dragon", "titan", "sprite"].includes(unit) ? "m" : "s";
+  if (kind === "select" && cls === "m") return sfx("roar", 0.6);
+  const list = LINES[kind === "select" ? "select_" + cls : kind];
+  if (!list?.length) return;
+  say(list[Math.floor(Math.random() * list.length)], cls === "v" ? "villager" : "soldier");
 }
 
 // src/main.js
@@ -33633,12 +33960,16 @@ function daily() {
 function help() {
   modal(`<h2>How to play</h2><p><b>Your town.</b> Tap a villager (or press Q for all of them), then pick a job: \u{1F33E} Farm, \u{1F98C} Hunt, \u{1FAB5} Chop, \u{1FA99} Mine, \u{1F64F} Pray or \u{1F528} Build. The buttons at the bottom left send one more villager to a job. Praying at the temple earns \u2726 favor for god powers and myth units.</p><p><b>Build.</b> Open \u{1F528} Build (or press B), pick a building and tap the ground. Houses give room for troops, Farms give endless food, a Storehouse near trees or a mine saves walking, the Barracks trains Hoplites, Slingers, Axemen and Heroes, and the Mage Hall and Beast Den call myth units and the Titan.</p><p><b>Exploring.</b> The map starts dark except around your town. Your units uncover ground as they walk, your buildings keep a small area around them clear, and ground you explored stays dim when nobody is near. Train a \u{1F3C3} Scout at your temple: it runs off and explores by itself. Press \u{1F3C3} Scout, then tap the map or minimap to send your scouts somewhere.</p><p><b>Building.</b> You can only place buildings on ground you have uncovered. The outline turns red over hidden ground. Walls go down piece by piece: keep tapping along a line, then press \u2715. Walls start as wooden palisades; tap any wall to upgrade all of them to Stone Walls, then Fortified Walls. Archer Towers shoot arrows fast and far.</p><p><b>Upgrades.</b> Tap one of your buildings to see what it trains and its upgrades: tools at the temple, farming at farms, bigger baskets and masonry at the storehouse, weapons and armor at the Barracks, magic at the Mage Hall, beasts at the Beast Den, and arrows at the towers.</p><p><b>Camera.</b> Zoom with \uFF0B and \uFF0D (or the + and - keys, the mouse wheel, or a pinch on your phone). \u{1F512} Hero keeps the camera on your champion. Press C (or the \u{1F512} button) for \u{1F5FA} Free camera: move it with WASD, the stick, or by dragging the map, and tap the minimap to jump there. Press C again to go back to your champion.</p><p><b>The bell.</b> Press \u{1F514} (or H) when raiders come: villagers run inside and your buildings shoot harder. Press it again to send them back to work.</p><p><b>Your hero.</b> Move with WASD or the stick, attack with the mouse or \u2694, dash with Shift or \u27A4, special with E or \u2738. Your army follows you, or switch to Attack or Defend.</p><p><b>Who beats whom:</b> Slingers beat Hoplites, Hoplites beat Axemen, Axemen beat Slingers. Heroes crush myth units, and myth units crush soldiers.</p><p><b>God powers:</b> pick one (1, 2, 3) then tap the ground. <b>Camera:</b> Z and X turn it, V changes the view, the wheel zooms.</p>`);
 }
-function modal(html) {
-  $("modal").innerHTML = `<div class="box">${html}<button class="btn" id="mClose">Close</button></div>`;
+function modal(html, noClose) {
+  $("modal").innerHTML = `<div class="box"><button class="mBack" id="mBack" title="Back (Esc)">\u2190 Back</button>${html}${noClose ? "" : '<button class="btn" id="mClose">\u2190 Back</button>'}</div>`;
   $("modal").classList.remove("hidden");
-  $("mClose").onclick = () => {
+  const close = () => {
     $("modal").classList.add("hidden");
-    if (G.screen === "menu") menu();
+  };
+  $("mBack").onclick = close;
+  if ($("mClose")) $("mClose").onclick = close;
+  $("modal").onclick = (e) => {
+    if (e.target === $("modal")) close();
   };
 }
 var toastT;
@@ -33684,7 +34015,9 @@ function begin(cfg, me) {
   show("hud");
   buildHud();
   if (M2) {
-    modal(`<h2>${G.mission + 1}. ${M2.name}</h2><p>${M2.brief}</p>`);
+    if (M2.setup) M2.setup(W, me);
+    if (M2.bonus) for (const [k, v] of Object.entries(M2.bonus)) W.teams[1 - me][k] += v;
+    briefing(M2);
     feed(M2.brief);
   } else feed(G.net ? "Online battle! Build up, lead your army and break their temple." : "Tap villagers and give them jobs, build a Barracks and Houses (\u{1F528} Build), then break their temple.");
 }
@@ -33798,7 +34131,7 @@ function buildHud() {
   G.hudMode || (G.hudMode = "train");
   const tabs = `<button class="tb tab ${G.hudMode === "train" ? "on" : ""}" data-tab="train"><b>\u2694</b><span>Train</span></button><button class="tb tab ${G.hudMode === "build" ? "on" : ""}" data-tab="build"><b>\u{1F528}</b><span>Build</span></button>`;
   $("train").innerHTML = tabs + (G.hudMode === "train" ? TRAIN_ORDER.map((k) => `<button class="tb" data-k="${k}"><img src="${icon("u_" + k)}" alt=""><span>${UNITS[k].name}</span><small>${costTxt(UNITS[k].cost)}</small><em></em></button>`).join("") : BUILD_ORDER.map((k) => `<button class="tb" data-b="${k}"><img src="${icon("b_" + k)}" alt=""><span>${BUILDS[k].name}</span><small>${costTxt(BUILDS[k].cost)}</small><em></em></button>`).join(""));
-  $("eco").innerHTML = JOBS.map((j) => `<button data-j="${j}" title="${JOB_NAME[j]}: send one more villager">${JOB_ICON[j]}<b>0</b><small>${JOB_NAME[j]}</small></button>`).join("") + `<button id="bell" title="Ring the town bell">\u{1F514}<small>Bell</small></button><button id="scoutBtn" title="Send your scouts to a spot: press, then tap the map or the minimap">\u{1F3C3}<small>Scout</small></button>`;
+  $("eco").innerHTML = JOBS.map((j) => `<button data-j="${j}" title="${JOB_NAME[j]}: send one more villager">${JOB_ICON[j]}<b>0</b><small>${JOB_NAME[j]}</small></button>`).join("") + `<button id="bell" title="Ring the town bell">\u{1F514}<small>Bell</small></button><button id="scoutBtn" title="Send your scouts to a spot: press, then tap the map or the minimap">\u{1F3C3}<small>Scout</small></button><button id="idleBtn" title="Pick your idle villagers (.)">\u{1F4A4}<b>0</b><small>Idle</small></button><button id="boxBtn" title="Drag a box on the map to pick units (or hold Shift and drag)">\u25AD<small>Select</small></button><button id="armyBtn" title="Pick all your soldiers (A)">\u2694<small>Army</small></button>`;
   setText($("goal"), G.mission != null ? "\u{1F3AF}" : "");
   $("goal").classList.toggle("hidden", G.mission == null);
   $("powers").innerHTML = GODS[T.god].powers.map((k, i) => `<button class="pw" data-p="${k}"><img src="${powerIcon(k)}" alt=""><span>${i + 1}</span><i></i></button>`).join("");
@@ -33835,6 +34168,14 @@ $("train").onclick = (e) => {
 };
 $("eco").onclick = (e) => {
   if (!G.W) return;
+  if (e.target.closest("#idleBtn")) return selectIdle();
+  if (e.target.closest("#armyBtn")) return selectArmy();
+  if (e.target.closest("#boxBtn")) {
+    G.boxArm = !G.boxArm;
+    $("boxBtn").classList.toggle("on", G.boxArm);
+    if (G.boxArm) toast("Drag a box on the map around the units you want.");
+    return;
+  }
   if (e.target.closest("#bell")) {
     act("ringBell");
     sfx("boom");
@@ -33859,37 +34200,140 @@ $("eco").onclick = (e) => {
     sfx("click");
   }
 };
+var mineU = (u) => u && u.team === G.me && !u.dead && !u.champ && !u.inside;
+var selUnits = () => G.sel.map((id) => G.W.units.find((u) => u.id === id)).filter(mineU);
 $("selBar").onclick = (e) => {
   const b = e.target.closest("[data-sj]");
   if (b) {
-    const err = act("assign", G.sel, b.dataset.sj);
+    const vs = selUnits().filter((u) => u.kind === "gatherer").map((u) => u.id);
+    const err = act("assign", vs, b.dataset.sj);
     if (err) toast(err);
     else {
-      toast(G.sel.length + (G.sel.length > 1 ? " villagers" : " villager") + ": " + JOB_NAME[b.dataset.sj]);
+      toast(vs.length + (vs.length > 1 ? " villagers" : " villager") + ": " + JOB_NAME[b.dataset.sj]);
       sfx("click");
+      voice("ok");
     }
+    return;
+  }
+  const id = e.target.closest("button")?.id;
+  if (id === "selAll") selectAll();
+  else if (id === "selArmy") selectArmy();
+  else if (id === "selIdle") selectIdle();
+  else if (id === "selStop") {
+    act("stop", G.sel);
+    toast("They stop and wait here.");
+    sfx("click");
+  } else if (id === "selX") {
     clearSel();
-    return;
+    sfx("click");
   }
-  if (e.target.closest("#selAll")) {
-    selectAll();
-    return;
-  }
-  if (e.target.closest("#selX")) clearSel();
 };
 function clearSel() {
   G.sel = [];
   view.selIds = /* @__PURE__ */ new Set();
-  $("selBar").classList.add("hidden");
+  renderSel();
 }
 function showSel() {
   view.selIds = new Set(G.sel);
-  $("selBar").classList.toggle("hidden", !G.sel.length);
-  setText($("selN"), G.sel.length + (G.sel.length > 1 ? " villagers" : " villager"));
+  renderSel();
+}
+function renderSel() {
+  const us = G.W ? selUnits() : [];
+  const v = us.filter((u) => u.kind === "gatherer").length, m = us.length - v;
+  $("selBar").classList.toggle("hidden", !us.length);
+  if (!us.length) {
+    G.selKey = "";
+    return;
+  }
+  const key = v + ":" + m;
+  if (key === G.selKey) return;
+  G.selKey = key;
+  const who = [v ? v + (v > 1 ? " villagers" : " villager") : "", m ? m + (m > 1 ? " soldiers" : " soldier") : ""].filter(Boolean).join(" \xB7 ");
+  $("selBar").innerHTML = `<b id="selN">${who}</b>` + (v ? JOBS.map((j) => `<button data-sj="${j}">${JOB_ICON[j]} ${JOB_NAME[j]}</button>`).join("") + `<button data-sj="build">\u{1F528} Build</button>` : "") + `<button id="selStop">\u{1F6D1} Stop</button><button id="selX" title="Deselect (Esc)">\u2715 Deselect</button><small class="selTip">${m ? "Tap the map to move them, or an enemy to attack." : "Tap a tree, rocks, gold or a farm to put them to work, or the ground to walk there."}</small>`;
 }
 function selectAll() {
-  G.sel = G.W.units.filter((u) => u.team === G.me && !u.dead && u.kind === "gatherer" && !u.inside).map((u) => u.id);
+  G.sel = G.W.units.filter((u) => mineU(u) && u.kind === "gatherer").map((u) => u.id);
   showSel();
+}
+function selectIdle() {
+  const idle = G.W.units.filter((u) => mineU(u) && u.kind === "gatherer" && u.job === "idle" && !u.buildId);
+  if (!idle.length) return toast("No idle villagers.");
+  G.sel = idle.map((u) => u.id);
+  showSel();
+  const c = idle[0];
+  if (G.camFree) {
+    view.camT.x = c.x;
+    view.camT.z = c.z;
+  }
+  sfx("click");
+}
+function selectArmy() {
+  G.sel = G.W.units.filter((u) => mineU(u) && u.kind !== "gatherer" && u.kind !== "scout").map((u) => u.id);
+  if (!G.sel.length) return toast("You have no soldiers yet.");
+  showSel();
+  sfx("click");
+}
+function pickUnit(p, team) {
+  let best = null, bd = 1e9;
+  for (const u of G.W.units) {
+    if (u.dead || u.inside || (team === "mine" ? u.team !== G.me || u.champ : u.team === G.me)) continue;
+    if (G.fog && u.team !== G.me && !G.fog.isVis(u.x, u.z)) continue;
+    const d = Math.hypot(u.x - p.x, u.z - p.z) - (u.flying || UNITS[u.kind]?.cls === "titan" ? 0.8 : 0);
+    if (d < 1.3 && d < bd) {
+      bd = d;
+      best = u;
+    }
+  }
+  return best;
+}
+function pickRes(p) {
+  const W = G.W;
+  const near = (list, r) => list.filter((n2) => W.amountOf(n2) > 0).map((n2) => [n2, Math.hypot(n2.x - p.x, n2.z - p.z)]).filter(([, d]) => d < r).sort((a, b) => a[1] - b[1])[0]?.[0];
+  let n;
+  if (n = near(W.groves, 1.6)) return ["wood", n];
+  if (n = near(W.mines, 3)) return ["gold", n];
+  if (n = near(W.quarries, 3)) return ["stone", n];
+  if (n = near(W.berries, 2.5)) return ["food", n];
+  return null;
+}
+function orderAt(p) {
+  const us = selUnits();
+  const vs = us.filter((u) => u.kind === "gatherer").map((u) => u.id), ms = us.filter((u) => u.kind !== "gatherer").map((u) => u.id);
+  if (!us.length) return false;
+  const foe = pickUnit(p, "foe");
+  const fb = G.W.builds.find((b) => !b.dead && b.team !== G.me && Math.hypot(b.x - p.x, b.z - p.z) < b.r + 0.4 && (!G.fog || G.fog.isExp(b.x, b.z)));
+  if (ms.length) {
+    const tgt = foe && foe.team !== 2 || foe?.team === 2 ? foe : null;
+    const err = act("command", ms, p.x, p.z, (tgt || fb)?.id || null);
+    if (err) toast(err);
+    else {
+      view.ring(p.x, p.z, tgt || fb ? 16732224 : 6356880, 1.6, 0.6);
+      voice(tgt || fb ? "attack" : "move");
+    }
+  }
+  if (vs.length) {
+    const own = G.W.builds.find((b) => !b.dead && b.team === G.me && Math.hypot(b.x - p.x, b.z - p.z) < b.r + 0.4);
+    const r = pickRes(p);
+    let job = null, bid = null;
+    if (own && !own.done) {
+      job = "build";
+      bid = own.id;
+    } else if (own && BUILDS[own.kind].farm) {
+      job = "food";
+      bid = own.id;
+    } else if (own && own.kind === "temple") job = "favor";
+    else if (foe && foe.prey) job = "hunt";
+    else if (r) job = r[0];
+    const err = act("assign", vs, job || "move", p.x, p.z, bid);
+    if (err) toast(err);
+    else {
+      view.ring(p.x, p.z, 16769120, 1.2, 0.6);
+      if (job) toast(vs.length + (vs.length > 1 ? " villagers" : " villager") + ": " + JOB_NAME[job]);
+      voice("ok");
+    }
+  }
+  sfx("click");
+  return true;
 }
 function pickBuild(p) {
   let best = null, bd = 1e9;
@@ -33983,19 +34427,6 @@ $("bldPanel").addEventListener("pointerdown", (e) => {
     renderBld();
   }
 });
-function pickVillager(p) {
-  const W = G.W;
-  let best = null, bd = 1.3;
-  for (const u of W.units) {
-    if (u.team !== G.me || u.dead || u.kind !== "gatherer" || u.inside) continue;
-    const d = Math.hypot(u.x - p.x, u.z - p.z);
-    if (d < bd) {
-      bd = d;
-      best = u;
-    }
-  }
-  return best;
-}
 function stopPlacing() {
   G.placing = null;
   G.ghostAt = null;
@@ -34053,9 +34484,25 @@ $("ageBtn").onclick = () => {
   if (err) toast(err);
   else sfx("click");
 };
-$("quit").onclick = () => {
-  if (confirm("Leave this battle? It counts as a loss.")) endMatch(false);
-};
+$("quit").onclick = () => pauseMenu();
+function pauseMenu() {
+  if (!G.W || G.screen !== "hud") return;
+  modal(`<h2>Paused</h2><div class="col"><button class="btn gold" id="pResume">\u25B6 Back to the battle</button><button class="btn" id="pHelp">How to play</button><div class="row">${["sound", "music", "voice"].map((k) => `<button class="btn" data-snd="${k}">${{ sound: "\u{1F50A} Sound", music: "\u{1F3B5} Music", voice: "\u{1F5E3} Voices" }[k]}: ${audioSettings[k] ? "On" : "Off"}</button>`).join("")}</div><button class="btn" id="pQuit">\u{1F3F3} Leave the battle${G.ranked ? "<small>Counts as a loss</small>" : ""}</button></div>`, true);
+  $("pResume").onclick = () => {
+    $("modal").classList.add("hidden");
+  };
+  $("pHelp").onclick = () => help();
+  $("modal").querySelectorAll("[data-snd]").forEach((bt) => bt.onclick = () => {
+    const k = bt.dataset.snd;
+    audioSettings[k] = !audioSettings[k];
+    saveAudio();
+    pauseMenu();
+  });
+  $("pQuit").onclick = () => {
+    $("modal").classList.add("hidden");
+    endMatch(false);
+  };
+}
 function armPower(k) {
   const W = G.W, T = W.teams[G.me], d = POWERS[k];
   if (d.age > T.age) return toast("Needs " + AGES[d.age - 1].name);
@@ -34071,18 +34518,45 @@ function feed(t) {
   setTimeout(() => d.remove(), 6e3);
   while ($("feed").children.length > 4) $("feed").lastChild.remove();
 }
+function backOut() {
+  if (!$("modal").classList.contains("hidden")) {
+    $("modal").classList.add("hidden");
+    return;
+  }
+  if (G.placing) {
+    stopPlacing();
+    return;
+  }
+  if (G.armed || G.scoutArm || G.boxArm) {
+    G.armed = null;
+    G.scoutArm = false;
+    G.boxArm = false;
+    $("scoutBtn")?.classList.remove("on");
+    $("boxBtn")?.classList.remove("on");
+    return;
+  }
+  if (G.selB) {
+    closeBld();
+    return;
+  }
+  if (G.sel.length) {
+    clearSel();
+    return;
+  }
+  pauseMenu();
+}
 addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
+  if (k === "escape" && G.screen !== "hud" && !$("modal").classList.contains("hidden")) {
+    $("modal").classList.add("hidden");
+    return;
+  }
   G.keys.add(k);
   if (!G.W || G.screen !== "hud") return;
   if (["1", "2", "3"].includes(k)) armPower(GODS[G.W.teams[G.me].god].powers[+k - 1]);
   if (k === "t") tameStart();
-  if (k === "escape") {
-    G.armed = null;
-    G.scoutArm = false;
-    $("scoutBtn")?.classList.remove("on");
-    stopPlacing();
-  }
+  if (k === "escape") backOut();
+  if (k === ".") selectIdle();
   if (k === "b") {
     G.hudMode = G.hudMode === "build" ? "train" : "build";
     buildHud();
@@ -34124,21 +34598,25 @@ function tapAt(e) {
     }
     return;
   }
-  if (!G.armed && !G.scoutArm) {
-    const b = pickBuild(p);
-    if (b) {
-      openBld(b);
-      return;
-    }
-  }
-  const v = pickVillager(p);
+  const v = !G.armed && !G.scoutArm ? pickUnit(p, "mine") : null;
   if (v) {
     const i = G.sel.indexOf(v.id);
-    if (i >= 0) G.sel.splice(i, 1);
-    else G.sel.push(v.id);
+    if (e.shiftKey || G.sel.length && selUnits().every((u) => u.kind === "gatherer" === (v.kind === "gatherer"))) {
+      if (i >= 0) G.sel.splice(i, 1);
+      else G.sel.push(v.id);
+    } else G.sel = [v.id];
     showSel();
     sfx("click");
+    voice("select", v.kind);
     return;
+  }
+  if (!G.armed && !G.scoutArm && G.sel.length && orderAt(p)) return;
+  if (!G.armed && !G.scoutArm) {
+    const bb = pickBuild(p);
+    if (bb) {
+      openBld(bb);
+      return;
+    }
   }
   if (G.scoutArm) {
     G.scoutArm = false;
@@ -34177,17 +34655,27 @@ canvas.addEventListener("pointerdown", (e) => {
     canvas.setPointerCapture(e.pointerId);
     return;
   }
-  if (G.camFree && G.W && G.screen === "hud" && !G.placing) {
-    panDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, p: view.pick(e.clientX, e.clientY), e };
+  if (!G.W || G.screen !== "hud") return;
+  const box = !G.placing && !G.armed && !G.scoutArm && (G.boxArm || e.pointerType === "mouse" && e.button === 0);
+  if (box || G.camFree && !G.placing || e.pointerType === "mouse" && e.button === 1) {
+    panDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, box, p: view.pick(e.clientX, e.clientY), e };
     canvas.setPointerCapture(e.pointerId);
     return;
   }
   tapAt(e);
 });
 canvas.addEventListener("pointermove", (e) => {
+  G.mouse = e.pointerType === "mouse" ? [e.clientX, e.clientY] : null;
   if (!panDrag || e.pointerId !== panDrag.id) return;
   if (!panDrag.moved && Math.hypot(e.clientX - panDrag.x, e.clientY - panDrag.y) < 8) return;
   panDrag.moved = true;
+  if (panDrag.box) {
+    const b = $("selBox"), x0 = Math.min(panDrag.x, e.clientX), y0 = Math.min(panDrag.y, e.clientY);
+    b.style.cssText = `display:block;left:${x0}px;top:${y0}px;width:${Math.abs(e.clientX - panDrag.x)}px;height:${Math.abs(e.clientY - panDrag.y)}px`;
+    panDrag.x1 = e.clientX;
+    panDrag.y1 = e.clientY;
+    return;
+  }
   const p = view.pick(e.clientX, e.clientY);
   if (p && panDrag.p && G.W) {
     view.camT.x = view.camC.x = Math.max(0, Math.min(G.W.W, view.camT.x + panDrag.p.x - p.x));
@@ -34198,8 +34686,31 @@ var endPan = (e) => {
   if (!panDrag || e.pointerId !== panDrag.id) return;
   const d = panDrag;
   panDrag = null;
+  $("selBox").style.display = "none";
+  if (d.box && d.moved && e.type === "pointerup") return boxSelect(d.x, d.y, d.x1, d.y1, e.shiftKey);
   if (!d.moved && e.type === "pointerup") tapAt(d.e);
 };
+function boxSelect(x0, y0, x1, y1, add) {
+  const r = canvas.getBoundingClientRect(), v = new view.cam.position.constructor();
+  const [ax, bx] = [Math.min(x0, x1), Math.max(x0, x1)], [ay, by] = [Math.min(y0, y1), Math.max(y0, y1)];
+  const got = [];
+  for (const u of G.W.units) {
+    if (!mineU(u)) continue;
+    v.set(u.x, 0.6, u.z).project(view.cam);
+    const sx = r.left + (v.x + 1) / 2 * r.width, sy = r.top + (1 - v.y) / 2 * r.height;
+    if (sx >= ax && sx <= bx && sy >= ay && sy <= by) got.push(u);
+  }
+  const soldiers = got.filter((u) => u.kind !== "gatherer");
+  const pick = (soldiers.length && got.length > soldiers.length && !add ? got : got).map((u) => u.id);
+  G.sel = add ? [.../* @__PURE__ */ new Set([...G.sel, ...pick])] : pick;
+  G.boxArm = false;
+  $("boxBtn")?.classList.remove("on");
+  showSel();
+  if (pick.length) {
+    sfx("click");
+    voice("select", got[0].kind);
+  } else toast("No units of yours in that box.");
+}
 canvas.addEventListener("pointerup", endPan);
 canvas.addEventListener("pointercancel", endPan);
 canvas.addEventListener("wheel", (e) => {
@@ -34306,11 +34817,63 @@ function tameStop() {
   $("tame").classList.add("hidden");
 }
 $("tame").onclick = tameStop;
+var nearVol = (x, z) => {
+  if (x == null) return 1;
+  const d = Math.hypot(x - view.camT.x, z - view.camT.z);
+  return d > 45 ? 0 : Math.min(1, 1.15 - d / 40);
+};
+var POWER_SFX = { bolt: "zap", tempest: "zap", gale: "spell", pack: "roar", vines: "spell", stampede: "slam", mend: "holy", flare: "boom", rebirth: "holy" };
 function handleEvents() {
   const W = G.W;
   for (const e of W.events) {
     view.onEvent(e);
     switch (e.type) {
+      case "hit": {
+        const v = nearVol(e.x, e.z);
+        if (v > 0.05) sfx(e.b ? "crash" : "hit", v * (e.b ? 0.5 : 1));
+        break;
+      }
+      case "shot": {
+        const v = nearVol(e.x1, e.z1);
+        if (v > 0.05) sfx(e.k === "arrow" ? "arrow" : "shoot", v);
+        break;
+      }
+      case "strike":
+        sfx("zap", nearVol(e.x, e.z) * 0.7 + 0.3);
+        break;
+      case "ability":
+        sfx("slam", nearVol(e.x, e.z));
+        break;
+      case "dash":
+        sfx("dash", 0.6);
+        break;
+      case "heal":
+        sfx("holy", nearVol(e.x, e.z) * 0.5);
+        break;
+      case "spawn": {
+        const u = W.units.find((x) => x.id === e.id);
+        if (u && u.team === G.me && W.time > 1 && !u.champ) {
+          sfx("spawn");
+          if (UNITS[u.kind]?.cls === "myth" || u.kind === "titan") sfx("roar");
+        }
+        break;
+      }
+      case "idle":
+        if (e.team === G.me && W.time - (G.idleT || -99) > 20) {
+          G.idleT = W.time;
+          voice("idle");
+          feed("\u{1F4A4} A villager is idle. Press \u{1F4A4} Idle to find them.");
+        }
+        break;
+      case "researched":
+        if (e.team === G.me) {
+          sfx("level");
+          feed("Researched " + (UPGRADES[e.id]?.name || "an upgrade") + ".");
+        }
+        break;
+      case "revive":
+        if (e.team === G.me) sfx("revive");
+        break;
       case "shrine":
         if (e.own === G.me) {
           G.stats.shrines++;
@@ -34320,7 +34883,10 @@ function handleEvents() {
         break;
       case "age":
         feed(e.team === G.me ? "You reached the " + AGES[e.age - 1].name + "!" : "The enemy reached the " + AGES[e.age - 1].name + ".");
-        if (e.team === G.me) sfx("win");
+        if (e.team === G.me) {
+          sfx("holy");
+          say("A new age has begun. Welcome to the " + AGES[e.age - 1].name + ".", "narrator", true);
+        }
         break;
       case "level":
         if (e.team === G.me) {
@@ -34329,6 +34895,10 @@ function handleEvents() {
         }
         break;
       case "death":
+        {
+          const v = nearVol(e.x, e.z);
+          if (v > 0.1) sfx("die", v * 0.8);
+        }
         if (e.champ) {
           const mine2 = W.units.find((u) => u.id === e.id)?.team === G.me;
           feed(mine2 ? "Your champion fell. Back soon." : "Enemy champion defeated!");
@@ -34336,7 +34906,11 @@ function handleEvents() {
         }
         break;
       case "power":
-        if (e.team !== G.me) feed("The enemy god casts " + POWERS[e.key].name + "!");
+        sfx(POWER_SFX[e.key] || "spell", 0.4 + nearVol(e.x, e.z) * 0.6);
+        if (e.team !== G.me) {
+          feed("The enemy god casts " + POWERS[e.key].name + "!");
+          say("The enemy calls on " + POWERS[e.key].name + "!", "narrator");
+        }
         break;
       case "tamed":
         if (e.team === G.me) {
@@ -34351,6 +34925,7 @@ function handleEvents() {
         }
         break;
       case "wreck": {
+        sfx("crash");
         const b = W.builds.find((x) => x.id === e.id);
         feed(e.kind === "temple" ? "A temple falls!" : (b && b.team === G.me ? "Your " : "An enemy ") + (BUILDS[e.kind]?.name || "building") + " was destroyed.");
         sfx("boom");
@@ -34362,12 +34937,17 @@ function handleEvents() {
       case "built":
         if (e.team === G.me) {
           feed("Your " + BUILDS[e.kind].name + " is built.");
-          sfx("level");
+          sfx("built");
+          if (e.kind !== "wall") voice("built");
           if (G.hudMode === "train") buildHud();
         }
         break;
       case "swing":
-        if (W.units.find((u) => u.id === e.id)?.team === G.me && e.hit) sfx("hit");
+        {
+          const u = W.units.find((x) => x.id === e.id);
+          const v = u ? nearVol(u.x, u.z) : 0;
+          if (v > 0.1) sfx("swing", v * 0.7);
+        }
         break;
       case "coin":
         if (e.team === G.me && Math.random() < 0.2) sfx("coin");
@@ -34396,8 +34976,21 @@ function updateHud() {
   if (G.hudT > 0) return;
   G.hudT = 5;
   if (G.selB) renderBld();
-  setText($("res"), `<span>\u{1FA99} ${T.gold | 0}</span><span>\u{1FAB5} ${T.wood | 0}</span><span>\u{1F33E} ${T.food | 0}</span><span>\u2726 ${T.favor | 0}</span><span>\u{1F465} ${W.pop(G.me)}/${W.popCap(G.me)}</span>`);
-  const jobs = { food: 0, hunt: 0, wood: 0, gold: 0, favor: 0 };
+  {
+    const hurt = W.builds.find((b) => b.team === G.me && !b.dead && b.hitT > 0) || W.units.find((u) => u.team === G.me && !u.dead && u.hitT > 0 && (u.kind === "gatherer" || u.champ));
+    if (hurt && W.time - (G.alertT || -99) > 25 && W.near(hurt.x, hurt.z, 10).some((v) => !v.dead && v.team === 1 - G.me)) {
+      G.alertT = W.time;
+      sfx("horn");
+      voice("underAttack");
+      feed("\u26A0 You are under attack!");
+      view.ring(hurt.x, hurt.z, 16728112, 4, 1.5);
+      G.ping = { x: hurt.x, z: hurt.z, t: 4 };
+    }
+    const worker = W.units.find((u) => u.team === G.me && !u.dead && u.kind === "gatherer" && u.node && u.atkAnim > 0.25 && nearVol(u.x, u.z) > 0.5);
+    if (worker && Math.random() < 0.35) sfx(worker.node.wood != null ? "chop" : worker.node.gold != null || worker.node.stone != null ? "mine" : "click", 0.5 * nearVol(worker.x, worker.z));
+  }
+  setText($("res"), `<span>\u{1FA99} ${T.gold | 0}</span><span>\u{1FAB5} ${T.wood | 0}</span><span>\u{1FAA8} ${T.stone | 0}</span><span>\u{1F33E} ${T.food | 0}</span><span>\u2726 ${T.favor | 0}</span><span>\u{1F465} ${W.pop(G.me)}/${W.popCap(G.me)}</span>`);
+  const jobs = { food: 0, hunt: 0, wood: 0, gold: 0, stone: 0, favor: 0 };
   let builders = 0;
   for (const u of W.units) if (u.team === G.me && !u.dead && u.kind === "gatherer") {
     if (u.buildId || u.building) builders++;
@@ -34405,9 +34998,13 @@ function updateHud() {
   }
   $("bell").classList.toggle("on", !!T.bell);
   if (G.sel.length) {
-    G.sel = G.sel.filter((id) => W.units.some((u) => u.id === id && !u.dead));
-    if (!G.sel.length) clearSel();
+    const n = G.sel.length;
+    G.sel = G.sel.filter((id) => mineU(W.units.find((u) => u.id === id)));
+    if (G.sel.length !== n) showSel();
   }
+  const idleN = W.units.filter((u) => u.team === G.me && !u.dead && u.kind === "gatherer" && u.job === "idle" && !u.buildId && !u.inside).length;
+  setText($("idleBtn").querySelector("b"), String(idleN));
+  $("idleBtn").classList.toggle("on", idleN > 0);
   for (const b of $("eco").querySelectorAll("[data-j]")) setText(b.querySelector("b"), String(jobs[b.dataset.j]));
   const next = AGES[T.age];
   $("ageBtn").innerHTML = T.ageT > 0 ? `Rising\u2026 ${Math.ceil(T.ageT)}s` : next ? `${AGES[T.age - 1].name}<small>Next: ${next.cost.gold}\u{1FA99} ${next.cost.favor}\u2726</small>` : AGES[T.age - 1].name;
@@ -34516,19 +35113,45 @@ $("mini").addEventListener("pointerdown", (e) => {
     view.camT.z = z;
   }
 });
+function briefing(M2) {
+  let i = 0;
+  const next = () => {
+    const st = M2.story || [];
+    if (i < st.length) {
+      const [who, v, line] = st[i++];
+      $("brief").innerHTML = `<b>${who}</b><p>${line}</p>`;
+      say(line, v, true);
+      return;
+    }
+    $("briefBox").classList.add("hidden");
+  };
+  modal(`<h2>${G.mission + 1}. ${M2.name}</h2><div id="briefBox" class="story"><div id="brief"></div><button class="btn" id="bNext">Next \u203A</button></div><p class="goalTxt">\u{1F3AF} ${M2.brief}</p><button class="btn gold" id="bGo">Start the mission</button>`, true);
+  $("bNext").onclick = next;
+  $("bGo").onclick = () => {
+    window.speechSynthesis?.cancel?.();
+    $("modal").classList.add("hidden");
+  };
+  next();
+}
 function missionTick(dt) {
   const W = G.W, M2 = MISSIONS[G.mission];
   if (!M2) return;
-  if (M2.waves) {
-    const msg = waveTick(W, G.me, dt, G.mstate);
-    if (msg) {
-      feed(msg);
-      toast(msg);
-      sfx("boom");
-    }
+  const msg = waveTick(W, G.me, dt, G.mstate, M2);
+  if (msg) {
+    feed(msg);
+    toast(msg);
+    sfx("horn");
   }
-  const g = M2.goal(W, G.me);
+  const g = M2.goal(W, G.me, G.mstate);
   setText($("goal"), "\u{1F3AF} " + g.text);
+  if (g.fail && !G.mdone) {
+    G.mdone = true;
+    feed("\u2717 " + g.fail);
+    say(g.fail, "narrator", true);
+    W.over = { winner: 1 - G.me, why: "mission" };
+    W.emit({ type: "over", winner: 1 - G.me, why: "mission" });
+    return;
+  }
   if (g.done && !G.mdone) {
     G.mdone = true;
     W.over = { winner: G.me, why: "mission" };
@@ -34577,6 +35200,13 @@ function loop(now) {
     if (G.keys.has("s") || G.keys.has("arrowdown")) mz += 1;
     if (G.keys.has("a") || G.keys.has("arrowleft")) mx -= 1;
     if (G.keys.has("d") || G.keys.has("arrowright")) mx += 1;
+    if (G.camFree && G.mouse && document.hasFocus()) {
+      const [px, py] = G.mouse, E = 14;
+      if (px < E) mx -= 1;
+      if (px > innerWidth - E) mx += 1;
+      if (py < E) mz -= 1;
+      if (py > innerHeight - E) mz += 1;
+    }
     [mx, mz] = rotMove(mx, mz, view.camC.yaw);
     if (G.camFree) {
       const sp = view.camT.dist * 1.1 * dt;
@@ -34594,7 +35224,7 @@ function loop(now) {
       }
       smooth(W, dt);
     } else {
-      G.acc += dt;
+      G.acc += G.net || $("modal").classList.contains("hidden") ? dt : 0;
       let n = 0;
       while (G.acc >= STEP && n < 4) {
         W.controlChamp(G.me, mx, mz, { attack: atk, dash, ability: ab });

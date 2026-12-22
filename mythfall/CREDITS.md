@@ -26,3 +26,8 @@ No art in this game is drawn in code. Every model and picture comes from these s
 - Walls: Quaternius Modular Dungeon wall pieces. Archer Tower: Quaternius Modular Medieval Buildings tower.
 
 - Wooden walls: Quaternius "Survival Pack" WoodLog model (CC0), stood upright as a palisade. Stone and fortified walls: Modular Dungeon wall, cover, column and banner pieces.
+
+## Added Dec 22 (trees, rocks, gold, sounds)
+- Rocks, gold ore rocks and tree stumps: `rock_large`, `rock_tall`, `crystal_rock`, `stump` from the CC0 low-poly library in the `@netforge/asset-library-files` package (CC0 1.0). The gold in the ore rocks is the same model with a gold-coloured material.
+- Sound effects and battle music: `assets/sfx/` — `hit, impact, die, coin, level, click, confirm, shoot, dash, hurt, revive, bigkill, boss, step, land` and `music.mp3` from the same CC0 library; `boom, thunder, horn, slam, spell, holy, arrow, swing, chop, build, crash, mine, cheer, lose, coins, bell` from the SFX Kit by Wyzowl, CC0 1.0 (npm package `@fastmotion/sfx`). Converted to MP3, otherwise unchanged.
+- Spoken lines use the voice built into your phone or computer (speech synthesis); you can turn voices off in the pause menu.
