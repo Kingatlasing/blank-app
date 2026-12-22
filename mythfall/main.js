@@ -27846,6 +27846,7 @@ async function loadAll(onProgress) {
         m.geometry.translate(-c.x, -b.min.y, -c.z);
         w.add(m);
       }
+      recolor(n, meshes);
       w.name = n;
       kit[n] = w;
       tick2();
@@ -27969,6 +27970,13 @@ var Puppet = class {
     this.mixer.uncacheRoot(this.model);
   }
 };
+function recolor(n, meshes) {
+  meshes.forEach((m, i) => {
+    const c = n === "Stump" ? i === 0 ? 7031344 : 13214330 : n === "CrystalRock" && i > 0 ? null : i === 0 ? 9143936 : 10328722;
+    if (c == null) return;
+    m.material = new MeshStandardMaterial({ color: c, roughness: 0.92, metalness: 0, flatShading: true });
+  });
+}
 function piece(name, scale = 1) {
   const src = kit[name];
   const g = new Group();
@@ -28362,7 +28370,9 @@ var View = class {
       geos.push(g);
       mats.push(p.mat);
     }
-    if (geos.some((g) => !g.attributes.uv)) for (const g of geos) g.deleteAttribute("uv");
+    if (geos.some((g) => g.attributes.uv)) {
+      for (const g of geos) if (!g.attributes.uv) g.setAttribute("uv", new BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    }
     const m = new InstancedMesh(mergeGeometries(geos, true), mats.length > 1 ? mats : mats[0], list.length);
     const M2 = new Matrix4(), q = new Quaternion();
     list.forEach((o, i) => {
