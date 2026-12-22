@@ -33655,6 +33655,7 @@ function begin(cfg, me) {
   G.outEv = [];
   G.remoteIn = {};
   stopPlacing();
+  closeBld();
   G.hudMode = "train";
   G.hudT = 0;
   G.mmT = 0;
@@ -33885,13 +33886,18 @@ function pickBuild(p) {
 function openBld(b) {
   G.selB = b.id;
   G.bldT = 0;
+  G.bldHtml = null;
   $("bldPanel").classList.remove("hidden");
+  $("train").classList.add("bp");
+  $("queue").classList.add("bp");
   renderBld();
   sfx("click");
 }
 function closeBld() {
   G.selB = null;
   $("bldPanel").classList.add("hidden");
+  $("train").classList.remove("bp");
+  $("queue").classList.remove("bp");
   if (view.selRing) view.selRing.visible = false;
 }
 function renderBld() {
