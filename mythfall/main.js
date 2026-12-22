@@ -33898,7 +33898,7 @@ lockB.addEventListener("pointerdown", (e) => {
 var onResize = () => view.resize();
 window.addEventListener("resize", onResize);
 onResize();
-$("menu").innerHTML = `<img class="title" src="assets/art/mythfall_title.jpg" alt="Mythfall"><p class="tag" id="ld">Loading champions, monsters and temples\u2026 0%</p>`;
+$("menu").innerHTML = `<img class="title" src="assets/art/mythfall_title.jpg?v=2" alt="Mythfall"><p class="tag" id="ld">Loading champions, monsters and temples\u2026 0%</p>`;
 loadAll((f) => {
   const el = $("ld");
   if (el) el.textContent = "Loading heroes, villagers, myth units and temples\u2026 " + Math.round(f * 100) + "%";
@@ -33930,7 +33930,7 @@ function menu() {
     const d = GODS[k], own = p.gods.includes(k);
     return `<button class="card ${G.god === k ? "on" : ""} ${own ? "" : "lock"}" data-g="${k}"><img src="${powerIcon(d.powers[0])}" alt=""><b>${d.name}</b><i>${d.title}</i><small>${own ? d.powers.map((x) => POWERS[x].name).join(" \xB7 ") : "\u{1F512} " + d.gems + " gems"}</small></button>`;
   };
-  $("menu").innerHTML = `<img class="title" src="assets/art/mythfall_title.jpg" alt="Mythfall">
+  $("menu").innerHTML = `<img class="title" src="assets/art/mythfall_title.jpg?v=2" alt="Mythfall">
   <div class="pill">${lg.name} league \xB7 ${p.trophies} trophies \xB7 \u{1F48E} ${p.gems} \xB7 Level ${p.level}${p.streak > 1 ? " \xB7 " + p.streak + " win streak" : ""}</div>
   <h3>Your champion</h3><div class="cards">${Object.keys(CHAMPS).map(champCard).join("")}</div>
   <h3>Your god</h3><div class="cards">${Object.keys(GODS).map(godCard).join("")}</div>

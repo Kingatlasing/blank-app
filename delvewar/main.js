@@ -35315,7 +35315,7 @@ var camUI = cameraBar($("hud"), VIEWS, CAM, () => G.view.applyQuality());
 var onResize = () => G.view.resize();
 window.addEventListener("resize", onResize);
 onResize();
-$("menu").innerHTML = '<img class="title" src="assets/art/delvewar_title.jpg" alt="Delvewar"><div class="tag" id="loadTxt">Loading monsters and dungeon pieces\u2026 0%</div>';
+$("menu").innerHTML = '<img class="title" src="assets/art/delvewar_title.jpg?v=2" alt="Delvewar"><div class="tag" id="loadTxt">Loading monsters and dungeon pieces\u2026 0%</div>';
 loadAll((f) => {
   const el = $("loadTxt");
   if (el) el.textContent = "Loading monsters and dungeon pieces\u2026 " + Math.round(f * 100) + "%";
@@ -35340,7 +35340,7 @@ function showMenu() {
   const P = G.prof;
   const lg = league(P.trophies);
   $("menu").innerHTML = `
-    <img class="title" src="assets/art/delvewar_title.jpg" alt="Delvewar">
+    <img class="title" src="assets/art/delvewar_title.jpg?v=2" alt="Delvewar">
     <div class="tag">Dig a dungeon, trap it, raise monsters, then raid your rival while they raid you. Three stars for a total wipe.</div>
     <div class="pill">${lg.name} league \xB7 ${P.trophies} trophies \xB7 ${"\u2605".repeat(Math.min(3, P.streak))} ${P.streak > 1 ? P.streak + " win streak" : ""}</div>
     <div class="seg" id="lvl">${["easy", "normal", "hard"].map((l) => `<button data-l="${l}" class="${G.level === l ? "on" : ""}">${l[0].toUpperCase() + l.slice(1)}</button>`).join("")}</div>

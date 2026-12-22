@@ -19,3 +19,5 @@ No art in this game is drawn in code. Every model and picture comes from these s
 - Gold ore on gold blocks: `crystal_rock` from the CC0 low-poly library in the `@netforge/asset-library-files` package (CC0 1.0), with a stone-grey rock and gold-coloured crystals.
 - Sound effects and battle music in `assets/sfx/`: from the same CC0 library and the SFX Kit by Wyzowl (CC0 1.0, npm package `@fastmotion/sfx`), converted to MP3.
 - Spoken lines use the voice built into your phone or computer (speech synthesis).
+
+- Cover art (delvewar_title.jpg, Dec 22): made with ChatGPT image generation in your ChatGPT account, semi-realistic style.
