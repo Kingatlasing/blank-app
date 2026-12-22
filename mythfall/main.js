@@ -734,9 +734,10 @@ function attempt(W, H, opts) {
     for (let k = 0; k < 12; k++) {
       const x = homes[0].x + R2(17, 30), z = homes[0].z + (r() < 0.5 ? 1 : -1) * R2(16, 26);
       if (z < 8 || z > H - 8) continue;
-      const rad = R2(3.6, 4.8);
+      const rad = R2(4.6, 6);
       dig(x, z, rad);
-      dig(x + R2(-3, 3), z + R2(-2, 2), rad * 0.75);
+      dig(x + R2(-3, 3), z + R2(-2, 2), rad * 0.8);
+      dig(x + R2(-4, 4), z + R2(-3, 3), rad * 0.6);
       homeLakes.push([x, z]);
       break;
     }
@@ -903,10 +904,10 @@ var UNITS = {
   axeman: { name: "Axeman", model: "worker", weapon: "axe", h: 1.25, hp: 140, atk: 16, rate: 1, range: 1.1, speed: 4.2, armor: 1, cost: { food: 60, gold: 30 }, age: 1, pop: 1, cls: "raider", blurb: "Fast raider. Strong against Slingers and villagers." },
   hero: { name: "Hero", model: "adventurer", weapon: "greatsword", h: 1.3, hp: 450, atk: 30, rate: 1, range: 1.3, speed: 3.6, armor: 4, cost: { food: 150, gold: 150 }, age: 2, pop: 2, cls: "hero", max: 3, blurb: "A legend in the making. Deals huge damage to myth units." },
   // ships, built at a Dock (Quaternius Ship Pack models). They only move on water.
-  fishboat: { name: "Fishing Boat", model: "ship_Boat", h: 0.9, hp: 160, atk: 0, rate: 1, range: 1, speed: 3.6, armor: 0, cost: { wood: 50 }, age: 1, pop: 1, cls: "ship", naval: true, fisher: true, blurb: "Catches fish from schools in the water and brings the food back to your Dock." },
-  transport: { name: "Transport Ship", model: "ship_BoatWSail", h: 2.6, hp: 420, atk: 0, rate: 1, range: 1, speed: 4.2, armor: 1, cost: { wood: 100 }, age: 1, pop: 1, cls: "ship", naval: true, carry: 10, blurb: "Carries up to 10 troops or villagers across water. Load them, sail, then unload." },
-  galley: { name: "War Galley", model: "ship_Vikingboat", h: 2.4, hp: 520, atk: 13, rate: 1.2, range: 8, speed: 3.8, armor: 2, cost: { wood: 140, gold: 40 }, age: 1, pop: 2, cls: "ship", naval: true, ranged: "arrow", blurb: "Archers on deck shoot ships, troops and buildings near the water." },
-  siegeship: { name: "Siege Ship", model: "ship_Sailship", h: 3.4, hp: 900, atk: 34, rate: 2.6, range: 10, speed: 3, armor: 3, cost: { wood: 220, gold: 140 }, age: 2, pop: 3, cls: "ship", naval: true, ranged: "stone", siege: 3, blurb: "Throws heavy stones far. Wrecks buildings near the shore." },
+  fishboat: { name: "Fishing Boat", model: "ship_Boat", h: 0.5, hp: 160, atk: 0, rate: 1, range: 1, speed: 3.6, armor: 0, cost: { wood: 50 }, age: 1, pop: 1, cls: "ship", naval: true, fisher: true, blurb: "Catches fish from schools in the water and brings the food back to your Dock." },
+  transport: { name: "Transport Ship", model: "ship_BoatWSail", h: 1.9, hp: 420, atk: 0, rate: 1, range: 1, speed: 4.2, armor: 1, cost: { wood: 100 }, age: 1, pop: 1, cls: "ship", naval: true, carry: 10, blurb: "Carries up to 10 troops or villagers across water. Load them, sail, then unload." },
+  galley: { name: "War Galley", model: "ship_Vikingboat", h: 2, hp: 520, atk: 13, rate: 1.2, range: 8, speed: 3.8, armor: 2, cost: { wood: 140, gold: 40 }, age: 1, pop: 2, cls: "ship", naval: true, ranged: "arrow", blurb: "Archers on deck shoot ships, troops and buildings near the water." },
+  siegeship: { name: "Siege Ship", model: "ship_Sailship", h: 2.9, hp: 900, atk: 34, rate: 2.6, range: 10, speed: 3, armor: 3, cost: { wood: 220, gold: 140 }, age: 2, pop: 3, cls: "ship", naval: true, ranged: "stone", siege: 3, blurb: "Throws heavy stones far. Wrecks buildings near the shore." },
   // sea monsters, called at a Dock with favor (Quaternius Animated Fish models)
   shark: { name: "Sea Hound", model: "shark", h: 0.9, hp: 380, atk: 26, rate: 1, range: 1.6, speed: 4.6, armor: 1, cost: { food: 80, gold: 80, favor: 15 }, age: 2, pop: 2, cls: "myth", myth: true, naval: true, swim: true, blurb: "A huge shark that hunts ships and fishing boats." },
   leviathan: { name: "Leviathan", model: "whale", h: 2, hp: 1800, atk: 55, rate: 1.6, range: 2.6, speed: 3, armor: 4, cost: { food: 200, gold: 300, favor: 60 }, age: 3, pop: 5, cls: "myth", myth: true, naval: true, swim: true, siege: 2, blurb: "A sea giant that smashes fleets and docks." },
@@ -29349,7 +29350,7 @@ var View = class {
     this.scene.background.set(BIO.sky);
     this.scene.fog.color.set(BIO.sky);
     if (W.wet && W.wet.some((v) => v === 1 || v === 2)) {
-      const wm = new MeshStandardMaterial({ color: BIO.water, transparent: true, opacity: 0.8, roughness: 0.12, metalness: 0.25, depthWrite: false });
+      const wm = new MeshStandardMaterial({ color: BIO.water, transparent: true, opacity: 0.7, roughness: 0.12, metalness: 0.25, depthWrite: false });
       const water = this.water = new Mesh(new PlaneGeometry(W.W + 80, W.H + 80).rotateX(-Math.PI / 2), wm);
       water.position.set(W.W / 2, WATER_Y, W.H / 2);
       water.renderOrder = 1;
@@ -29385,7 +29386,7 @@ var View = class {
     if (grass.length) this.inst(BIO.grass, grass, BIO.grass === "Grass" ? 0.9 : 0.7);
     this.schools = (W.fish || []).map((f, i) => {
       const g = new Group();
-      g.position.set(f.x, WATER_Y - 0.35, f.z);
+      g.position.set(f.x, WATER_Y - 0.12, f.z);
       const fish = [];
       for (let k = 0; k < 4; k++) {
         const s = school();
@@ -29681,7 +29682,7 @@ var View = class {
       o.lx = o.sx;
       o.lz = o.sz;
       o.spd += (mv - o.spd) * Math.min(1, dt * 8);
-      const gy = u.naval ? WATER_Y + (defs[u.kind].swim ? -0.25 : Math.sin(W.time * 1.6 + u.id) * 0.05) : Math.max(W.hAt(o.sx, o.sz), u.flying ? -9 : -0.6);
+      const gy = u.naval ? WATER_Y + (defs[u.kind].swim ? -0.08 : Math.sin(W.time * 1.6 + u.id) * 0.05) : Math.max(W.hAt(o.sx, o.sz), u.flying ? -9 : -0.6);
       o.g.position.set(o.sx, gy + (u.flying ? 1.4 + Math.sin(W.time * 2 + u.id) * 0.15 : 0), o.sz);
       o.ring.position.y = u.flying ? -1.35 : u.naval ? 0.3 : 0.05;
       if (u.naval && !defs[u.kind].swim) {
@@ -30096,7 +30097,7 @@ var View = class {
     if (this.water) this.water.position.y = WATER_Y + Math.sin(W.time * 0.8) * 0.015;
     if (this.schools) for (const s of this.schools) {
       const live = s.f.food > 0;
-      s.g.visible = live && (!this.fog || this.fog.isVis(s.f.x, s.f.z));
+      s.g.visible = live && (!this.fog || this.fog.isExp(s.f.x, s.f.z));
       if (!s.g.visible) continue;
       const near = Math.abs(s.f.x - c.x) + Math.abs(s.f.z - c.z) < c.dist * 1.8;
       for (const f of s.fish) {
@@ -36377,6 +36378,7 @@ function updateHud() {
     const k = b.dataset.k, d = UNITS[k];
     const where = W.trainerFor(G.me, k);
     b.classList.toggle("lock", d.age > T.age || !where);
+    b.style.display = d.naval && !W.builds.some((x) => x.team === G.me && x.kind === "dock" && !x.dead) ? "none" : "";
     b.classList.toggle("poor", !W.canAfford(G.me, d.cost));
     setText(b.querySelector("em"), !where ? "Needs " + (Object.values(BUILDS).find((x) => x.trains?.includes(k))?.name || "") : d.age > T.age ? AGES[d.age - 1].name : "");
   }
