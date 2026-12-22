@@ -33471,7 +33471,7 @@ function daily() {
   modal(`<h2>${got ? "\u{1F381} +" + got + " gems" : "Daily quests"}</h2>${p.daily.quests.map((q) => `<div class="q ${q.done ? "done" : ""}"><b>${q.name}</b><span>${q.n}/${q.goal}</span><small>${q.done ? "Done" : "+40 gems"}</small></div>`).join("")}<p class="small">New quests and a new chest every day.</p>`);
 }
 function help() {
-  modal(`<h2>How to play</h2><p><b>Your town.</b> Tap a villager (or press Q for all of them), then pick a job: \u{1F33E} Farm, \u{1F98C} Hunt, \u{1FAB5} Chop, \u{1FA99} Mine, \u{1F64F} Pray or \u{1F528} Build. The buttons at the bottom left send one more villager to a job. Praying at the temple earns \u2726 favor for god powers and myth units.</p><p><b>Build.</b> Open \u{1F528} Build (or press B), pick a building and tap the ground. Houses give room for troops, Farms give endless food, a Storehouse near trees or a mine saves walking, the Barracks trains Hoplites, Slingers, Axemen and Heroes, and the Mage Hall and Beast Den call myth units and the Titan.</p><p><b>Exploring.</b> The map starts dark except around your town. Your units uncover ground as they walk, and ground you explored stays dim when nobody is near. Train a \u{1F3C3} Scout at your temple: it runs off and explores by itself. Press \u{1F3C3} Scout, then tap the map or minimap to send your scouts somewhere.</p><p><b>Camera.</b> Zoom with \uFF0B and \uFF0D (or the + and - keys, the mouse wheel, or a pinch on your phone). \u{1F512} Hero keeps the camera on your champion. Press C (or the \u{1F512} button) for \u{1F5FA} Free camera: move it with WASD, the stick, or by dragging the map, and tap the minimap to jump there. Press C again to go back to your champion.</p><p><b>The bell.</b> Press \u{1F514} (or H) when raiders come: villagers run inside and your buildings shoot harder. Press it again to send them back to work.</p><p><b>Your hero.</b> Move with WASD or the stick, attack with the mouse or \u2694, dash with Shift or \u27A4, special with E or \u2738. Your army follows you, or switch to Attack or Defend.</p><p><b>Who beats whom:</b> Slingers beat Hoplites, Hoplites beat Axemen, Axemen beat Slingers. Heroes crush myth units, and myth units crush soldiers.</p><p><b>God powers:</b> pick one (1, 2, 3) then tap the ground. <b>Camera:</b> Z and X turn it, V changes the view, the wheel zooms.</p>`);
+  modal(`<h2>How to play</h2><p><b>Your town.</b> Tap a villager (or press Q for all of them), then pick a job: \u{1F33E} Farm, \u{1F98C} Hunt, \u{1FAB5} Chop, \u{1FA99} Mine, \u{1F64F} Pray or \u{1F528} Build. The buttons at the bottom left send one more villager to a job. Praying at the temple earns \u2726 favor for god powers and myth units.</p><p><b>Build.</b> Open \u{1F528} Build (or press B), pick a building and tap the ground. Houses give room for troops, Farms give endless food, a Storehouse near trees or a mine saves walking, the Barracks trains Hoplites, Slingers, Axemen and Heroes, and the Mage Hall and Beast Den call myth units and the Titan.</p><p><b>Exploring.</b> The map starts dark except around your town. Your units uncover ground as they walk, and ground you explored stays dim when nobody is near. Train a \u{1F3C3} Scout at your temple: it runs off and explores by itself. Press \u{1F3C3} Scout, then tap the map or minimap to send your scouts somewhere.</p><p><b>Building.</b> You can only place buildings on ground you have uncovered. The outline turns red over hidden ground.</p><p><b>Camera.</b> Zoom with \uFF0B and \uFF0D (or the + and - keys, the mouse wheel, or a pinch on your phone). \u{1F512} Hero keeps the camera on your champion. Press C (or the \u{1F512} button) for \u{1F5FA} Free camera: move it with WASD, the stick, or by dragging the map, and tap the minimap to jump there. Press C again to go back to your champion.</p><p><b>The bell.</b> Press \u{1F514} (or H) when raiders come: villagers run inside and your buildings shoot harder. Press it again to send them back to work.</p><p><b>Your hero.</b> Move with WASD or the stick, attack with the mouse or \u2694, dash with Shift or \u27A4, special with E or \u2738. Your army follows you, or switch to Attack or Defend.</p><p><b>Who beats whom:</b> Slingers beat Hoplites, Hoplites beat Axemen, Axemen beat Slingers. Heroes crush myth units, and myth units crush soldiers.</p><p><b>God powers:</b> pick one (1, 2, 3) then tap the ground. <b>Camera:</b> Z and X turn it, V changes the view, the wheel zooms.</p>`);
 }
 function modal(html) {
   $("modal").innerHTML = `<div class="box">${html}<button class="btn" id="mClose">Close</button></div>`;
@@ -33749,7 +33749,22 @@ function stopPlacing() {
   view.ghost(null);
   $("placeBar").classList.add("hidden");
 }
+function hidden(kind, x, z) {
+  const F = view.fog;
+  if (!F) return false;
+  const r = BUILDS[kind].r;
+  for (let i = 0; i <= 8; i++) {
+    const a = i * Math.PI / 4, rr = i === 8 ? 0 : r;
+    if (!F.isExp(x + Math.cos(a) * rr, z + Math.sin(a) * rr)) return true;
+  }
+  return false;
+}
 function tryPlace(x, z) {
+  if (hidden(G.placing, x, z)) {
+    toast("You can only build on ground you have uncovered. Explore there first.");
+    sfx("hit");
+    return false;
+  }
   const err = act("placeBuild", G.placing, x, z);
   if (err) {
     toast(err);
@@ -34110,7 +34125,7 @@ function updateHud() {
   const W = G.W, T = W.teams[G.me], E = W.teams[1 - G.me];
   if (G.placing) {
     const a = G.ghostAt;
-    if (a) view.ghost(G.placing, a.x, a.z, !W.spotOk(G.me, G.placing, a.x, a.z));
+    if (a) view.ghost(G.placing, a.x, a.z, !W.spotOk(G.me, G.placing, a.x, a.z) && !hidden(G.placing, a.x, a.z));
     else view.ghost(null);
   }
   G.hudT = (G.hudT || 0) - 1;
