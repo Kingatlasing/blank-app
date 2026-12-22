@@ -92,7 +92,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .chip img{width:38px;height:38px;display:block;margin:0 auto 2px}
 .tool img{width:30px;height:30px;display:block;margin:0 auto}
 @media (max-width:700px){#score{top:calc(env(safe-area-inset-top) + 54px)}#camBar{top:calc(env(safe-area-inset-top) + 122px)}#camBar button{padding:4px 6px;font-size:11px}#feed{width:48vw}}
-@media (max-height:500px){#feed{top:calc(env(safe-area-inset-top) + 100px);width:min(300px,40vw)}#feed div{font-size:11px;padding:3px 6px}#mini{transform:scale(.8);transform-origin:100% 100%}}
+@media (max-height:500px){#feed{top:calc(env(safe-area-inset-top) + 118px);width:min(300px,40vw)}#feed div{font-size:11px;padding:3px 6px}#mini{transform:scale(.8);transform-origin:100% 100%}}
 </style>
 </head>
 <body>
@@ -117,6 +117,6 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 <div id="modal" class="modal hidden"></div>
 <div id="err" style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#400;color:#fff;font:12px monospace;white-space:pre-wrap;display:none;padding:6px;max-height:40vh;overflow:auto"></div>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent+=(e.message||e)+' @'+(e.lineno||'')+':'+(e.colno||'')+'\n'});window.addEventListener('unhandledrejection',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent+='promise: '+(e.reason&&e.reason.stack||e.reason)+'\n'});</script>
-<script type="module" src="./main.js?v=1222c"></script>
+<script type="module" src="./main.js?v=1222d"></script>
 </body>
 </html>
