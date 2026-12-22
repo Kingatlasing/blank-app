@@ -36141,8 +36141,8 @@ function updateHud(dt) {
   const cr = W.creatures(tm).length;
   $("res").innerHTML = `<div class="pill">\u{1F4B0} ${W.goldOf(tm)} <span style="color:var(--dim);font-size:11px">/ ${W.goldCap(tm)}</span></div><div class="pill">\u{1F52E} ${Math.floor(T.mana)}</div><div class="pill">\u{1F479} ${cr} \xB7 imps ${imps2}</div>`;
   if (G.mode === "match") {
-    $("phase").innerHTML = `${PHASE_NAMES[W.phase] || W.phase} ${fmt(W.phaseLeft)}<small>${G.ranked ? `Ranked game ${G.series.game} \xB7 ${G.series.wins[0]}-${G.series.wins[1]}` : "Round " + (W.phaseIdx + 1) + " of 4"}</small>`;
-    $("ready").classList.toggle("hidden", !(W.phase === "build" || W.phase === "rebuild"));
+    $("phase").innerHTML = G.les && !LESSONS[G.les.i].match ? `Lesson ${G.les.i + 1}<small>${LESSONS[G.les.i].name}</small>` : `${PHASE_NAMES[W.phase] || W.phase} ${fmt(W.phaseLeft)}<small>${G.ranked ? `Ranked game ${G.series.game} \xB7 ${G.series.wins[0]}-${G.series.wins[1]}` : "Round " + (W.phaseIdx + 1) + " of 4"}</small>`;
+    $("ready").classList.toggle("hidden", !(W.phase === "build" || W.phase === "rebuild") || !!(G.les && !LESSONS[G.les.i].match));
     const st = (a) => "\u2605".repeat(W.stars(a)) + "\u2606".repeat(3 - W.stars(a));
     const op = 1 - tm;
     $("score").innerHTML = `<div class="sr"><span style="color:var(--blue)">You</span><span class="stars">${st(tm)}</span></div><div class="sr"><span>${Math.round(W.destruction(op) * 100)}% wrecked</span><span>\u{1F4B0}${Math.round(T.stats.stolen)} \u2620${T.stats.kills}</span></div><div class="sr" style="margin-top:3px"><span style="color:var(--red)">Rival</span><span class="stars">${st(op)}</span></div><div class="sr"><span>${Math.round(W.destruction(tm) * 100)}% wrecked</span><span>\u{1F4B0}${Math.round(W.teams[op].stats.stolen)} \u2620${W.teams[op].stats.kills}</span></div>`;
