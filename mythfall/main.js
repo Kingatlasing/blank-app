@@ -648,6 +648,7 @@ var MAP = { W: 120, H: 72 };
 var UNITS = {
   // people: villagers and human soldiers (Quaternius human models; weapons are the pack's own sword, greatsword and axe models)
   gatherer: { name: "Villager", model: "worker", h: 1, hp: 60, atk: 4, rate: 1.2, range: 0.9, speed: 3.2, armor: 0, cost: { food: 50 }, age: 1, pop: 1, cls: "villager", blurb: "Farms, hunts, chops wood, mines gold, prays for favor and builds." },
+  scout: { name: "Scout", model: "rogue", h: 1.1, hp: 80, atk: 5, rate: 1, range: 1, speed: 4.6, armor: 0, sight: 20, cost: { food: 60 }, age: 1, pop: 1, cls: "scout", blurb: "Runs across the map by itself and uncovers hidden ground." },
   hoplite: { name: "Hoplite", model: "adventurer", weapon: "sword", h: 1.15, hp: 170, atk: 13, rate: 1.1, range: 1.1, speed: 3.2, armor: 3, cost: { food: 50, gold: 40 }, age: 1, pop: 1, cls: "inf", blurb: "Shield-line infantry. Strong against Axemen." },
   slinger: { name: "Slinger", model: "hooded_adventurer", h: 1.1, hp: 90, atk: 11, rate: 1.3, range: 6, speed: 3.3, armor: 0, cost: { food: 40, wood: 40 }, age: 1, pop: 1, cls: "ranged", ranged: "stone", blurb: "Throws stones from range. Strong against Hoplites." },
   axeman: { name: "Axeman", model: "worker", weapon: "axe", h: 1.25, hp: 140, atk: 16, rate: 1, range: 1.1, speed: 4.2, armor: 1, cost: { food: 60, gold: 30 }, age: 1, pop: 1, cls: "raider", blurb: "Fast raider. Strong against Slingers and villagers." },
@@ -660,9 +661,9 @@ var UNITS = {
   whelp: { name: "Dragon Whelp", model: "dragon_whelp", h: 1.3, hp: 260, atk: 20, rate: 1, range: 4, speed: 4.2, armor: 1, cost: { food: 60, gold: 120, favor: 30 }, age: 2, pop: 2, flying: true, ranged: "fire", cls: "myth", blurb: "Myth flyer. Breathes fire." },
   dragon: { name: "Titan Dragon", model: "dragon", h: 3.2, hp: 3200, atk: 80, rate: 1.6, range: 5, speed: 3, armor: 6, cost: { food: 300, gold: 500, favor: 150 }, age: 3, pop: 8, flying: true, ranged: "fire", cls: "titan", max: 1, siege: 2, blurb: "The Titan. One at a time. Burns everything." }
 };
-var TRAIN_ORDER = ["gatherer", "hoplite", "slinger", "axeman", "hero", "sorcerer", "sprite", "minotaur", "giant", "whelp", "dragon"];
+var TRAIN_ORDER = ["gatherer", "scout", "hoplite", "slinger", "axeman", "hero", "sorcerer", "sprite", "minotaur", "giant", "whelp", "dragon"];
 var BUILDS = {
-  temple: { name: "Temple", hp: 5e3, r: 3.2, trains: ["gatherer"], drop: true, shoots: 30, garrison: 15 },
+  temple: { name: "Temple", hp: 5e3, r: 3.2, trains: ["gatherer", "scout"], drop: true, shoots: 30, garrison: 15 },
   house: { name: "House", hp: 500, r: 1.7, cost: { wood: 60 }, time: 12, age: 1, pop: 5, max: 12, blurb: "Room for 5 more troops." },
   farm: { name: "Farm", hp: 300, r: 2, cost: { wood: 70 }, time: 12, age: 1, farm: true, blurb: "Endless food for one villager." },
   store: { name: "Storehouse", hp: 700, r: 1.7, cost: { wood: 80 }, time: 15, age: 1, drop: true, garrison: 5, blurb: "Villagers drop gold, wood and food here. Build it near trees or a mine." },
@@ -1490,6 +1491,7 @@ var World = class {
   armyStep(u, dt, isChampAI = false) {
     const T = this.teams[u.team];
     const d = this.statsOf(u.kind);
+    if (d.cls === "scout" && !isChampAI) return this.scoutStep(u, T, dt);
     if (u.charge) {
       const e = this.enemiesNear(u, 3);
       if (e) return this.attack(u, e, dt);
@@ -1520,6 +1522,50 @@ var World = class {
     const h = T.home;
     const idx = u.id % 10;
     this.moveTo(u, h.x + (u.team ? -6 : 6) + idx % 3 * 1.2, h.z - 4 + Math.floor(idx / 3) * 1.6, dt, 0.6);
+  }
+  // scouts run across the map on their own, visiting places nobody has looked at yet; a spot you send them to comes first
+  scoutGoal(t, x, z) {
+    const T = this.teams[t];
+    if (!this.units.some((u) => !u.dead && u.team === t && u.kind === "scout")) return "Train a Scout at your temple first.";
+    T.scoutTo = { x: Math.max(2, Math.min(this.W - 2, x)), z: Math.max(2, Math.min(this.H - 2, z)) };
+    for (const u of this.units) if (u.team === t && u.kind === "scout") u.wp = null;
+    return null;
+  }
+  scoutStep(u, T, dt) {
+    const foe = this.enemiesNear(u, 4.5);
+    if (foe && u.hp < u.maxhp * 0.6) {
+      const a = Math.atan2(u.z - foe.z, u.x - foe.x);
+      this.moveTo(u, u.x + Math.cos(a) * 6, u.z + Math.sin(a) * 6, dt, 0.5);
+      return;
+    }
+    if (foe && foe.kind === "scout") return this.attack(u, foe, dt);
+    const C = 12, nx = Math.ceil(this.W / C), nz = Math.ceil(this.H / C);
+    T.seenCells || (T.seenCells = new Array(nx * nz).fill(0));
+    const ci = Math.min(nx - 1, Math.floor(u.x / C)) + Math.min(nz - 1, Math.floor(u.z / C)) * nx;
+    T.seenCells[ci] = 1;
+    if (T.scoutTo) {
+      if (this.moveTo(u, T.scoutTo.x, T.scoutTo.z, dt, 2)) T.scoutTo = null;
+      return;
+    }
+    if (!u.wp || T.seenCells[u.wp.i]) {
+      let best = null, bd = Infinity;
+      for (let i = 0; i < nx * nz; i++) {
+        if (T.seenCells[i]) continue;
+        const x = (i % nx + 0.5) * C, z = (Math.floor(i / nx) + 0.5) * C;
+        const e = this.teams[1 - u.team].temple;
+        const dd = Math.hypot(x - u.x, z - u.z) + (Math.hypot(x - e.x, z - e.z) < 14 ? 40 : 0) + (i * 7 + u.id) % 5;
+        if (dd < bd) {
+          bd = dd;
+          best = { i, x, z };
+        }
+      }
+      if (!best) {
+        T.seenCells.fill(0);
+        return;
+      }
+      u.wp = best;
+    }
+    if (this.moveTo(u, u.wp.x, u.wp.z, dt, 3)) T.seenCells[u.wp.i] = 1;
   }
   preyStep(u, dt) {
     if (u.hitT > 0 || u.fleeT > 0) {
@@ -1836,6 +1882,7 @@ var AI = class {
     const has2 = (k, done) => W.builds.filter((b) => b.team === t && !b.dead && b.kind === k && (!done || b.done)).length;
     const home = T.home;
     const wantVill = 12 + T.age * 4;
+    if (gath >= 6 && !W.units.some((u) => u.team === t && u.kind === "scout" && !u.dead) && !T.temple.queue.includes("scout") && W.canAfford(t, UNITS.scout.cost)) W.train(t, "scout");
     if (gath < wantVill && T.temple.queue.length < (gath < 6 ? 3 : 2) && W.pop(t) < W.popCap(t)) W.train(t, "gatherer");
     const plan = [];
     if (W.popCap(t) - W.pop(t) <= 3 && W.popCap(t) < AGES[T.age - 1].pop && !W.builds.some((b) => b.team === t && b.kind === "house" && !b.done && !b.dead)) plan.push("house");
@@ -27442,6 +27489,40 @@ function parallelTraverse(a, b, callback) {
   }
 }
 
+// src/anim.js
+var CLIPS = {
+  idle: [/^Idle_Sword$/, /^Idle$/, /^Man_Idle$/, /^Flying_Idle$/, /^Flying$/, /^Dragon_Flying$/],
+  move: [/^Walk$/, /^Man_Walk$/, /^Fast_Flying$/, /^Flying$/, /^Dragon_Flying$/],
+  run: [/^Run$/, /^Man_Run$/, /^Gallop$/, /^Fast_Flying$/, /^Walk$/, /^Flying$/],
+  attack: [/^Dagger_Attack$/, /^Punch$/, /^Punch_Right$/, /^Man_Punch$/, /^Headbutt$/, /^Bite_Front$/, /^Attack_Headbutt$/, /^Attack$/],
+  weapon: [/^Sword_Slash$/, /^Man_SwordSlash$/, /^Weapon$/, /^Headbutt$/, /^Bite_Front$/, /^Punch$/],
+  shoot: [/^Punch_Right$/, /^Gun_Shoot$/, /^Idle_Gun_Shoot$/, /^Weapon$/, /^Punch$/],
+  hit: [/HitReact/, /HitRecieve$/, /^RecieveHit$/, /^Idle_HitReact_Left$/],
+  die: [/Death$/],
+  work: [/^Interact$/, /^Man_SwordSlash$/, /^Man_Punch$/, /^Punch$/, /^Bite_InPlace$/, /^Headbutt$/, /^Eating$/],
+  pray: [/^Man_Clapping$/, /^Wave$/, /^Yes$/, /^Interact$/],
+  cheer: [/^Yes$/, /Dance$/, /^Wave$/, /^Man_Clapping$/]
+};
+var bare = (n) => n.replace(/^.*\|/, "");
+var WEAPON = /* @__PURE__ */ new Set(["ninja_brute", "orc_brute", "demon", "mushroom_king", "demon_blue"]);
+function pickClips(animations, d) {
+  const find = (list) => {
+    for (const re of list) {
+      const c = animations.find((a) => re.test(bare(a.name)));
+      if (c) return c;
+    }
+    return null;
+  };
+  const armed = d.weapon || WEAPON.has(d.model);
+  const out = {};
+  const flyer = animations.some((a) => /Flying_Idle$/.test(a.name));
+  for (const k of Object.keys(CLIPS)) {
+    const c = find(k === "attack" && flyer ? [/^Headbutt$/, /^Punch$/] : k === "attack" ? d.ranged && d.model === "hooded_adventurer" ? CLIPS.shoot : armed ? CLIPS.weapon : CLIPS.attack : k === "idle" && !armed ? CLIPS.idle.slice(1) : CLIPS[k]);
+    if (c) out[k] = c;
+  }
+  return out;
+}
+
 // src/assets.js
 var loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
@@ -27467,7 +27548,7 @@ async function loadAll(onProgress) {
   const files = [...new Set(Object.values(defs).map((d) => d.model))];
   const weapons = [...new Set(Object.values(defs).map((d) => d.weapon).filter(Boolean))];
   let done = 0;
-  const total = files.length + weapons.length + 3;
+  const total = files.length + weapons.length + 6;
   const tick = () => onProgress && onProgress(++done / total);
   const [leaf, bark] = await Promise.all([texLoad("assets/models/Leaf_Texture.png"), texLoad("assets/models/Bark_Texture.jpg")]);
   for (const t of [leaf, bark]) {
@@ -27486,6 +27567,17 @@ async function loadAll(onProgress) {
       const sz = b.getSize(new Vector3());
       g.userData.len = Math.max(sz.x, sz.y, sz.z);
       cache.set("w:" + f, g);
+      tick();
+    })),
+    // spell and missile pieces: a crystal (magic), a small rock (sling stones and tower shots) and a meteor (fire)
+    ...[["crystal", "Crystal"], ["rock_small", "Rock"], ["meteor", "Meteor"]].map(([f, n]) => loadOne(`assets/models/${f}.glb`).then((g) => {
+      const b = new Box3().setFromObject(g.scene);
+      const c = b.getCenter(new Vector3());
+      g.scene.position.sub(c);
+      const w = new Group();
+      w.add(g.scene);
+      w.name = n;
+      kit[n] = w;
       tick();
     })),
     ...["ruins_kit", "dungeon_kit", "medieval_kit"].map((k) => loadOne(`assets/models/${k}.glb`).then((g) => {
@@ -27529,21 +27621,6 @@ function prep(g) {
   m.stopAllAction();
   m.uncacheRoot(g.scene);
 }
-var CLIPS = {
-  idle: [/^Idle_Sword$/, /^Idle$/, /^Man_Idle$/, /^Flying_Idle$/, /^Flying$/, /^Dragon_Flying$/],
-  move: [/^Walk$/, /^Man_Walk$/, /^Fast_Flying$/, /^Flying$/, /^Dragon_Flying$/],
-  run: [/^Run$/, /^Man_Run$/, /^Gallop$/, /^Fast_Flying$/, /^Walk$/, /^Flying$/],
-  attack: [/^Punch$/, /^Punch_Right$/, /^Man_Punch$/, /^Headbutt$/, /^Bite_Front$/, /^Attack_Headbutt$/, /^Attack$/],
-  weapon: [/^Sword_Slash$/, /^Man_SwordSlash$/, /^Weapon$/, /^Headbutt$/, /^Bite_Front$/, /^Punch$/],
-  shoot: [/^Gun_Shoot$/, /^Idle_Gun_Shoot$/, /^Weapon$/, /^Punch$/],
-  hit: [/HitReact/, /HitRecieve$/, /^RecieveHit$/, /^Idle_HitReact_Left$/],
-  die: [/Death$/],
-  work: [/^Interact$/, /^Man_SwordSlash$/, /^Man_Punch$/, /^Punch$/, /^Bite_InPlace$/, /^Headbutt$/, /^Eating$/],
-  pray: [/^Man_Clapping$/, /^Wave$/, /^Yes$/, /^Interact$/],
-  cheer: [/^Yes$/, /Dance$/, /^Wave$/, /^Man_Clapping$/]
-};
-var bare = (n) => n.replace(/^.*\|/, "");
-var WEAPON = /* @__PURE__ */ new Set(["ninja_brute", "orc_brute", "demon", "mushroom_king", "demon_blue"]);
 var Puppet = class {
   constructor(kind) {
     const d = defs[kind];
@@ -27557,18 +27634,8 @@ var Puppet = class {
     this.height = d.h;
     this.mixer = new AnimationMixer(this.model);
     this.actions = {};
-    const find = (list) => {
-      for (const re of list) {
-        const c = g.animations.find((a) => re.test(bare(a.name)));
-        if (c) return c;
-      }
-      return null;
-    };
-    const armed = d.weapon || WEAPON.has(d.model);
-    for (const k of Object.keys(CLIPS)) {
-      const c = find(k === "attack" ? d.ranged && d.model === "hooded_adventurer" ? CLIPS.shoot : armed ? CLIPS.weapon : CLIPS.attack : k === "idle" && !armed ? CLIPS.idle.slice(1) : CLIPS[k]);
-      if (c) this.actions[k] = this.mixer.clipAction(c);
-    }
+    const picked = pickClips(g.animations, d);
+    for (const k in picked) this.actions[k] = this.mixer.clipAction(picked[k]);
     if (d.weapon) {
       let hand = null;
       this.model.traverse((o) => {
@@ -27622,7 +27689,7 @@ var Puppet = class {
     }
     if (state === "move" || state === "run") {
       const a = this.actions[state] || this.actions.move;
-      if (a) a.timeScale = MathUtils.clamp(speed, 0.6, 1.8);
+      if (a) a.timeScale = MathUtils.clamp(speed, 0.5, 3.2);
     }
     this.set(state);
     this.mixer.update(dt);
@@ -27819,6 +27886,114 @@ var NODE_PARTS = {
   berries: [P("Bush_Large", 0, 0, 0, 0, 1), P("Bush_Round", 1.4, 0, 0.6, 1, 1), P("Bush_Round", -1.3, 0, 0.8, 2, 0.9), P("Bush_Round", 0.3, 0, -1.4, 3, 1), P("Bush_Round", -0.9, 0, -1, 4, 0.8)]
 };
 
+// src/animspeed.js
+var NATURAL = { "gatherer": { "move": 0.88, "run": 1.48 }, "scout": { "move": 0.67, "run": 1.19 }, "hoplite": { "move": 0.83, "run": 1.61 }, "slinger": { "move": 0.63, "run": 1.24 }, "axeman": { "move": 1.1, "run": 1.84 }, "hero": { "move": 0.94, "run": 1.82 }, "minotaur": { "move": 1.13, "run": 1.71 }, "giant": { "move": 1.56, "run": 2.35 }, "dino": { "move": 0.93, "run": 1.4 }, "aric": { "move": 1.13, "run": 2.18 }, "brenna": { "move": 0.89, "run": 1.75 }, "doran": { "move": 1.16, "run": 2.24 } };
+
+// src/fog.js
+var M = 40;
+var FOW = { fowTex: { value: null }, fowRect: { value: new Vector4(0, 0, 1, 1) }, fowOn: { value: 0 } };
+var patched = /* @__PURE__ */ new WeakSet();
+function fogMaterial(m) {
+  if (!m || patched.has(m) || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial)) return;
+  patched.add(m);
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    prev && prev.call(m, sh, r);
+    Object.assign(sh.uniforms, FOW);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vFowW;").replace("#include <project_vertex>", "#include <project_vertex>\n{ vec4 fp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nfp = instanceMatrix * fp;\n#endif\nvFowW = (modelMatrix * fp).xz; }");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vFowW; uniform sampler2D fowTex; uniform vec4 fowRect; uniform float fowOn;").replace("#include <dithering_fragment>", "if (fowOn > 0.5) { float fw = texture2D(fowTex, (vFowW - fowRect.xy) / fowRect.zw).a; gl_FragColor.rgb *= 1.0 - fw * 0.93; }\n#include <dithering_fragment>");
+  };
+  const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => "";
+  m.customProgramCacheKey = () => key() + "|fow";
+  m.needsUpdate = true;
+}
+function fogScene(root) {
+  root.traverse((o) => {
+    if (o.isMesh) for (const m of [].concat(o.material)) fogMaterial(m);
+  });
+}
+var Fog2 = class {
+  constructor(W, team) {
+    this.W = W;
+    this.team = team;
+    this.gw = W.W + M * 2;
+    this.gh = W.H + M * 2;
+    this.vis = new Uint8Array(this.gw * this.gh);
+    this.exp = new Uint8Array(this.gw * this.gh);
+    this.alpha = new Float32Array(this.gw * this.gh).fill(255);
+    this.data = new Uint8Array(this.gw * this.gh * 4);
+    this.tex = new DataTexture(this.data, this.gw, this.gh, RGBAFormat);
+    this.tex.magFilter = this.tex.minFilter = LinearFilter;
+    this.tex.flipY = false;
+    for (let i = 0; i < this.gw * this.gh; i++) this.data[i * 4 + 3] = 255;
+    FOW.fowTex.value = this.tex;
+    FOW.fowRect.value.set(-M, -M, this.gw, this.gh);
+    FOW.fowOn.value = 1;
+    const h = W.teams[team].home;
+    this.stamp(h.x, h.z, 16, true);
+    this.t = 0;
+    this.update(0, true);
+  }
+  off() {
+    FOW.fowOn.value = 0;
+  }
+  idx(x, z) {
+    const i = Math.floor(x) + M, j = Math.floor(z) + M;
+    return i < 0 || j < 0 || i >= this.gw || j >= this.gh ? -1 : i + j * this.gw;
+  }
+  isVis(x, z) {
+    const i = this.idx(x, z);
+    return i >= 0 && this.vis[i] === 1;
+  }
+  isExp(x, z) {
+    const i = this.idx(x, z);
+    return i >= 0 && this.exp[i] === 1;
+  }
+  stamp(x, z, r, expOnly = false) {
+    const r2 = r * r;
+    for (let j = Math.max(0, Math.floor(z - r) + M); j <= Math.min(this.gh - 1, Math.ceil(z + r) + M); j++) for (let i = Math.max(0, Math.floor(x - r) + M); i <= Math.min(this.gw - 1, Math.ceil(x + r) + M); i++) {
+      const dx = i - M + 0.5 - x, dz = j - M + 0.5 - z;
+      if (dx * dx + dz * dz > r2) continue;
+      const k = i + j * this.gw;
+      this.exp[k] = 1;
+      if (!expOnly) this.vis[k] = 1;
+    }
+  }
+  sight(u) {
+    const d = defs[u.kind] || {};
+    return d.sight || (u.champ ? 13 : d.cls === "villager" ? 8 : d.cls === "titan" ? 14 : 10);
+  }
+  update(dt, force = false) {
+    this.t -= dt;
+    if (this.t > 0 && !force) return;
+    this.t = 0.2;
+    const W = this.W, me = this.team;
+    this.vis.fill(0);
+    for (const u of W.units) if (!u.dead && u.team === me && !u.inside) this.stamp(u.x, u.z, this.sight(u));
+    for (const b of W.builds) if (!b.dead && b.team === me) this.stamp(b.x, b.z, !b.done ? 6 : b.kind === "temple" ? 16 : b.kind === "tower" ? 18 : (BUILDS[b.kind]?.r || 2) + 7);
+    for (const s of W.shrines) if (s.own === me) this.stamp(s.x, s.z, 7);
+    this.dirty = true;
+  }
+  // ease the overlay toward what you can see, so the edge of the fog moves smoothly
+  draw(dt) {
+    const k = Math.min(1, dt * 6), a = this.alpha, d = this.data;
+    let changed = false;
+    for (let i = 0; i < a.length; i++) {
+      const want = this.vis[i] ? 0 : this.exp[i] ? 150 : 255;
+      if (a[i] !== want) {
+        a[i] += (want - a[i]) * k;
+        if (Math.abs(a[i] - want) < 2) a[i] = want;
+        changed = true;
+        d[i * 4 + 3] = a[i] | 0;
+      }
+    }
+    if (changed || this.dirty) {
+      this.tex.needsUpdate = true;
+      this.dirty = false;
+    }
+  }
+};
+
 // src/render.js
 var TEAMC = [3842303, 16730682, 12303291];
 var lerpAng = (a, b, t) => {
@@ -27899,17 +28074,17 @@ var View = class {
     }
     if (geos.some((g) => !g.attributes.uv)) for (const g of geos) g.deleteAttribute("uv");
     const m = new InstancedMesh(mergeGeometries(geos, true), mats.length > 1 ? mats : mats[0], list.length);
-    const M = new Matrix4(), q = new Quaternion();
+    const M2 = new Matrix4(), q = new Quaternion();
     list.forEach((o, i) => {
       q.setFromAxisAngle(Object3D.DEFAULT_UP, o.r || 0);
       const s = (o.s || 1) * scale;
-      M.compose(new Vector3(o.x, o.y || 0, o.z), q, new Vector3(s, s, s));
-      m.setMatrixAt(i, M);
+      M2.compose(new Vector3(o.x, o.y || 0, o.z), q, new Vector3(s, s, s));
+      m.setMatrixAt(i, M2);
     });
     this.world.add(m);
     return m;
   }
-  setWorld(W, team) {
+  setWorld(W, team, fog = true) {
     if (this.world) this.scene.remove(this.world);
     for (const [, o] of this.units) {
       this.scene.remove(o.g);
@@ -28010,6 +28185,10 @@ var View = class {
     const h = W.teams[team].home;
     this.camT.x = this.camC.x = h.x;
     this.camT.z = this.camC.z = h.z;
+    if (this.fog) this.fog.off();
+    this.fog = fog ? new Fog2(W, team) : null;
+    fogScene(this.scene);
+    this.fogT = 0;
   }
   flag(team) {
     const f = piece("Flag_Wall", 1);
@@ -28056,6 +28235,7 @@ var View = class {
         g.visible = false;
         continue;
       }
+      g.visible = !this.fog || b.team === this.team || this.fog.isExp(b.x, b.z);
       const p = b.done ? 1 : Math.max(0.12, b.prog || 0);
       g.scale.set(1, p, 1);
     }
@@ -28144,7 +28324,7 @@ var View = class {
         o.g.position.set(u.x, 0, u.z);
       }
       seen.add(u.id);
-      o.g.visible = !u.inside;
+      o.g.visible = !u.inside && (!this.fog || u.team === this.team || this.fog.isVis(u.x, u.z));
       if (u.inside) continue;
       const mv = Math.hypot(u.x - o.lx, u.z - o.lz) / Math.max(dt, 1e-3);
       o.lx = u.x;
@@ -28158,7 +28338,11 @@ var View = class {
       else if (u.praying && o.spd < 0.3) st = "pray";
       else if (u.stun > 0.1 || u.root > 0) st = "hit";
       else if (u.kind === "gatherer" && (u.work > 0 || u.building) && o.spd < 0.3 && u.atkAnim > -1) st = "work";
-      else if (o.spd > 0.3) st = o.spd > 3.8 ? "run" : "move";
+      else if (o.spd > 0.3) {
+        const nat = NATURAL[u.kind];
+        st = nat ? o.spd > nat.move * 1.5 ? "run" : "move" : o.spd > 3.8 ? "run" : "move";
+        o.ts = nat ? o.spd / nat[st] : o.spd / 2.5;
+      }
       if (!u.dead && u.atkAnim > 0.2 && !o.af) {
         o.pup.fire("attack");
         o.af = true;
@@ -28172,7 +28356,7 @@ var View = class {
       const far = Math.abs(u.x - this.camC.x) + Math.abs(u.z - this.camC.z) > this.camC.dist * 1.6;
       o.acc = (o.acc || 0) + dt;
       if (!far || u.champ || (o.tick = ((o.tick || 0) + 1) % 4) === 0) {
-        o.pup.update(o.acc, st, o.spd / 2.5);
+        o.pup.update(o.acc, st, o.ts || 1);
         o.acc = 0;
       }
       if (u.dead) {
@@ -28202,12 +28386,65 @@ var View = class {
     }
   }
   // ---- effects: thrown kit models, lightning lines, rings ----
+  // ---- spells and missiles: downloaded crystal, rock and meteor models, glowing in the spell's colour ----
+  glowMat(col) {
+    this.gm || (this.gm = /* @__PURE__ */ new Map());
+    let m = this.gm.get(col);
+    if (!m) {
+      m = new MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.8, roughness: 0.35 });
+      this.gm.set(col, m);
+    }
+    return m;
+  }
+  glow(name, s, col) {
+    const m = piece(name, s);
+    const mat = this.glowMat(col);
+    m.traverse((o) => {
+      if (o.isMesh) {
+        o.material = mat;
+        o.castShadow = false;
+      }
+    });
+    return m;
+  }
+  sparks(x, y, z, col, n, o = {}) {
+    if (this.fog && !this.fog.isVis(x, z)) return;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.28, sp = (o.spread ?? 1.5) * (0.4 + Math.random() * 0.6), rr = (o.r || 0) * Math.sqrt(Math.random());
+      const m = o.plain ? piece(o.model || "Rock", (o.s || 0.5) * (0.6 + Math.random() * 0.8)) : this.glow(o.model || "Crystal", (o.s || 0.1) * (0.6 + Math.random() * 0.8), col);
+      m.position.set(x + Math.cos(a) * rr, y + (o.h || 0) * Math.random(), z + Math.sin(a) * rr);
+      m.rotation.set(Math.random() * 6, Math.random() * 6, 0);
+      this.scene.add(m);
+      const life = (o.life || 0.8) * (0.7 + Math.random() * 0.6), sw = o.swirl ? 1 : 0;
+      this.fx.push({ o: m, t: life, max: life, vel: [Math.cos(a + sw * 1.4) * sp * (o.out ?? 1), (o.up ?? 2) * (0.5 + Math.random()), Math.sin(a + sw * 1.4) * sp * (o.out ?? 1)], grav: o.grav ?? 3, spin: 5, shrink: true, s0: m.scale.x });
+    }
+  }
   shot(e) {
-    const name = e.k === "fire" ? "Torch" : "Vase";
-    const m = piece(name, e.k === "fire" ? 0.9 : 1.6);
-    if (e.k === "fire") m.rotation.x = Math.PI / 2;
+    const hex = e.k === "hex", fire = e.k === "fire";
+    let m, col = 0;
+    if (hex) {
+      col = 11559167;
+      m = this.glow("Crystal", 0.2, col);
+    } else if (fire) {
+      col = 16742944;
+      m = piece("Meteor", e.fly ? 0.55 : 0.4);
+    } else m = piece("Rock", e.k === "tower" ? 1.3 : 0.9);
+    if (this.fog && !this.fog.isVis(e.x1, e.z1) && !this.fog.isVis(e.x2, e.z2)) m.visible = false;
     this.scene.add(m);
-    this.fx.push({ o: m, t: 0.35, max: 0.35, from: [e.x1, e.y || (e.fly ? 1.8 : 0.9), e.z1], to: [e.x2, 0.7, e.z2] });
+    const life = hex || fire ? 0.45 : 0.35;
+    this.fx.push({
+      o: m,
+      t: life,
+      max: life,
+      from: [e.x1, e.y || (e.fly ? 1.8 : 0.9), e.z1],
+      to: [e.x2, 0.7, e.z2],
+      spin: hex ? 9 : fire ? 4 : 10,
+      trail: col ? { col, t: 0 } : null,
+      end: col ? () => {
+        this.sparks(e.x2, 0.7, e.z2, col, hex ? 10 : 8, { spread: 2.2, up: 1.6, life: 0.5 });
+        this.ring(e.x2, e.z2, col, hex ? 1.4 : 1.2, 0.35);
+      } : null
+    });
   }
   ring(x, z, col, r, life = 0.6) {
     const m = new Mesh(new RingGeometry(0.85, 1, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: col, transparent: true, depthWrite: false, side: DoubleSide }));
@@ -28245,9 +28482,30 @@ var View = class {
       case "power": {
         const c = { bolt: 12574975, gale: 14742783, tempest: 9416959, pack: 8052586, vines: 5939264, stampede: 10518624, mend: 8454032, flare: 16752704, rebirth: 16769152 }[e.key];
         this.ring(e.x, e.z, c, { bolt: 2.5, gale: 5, tempest: 6, vines: 4.5, mend: 4.5, flare: 4, rebirth: 6 }[e.key] || 2, 0.8);
+        const R2 = POWERS[e.key]?.r || 2;
         if (e.key === "bolt") {
           this.bolt(e.x, e.z);
           this.bolt(e.x, e.z);
+          this.sparks(e.x, 0.3, e.z, 12574975, 18, { spread: 4, up: 3, life: 0.7 });
+        }
+        if (e.key === "gale") this.sparks(e.x, 0.6, e.z, 15267583, 26, { r: 1, spread: 6, up: 0.8, grav: 0, swirl: true, life: 1.1 });
+        if (e.key === "tempest") this.sparks(e.x, 6, e.z, 9416959, 20, { r: R2, up: 0.4, grav: 6, life: 1.2 });
+        if (e.key === "pack" || e.key === "stampede") this.sparks(e.x, 0.3, e.z, 16769120, 16, { r: 2, spread: 2, up: 3, life: 0.9 });
+        if (e.key === "vines") this.sparks(e.x, 0.2, e.z, 5963616, 22, { r: R2, spread: 0.6, up: 2.5, grav: 0.5, life: 1.2 });
+        if (e.key === "mend") this.sparks(e.x, 0.2, e.z, 8454032, 30, { r: R2, spread: 0.3, up: 2.2, grav: -0.6, life: 1.4 });
+        if (e.key === "rebirth") {
+          this.sparks(e.x, 0.2, e.z, 16769152, 36, { r: R2, spread: 0.4, up: 4, grav: -0.5, life: 1.8 });
+          this.sparks(e.x, 0.2, e.z, 16777215, 12, { r: 1, spread: 0.2, up: 7, grav: 0, life: 1.4 });
+        }
+        if (e.key === "flare") for (let i = 0; i < 6; i++) {
+          const a = Math.random() * 6.28, d = Math.random() * R2, x = e.x + Math.cos(a) * d, z = e.z + Math.sin(a) * d;
+          const m = piece("Meteor", 0.8);
+          this.scene.add(m);
+          const t = 0.35 + i * 0.08;
+          this.fx.push({ o: m, t, max: t, from: [x + 3, 14, z - 2], to: [x, 0.2, z], spin: 3, trail: { col: 16747056, t: 0 }, end: () => {
+            this.sparks(x, 0.3, z, 16752704, 10, { spread: 3, up: 3, life: 0.6 });
+            this.ring(x, z, 16742944, 1.6, 0.4);
+          } });
         }
         if (e.key === "vines") this.scatter("Bush_Round", e.x, e.z, 10, 4.5, 4, 0.7);
         if (e.key === "flare") this.scatter("Woodfire", e.x, e.z, 8, 4, 2, 1.4);
@@ -28257,13 +28515,27 @@ var View = class {
       case "strike":
         this.bolt(e.x, e.z, 10467583);
         this.ring(e.x, e.z, 10467583, 2.2, 0.4);
+        this.sparks(e.x, 0.3, e.z, 10467583, 10, { spread: 3, up: 3, life: 0.6 });
         break;
-      case "ability":
-        this.ring(e.x, e.z, { whirl: 16744512, slam: 13680800, warcry: 16764992, bloom: 8454032 }[e.ab], e.ab === "bloom" ? 6 : 4, 0.6);
+      case "heal":
+        this.sparks(e.x, 0.3, e.z, 8454032, 7, { r: 0.4, spread: 0.3, up: 2, grav: -0.5, life: 1, s: 0.08 });
+        this.ring(e.x, e.z, 8454032, 0.9, 0.4);
         break;
+      case "ability": {
+        const col = { whirl: 16744512, slam: 13680800, warcry: 16764992, bloom: 8454032 }[e.ab];
+        this.ring(e.x, e.z, col, e.ab === "bloom" ? 6 : 4, 0.6);
+        if (e.ab === "whirl") this.sparks(e.x, 0.8, e.z, col, 18, { r: 1.5, spread: 5, up: 0.5, grav: 0, swirl: true, life: 0.5 });
+        if (e.ab === "slam") this.sparks(e.x, 0.1, e.z, 0, 12, { plain: true, model: "Rock", s: 0.9, r: 1.5, spread: 3, up: 4, grav: 9, life: 0.9 });
+        if (e.ab === "warcry") this.sparks(e.x, 0.5, e.z, col, 20, { r: 2, spread: 0.5, up: 3, grav: -0.3, life: 1.2 });
+        if (e.ab === "bloom") this.sparks(e.x, 0.2, e.z, col, 28, { r: 6, spread: 0.3, up: 2, grav: -0.5, life: 1.3 });
+        break;
+      }
       case "tamed": {
         const u = this.W.units.find((v) => v.id === e.id);
-        if (u) this.ring(u.x, u.z, 16769120, 2.5, 0.8);
+        if (u) {
+          this.ring(u.x, u.z, 16769120, 2.5, 0.8);
+          this.sparks(u.x, 0.4, u.z, 16769120, 14, { r: 1, spread: 1, up: 3, life: 1 });
+        }
         break;
       }
       case "wreck": {
@@ -28274,7 +28546,10 @@ var View = class {
       }
       case "level": {
         const u = this.W.units.find((v) => v.id === e.id);
-        if (u) this.ring(u.x, u.z, 16769120, 3, 1);
+        if (u) {
+          this.ring(u.x, u.z, 16769120, 3, 1);
+          this.sparks(u.x, 0.2, u.z, 16769120, 16, { r: 0.8, spread: 0.3, up: 4, grav: -0.3, life: 1.2 });
+        }
         break;
       }
     }
@@ -28282,10 +28557,43 @@ var View = class {
   render(dt, follow) {
     const W = this.W;
     if (!W) return;
+    if (this.fog) {
+      this.fog.update(dt);
+      this.fog.draw(dt);
+    }
+    this.fogT -= dt;
+    if (this.fogT <= 0) {
+      this.fogT = 0.5;
+      fogScene(this.scene);
+    }
     this.syncUnits(dt);
     for (const f of this.fx) {
+      if (f.vel) {
+        const p = f.o.position;
+        p.x += f.vel[0] * dt;
+        p.y = Math.max(0.05, p.y + f.vel[1] * dt);
+        p.z += f.vel[2] * dt;
+        f.vel[1] -= f.grav * dt;
+      }
+      if (f.spin) {
+        f.o.rotation.y += f.spin * dt;
+        f.o.rotation.x += f.spin * 0.6 * dt;
+      }
+      if (f.shrink) f.o.scale.setScalar(f.s0 * Math.min(1, f.t / f.max * 2.2));
+      if (f.trail && f.o.visible) {
+        f.trail.t -= dt;
+        if (f.trail.t <= 0) {
+          f.trail.t = 0.035;
+          this.sparks(f.o.position.x, f.o.position.y, f.o.position.z, f.trail.col, 1, { spread: 0.2, up: 0.3, grav: 0, life: 0.3, s: 0.07 });
+        }
+      }
       f.t -= dt;
       const k2 = 1 - f.t / f.max;
+      if (f.t <= 0 && f.end) {
+        const cb = f.end;
+        f.end = null;
+        cb();
+      }
       if (f.from) f.o.position.set(f.from[0] + (f.to[0] - f.from[0]) * k2, f.from[1] + (f.to[1] - f.from[1]) * k2 + Math.sin(k2 * Math.PI) * 0.8, f.from[2] + (f.to[2] - f.from[2]) * k2);
       if (f.grow) {
         f.o.scale.setScalar(0.2 + f.grow * k2);
@@ -33035,6 +33343,24 @@ try {
 var VIEWS = [{ name: "Normal", pitch: 0.95, dist: 22 }, { name: "Close", pitch: 0.55, dist: 13 }, { name: "Top-down", pitch: 1.53, dist: 34 }, { name: "Wide", pitch: 1.05, dist: 38 }];
 var CAM = { t: view.camT, view: 0 };
 var camUI = cameraBar($("hud"), VIEWS, CAM, () => view.applyQuality());
+var lockB = document.createElement("button");
+lockB.id = "camLock";
+$("camBar").prepend(lockB);
+function setCamFree(free) {
+  G.camFree = free;
+  lockB.textContent = free ? "\u{1F5FA} Free" : "\u{1F512} Hero";
+  lockB.title = free ? "Camera roams free: move it with WASD, the stick or by dragging. Press C to go back to your champion." : "Camera follows your champion. Press C to look around freely.";
+  lockB.classList.toggle("on", free);
+}
+function toggleCam() {
+  setCamFree(!G.camFree);
+  toast(G.camFree ? "Free camera: move it with WASD, the stick or by dragging the map. Press C to go back to your champion." : "Camera follows your champion.");
+}
+lockB.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  toggleCam();
+});
 var onResize = () => view.resize();
 window.addEventListener("resize", onResize);
 onResize();
@@ -33137,7 +33463,7 @@ function daily() {
   modal(`<h2>${got ? "\u{1F381} +" + got + " gems" : "Daily quests"}</h2>${p.daily.quests.map((q) => `<div class="q ${q.done ? "done" : ""}"><b>${q.name}</b><span>${q.n}/${q.goal}</span><small>${q.done ? "Done" : "+40 gems"}</small></div>`).join("")}<p class="small">New quests and a new chest every day.</p>`);
 }
 function help() {
-  modal(`<h2>How to play</h2><p><b>Your town.</b> Tap a villager (or press Q for all of them), then pick a job: \u{1F33E} Farm, \u{1F98C} Hunt, \u{1FAB5} Chop, \u{1FA99} Mine, \u{1F64F} Pray or \u{1F528} Build. The buttons at the bottom left send one more villager to a job. Praying at the temple earns \u2726 favor for god powers and myth units.</p><p><b>Build.</b> Open \u{1F528} Build (or press B), pick a building and tap the ground. Houses give room for troops, Farms give endless food, a Storehouse near trees or a mine saves walking, the Barracks trains Hoplites, Slingers, Axemen and Heroes, and the Mage Hall and Beast Den call myth units and the Titan.</p><p><b>The bell.</b> Press \u{1F514} (or H) when raiders come: villagers run inside and your buildings shoot harder. Press it again to send them back to work.</p><p><b>Your hero.</b> Move with WASD or the stick, attack with the mouse or \u2694, dash with Shift or \u27A4, special with E or \u2738. Your army follows you, or switch to Attack or Defend.</p><p><b>Who beats whom:</b> Slingers beat Hoplites, Hoplites beat Axemen, Axemen beat Slingers. Heroes crush myth units, and myth units crush soldiers.</p><p><b>God powers:</b> pick one (1, 2, 3) then tap the ground. <b>Camera:</b> Z and X turn it, V changes the view, the wheel zooms.</p>`);
+  modal(`<h2>How to play</h2><p><b>Your town.</b> Tap a villager (or press Q for all of them), then pick a job: \u{1F33E} Farm, \u{1F98C} Hunt, \u{1FAB5} Chop, \u{1FA99} Mine, \u{1F64F} Pray or \u{1F528} Build. The buttons at the bottom left send one more villager to a job. Praying at the temple earns \u2726 favor for god powers and myth units.</p><p><b>Build.</b> Open \u{1F528} Build (or press B), pick a building and tap the ground. Houses give room for troops, Farms give endless food, a Storehouse near trees or a mine saves walking, the Barracks trains Hoplites, Slingers, Axemen and Heroes, and the Mage Hall and Beast Den call myth units and the Titan.</p><p><b>Exploring.</b> The map starts dark except around your town. Your units uncover ground as they walk, and ground you explored stays dim when nobody is near. Train a \u{1F3C3} Scout at your temple: it runs off and explores by itself. Press \u{1F3C3} Scout, then tap the map or minimap to send your scouts somewhere.</p><p><b>Camera.</b> \u{1F512} Hero keeps the camera on your champion. Press C (or the \u{1F512} button) for \u{1F5FA} Free camera: move it with WASD, the stick, or by dragging the map, and tap the minimap to jump there. Press C again to go back to your champion.</p><p><b>The bell.</b> Press \u{1F514} (or H) when raiders come: villagers run inside and your buildings shoot harder. Press it again to send them back to work.</p><p><b>Your hero.</b> Move with WASD or the stick, attack with the mouse or \u2694, dash with Shift or \u27A4, special with E or \u2738. Your army follows you, or switch to Attack or Defend.</p><p><b>Who beats whom:</b> Slingers beat Hoplites, Hoplites beat Axemen, Axemen beat Slingers. Heroes crush myth units, and myth units crush soldiers.</p><p><b>God powers:</b> pick one (1, 2, 3) then tap the ground. <b>Camera:</b> Z and X turn it, V changes the view, the wheel zooms.</p>`);
 }
 function modal(html) {
   $("modal").innerHTML = `<div class="box">${html}<button class="btn" id="mClose">Close</button></div>`;
@@ -33167,11 +33493,11 @@ function begin(cfg, me) {
   G.W = W;
   G.me = me;
   G.cfg = cfg;
-  const M = G.net ? null : MISSIONS[G.mission];
+  const M2 = G.net ? null : MISSIONS[G.mission];
   G.mstate = {};
   G.mdone = false;
   for (const T of W.teams) T.auto = !(T.id === me || G.net && G.role === "host");
-  G.ai = G.net ? null : M ? M.ai ? new AI(W, 1, M.ai, { passive: M.passive }) : null : new AI(W, 1, G.ranked ? G.prof.trophies > 600 ? "hard" : "normal" : G.level);
+  G.ai = G.net ? null : M2 ? M2.ai ? new AI(W, 1, M2.ai, { passive: M2.passive }) : null : new AI(W, 1, G.ranked ? G.prof.trophies > 600 ? "hard" : "normal" : G.level);
   G.armed = null;
   G.sel = [];
   view.selIds = /* @__PURE__ */ new Set();
@@ -33188,9 +33514,9 @@ function begin(cfg, me) {
   setView(CAM, VIEWS, CAM.view);
   show("hud");
   buildHud();
-  if (M) {
-    modal(`<h2>${G.mission + 1}. ${M.name}</h2><p>${M.brief}</p>`);
-    feed(M.brief);
+  if (M2) {
+    modal(`<h2>${G.mission + 1}. ${M2.name}</h2><p>${M2.brief}</p>`);
+    feed(M2.brief);
   } else feed(G.net ? "Online battle! Build up, lead your army and break their temple." : "Tap villagers and give them jobs, build a Barracks and Houses (\u{1F528} Build), then break their temple.");
 }
 function act(name, ...args) {
@@ -33200,7 +33526,7 @@ function act(name, ...args) {
   }
   return G.W[name](G.me, ...args);
 }
-var GUEST_CMDS = /* @__PURE__ */ new Set(["train", "ageUp", "setOrder", "cast", "tameResult", "placeBuild", "shiftWorker", "assign", "ringBell"]);
+var GUEST_CMDS = /* @__PURE__ */ new Set(["train", "ageUp", "setOrder", "cast", "tameResult", "placeBuild", "shiftWorker", "assign", "ringBell", "scoutGoal"]);
 function onNet(m) {
   if (m.t === "hello" && G.role === "host" && !G.W) {
     const cfg = { seed: Date.now() % 1e5 + 1, champs: [G.champ, CHAMPS[m.champ] ? m.champ : "aric"], gods: [G.god, GODS[m.god] ? m.god : "storm"] };
@@ -33303,7 +33629,7 @@ function buildHud() {
   G.hudMode || (G.hudMode = "train");
   const tabs = `<button class="tb tab ${G.hudMode === "train" ? "on" : ""}" data-tab="train"><b>\u2694</b><span>Train</span></button><button class="tb tab ${G.hudMode === "build" ? "on" : ""}" data-tab="build"><b>\u{1F528}</b><span>Build</span></button>`;
   $("train").innerHTML = tabs + (G.hudMode === "train" ? TRAIN_ORDER.map((k) => `<button class="tb" data-k="${k}"><img src="${icon("u_" + k)}" alt=""><span>${UNITS[k].name}</span><small>${costTxt(UNITS[k].cost)}</small><em></em></button>`).join("") : BUILD_ORDER.map((k) => `<button class="tb" data-b="${k}"><img src="${icon("b_" + k)}" alt=""><span>${BUILDS[k].name}</span><small>${costTxt(BUILDS[k].cost)}</small><em></em></button>`).join(""));
-  $("eco").innerHTML = JOBS.map((j) => `<button data-j="${j}" title="${JOB_NAME[j]}: send one more villager">${JOB_ICON[j]}<b>0</b><small>${JOB_NAME[j]}</small></button>`).join("") + `<button id="bell" title="Ring the town bell">\u{1F514}<small>Bell</small></button>`;
+  $("eco").innerHTML = JOBS.map((j) => `<button data-j="${j}" title="${JOB_NAME[j]}: send one more villager">${JOB_ICON[j]}<b>0</b><small>${JOB_NAME[j]}</small></button>`).join("") + `<button id="bell" title="Ring the town bell">\u{1F514}<small>Bell</small></button><button id="scoutBtn" title="Send your scouts to a spot: press, then tap the map or the minimap">\u{1F3C3}<small>Scout</small></button>`;
   setText($("goal"), G.mission != null ? "\u{1F3AF}" : "");
   $("goal").classList.toggle("hidden", G.mission == null);
   $("powers").innerHTML = GODS[T.god].powers.map((k, i) => `<button class="pw" data-p="${k}"><img src="${powerIcon(k)}" alt=""><span>${i + 1}</span><i></i></button>`).join("");
@@ -33343,6 +33669,16 @@ $("eco").onclick = (e) => {
   if (e.target.closest("#bell")) {
     act("ringBell");
     sfx("boom");
+    return;
+  }
+  if (e.target.closest("#scoutBtn")) {
+    if (!G.W.units.some((u) => u.team === G.me && u.kind === "scout" && !u.dead)) {
+      toast("Train a Scout at your temple first. Scouts explore the map by themselves.");
+      return;
+    }
+    G.scoutArm = !G.scoutArm;
+    $("scoutBtn").classList.toggle("on", G.scoutArm);
+    if (G.scoutArm) toast("Tap the map or the minimap where your scouts should go.");
     return;
   }
   const b = e.target.closest("[data-j]");
@@ -33463,6 +33799,8 @@ addEventListener("keydown", (e) => {
   if (k === "t") tameStart();
   if (k === "escape") {
     G.armed = null;
+    G.scoutArm = false;
+    $("scoutBtn")?.classList.remove("on");
     stopPlacing();
   }
   if (k === "b") {
@@ -33475,6 +33813,7 @@ addEventListener("keydown", (e) => {
   if (k === "z") camUI.act("l");
   if (k === "x") camUI.act("r");
   if (k === "v") camUI.act("v");
+  if (k === "c") toggleCam();
 });
 addEventListener("keyup", (e) => G.keys.delete(e.key.toLowerCase()));
 var turnDrag = null;
@@ -33491,12 +33830,7 @@ var endTurn = (e) => {
 canvas.addEventListener("pointerup", endTurn);
 canvas.addEventListener("pointercancel", endTurn);
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-canvas.addEventListener("pointerdown", (e) => {
-  if (e.pointerType === "mouse" && (e.button === 2 || e.button === 1)) {
-    turnDrag = { id: e.pointerId, x: e.clientX };
-    canvas.setPointerCapture(e.pointerId);
-    return;
-  }
+function tapAt(e) {
   if (!G.W || G.screen !== "hud") return;
   unlockAudio();
   const p = view.pick(e.clientX, e.clientY);
@@ -33517,6 +33851,18 @@ canvas.addEventListener("pointerdown", (e) => {
     sfx("click");
     return;
   }
+  if (G.scoutArm) {
+    G.scoutArm = false;
+    $("scoutBtn")?.classList.remove("on");
+    const err = act("scoutGoal", p.x, p.z);
+    if (err) toast(err);
+    else {
+      toast("Scouts are on their way.");
+      sfx("click");
+      view.ring(p.x, p.z, 16769120, 2, 0.8);
+    }
+    return;
+  }
   if (G.armed) {
     const err = act("cast", G.armed, p.x, p.z);
     if (err) toast(err);
@@ -33533,7 +33879,39 @@ canvas.addEventListener("pointerdown", (e) => {
     }
     G.btn.attack = 0.15;
   }
+}
+var panDrag = null;
+canvas.addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "mouse" && (e.button === 2 || e.button === 1)) {
+    turnDrag = { id: e.pointerId, x: e.clientX };
+    canvas.setPointerCapture(e.pointerId);
+    return;
+  }
+  if (G.camFree && G.W && G.screen === "hud" && !G.placing) {
+    panDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, p: view.pick(e.clientX, e.clientY), e };
+    canvas.setPointerCapture(e.pointerId);
+    return;
+  }
+  tapAt(e);
 });
+canvas.addEventListener("pointermove", (e) => {
+  if (!panDrag || e.pointerId !== panDrag.id) return;
+  if (!panDrag.moved && Math.hypot(e.clientX - panDrag.x, e.clientY - panDrag.y) < 8) return;
+  panDrag.moved = true;
+  const p = view.pick(e.clientX, e.clientY);
+  if (p && panDrag.p && G.W) {
+    view.camT.x = view.camC.x = Math.max(0, Math.min(G.W.W, view.camT.x + panDrag.p.x - p.x));
+    view.camT.z = view.camC.z = Math.max(0, Math.min(G.W.H, view.camT.z + panDrag.p.z - p.z));
+  }
+});
+var endPan = (e) => {
+  if (!panDrag || e.pointerId !== panDrag.id) return;
+  const d = panDrag;
+  panDrag = null;
+  if (!d.moved && e.type === "pointerup") tapAt(d.e);
+};
+canvas.addEventListener("pointerup", endPan);
+canvas.addEventListener("pointercancel", endPan);
 canvas.addEventListener("wheel", (e) => {
   view.camT.dist = Math.max(12, Math.min(40, view.camT.dist + e.deltaY * 0.02));
 }, { passive: true });
@@ -33750,29 +34128,44 @@ function updateHud() {
 function minimap() {
   const W = G.W, cv = $("mini"), x = cv.getContext("2d");
   const sx = cv.width / W.W, sz = cv.height / W.H;
+  const F = view.fog;
+  const exp = (o) => !F || F.isExp(o.x, o.z), vis = (o) => !F || F.isVis(o.x, o.z);
   x.fillStyle = "#2d4a22";
   x.fillRect(0, 0, cv.width, cv.height);
-  for (const m of W.mines) if (m.gold > 0) {
+  if (F) {
+    const step = 2;
+    for (let zz = 0; zz < W.H; zz += step) for (let xx = 0; xx < W.W; xx += step) {
+      const c2 = { x: xx + 1, z: zz + 1 };
+      if (!F.isExp(c2.x, c2.z)) {
+        x.fillStyle = "#000";
+        x.fillRect(xx * sx, zz * sz, step * sx + 1, step * sz + 1);
+      } else if (!F.isVis(c2.x, c2.z)) {
+        x.fillStyle = "rgba(0,0,0,0.45)";
+        x.fillRect(xx * sx, zz * sz, step * sx + 1, step * sz + 1);
+      }
+    }
+  }
+  for (const m of W.mines) if (m.gold > 0 && exp(m)) {
     x.fillStyle = "#ffd23a";
     x.fillRect(m.x * sx - 2, m.z * sz - 2, 4, 4);
   }
-  for (const s of W.shrines) {
+  for (const s of W.shrines) if (exp(s)) {
     x.strokeStyle = s.own < 0 ? "#fff" : s.own === G.me ? "#3aa0ff" : "#ff4a3a";
     x.beginPath();
     x.arc(s.x * sx, s.z * sz, 4, 0, 7);
     x.stroke();
   }
-  for (const b of W.builds) if (!b.dead) {
+  for (const b of W.builds) if (!b.dead && (b.team === G.me || exp(b))) {
     x.fillStyle = b.team !== G.me ? "#ff4a3a" : "#3aa0ff";
     x.fillRect(b.x * sx - 3, b.z * sz - 3, 6, 6);
   }
-  for (const u of W.units) if (!u.dead) {
-    x.fillStyle = u.team === 2 ? "#bbb" : u.team !== G.me ? "#ff6a5a" : "#6ac0ff";
+  for (const u of W.units) if (!u.dead && !u.inside && (u.team === G.me || vis(u))) {
+    x.fillStyle = u.team === 2 ? "#bbb" : u.team !== G.me ? "#ff6a5a" : u.kind === "scout" ? "#ffe060" : "#6ac0ff";
     const r = u.champ ? 3 : 1.5;
     x.fillRect(u.x * sx - r, u.z * sz - r, r * 2, r * 2);
   }
   const c = view.camC;
-  x.strokeStyle = "#ffffff88";
+  x.strokeStyle = G.camFree ? "#ffe060" : "#ffffff88";
   x.strokeRect((c.x - 12) * sx, (c.z - 9) * sz, 24 * sx, 16 * sz);
 }
 $("mini").addEventListener("pointerdown", (e) => {
@@ -33785,12 +34178,21 @@ $("mini").addEventListener("pointerdown", (e) => {
     if (err) toast(err);
     else sfx("spell");
     G.armed = null;
-  } else toast("Your champion leads from the front. The camera follows you.");
+  } else if (G.scoutArm) {
+    G.scoutArm = false;
+    $("scoutBtn")?.classList.remove("on");
+    const err = act("scoutGoal", x, z);
+    toast(err || "Scouts are on their way.");
+  } else {
+    setCamFree(true);
+    view.camT.x = x;
+    view.camT.z = z;
+  }
 });
 function missionTick(dt) {
-  const W = G.W, M = MISSIONS[G.mission];
-  if (!M) return;
-  if (M.waves) {
+  const W = G.W, M2 = MISSIONS[G.mission];
+  if (!M2) return;
+  if (M2.waves) {
     const msg = waveTick(W, G.me, dt, G.mstate);
     if (msg) {
       feed(msg);
@@ -33798,7 +34200,7 @@ function missionTick(dt) {
       sfx("boom");
     }
   }
-  const g = M.goal(W, G.me);
+  const g = M2.goal(W, G.me);
   setText($("goal"), "\u{1F3AF} " + g.text);
   if (g.done && !G.mdone) {
     G.mdone = true;
@@ -33834,6 +34236,7 @@ function endMatch(won) {
     start();
   };
 }
+setCamFree(false);
 var STEP = 1 / 30;
 function loop(now) {
   requestAnimationFrame(loop);
@@ -33847,6 +34250,13 @@ function loop(now) {
     if (G.keys.has("a") || G.keys.has("arrowleft")) mx -= 1;
     if (G.keys.has("d") || G.keys.has("arrowright")) mx += 1;
     [mx, mz] = rotMove(mx, mz, view.camC.yaw);
+    if (G.camFree) {
+      const sp = view.camT.dist * 1.1 * dt;
+      view.camT.x = Math.max(0, Math.min(W.W, view.camT.x + mx * sp));
+      view.camT.z = Math.max(0, Math.min(W.H, view.camT.z + mz * sp));
+      mx = 0;
+      mz = 0;
+    }
     const atk = G.keys.has(" ") || G.keys.has("j") || G.btn.attack > 0, dash = G.keys.has("shift") || G.btn.dash > 0, ab = G.keys.has("e") || G.btn.ability > 0;
     if (G.role === "guest") {
       G.inT -= dt;
@@ -33898,14 +34308,14 @@ function loop(now) {
     handleEvents();
     if (G.W) updateHud();
     const c = W.teams[G.me].champ;
-    view.render(dt, !c || c.dead ? W.teams[G.me].home : c);
+    view.render(dt, G.camFree ? null : !c || c.dead ? W.teams[G.me].home : c);
   } else if (view.W) {
     view.camT.x += dt * 1.5;
     if (view.camT.x > view.W.W - 10) view.camT.x = 10;
     view.render(dt, null);
   } else if (G.screen === "menu") {
     const demo = new World({ seed: 5 });
-    view.setWorld(demo, 0);
+    view.setWorld(demo, 0, false);
     view.camT.dist = 30;
     view.camT.z = demo.H / 2;
   }

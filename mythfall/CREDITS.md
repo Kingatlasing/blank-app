@@ -18,3 +18,6 @@ No art in this game is drawn in code. Every model and picture comes from these s
 - The player who makes the room runs the battle; the other player sends their moves and sees the battle as it happens.
 
 - Buildings (mythfall): Quaternius "Modular Medieval Buildings" and "Farm Buildings" packs, CC0, converted to medieval_kit.glb. Colours follow the matching materials of the other Quaternius kits, because these OBJ exports came with flat grey materials.
+
+- Scout: Quaternius "rogue" character (CC0), from the Net Forge low-poly library.
+- Spell and missile pieces: Quaternius "crystal", "rock_small" and "meteor" models (CC0), from the same library. Spells show these models glowing in the spell colour.
