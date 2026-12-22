@@ -33888,16 +33888,14 @@ function openBld(b) {
   G.bldT = 0;
   G.bldHtml = null;
   $("bldPanel").classList.remove("hidden");
-  $("train").classList.add("bp");
-  $("queue").classList.add("bp");
+  for (const id of ["train", "queue", "acts", "stick"]) $(id).classList.add("bp");
   renderBld();
   sfx("click");
 }
 function closeBld() {
   G.selB = null;
   $("bldPanel").classList.add("hidden");
-  $("train").classList.remove("bp");
-  $("queue").classList.remove("bp");
+  for (const id of ["train", "queue", "acts", "stick"]) $(id).classList.remove("bp");
   if (view.selRing) view.selRing.visible = false;
 }
 function renderBld() {
@@ -33916,11 +33914,11 @@ function renderBld() {
   const ups = Object.entries(UPGRADES).filter(([, U]) => U.b === b.kind);
   const status = !b.done ? "Being built " + Math.round((b.prog || 0) * 100) + "%" : b.res ? "Researching " + UPGRADES[b.res.id].name + " " + Math.round(b.res.t / UPGRADES[b.res.id].time * 100) + "%" : b.queue.length ? "Training " + b.queue.map((k) => UNITS[k].name).join(", ") : "";
   let h = `<div class="bh"><span>${d.name}</span><i style="width:${Math.round(80 * b.hp / b.maxhp)}px"></i><small>${Math.ceil(b.hp)} / ${b.maxhp} ${status ? "\xB7 " + status : ""}</small><button id="bldX">\u2715</button></div>`;
-  if (d.trains) h += `<div class="lbl">Train</div><div class="row">` + d.trains.map((k) => {
+  if (d.trains) h += `<div class="lbl">Train</div><div class="brow">` + d.trains.map((k) => {
     const u = UNITS[k], lock = u.age > T.age;
     return `<button class="tb${lock ? " lock" : ""}${W.canAfford(G.me, u.cost) ? "" : " poor"}" data-k="${k}"><img src="${icon("u_" + k)}" alt=""><span>${u.name}</span><small>${cost(u.cost)}</small>${lock ? `<em>${AGES[u.age - 1].name}</em>` : ""}</button>`;
   }).join("") + `</div>`;
-  if (ups.length) h += `<div class="lbl">Upgrades</div><div class="row">` + ups.map(([id, U]) => {
+  if (ups.length) h += `<div class="lbl">Upgrades</div><div class="brow">` + ups.map(([id, U]) => {
     const done = T.ups[id], busy = b.res && b.res.id === id, lock = U.age > T.age || U.need && !T.ups[U.need];
     return `<button class="tb${done ? " done" : busy ? " busy" : lock ? " lock" : W.canAfford(G.me, U.cost) ? "" : " poor"}" data-u="${id}" title="${U.blurb}"><img src="${icon(U.icon)}" alt=""><span>${U.name}</span>${done ? "<b>\u2713 Done</b>" : busy ? `<b>${Math.round(b.res.t / U.time * 100)}%</b>` : `<small>${cost(U.cost)}</small>`}${!done && lock ? `<em>${U.age > T.age ? AGES[U.age - 1].name : "Needs " + UPGRADES[U.need].name}</em>` : ""}</button>`;
   }).join("") + `</div>`;

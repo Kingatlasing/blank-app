@@ -74,12 +74,12 @@ h3{margin:12px 0 6px;font-size:15px;color:var(--gold)}
 #queue{bottom:66px;font-size:10px}#selBar{bottom:70px;padding:4px}#selBar button{padding:5px 7px;font-size:12px}#placeBar{bottom:70px}
 #tame{top:18%}
 }
-#train.bp,#queue.bp{display:none}#bldPanel{left:50%;transform:translateX(-50%);bottom:6px;background:#000d;border:1px solid var(--gold);border-radius:12px;padding:6px 8px;max-width:min(96vw,760px)}
+#train.bp,#queue.bp,#acts.bp,#stick.bp{display:none!important}#bldPanel .brow .tb{flex:0 0 auto}#bldPanel{left:50%;transform:translateX(-50%);bottom:6px;background:#000d;border:1px solid var(--gold);border-radius:12px;padding:6px 8px;max-width:min(96vw,760px)}
 #bldPanel .bh{display:flex;align-items:center;gap:8px;font-weight:900;font-size:14px;margin-bottom:4px}#bldPanel .bh small{color:var(--dim);font-weight:700;font-size:11px}#bldPanel .bh i{display:inline-block;width:80px;height:6px;border-radius:3px;background:#3aa0ff}#bldPanel .bh button{margin-left:auto;background:#24405e;border:1px solid var(--edge);color:#fff;border-radius:8px;padding:3px 9px;font-weight:900}
-#bldPanel .row{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}#bldPanel .row::-webkit-scrollbar{display:none}#bldPanel .lbl{font-size:10px;color:var(--dim);font-weight:800;margin:2px 0}
+#bldPanel .brow{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}#bldPanel .brow::-webkit-scrollbar{display:none}#bldPanel .lbl{font-size:10px;color:var(--dim);font-weight:800;margin:2px 0}
 #bldPanel .tb.done{border-color:#5ad06a;opacity:.75}#bldPanel .tb.busy{border-color:var(--gold)}#bldPanel .tb b{font-size:9px;color:#9fd0ff;font-weight:800}
 @media (max-height:500px){#bldPanel{left:128px;right:118px;transform:none;bottom:4px;max-width:none;padding:4px 6px}#bldPanel .bh{font-size:12px;margin-bottom:2px}}
-@media (max-width:700px){#bldPanel{bottom:6px}}
+@media (max-width:700px){#bldPanel{bottom:6px;left:6px;right:6px;transform:none;max-width:none}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="menu" class="screen"></div>
@@ -97,5 +97,5 @@ h3{margin:12px 0 6px;font-size:15px;color:var(--gold)}
 <div id="modal" class="hidden"></div><div id="toast"></div>
 <div id="err" style="display:none;position:fixed;left:0;right:0;bottom:0;background:#300;color:#fbb;font:12px monospace;padding:6px;z-index:99;white-space:pre-wrap"></div>
 <script>addEventListener('error',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent+=(e.message||e)+'\n'});addEventListener('unhandledrejection',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent+='promise: '+(e.reason&&e.reason.stack||e.reason)+'\n'});</script>
-<script type="module" src="./main.js?v=1222h"></script>
+<script type="module" src="./main.js?v=1222i"></script>
 </body></html>
