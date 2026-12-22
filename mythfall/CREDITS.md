@@ -33,3 +33,13 @@ No art in this game is drawn in code. Every model and picture comes from these s
 - Spoken lines use the voice built into your phone or computer (speech synthesis); you can turn voices off in the pause menu.
 
 - Cover art (mythfall_title.jpg, Dec 22): made with ChatGPT image generation in your ChatGPT account, semi-realistic style.
+
+## Added Dec 22 (maps, water, ships, sea monsters, lesser gods)
+- Ships (Fishing Boat, Transport Ship, War Galley, Siege Ship): Quaternius "Ship Pack" (Boat, BoatWSail, Viking boat, Sail ship), CC0 1.0. Each is its own GLB (`ship_*.glb`).
+- Sea Hound, Leviathan, schools of fish, and the pictures for the sea goddess's powers: Quaternius "Animated Fish Pack" (Shark, Whale, Fish1, Dolphin, Manta ray) with their own swim animation, CC0 1.0. FBX files converted to GLB with three.js.
+- Desert scenery (palm trees, dead trees, cactus, bones): Quaternius "Low Poly Desert Pack", coloured by the pack's own palette picture (`Desert_Palette.png`).
+- Pines, spruces, autumn and jungle trees, bushes, rocks and grass for the other lands: Quaternius "Nature Pack vol. 3". Its OBJ files have no colours, so leaves, trunks, rocks and grass get a colour for each kind of land (green, frosted, autumn orange and red, dry olive, dark spruce, jungle green).
+- These Quaternius packs came from the CC0 mirror used by the `@jgengine/assets` npm package (GitHub releases of Noisemaker111/jgengine).
+- The Dock is put together from Ruins, Dungeon and RPG Items kit pieces (logs, crates, barrels, torches, flag).
+- Morrak's power pictures are renders of the spike slime, orc brute and dragon models.
+- Ground, river beds and water are shaded in colour by the land type; there are no drawn textures.
