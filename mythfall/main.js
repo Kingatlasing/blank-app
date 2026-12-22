@@ -28703,19 +28703,31 @@ var View = class {
       seen.add(u.id);
       o.g.visible = !u.inside && (!this.fog || u.team === this.team || this.fog.isVis(u.x, u.z));
       if (u.inside) continue;
-      const mv = Math.hypot(u.x - o.lx, u.z - o.lz) / Math.max(dt, 1e-3);
-      o.lx = u.x;
-      o.lz = u.z;
-      o.spd += (mv - o.spd) * Math.min(1, dt * 10);
-      o.g.position.set(u.x, u.flying ? 1.4 + Math.sin(W.time * 2 + u.id) * 0.15 : 0, u.z);
+      if (o.sx == null || Math.hypot(u.x - o.sx, u.z - o.sz) > 3) {
+        o.sx = u.x;
+        o.sz = u.z;
+        o.lx = u.x;
+        o.lz = u.z;
+      } else {
+        const k = Math.min(1, dt * 16);
+        o.sx += (u.x - o.sx) * k;
+        o.sz += (u.z - o.sz) * k;
+      }
+      const mv = Math.hypot(o.sx - o.lx, o.sz - o.lz) / Math.max(dt, 1e-3);
+      o.lx = o.sx;
+      o.lz = o.sz;
+      o.spd += (mv - o.spd) * Math.min(1, dt * 8);
+      o.g.position.set(o.sx, u.flying ? 1.4 + Math.sin(W.time * 2 + u.id) * 0.15 : 0, o.sz);
       o.ring.position.y = u.flying ? -1.35 : 0.05;
       o.g.rotation.y = lerpAng(o.g.rotation.y, Math.atan2(u.fx || 0, u.fz || 1), Math.min(1, dt * 12));
       let st = "idle";
       if (u.dead) st = "die";
       else if (u.praying && o.spd < 0.3) st = "pray";
       else if (u.stun > 0.1 || u.root > 0) st = "hit";
-      else if (u.kind === "gatherer" && (u.work > 0 || u.building) && o.spd < 0.3 && u.atkAnim > -1) st = "work";
-      else if (o.spd > 0.3) {
+      else if (u.kind === "gatherer" && (u.work > 0 || u.building) && o.spd < 0.35 && u.atkAnim > -1) {
+        st = "work";
+        o.moving = false;
+      } else if (o.moving = o.moving ? o.spd > 0.18 : o.spd > 0.45) {
         const nat = NATURAL[u.kind];
         st = nat ? o.spd > nat.move * 1.5 ? "run" : "move" : o.spd > 3.8 ? "run" : "move";
         o.ts = nat ? o.spd / nat[st] : o.spd / 2.5;

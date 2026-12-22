@@ -29714,12 +29714,22 @@ var View = class {
       const pup = ud.pup;
       const visible = !u.held && !u.removed && (u.team === team || W.canSee(team, u) || u.dead);
       g.visible = visible;
-      const moved = Math.hypot(u.x - ud.lastX, u.z - ud.lastZ) / Math.max(dt, 1e-3);
-      ud.lastX = u.x;
-      ud.lastZ = u.z;
-      ud.spd = (ud.spd || 0) + (moved - (ud.spd || 0)) * Math.min(1, dt * 10);
+      if (ud.sx == null || Math.hypot(u.x - ud.sx, u.z - ud.sz) > 2.5) {
+        ud.sx = u.x;
+        ud.sz = u.z;
+        ud.lastX = u.x;
+        ud.lastZ = u.z;
+      } else {
+        const k = Math.min(1, dt * 16);
+        ud.sx += (u.x - ud.sx) * k;
+        ud.sz += (u.z - ud.sz) * k;
+      }
+      const moved = Math.hypot(ud.sx - ud.lastX, ud.sz - ud.lastZ) / Math.max(dt, 1e-3);
+      ud.lastX = ud.sx;
+      ud.lastZ = ud.sz;
+      ud.spd = (ud.spd || 0) + (moved - (ud.spd || 0)) * Math.min(1, dt * 8);
       if (!visible) continue;
-      g.position.set(u.x, 0, u.z);
+      g.position.set(ud.sx, 0, ud.sz);
       const ang = Math.atan2(u.fx || 0, u.fz || 1);
       g.rotation.y = lerpAng(g.rotation.y, ang, Math.min(1, dt * 12));
       let state = "idle";
@@ -29727,7 +29737,7 @@ var View = class {
       if (u.dead) state = "die";
       else if (u.prisoner || u.stun > 0.2) state = "hit";
       else if (working) state = "work";
-      else if (ud.spd > 0.35) state = ud.spd > 2.6 ? "run" : "move";
+      else if (ud.moving = ud.moving ? ud.spd > 0.18 : ud.spd > 0.45) state = ud.spd > 2.6 ? "run" : "move";
       if (!u.dead && u.atkAnim > 0.25 && !ud.atkFired) {
         pup.fire("attack");
         ud.atkFired = true;
