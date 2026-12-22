@@ -57,13 +57,13 @@ h3{margin:12px 0 6px;font-size:15px;color:var(--gold)}
 @media (pointer:coarse){#stick{display:block}}
 @media (max-width:700px){#camBar{top:156px}#eco{bottom:262px}#eco button{min-width:38px;font-size:13px}#goal{top:40px;font-size:11px}#score{width:140px}#mini{width:140px;height:84px;top:66px}#feed{display:none}.tb{width:56px}.tb img{width:32px;height:32px}#powers{bottom:236px}.pw{width:50px;height:50px}#acts{right:66px}}
 #train{scrollbar-width:none}#train::-webkit-scrollbar{display:none}
-@media (max-width:700px){#acts{bottom:112px}#powers{bottom:258px}#eco{bottom:262px}.tb em{font-size:8px}}
+@media (max-width:700px){#acts{bottom:112px;right:8px}#powers{bottom:258px}#eco{bottom:262px}.tb em{font-size:8px}#res{gap:3px}#res span{padding:3px 5px;font-size:11px}#timer{top:40px;font-size:14px;padding:2px 10px}#goal{top:70px}#score{width:118px;font-size:9px}#mini{width:118px;height:72px;top:58px}#camBar{top:136px}}
 /* phone held sideways (iPhone landscape is about 932 x 430): everything moves to the edges so the middle stays free */
 @media (max-height:500px){
 #res{top:4px;left:4px;gap:3px}#res span{padding:2px 6px;font-size:11px;border-radius:8px}
 #ageBtn{top:30px;left:4px;padding:2px 7px;font-size:10px}#timer{top:4px;padding:2px 10px;font-size:14px}#goal{top:30px;font-size:10px;padding:2px 8px}
-#score{top:4px;right:4px;width:128px;padding:3px 6px;font-size:9px}#score i{height:4px}#mini{top:38px;right:4px;width:128px;height:76px}
-#camBar{top:118px;right:4px;gap:3px}#camBar button{padding:3px 6px;font-size:10px;min-width:26px}#feed{display:none}
+#score{top:4px;right:4px;width:128px;padding:3px 6px;font-size:9px}#score i{height:4px}#mini{top:46px;right:4px;width:128px;height:72px}
+#camBar{top:122px;right:4px;gap:3px}#camBar button{padding:3px 6px;font-size:10px;min-width:26px}#feed{display:none}
 #eco{top:62px;bottom:auto;left:4px;padding:2px;gap:2px}#eco button{min-width:34px;font-size:12px;padding:2px 3px}#eco button b{font-size:10px}#eco button small{font-size:8px}
 #champBox{top:112px;bottom:auto;left:4px;padding:2px 6px 2px 2px}#champBox img{width:30px;height:30px}#champInfo{font-size:10px;min-width:90px}
 #orders{top:150px;bottom:auto;left:4px}#orders button{padding:4px 7px;font-size:10px}
@@ -91,5 +91,5 @@ h3{margin:12px 0 6px;font-size:15px;color:var(--gold)}
 <div id="modal" class="hidden"></div><div id="toast"></div>
 <div id="err" style="display:none;position:fixed;left:0;right:0;bottom:0;background:#300;color:#fbb;font:12px monospace;padding:6px;z-index:99;white-space:pre-wrap"></div>
 <script>addEventListener('error',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent+=(e.message||e)+'\n'});addEventListener('unhandledrejection',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent+='promise: '+(e.reason&&e.reason.stack||e.reason)+'\n'});</script>
-<script type="module" src="./main.js?v=1222c"></script>
+<script type="module" src="./main.js?v=1222d"></script>
 </body></html>
