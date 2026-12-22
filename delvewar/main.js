@@ -26155,14 +26155,15 @@ var lerpYaw = (a, b, t) => {
 function cameraBar(parent, views, cam, onQuality) {
   const bar = document.createElement("div");
   bar.id = "camBar";
-  bar.innerHTML = `<button data-c="l" title="Turn camera left (Z)">\u27F2</button><button data-c="v" title="Change view (V)"></button><button data-c="r" title="Turn camera right (X)">\u27F3</button><button data-c="q" title="Graphics quality"></button>`;
+  bar.innerHTML = `<button data-c="zo" title="Zoom out (-)">\uFF0D</button><button data-c="zi" title="Zoom in (+)">\uFF0B</button><button data-c="l" title="Turn camera left (Z)">\u27F2</button><button data-c="v" title="Change view (V)"></button><button data-c="r" title="Turn camera right (X)">\u27F3</button><button data-c="q" title="Graphics quality"></button>`;
   const vb = bar.querySelector("[data-c=v]"), qb = bar.querySelector("[data-c=q]");
   const label = () => {
     vb.textContent = "\u{1F441} " + views[cam.view].name;
     qb.textContent = GFX_LEVELS.find((l) => l[0] === gfxLevel())[1];
   };
   const act = (c) => {
-    if (c === "l") turn(cam, -1);
+    if (c === "zi" || c === "zo") zoom(cam, c === "zi" ? -1 : 1);
+    else if (c === "l") turn(cam, -1);
     else if (c === "r") turn(cam, 1);
     else if (c === "v") setView(cam, views, (cam.view + 1) % views.length);
     else if (c === "q") {
@@ -26192,6 +26193,10 @@ function setView(cam, views, i) {
 }
 function turn(cam, dir) {
   cam.t.yaw = (cam.t.yaw || 0) + dir * Math.PI / 4;
+}
+function zoom(cam, dir, step = 1.2) {
+  const [lo, hi] = cam.zoom || [8, 42];
+  cam.t.dist = Math.max(lo, Math.min(hi, cam.t.dist * (dir < 0 ? 1 / step : step)));
 }
 
 // node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
@@ -35179,7 +35184,7 @@ try {
   throw e;
 }
 var VIEWS = [{ name: "Normal", pitch: 0.95, dist: 22 }, { name: "Close", pitch: 0.6, dist: 12 }, { name: "Top-down", pitch: 1.53, dist: 30 }, { name: "Wide", pitch: 1.1, dist: 36 }];
-var CAM = { t: G.view.camT, view: 0 };
+var CAM = { t: G.view.camT, view: 0, zoom: [8, 40] };
 var camUI = cameraBar($("hud"), VIEWS, CAM, () => G.view.applyQuality());
 var onResize = () => G.view.resize();
 window.addEventListener("resize", onResize);
@@ -35254,7 +35259,7 @@ function showHelp() {
   <h3>Send or save</h3>Open <b>Army</b> to mark creatures as raiders or guards. Raiders head for enemy rooms and treasure. Anything you send is not home to defend. Gold your raiders carry only counts once they get it home.
   <h3>Possess</h3>Spells \u2192 Possess, then tap a creature to play it yourself for 25 seconds with a damage boost. WASD or the joystick to move, click or HIT to attack, POWER for its special move.
   <h3>Scoring</h3>\u2605 for 50% of the enemy dungeon destroyed, \u2605 for their Heart, \u2605 for 100%. Ties go to gold stolen, then kills.
-  <h3>Keys</h3>1 Hand \xB7 2 Dig \xB7 3 Rooms \xB7 4 Traps \xB7 5 Spells \xB7 Tab Army \xB7 WASD or arrows to pan \xB7 wheel to zoom \xB7 Z / X or right-drag to turn the camera \xB7 V to change view (Normal, Close, Top-down, Wide) \xB7 Space Ready \xB7 Esc cancel</div>
+  <h3>Keys</h3>1 Hand \xB7 2 Dig \xB7 3 Rooms \xB7 4 Traps \xB7 5 Spells \xB7 Tab Army \xB7 WASD or arrows to pan \xB7 wheel, pinch, + / - or the \uFF0B \uFF0D buttons to zoom \xB7 Z / X or right-drag to turn the camera \xB7 V to change view (Normal, Close, Top-down, Wide) \xB7 Space Ready \xB7 Esc cancel</div>
   <button class="btn" id="hBack">Back</button>`;
   $("hBack").onclick = showMenu;
 }
@@ -35622,6 +35627,8 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if (k >= "1" && k <= "5") setTool(TOOLS[+k - 1][0]);
+  if (k === "=" || k === "+") zoom(CAM, -1);
+  if (k === "-" || k === "_") zoom(CAM, 1);
   if (k === "tab") {
     e.preventDefault();
     setTool("army");

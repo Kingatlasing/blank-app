@@ -27759,14 +27759,15 @@ var lerpYaw = (a, b, t) => {
 function cameraBar(parent, views, cam, onQuality) {
   const bar = document.createElement("div");
   bar.id = "camBar";
-  bar.innerHTML = `<button data-c="l" title="Turn camera left (Z)">\u27F2</button><button data-c="v" title="Change view (V)"></button><button data-c="r" title="Turn camera right (X)">\u27F3</button><button data-c="q" title="Graphics quality"></button>`;
+  bar.innerHTML = `<button data-c="zo" title="Zoom out (-)">\uFF0D</button><button data-c="zi" title="Zoom in (+)">\uFF0B</button><button data-c="l" title="Turn camera left (Z)">\u27F2</button><button data-c="v" title="Change view (V)"></button><button data-c="r" title="Turn camera right (X)">\u27F3</button><button data-c="q" title="Graphics quality"></button>`;
   const vb = bar.querySelector("[data-c=v]"), qb = bar.querySelector("[data-c=q]");
   const label = () => {
     vb.textContent = "\u{1F441} " + views[cam.view].name;
     qb.textContent = GFX_LEVELS.find((l) => l[0] === gfxLevel())[1];
   };
   const act2 = (c) => {
-    if (c === "l") turn(cam, -1);
+    if (c === "zi" || c === "zo") zoom(cam, c === "zi" ? -1 : 1);
+    else if (c === "l") turn(cam, -1);
     else if (c === "r") turn(cam, 1);
     else if (c === "v") setView(cam, views, (cam.view + 1) % views.length);
     else if (c === "q") {
@@ -27796,6 +27797,10 @@ function setView(cam, views, i) {
 }
 function turn(cam, dir) {
   cam.t.yaw = (cam.t.yaw || 0) + dir * Math.PI / 4;
+}
+function zoom(cam, dir, step = 1.2) {
+  const [lo, hi] = cam.zoom || [8, 42];
+  cam.t.dist = Math.max(lo, Math.min(hi, cam.t.dist * (dir < 0 ? 1 / step : step)));
 }
 
 // src/buildings.js
@@ -33344,7 +33349,7 @@ try {
   throw e;
 }
 var VIEWS = [{ name: "Normal", pitch: 0.95, dist: 22 }, { name: "Close", pitch: 0.55, dist: 13 }, { name: "Top-down", pitch: 1.53, dist: 34 }, { name: "Wide", pitch: 1.05, dist: 38 }];
-var CAM = { t: view.camT, view: 0 };
+var CAM = { t: view.camT, view: 0, zoom: [8, 46] };
 var camUI = cameraBar($("hud"), VIEWS, CAM, () => view.applyQuality());
 var lockB = document.createElement("button");
 lockB.id = "camLock";
@@ -33466,7 +33471,7 @@ function daily() {
   modal(`<h2>${got ? "\u{1F381} +" + got + " gems" : "Daily quests"}</h2>${p.daily.quests.map((q) => `<div class="q ${q.done ? "done" : ""}"><b>${q.name}</b><span>${q.n}/${q.goal}</span><small>${q.done ? "Done" : "+40 gems"}</small></div>`).join("")}<p class="small">New quests and a new chest every day.</p>`);
 }
 function help() {
-  modal(`<h2>How to play</h2><p><b>Your town.</b> Tap a villager (or press Q for all of them), then pick a job: \u{1F33E} Farm, \u{1F98C} Hunt, \u{1FAB5} Chop, \u{1FA99} Mine, \u{1F64F} Pray or \u{1F528} Build. The buttons at the bottom left send one more villager to a job. Praying at the temple earns \u2726 favor for god powers and myth units.</p><p><b>Build.</b> Open \u{1F528} Build (or press B), pick a building and tap the ground. Houses give room for troops, Farms give endless food, a Storehouse near trees or a mine saves walking, the Barracks trains Hoplites, Slingers, Axemen and Heroes, and the Mage Hall and Beast Den call myth units and the Titan.</p><p><b>Exploring.</b> The map starts dark except around your town. Your units uncover ground as they walk, and ground you explored stays dim when nobody is near. Train a \u{1F3C3} Scout at your temple: it runs off and explores by itself. Press \u{1F3C3} Scout, then tap the map or minimap to send your scouts somewhere.</p><p><b>Camera.</b> \u{1F512} Hero keeps the camera on your champion. Press C (or the \u{1F512} button) for \u{1F5FA} Free camera: move it with WASD, the stick, or by dragging the map, and tap the minimap to jump there. Press C again to go back to your champion.</p><p><b>The bell.</b> Press \u{1F514} (or H) when raiders come: villagers run inside and your buildings shoot harder. Press it again to send them back to work.</p><p><b>Your hero.</b> Move with WASD or the stick, attack with the mouse or \u2694, dash with Shift or \u27A4, special with E or \u2738. Your army follows you, or switch to Attack or Defend.</p><p><b>Who beats whom:</b> Slingers beat Hoplites, Hoplites beat Axemen, Axemen beat Slingers. Heroes crush myth units, and myth units crush soldiers.</p><p><b>God powers:</b> pick one (1, 2, 3) then tap the ground. <b>Camera:</b> Z and X turn it, V changes the view, the wheel zooms.</p>`);
+  modal(`<h2>How to play</h2><p><b>Your town.</b> Tap a villager (or press Q for all of them), then pick a job: \u{1F33E} Farm, \u{1F98C} Hunt, \u{1FAB5} Chop, \u{1FA99} Mine, \u{1F64F} Pray or \u{1F528} Build. The buttons at the bottom left send one more villager to a job. Praying at the temple earns \u2726 favor for god powers and myth units.</p><p><b>Build.</b> Open \u{1F528} Build (or press B), pick a building and tap the ground. Houses give room for troops, Farms give endless food, a Storehouse near trees or a mine saves walking, the Barracks trains Hoplites, Slingers, Axemen and Heroes, and the Mage Hall and Beast Den call myth units and the Titan.</p><p><b>Exploring.</b> The map starts dark except around your town. Your units uncover ground as they walk, and ground you explored stays dim when nobody is near. Train a \u{1F3C3} Scout at your temple: it runs off and explores by itself. Press \u{1F3C3} Scout, then tap the map or minimap to send your scouts somewhere.</p><p><b>Camera.</b> Zoom with \uFF0B and \uFF0D (or the + and - keys, the mouse wheel, or a pinch on your phone). \u{1F512} Hero keeps the camera on your champion. Press C (or the \u{1F512} button) for \u{1F5FA} Free camera: move it with WASD, the stick, or by dragging the map, and tap the minimap to jump there. Press C again to go back to your champion.</p><p><b>The bell.</b> Press \u{1F514} (or H) when raiders come: villagers run inside and your buildings shoot harder. Press it again to send them back to work.</p><p><b>Your hero.</b> Move with WASD or the stick, attack with the mouse or \u2694, dash with Shift or \u27A4, special with E or \u2738. Your army follows you, or switch to Attack or Defend.</p><p><b>Who beats whom:</b> Slingers beat Hoplites, Hoplites beat Axemen, Axemen beat Slingers. Heroes crush myth units, and myth units crush soldiers.</p><p><b>God powers:</b> pick one (1, 2, 3) then tap the ground. <b>Camera:</b> Z and X turn it, V changes the view, the wheel zooms.</p>`);
 }
 function modal(html) {
   $("modal").innerHTML = `<div class="box">${html}<button class="btn" id="mClose">Close</button></div>`;
@@ -33817,6 +33822,8 @@ addEventListener("keydown", (e) => {
   if (k === "x") camUI.act("r");
   if (k === "v") camUI.act("v");
   if (k === "c") toggleCam();
+  if (k === "=" || k === "+") zoom(CAM, -1);
+  if (k === "-" || k === "_") zoom(CAM, 1);
 });
 addEventListener("keyup", (e) => G.keys.delete(e.key.toLowerCase()));
 var turnDrag = null;
@@ -33885,6 +33892,7 @@ function tapAt(e) {
 }
 var panDrag = null;
 canvas.addEventListener("pointerdown", (e) => {
+  if (pinch) return;
   if (e.pointerType === "mouse" && (e.button === 2 || e.button === 1)) {
     turnDrag = { id: e.pointerId, x: e.clientX };
     canvas.setPointerCapture(e.pointerId);
@@ -33916,8 +33924,44 @@ var endPan = (e) => {
 canvas.addEventListener("pointerup", endPan);
 canvas.addEventListener("pointercancel", endPan);
 canvas.addEventListener("wheel", (e) => {
-  view.camT.dist = Math.max(12, Math.min(40, view.camT.dist + e.deltaY * 0.02));
-}, { passive: true });
+  e.preventDefault();
+  zoom(CAM, Math.sign(e.deltaY), 1.12);
+}, { passive: false });
+var tps = /* @__PURE__ */ new Map();
+var pinch = null;
+canvas.addEventListener("pointerdown", (e) => {
+  if (e.pointerType !== "touch") return;
+  tps.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (tps.size === 2) {
+    panDrag = null;
+    pinch = { d: null, ang: null };
+  }
+}, true);
+canvas.addEventListener("pointermove", (e) => {
+  if (!tps.has(e.pointerId)) return;
+  tps.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!pinch || tps.size !== 2) return;
+  const [a, b] = [...tps.values()];
+  const d = Math.hypot(a.x - b.x, a.y - b.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
+  if (pinch.d) {
+    const [lo, hi] = CAM.zoom;
+    view.camT.dist = Math.max(lo, Math.min(hi, view.camT.dist * pinch.d / Math.max(10, d)));
+  }
+  if (pinch.ang != null) {
+    let da = ang - pinch.ang;
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    view.camT.yaw -= da;
+  }
+  pinch.d = d;
+  pinch.ang = ang;
+}, true);
+var endTouch = (e) => {
+  tps.delete(e.pointerId);
+  if (tps.size < 2) pinch = null;
+};
+canvas.addEventListener("pointerup", endTouch, true);
+canvas.addEventListener("pointercancel", endTouch, true);
 var stick = $("stick");
 var knob = $("knob");
 var sid = null;
