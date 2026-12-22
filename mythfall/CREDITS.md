@@ -21,3 +21,6 @@ No art in this game is drawn in code. Every model and picture comes from these s
 
 - Scout: Quaternius "rogue" character (CC0), from the Net Forge low-poly library.
 - Spell and missile pieces: Quaternius "crystal", "rock_small" and "meteor" models (CC0), from the same library. Spells show these models glowing in the spell colour.
+
+- Upgrade pictures and arrows: Quaternius "Ultimate RPG Items" pack (CC0): sword, armor, scroll, heart, bone and arrow, converted to items_kit.glb.
+- Walls: Quaternius Modular Dungeon wall pieces. Archer Tower: Quaternius Modular Medieval Buildings tower.
