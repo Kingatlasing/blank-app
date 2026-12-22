@@ -56,6 +56,24 @@ h3{margin:12px 0 6px;font-size:15px;color:var(--gold)}
 #camBar{top:192px;right:8px;display:flex;gap:4px}#camBar #camLock.on{background:#7a5a10;border-color:#ffe060}#eco #scoutBtn.on{background:#7a5a10;border-color:#ffe060}#camBar button{background:var(--panel);border:1px solid var(--edge);color:#fff;border-radius:9px;padding:5px 8px;font-weight:800;font-size:12px;min-width:34px;touch-action:none}
 @media (pointer:coarse){#stick{display:block}}
 @media (max-width:700px){#camBar{top:156px}#eco{bottom:262px}#eco button{min-width:38px;font-size:13px}#goal{top:40px;font-size:11px}#score{width:140px}#mini{width:140px;height:84px;top:66px}#feed{display:none}.tb{width:56px}.tb img{width:32px;height:32px}#powers{bottom:236px}.pw{width:50px;height:50px}#acts{right:66px}}
+#train{scrollbar-width:none}#train::-webkit-scrollbar{display:none}
+@media (max-width:700px){#acts{bottom:112px}#powers{bottom:258px}#eco{bottom:262px}.tb em{font-size:8px}}
+/* phone held sideways (iPhone landscape is about 932 x 430): everything moves to the edges so the middle stays free */
+@media (max-height:500px){
+#res{top:4px;left:4px;gap:3px}#res span{padding:2px 6px;font-size:11px;border-radius:8px}
+#ageBtn{top:30px;left:4px;padding:2px 7px;font-size:10px}#timer{top:4px;padding:2px 10px;font-size:14px}#goal{top:30px;font-size:10px;padding:2px 8px}
+#score{top:4px;right:4px;width:128px;padding:3px 6px;font-size:9px}#score i{height:4px}#mini{top:38px;right:4px;width:128px;height:76px}
+#camBar{top:118px;right:4px;gap:3px}#camBar button{padding:3px 6px;font-size:10px;min-width:26px}#feed{display:none}
+#eco{top:62px;bottom:auto;left:4px;padding:2px;gap:2px}#eco button{min-width:34px;font-size:12px;padding:2px 3px}#eco button b{font-size:10px}#eco button small{font-size:8px}
+#champBox{top:112px;bottom:auto;left:4px;padding:2px 6px 2px 2px}#champBox img{width:30px;height:30px}#champInfo{font-size:10px;min-width:90px}
+#orders{top:150px;bottom:auto;left:4px}#orders button{padding:4px 7px;font-size:10px}
+#powers{top:146px;bottom:auto;right:4px;gap:4px}.pw{width:42px;height:42px;border-radius:9px}
+#acts{right:4px;bottom:6px;grid-template-columns:repeat(2,50px);gap:6px}#acts button{width:50px;height:50px;font-size:17px}#acts small{font-size:8px}
+#stick{left:12px;bottom:12px;width:104px;height:104px}
+#train{left:128px;right:118px;transform:none;max-width:none;bottom:4px;gap:3px}.tb{width:48px;font-size:8px;padding:2px 1px;border-radius:8px}.tb img{width:26px;height:26px}.tb em{font-size:7px}.tab{width:42px}
+#queue{bottom:66px;font-size:10px}#selBar{bottom:70px;padding:4px}#selBar button{padding:5px 7px;font-size:12px}#placeBar{bottom:70px}
+#tame{top:18%}
+}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="menu" class="screen"></div>
@@ -73,5 +91,5 @@ h3{margin:12px 0 6px;font-size:15px;color:var(--gold)}
 <div id="modal" class="hidden"></div><div id="toast"></div>
 <div id="err" style="display:none;position:fixed;left:0;right:0;bottom:0;background:#300;color:#fbb;font:12px monospace;padding:6px;z-index:99;white-space:pre-wrap"></div>
 <script>addEventListener('error',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent+=(e.message||e)+'\n'});addEventListener('unhandledrejection',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent+='promise: '+(e.reason&&e.reason.stack||e.reason)+'\n'});</script>
-<script type="module" src="./main.js?v=1222b"></script>
+<script type="module" src="./main.js?v=1222c"></script>
 </body></html>

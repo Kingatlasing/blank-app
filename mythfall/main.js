@@ -27995,6 +27995,7 @@ var Fog2 = class {
 };
 
 // src/render.js
+var LITE = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
 var TEAMC = [3842303, 16730682, 12303291];
 var lerpAng = (a, b, t) => {
   let d = b - a;
@@ -28408,6 +28409,7 @@ var View = class {
     return m;
   }
   sparks(x, y, z, col, n, o = {}) {
+    if (LITE) n = Math.ceil(n * 0.5);
     if (this.fog && !this.fog.isVis(x, z)) return;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.28, sp = (o.spread ?? 1.5) * (0.4 + Math.random() * 0.6), rr = (o.r || 0) * Math.sqrt(Math.random());
@@ -28583,7 +28585,7 @@ var View = class {
       if (f.trail && f.o.visible) {
         f.trail.t -= dt;
         if (f.trail.t <= 0) {
-          f.trail.t = 0.035;
+          f.trail.t = LITE ? 0.07 : 0.035;
           this.sparks(f.o.position.x, f.o.position.y, f.o.position.z, f.trail.col, 1, { spread: 0.2, up: 0.3, grav: 0, life: 0.3, s: 0.07 });
         }
       }
