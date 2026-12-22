@@ -2857,8 +2857,8 @@ var KeeperAI = class {
         if (t.t === TILE.CLAIM && t.own === this.team && !t.trap && W.goldOf(this.team) > ROOMS[p.room].cost + reserve) W.placeRoom(this.team, x, z, p.room);
       }
     }
-    const imps = W.units.filter((u) => u.team === this.team && u.kind === "imp" && !u.dead).length;
-    if (imps < this.L.imps && gold > W.impPrice(this.team) + (this.building() ? 150 : 400)) W.buyImp(this.team);
+    const imps2 = W.units.filter((u) => u.team === this.team && u.kind === "imp" && !u.dead).length;
+    if (imps2 < this.L.imps && gold > W.impPrice(this.team) + (this.building() ? 150 : 400)) W.buyImp(this.team);
     if (this.trapT <= 0 && gold > 450) {
       this.trapT = 3 / this.L.traps;
       this.placeTraps();
@@ -3002,11 +3002,11 @@ function instantBuild(W, team, budget, opts = {}) {
   });
   ai.corridors = [corridor];
   W.teams[team].heartGold = 99999;
-  let traps = opts.traps ?? 8;
-  for (let k = 0; k < traps * 3 && traps > 0; k++) {
+  let traps2 = opts.traps ?? 8;
+  for (let k = 0; k < traps2 * 3 && traps2 > 0; k++) {
     const before = W.tiles.filter((t) => t.trap).length;
     ai.placeTraps();
-    if (W.tiles.filter((t) => t.trap).length > before) traps--;
+    if (W.tiles.filter((t) => t.trap).length > before) traps2--;
   }
   for (const t of W.tiles) if (t.trap && t.trap.team === team) {
     t.trap.built = 1;
@@ -29098,7 +29098,7 @@ var loadOne = (url) => new Promise((res, rej) => loader.load(url, (g) => res(sha
 async function loadAll(onProgress) {
   const files = [...new Set(Object.values(MODEL).map((m) => m[0]))];
   let done = 0;
-  const total = files.length + 2;
+  const total = files.length + 3;
   kit = {};
   const tick2 = () => onProgress && onProgress(++done / total);
   await Promise.all([
@@ -29107,6 +29107,29 @@ async function loadAll(onProgress) {
       cache.set(f, g);
       tick2();
     })),
+    // gold ore: a rock with crystals, shapes baked in and standing on the ground (CC0 low-poly library)
+    loadOne("assets/models/crystal_rock.glb").then((g) => {
+      g.scene.updateMatrixWorld(true);
+      const w = new Group();
+      const ms = [];
+      g.scene.traverse((o) => {
+        if (o.isMesh) ms.push(new Mesh(o.geometry.clone().applyMatrix4(o.matrixWorld), o.material));
+      });
+      const b = new Box3();
+      for (const m of ms) {
+        m.geometry.computeBoundingBox();
+        b.union(m.geometry.boundingBox);
+      }
+      const c = b.getCenter(new Vector3());
+      for (const m of ms) {
+        m.geometry.translate(-c.x, -b.min.y, -c.z);
+        w.add(m);
+      }
+      ms[0].material = new MeshStandardMaterial({ color: 9143936, roughness: 0.92, flatShading: true });
+      w.name = "OreRock";
+      kit.OreRock = w;
+      tick2();
+    }),
     ...[KIT_URL, "assets/models/medieval_kit.glb"].map((u) => loadOne(u).then((g) => {
       const root = g.scene.getObjectByName("DungeonKit") || g.scene.getObjectByName("MedievalKit") || g.scene;
       for (const c of root.children) {
@@ -29398,7 +29421,7 @@ var View = class {
       floor: inst("Floor_Modular", N, 0.5, 0.4, 0.5, -0.05),
       seal: inst("Arch_bars", W.H * 2, 0.4, 0.4, 0.4),
       gold: inst("Coin_Pile", N, 2.6, 2.6, 2.6),
-      vein: inst("Coin_Pile", N, 2.6, 2.6, 2.6),
+      vein: inst("OreRock", N, 1.1, 0.9, 1.1),
       crate: inst("Crate", P, 0.45, 0.45, 0.45),
       barrel: inst("Barrel", P, 0.4, 0.4, 0.4),
       bucket: inst("Bucket", P, 0.8, 0.8, 0.8),
@@ -29416,6 +29439,11 @@ var View = class {
       vase: inst("Vase", P, 1, 1, 1),
       mark: mk(new BoxGeometry(1.02, 0.04, 1.02), new MeshBasicMaterial({ color: 16752688, transparent: true, opacity: 0.55, depthWrite: false }), N)
     };
+    {
+      const GOLD = new MeshStandardMaterial({ color: 15909198, metalness: 0.75, roughness: 0.32, emissive: 3810816 });
+      const v = this.inst.vein;
+      if (Array.isArray(v.material)) v.material = v.material.map((m, i) => i === 0 ? m : GOLD);
+    }
     this.hearts = W.teams.map((T, i) => {
       if (!T.heart) return null;
       const g = new Group();
@@ -29529,15 +29557,15 @@ var View = class {
         continue;
       }
       if (t.t === TILE.ROCK || t.t === TILE.HARD || t.t === TILE.GOLD || t.t === TILE.GEM) {
-        const col = (t.t === TILE.HARD ? c3(6973560) : t.t === TILE.GOLD ? c3(16769168) : t.t === TILE.GEM ? c3(14196991) : c3(16777215)).multiplyScalar(j * (now ? 1 : 0.5));
-        put("rock", cx, 0, cz, 1, col, (n & 1) * Math.PI, (t.t === TILE.HARD ? 1.15 : 1) + n % 5 * 0.02);
-        if (t.t === TILE.GOLD && t.gold > 0) put("vein", cx, ROCK_H, cz, 0.35 + 1.05 * Math.cbrt(Math.min(1, t.gold / 420)), null, rot);
+        const col = (t.t === TILE.HARD ? c3(3420734) : t.t === TILE.GOLD ? c3(15255696) : t.t === TILE.GEM ? c3(14196991) : c3(14858636)).multiplyScalar(j * (now ? 1 : 0.5));
+        put("rock", cx, 0, cz, 1, col, (n & 1) * Math.PI, (t.t === TILE.HARD ? 1.3 : 1) + n % 5 * 0.02);
+        if (t.t === TILE.GOLD && t.gold > 0) put("vein", cx, ROCK_H - 0.02, cz, 0.55 + 0.45 * Math.cbrt(Math.min(1, t.gold / 420)), null, rot);
         if (t.t === TILE.GEM) put("vase", cx, ROCK_H, cz, 1, null, rot);
         if (t.mark[team]) put("mark", cx, ROCK_H + 0.04, cz);
         continue;
       }
       put("floor", cx, 0, cz, 1, this.tileColor(t, x, z, now), rot);
-      if (t.pile > 0) put("gold", cx, 0.04, cz, 0.3 + 1.3 * Math.cbrt(Math.min(1, t.pile / 600)));
+      if (t.pile > 0) put("gold", cx, 0.04, cz, 0.3 + 0.6 * Math.cbrt(Math.min(1, t.pile / 600)));
       if (t.t === TILE.ROOM) {
         const enemyDecoy = t.room === "decoy" && t.own !== team;
         const rt = enemyDecoy ? "treasury" : t.room;
@@ -29547,8 +29575,8 @@ var View = class {
           const g = t.room === "decoy" ? 220 : t.gold;
           if (g > 0 || enemyDecoy) {
             const f = Math.cbrt(Math.min(1, g / 400));
-            put("gold", cx - 0.2, 0.04, cz - 0.15, 0.25 + 1.1 * f);
-            if (g > 120) put("gold", cx + 0.2, 0.04, cz + 0.15, 0.2 + 0.9 * f);
+            put("gold", cx - 0.2, 0.04, cz - 0.15, 0.25 + 0.6 * f);
+            if (g > 120) put("gold", cx + 0.2, 0.04, cz + 0.15, 0.2 + 0.5 * f);
             if (g > 250 && odd) put("chest", cx, 0.04, cz, 1, null, rot);
           }
         } else if (rt === "lair") {
@@ -29655,7 +29683,7 @@ var View = class {
     fg.renderOrder = 11;
     bar.position.y = pup.height + 0.25;
     g.add(bar);
-    const sack = piece("Bag_Coins", 1.6);
+    const sack = piece("Bag_Coins", 0.9);
     sack.position.set(0, pup.height * 0.55, -0.3);
     sack.visible = false;
     g.add(sack);
@@ -30024,7 +30052,29 @@ function lerpAng(a, b, t) {
 // src/audio.js
 var ctx = null;
 var master = null;
+var sfxBus = null;
+var musicBus = null;
+var music = null;
 var last = {};
+var buf = {};
+var SET = (() => {
+  try {
+    return Object.assign({ sound: true, music: true, voice: true }, JSON.parse(localStorage.getItem("dw_audio") || "{}"));
+  } catch {
+    return { sound: true, music: true, voice: true };
+  }
+})();
+function saveAudio() {
+  try {
+    localStorage.setItem("dw_audio", JSON.stringify(SET));
+  } catch {
+  }
+  if (sfxBus) sfxBus.gain.value = SET.sound ? 1 : 0;
+  if (musicBus) musicBus.gain.value = SET.music ? 0.22 : 0;
+  if (!SET.voice) window.speechSynthesis?.cancel?.();
+}
+var FILES = ["hit", "impact", "die", "coin", "level", "click", "confirm", "shoot", "dash", "hurt", "revive", "bigkill", "boss", "step", "land", "boom", "thunder", "horn", "slam", "spell", "holy", "arrow", "swing", "chop", "build", "crash", "mine", "cheer", "lose", "coins", "bell"];
+var MAP = { click: ["click", 0.5], hit: ["hit", 0.45, 0.15], die: ["die", 0.5, 0.1], coin: ["coin", 0.35, 0.1], level: ["level", 0.7], win: ["cheer", 0.8], lose: ["lose", 0.8], boom: ["boom", 0.8, 0.1], spell: ["spell", 0.6, 0.1], zap: ["thunder", 0.8], holy: ["holy", 0.6], arrow: ["arrow", 0.35, 0.2], shoot: ["shoot", 0.4, 0.2], swing: ["swing", 0.35, 0.2], chop: ["chop", 0.4, 0.2], mine: ["mine", 0.35, 0.2], build: ["build", 0.5, 0.1], built: ["confirm", 0.6], crash: ["crash", 0.7, 0.1], horn: ["horn", 0.8], bell: ["bell", 0.7], spawn: ["confirm", 0.45, 0.1], revive: ["revive", 0.6], roar: ["boss", 0.6, 0.15], slam: ["slam", 0.8], dash: ["dash", 0.5], hurt: ["hurt", 0.5, 0.15], coins: ["coins", 0.5], bigkill: ["bigkill", 0.6], drop: ["land", 0.5], grab: ["click", 0.4], trap: ["impact", 0.6], slap: ["hit", 0.6] };
 function unlockAudio() {
   if (ctx) {
     if (ctx.state === "suspended") ctx.resume();
@@ -30033,11 +30083,42 @@ function unlockAudio() {
   try {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain();
-    master.gain.value = 0.35;
+    master.gain.value = 0.9;
     master.connect(ctx.destination);
-  } catch (e) {
-    ctx = null;
+    sfxBus = ctx.createGain();
+    sfxBus.connect(master);
+    musicBus = ctx.createGain();
+    musicBus.connect(master);
+    saveAudio();
+  } catch {
+    return;
   }
+  const base2 = new URL("assets/sfx/", document.baseURI).href;
+  for (const f of FILES) fetch(base2 + f + ".mp3").then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a)).then((b) => {
+    buf[f] = b;
+  }).catch(() => {
+  });
+  fetch(base2 + "music.mp3").then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a)).then((b) => {
+    music = ctx.createBufferSource();
+    music.buffer = b;
+    music.loop = true;
+    music.connect(musicBus);
+    music.start();
+  }).catch(() => {
+  });
+}
+function play(f, vol = 0.5, spread = 0) {
+  const b = buf[f];
+  if (!b) return false;
+  const s = ctx.createBufferSource();
+  s.buffer = b;
+  s.playbackRate.value = 1 + (Math.random() - 0.5) * 2 * spread;
+  const g = ctx.createGain();
+  g.gain.value = vol;
+  s.connect(g);
+  g.connect(sfxBus);
+  s.start();
+  return true;
 }
 function tone(f, d, type = "square", vol = 0.3, slide = 0, delay = 0) {
   const t = ctx.currentTime + delay;
@@ -30048,95 +30129,41 @@ function tone(f, d, type = "square", vol = 0.3, slide = 0, delay = 0) {
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(1e-3, t + d);
   o.connect(g);
-  g.connect(master);
+  g.connect(sfxBus);
   o.start(t);
   o.stop(t + d + 0.02);
 }
-function noise(d, vol = 0.3, hp = 400, delay = 0) {
-  const t = ctx.currentTime + delay;
-  const len = Math.floor(ctx.sampleRate * d);
-  const b = ctx.createBuffer(1, len, ctx.sampleRate);
-  const a = b.getChannelData(0);
-  for (let i = 0; i < len; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / len);
-  const s = ctx.createBufferSource();
-  s.buffer = b;
-  const f = ctx.createBiquadFilter();
-  f.type = "highpass";
-  f.frequency.value = hp;
-  const g = ctx.createGain();
-  g.gain.value = vol;
-  s.connect(f);
-  f.connect(g);
-  g.connect(master);
-  s.start(t);
-}
-function sfx(k) {
-  if (!ctx) return;
+function sfx(k, vol = 1) {
+  if (!ctx || !SET.sound) return;
   const now = ctx.currentTime;
-  if (last[k] && now - last[k] < 0.05) return;
+  if (last[k] && now - last[k] < 0.06) return;
   last[k] = now;
-  switch (k) {
-    case "click":
-      tone(660, 0.05, "square", 0.08);
-      break;
-    case "slap":
-      noise(0.12, 0.5, 1200);
-      tone(220, 0.08, "triangle", 0.2, -100);
-      break;
-    case "grab":
-      tone(300, 0.1, "sine", 0.2, 200);
-      break;
-    case "drop":
-      noise(0.2, 0.4, 100);
-      tone(120, 0.2, "sine", 0.3, -60);
-      break;
-    case "coin":
-      tone(990, 0.06, "square", 0.12);
-      tone(1320, 0.1, "square", 0.12, 0, 0.06);
-      break;
-    case "hit":
-      noise(0.06, 0.15, 800);
-      break;
-    case "die":
-      tone(200, 0.3, "sawtooth", 0.12, -150);
-      break;
-    case "build":
-      tone(440, 0.05, "square", 0.1);
-      tone(550, 0.06, "square", 0.1, 0, 0.05);
-      break;
-    case "boom":
-      noise(0.5, 0.6, 60);
-      tone(80, 0.4, "sine", 0.4, -40);
-      break;
-    case "zap":
-      tone(1200, 0.2, "sawtooth", 0.15, -900);
-      noise(0.15, 0.2, 2e3);
-      break;
-    case "spell":
-      tone(520, 0.25, "sine", 0.2, 400);
-      break;
-    case "trap":
-      noise(0.1, 0.3, 600);
-      tone(300, 0.1, "square", 0.1, -100);
-      break;
-    case "spawn":
-      tone(180, 0.3, "triangle", 0.15, 240);
-      break;
-    case "bell":
-      tone(880, 0.6, "sine", 0.2);
-      tone(1320, 0.5, "sine", 0.1, 0, 0.02);
-      break;
-    case "horn":
-      tone(150, 0.8, "sawtooth", 0.2, 20);
-      tone(225, 0.8, "sawtooth", 0.12);
-      break;
-    case "win":
-      [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.25, "square", 0.12, 0, i * 0.12));
-      break;
-    case "lose":
-      [392, 330, 262].forEach((f, i) => tone(f, 0.35, "triangle", 0.15, 0, i * 0.2));
-      break;
-  }
+  const m = MAP[k];
+  if (m && play(m[0], m[1] * vol, m[2] || 0)) return;
+  tone(k === "coin" ? 990 : k === "hit" ? 180 : 660, 0.06, "square", 0.06);
+}
+var voices = [];
+var loadVoices = () => {
+  voices = (window.speechSynthesis?.getVoices?.() || []).filter((v) => /^en/i.test(v.lang));
+};
+if (window.speechSynthesis) {
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+var lastVoice = 0;
+function say(text, who = "narrator", force = false) {
+  if (!SET.voice || !window.speechSynthesis || !text) return;
+  const now = performance.now();
+  if (!force && (speechSynthesis.speaking || now - lastVoice < 900)) return;
+  lastVoice = now;
+  if (force) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const pick = (re) => voices.find((v) => re.test(v.name));
+  u.voice = who === "female" && pick(/female|samantha|victoria|karen|moira|zira|google uk english female/i) || who !== "female" && pick(/daniel|arthur|alex|fred|male|google uk english male/i) || voices[0] || null;
+  u.rate = who === "narrator" ? 0.95 : who === "villager" ? 1.05 : 1;
+  u.pitch = who === "narrator" ? 0.85 : who === "villager" ? 1.1 : who === "enemy" ? 0.6 : 0.95;
+  u.volume = 0.9;
+  speechSynthesis.speak(u);
 }
 
 // src/home.js
@@ -30838,6 +30865,95 @@ function endRaid(G2, api2, r, retreat) {
   sfx(stars ? "win" : "lose");
 }
 
+// src/lessons.js
+var myTiles = (W, t, f) => {
+  let n = 0;
+  for (const x of W.tiles) if (f(x) && x.own === t) n++;
+  return n;
+};
+var roomN = (W, t, r) => W.teams[t].roomCount?.[r] || 0;
+var trGold = (W, t) => {
+  let g = 0;
+  for (const x of W.tiles) if (x.t === TILE.ROOM && x.own === t && x.room === "treasury") g += x.gold || 0;
+  return g;
+};
+var goldLeft = (W) => {
+  let n = 0;
+  for (let z = 0; z < W.H; z++) for (let x = 0; x < 27; x++) if (W.tile(x, z).t === TILE.GOLD) n++;
+  return n;
+};
+var traps = (W, t) => {
+  let n = 0;
+  for (const x of W.tiles) if (x.trap && x.trap.team === t) n++;
+  return n;
+};
+var imps = (W, t) => W.units.filter((u) => u.team === t && u.kind === "imp" && !u.dead).length;
+function raid(W, kinds, lvl) {
+  const P = { x: 25, z: 17 };
+  const ids = [];
+  kinds.forEach((k, i) => {
+    const u = W.spawnCreature(1, k, P.x + 0.5 + i % 2 * 0.3, P.z + 0.5 + i % 3 * 0.3, lvl);
+    u.mode = "raid";
+    ids.push(u.id);
+  });
+  W.emit({ type: "note", team: 0, text: "Raiders broke in at the far tunnel by the seal!" });
+  return ids;
+}
+var allDead = (W, ids) => ids.every((id) => {
+  const u = W.unitById(id);
+  return !u || u.dead || u.prisoner;
+});
+var LESSONS = [
+  { name: "Breaking Ground", blurb: "Digging, gold and imps.", draft: ["gloomfang", "sporeling"], steps: [
+    { say: "Welcome, keeper. I am Grimble. Your imps dig, claim and carry. Brown earth can be dug. Dark slate is bedrock, and nothing digs it.", do: "Pick \u26CF Dig and drag over brown blocks to mark 10 of them. Your imps will dig them out.", init: (W, s) => {
+      s.dug = 0;
+    }, check: (W, t, s) => s.dug >= 10, prog: (W, t, s) => `${Math.min(10, s.dug)}/10 dug` },
+    { say: "Blocks with gold ore on top hold gold. Imps dig it out and carry it home.", do: "Dig out 3 gold blocks.", init: (W, s) => {
+      s.g0 = goldLeft(W);
+    }, check: (W, t, s) => s.g0 - goldLeft(W) >= 3, prog: (W, t, s) => `${Math.max(0, s.g0 - goldLeft(W))}/3 gold blocks` },
+    { say: "More imps dig faster. Buy them with gold.", do: "Open \u{1F3DB} Rooms and tap the Imp button to buy imps, until you have 8.", check: (W, t) => imps(W, t) >= 8, prog: (W, t) => `${imps(W, t)}/8 imps` },
+    { say: "Imps claim every floor tile they reach. Claimed floor is where rooms go.", do: "Grow your claimed floor to 120 tiles.", check: (W, t) => myTiles(W, t, (x) => x.t === TILE.CLAIM || x.t === TILE.ROOM) >= 120, prog: (W, t) => `${myTiles(W, t, (x) => x.t === TILE.CLAIM || x.t === TILE.ROOM)}/120 tiles` }
+  ] },
+  { name: "A Place for Gold", blurb: "Treasuries, and why they need guarding.", draft: ["gloomfang", "skulker"], steps: [
+    { say: "Gold kept in your Heart is safe but small. A Treasury holds much more, and raiders will come for it.", do: "Open \u{1F3DB} Rooms, pick Treasury and paint at least 9 tiles on your claimed floor.", check: (W, t) => roomN(W, t, "treasury") >= 9, prog: (W, t) => `${roomN(W, t, "treasury")}/9 tiles` },
+    { say: "Now dig gold. Your imps carry it straight to the Treasury.", do: "Fill your Treasury with 400 gold.", check: (W, t) => trGold(W, t) >= 400, prog: (W, t) => `${Math.round(trGold(W, t))}/400 gold` },
+    { say: "A Treasury deep inside the dungeon is harder to rob. Raiders always go for gold first.", do: "Grow the Treasury to 16 tiles.", check: (W, t) => roomN(W, t, "treasury") >= 16, prog: (W, t) => `${roomN(W, t, "treasury")}/16 tiles` }
+  ] },
+  { name: "Feed and Rest", blurb: "Hatcheries, lairs and the portal.", draft: ["gloomfang", "sporeling", "mawling"], steps: [
+    { say: "Creatures come through your portal when your dungeon has what they want. Every creature needs a bed.", do: "Build a Lair of 9 tiles.", check: (W, t) => roomN(W, t, "lair") >= 9, prog: (W, t) => `${roomN(W, t, "lair")}/9 tiles` },
+    { say: "And every creature needs to eat. The Hatchery grows chickens. Hungry creatures sulk and fight badly.", do: "Build a Hatchery of 9 tiles.", check: (W, t) => roomN(W, t, "hatchery") >= 9, prog: (W, t) => `${roomN(W, t, "hatchery")}/9 tiles` },
+    { say: "Now wait at the portal. Bigger rooms call bigger creatures.", do: "Attract 5 creatures through your portal.", check: (W, t) => W.creatures(t).length >= 5, prog: (W, t) => `${W.creatures(t).length}/5 creatures` },
+    { say: "Every creature wants pay from your gold, and a Lair and Hatchery next to each other keep them happy.", do: "Grow the Hatchery to 16 tiles to call a Mawling.", check: (W, t) => W.creatures(t).some((u) => u.kind === "mawling"), prog: (W, t) => `Hatchery ${roomN(W, t, "hatchery")}/16` }
+  ] },
+  { name: "Teeth in the Dark", blurb: "Workshops, traps and where to put them.", draft: ["gloomfang", "sporeling", "cinderfiend"], steps: [
+    { say: "Traps come from the Workshop. A bigger Workshop unlocks more kinds.", do: "Build a Workshop of 9 tiles, and a Lair.", check: (W, t) => roomN(W, t, "workshop") >= 9 && roomN(W, t, "lair") >= 4, prog: (W, t) => `Workshop ${roomN(W, t, "workshop")}/9 \xB7 Lair ${roomN(W, t, "lair")}/4` },
+    { say: "Put traps in narrow corridors, on the path raiders must walk to reach your Treasury and your Heart. A trap in a big room is easy to walk around.", do: "Place 4 traps in the corridors leading in.", check: (W, t) => traps(W, t) >= 4, prog: (W, t) => `${traps(W, t)}/4 traps` },
+    { say: "Here they come! Raiders broke into the far tunnel by the seal, and they will walk your corridors to your gold.", do: "Kill all 5 raiders. Your Heart must survive.", init: (W, s) => {
+      s.ids = raid(W, ["grubling", "grubling", "grubling", "gloomfang", "grubling"], 1);
+    }, check: (W, t, s) => allDead(W, s.ids), prog: (W, t, s) => `${s.ids.filter((id) => {
+      const u = W.unitById(id);
+      return u && !u.dead && !u.prisoner;
+    }).length} raiders left` }
+  ] },
+  { name: "Guard the Hoard", blurb: "Training, guards and the hand.", draft: ["gloomfang", "stonehide", "sporeling"], steps: [
+    { say: "A Training Pit makes your fighters stronger, and calls the big brawlers.", do: "Build a Training Pit of 9 tiles and a Treasury of 9.", check: (W, t) => roomN(W, t, "pit") >= 9 && roomN(W, t, "treasury") >= 9, prog: (W, t) => `Pit ${roomN(W, t, "pit")}/9 \xB7 Treasury ${roomN(W, t, "treasury")}/9` },
+    { say: "Grow your army. Remember beds and food.", do: "Have 6 creatures, and 300 gold in the Treasury.", check: (W, t) => W.creatures(t).length >= 6 && trGold(W, t) >= 300, prog: (W, t) => `${W.creatures(t).length}/6 creatures \xB7 ${Math.round(trGold(W, t))}/300 gold` },
+    { say: "Open Army and mark creatures as guards. Guards stay home. Use the \u270B hand to pick up a creature and drop it right on top of raiders.", do: "Stop 8 raiders. Keep at least 200 gold in your Treasury.", init: (W, s) => {
+      s.ids = raid(W, ["gloomfang", "skulker", "grubling", "skulker", "gloomfang", "grubling", "skulker", "bonelash"], 2);
+    }, check: (W, t, s) => allDead(W, s.ids), fail: (W, t) => trGold(W, t) < 200 && "The raiders emptied your Treasury.", prog: (W, t, s) => `${s.ids.filter((id) => {
+      const u = W.unitById(id);
+      return u && !u.dead && !u.prisoner;
+    }).length} raiders left \xB7 ${Math.round(trGold(W, t))} gold` }
+  ] },
+  { name: "Strike Back", blurb: "Raiding, possession and stars.", match: "easy", steps: [
+    { say: "Now a real rival. In the build round, dig toward the middle and get your rooms ready. When the seal falls, the Clash begins.", do: "Survive to the Clash with a Treasury, Lair and Hatchery.", check: (W, t) => W.phase === "clash" && roomN(W, t, "treasury") > 0 && roomN(W, t, "lair") > 0 && roomN(W, t, "hatchery") > 0, prog: (W) => `${W.phase}` },
+    { say: "Open Army and mark some creatures as raiders. Raiders go for enemy rooms and gold. Try Spells, then Possess, to fight as one of them.", do: "Wreck 50% of the rival dungeon for a star.", check: (W, t) => W.stars(t) >= 1, prog: (W, t) => `${Math.round(W.destruction(1 - t) * 100)}% wrecked` }
+  ] },
+  { name: "Total Wipe", blurb: "Everything together, against a real keeper.", match: "normal", steps: [
+    { say: "Last lesson, keeper. Everything you know. Win the match with two stars.", do: "Win with at least \u2605\u2605.", check: (W, t) => W.phase === "over" && W.result().winner === t && W.stars(t) >= 2, prog: (W, t) => `${"\u2605".repeat(W.stars(t))}${"\u2606".repeat(3 - W.stars(t))}` }
+  ] }
+];
+
 // node_modules/peerjs-js-binarypack/dist/binarypack.mjs
 var $e8379818650e2442$export$93654d4f2d6cd524 = class {
   constructor() {
@@ -30854,8 +30970,8 @@ var $e8379818650e2442$export$93654d4f2d6cd524 = class {
   }
   flush() {
     if (this._pieces.length > 0) {
-      const buf = new Uint8Array(this._pieces);
-      this._parts.push(buf);
+      const buf2 = new Uint8Array(this._pieces);
+      this._parts.push(buf2);
       this._pieces = [];
     }
   }
@@ -30867,13 +30983,13 @@ var $e8379818650e2442$export$93654d4f2d6cd524 = class {
 };
 function $e8379818650e2442$var$concatArrayBuffers(bufs) {
   let size = 0;
-  for (const buf of bufs) size += buf.byteLength;
+  for (const buf2 of bufs) size += buf2.byteLength;
   const result = new Uint8Array(size);
   let offset = 0;
-  for (const buf of bufs) {
-    const view = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+  for (const buf2 of bufs) {
+    const view = new Uint8Array(buf2.buffer, buf2.byteOffset, buf2.byteLength);
     result.set(view, offset);
-    offset += buf.byteLength;
+    offset += buf2.byteLength;
   }
   return result;
 }
@@ -31007,9 +31123,9 @@ var $0cfd7828ad59115f$var$Unpacker = class {
   }
   unpack_raw(size) {
     if (this.length < this.index + size) throw new Error(`BinaryPackFailure: index is out of range ${this.index} ${size} ${this.length}`);
-    const buf = this.dataBuffer.slice(this.index, this.index + size);
+    const buf2 = this.dataBuffer.slice(this.index, this.index + size);
     this.index += size;
-    return buf;
+    return buf2;
   }
   unpack_string(size) {
     const bytes = this.read(size);
@@ -33375,12 +33491,12 @@ var $fcbcc7538a6776d5$export$f1c5f4c9cb95390b = class {
 };
 function $fcbcc7538a6776d5$export$52c89ebcdc4f53f2(bufs) {
   let size = 0;
-  for (const buf of bufs) size += buf.byteLength;
+  for (const buf2 of bufs) size += buf2.byteLength;
   const result = new Uint8Array(size);
   let offset = 0;
-  for (const buf of bufs) {
-    result.set(buf, offset);
-    offset += buf.byteLength;
+  for (const buf2 of bufs) {
+    result.set(buf2, offset);
+    offset += buf2.byteLength;
   }
   return result;
 }
@@ -35209,6 +35325,8 @@ function show(id) {
 function showMenu() {
   show("menu");
   G.W = null;
+  G.les = null;
+  $("lesson")?.classList.add("hidden");
   const P = G.prof;
   const lg = league(P.trophies);
   $("menu").innerHTML = `
@@ -35216,6 +35334,7 @@ function showMenu() {
     <div class="tag">Dig a dungeon, trap it, raise monsters, then raid your rival while they raid you. Three stars for a total wipe.</div>
     <div class="pill">${lg.name} league \xB7 ${P.trophies} trophies \xB7 ${"\u2605".repeat(Math.min(3, P.streak))} ${P.streak > 1 ? P.streak + " win streak" : ""}</div>
     <div class="seg" id="lvl">${["easy", "normal", "hard"].map((l) => `<button data-l="${l}" class="${G.level === l ? "on" : ""}">${l[0].toUpperCase() + l.slice(1)}</button>`).join("")}</div>
+    <button class="btn gold" id="mCamp">\u{1F4DC} Campaign<small style="display:block;font-size:12px;opacity:.8">Learn to play, ${Math.min(G.prof.lessons || 0, LESSONS.length)}/${LESSONS.length} lessons</small></button>
     <button class="btn gold" id="mOnline">\u2694 Play online</button>
     <button class="btn" id="mQuick">Quick Match vs AI</button>
     <button class="btn" id="mRanked">Ranked: best of 3</button>
@@ -35249,6 +35368,115 @@ function showMenu() {
     enterHome(G, api);
   };
   $("mHelp").onclick = showHelp;
+  $("mCamp").onclick = () => {
+    unlockAudio();
+    lessonMenu();
+  };
+}
+function lessonMenu() {
+  show("help");
+  const done = G.prof.lessons || 0;
+  $("help").innerHTML = `<div class="card"><div class="logo" style="font-size:30px">\u{1F4DC} Campaign</div><div class="tag">Grimble the old imp teaches you everything, one lesson at a time.</div>${LESSONS.map((L, i) => `<button class="btn ${i <= done ? "" : "lockd"}" data-les="${i}" style="display:block;width:100%;text-align:left;margin:6px 0"><b>${i + 1}. ${L.name}</b>${i < done ? " \u2713" : i > done ? " \u{1F512}" : ""}<small style="display:block;opacity:.8">${L.blurb}</small></button>`).join("")}</div><button class="btn" id="hBack">\u2190 Back</button>`;
+  $("hBack").onclick = showMenu;
+  $("help").querySelectorAll("[data-les]").forEach((b) => b.onclick = () => {
+    const i = +b.dataset.les;
+    if (i > done) return note("Finish the lesson before it first.");
+    startLesson(i);
+  });
+}
+function startLesson(i) {
+  const L = LESSONS[i];
+  const W = new World({ seed: 500 + i * 31 });
+  W.buildMatchMap();
+  if (L.match) {
+    W.phases = [["build", 150], ["clash", 150], ["rebuild", 45], ["final", 120]];
+    W.setPhase("build", 150);
+  } else {
+    W.phases = [["build", 5400]];
+    W.setPhase("build", 5400);
+  }
+  W.teams[0].draft.push(...L.draft || ["gloomfang", "sporeling", "skulker", "stonehide", "hexcaster", "mawling"]);
+  W.teams[1].draft.push("gloomfang", "sporeling", "skulker", "stonehide", "hexcaster", "mawling");
+  G.mode = "match";
+  G.ranked = false;
+  G.series = null;
+  G.team = 0;
+  G.ais = L.match ? [new KeeperAI(W, 1, L.match)] : [];
+  G.readies = [0, 0];
+  G.outEv = [];
+  G.remoteCtrl = {};
+  G.les = { i, step: -1, s: {}, done: false };
+  beginWorld(W);
+  $("ready").classList.toggle("hidden", !L.match);
+  nextStep();
+}
+function nextStep() {
+  const Ls = G.les, L = LESSONS[Ls.i];
+  Ls.step++;
+  const st = L.steps[Ls.step];
+  if (!st) return lessonOver(true);
+  st.init?.(G.W, Ls.s);
+  say(st.say, "villager", true);
+  note("Grimble: " + st.say, true);
+  renderLesson();
+}
+function renderLesson() {
+  const Ls = G.les;
+  if (!Ls) {
+    $("lesson")?.classList.add("hidden");
+    return;
+  }
+  const L = LESSONS[Ls.i];
+  let el = $("lesson");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "lesson";
+    $("hud").appendChild(el);
+    el.onclick = (e) => {
+      if (e.target.closest("#lSay")) say(L.steps[G.les.step]?.say, "villager", true);
+    };
+  }
+  el.classList.remove("hidden");
+  el.innerHTML = `<b>${Ls.i + 1}. ${L.name}</b>` + L.steps.map((st, k) => `<div class="ls ${k < Ls.step ? "ok" : k === Ls.step ? "now" : ""}">${k < Ls.step ? "\u2713" : k === Ls.step ? "\u27A4" : "\xB7"} ${k <= Ls.step ? st.do : "\u2026"}${k === Ls.step && st.prog ? `<small>${st.prog(G.W, 0, Ls.s)}</small>` : ""}</div>`).join("") + `<button id="lSay" title="Hear it again">\u{1F5E3}</button>`;
+}
+function lessonTick() {
+  const Ls = G.les;
+  if (!Ls || Ls.done || !G.W) return;
+  const L = LESSONS[Ls.i], st = L.steps[Ls.step];
+  if (!st) return;
+  const W = G.W;
+  if (W.teams[0].heartDead) return lessonOver(false, "Your Heart was destroyed.");
+  const f = st.fail?.(W, 0, Ls.s);
+  if (f) return lessonOver(false, f);
+  if (st.check(W, 0, Ls.s)) {
+    sfx("level");
+    nextStep();
+    return;
+  }
+  Ls.t = (Ls.t || 0) + 1;
+  if (Ls.t % 6 === 0) renderLesson();
+}
+function lessonOver(won, why) {
+  const Ls = G.les;
+  if (!Ls || Ls.done) return;
+  Ls.done = true;
+  const L = LESSONS[Ls.i];
+  if (won) {
+    G.prof.lessons = Math.max(G.prof.lessons || 0, Ls.i + 1);
+    saveProfile?.(G.prof);
+  }
+  sfx(won ? "win" : "lose");
+  say(won ? "Well done, keeper. You have learned " + L.name + "." : why || "Try again, keeper.", "villager", true);
+  setTimeout(() => {
+    show("result");
+    $("result").innerHTML = `<div class="big" style="color:${won ? "var(--gold)" : "var(--red)"}">${won ? "Lesson complete" : "Lesson failed"}</div><div class="tag">${Ls.i + 1}. ${L.name}${why ? " \xB7 " + why : ""}</div><div class="row">${won && LESSONS[Ls.i + 1] ? '<button class="btn gold" id="lNext">Next lesson</button>' : ""}<button class="btn ${won ? "" : "gold"}" id="lAgain">${won ? "Play again" : "Try again"}</button><button class="btn" id="lList">Lessons</button><button class="btn" id="lMenu">Menu</button></div>`;
+    if ($("lNext")) $("lNext").onclick = () => startLesson(Ls.i + 1);
+    $("lAgain").onclick = () => startLesson(Ls.i);
+    $("lList").onclick = lessonMenu;
+    $("lMenu").onclick = showMenu;
+    G.les = null;
+    G.W = null;
+  }, won ? 1500 : 1200);
 }
 function showHelp() {
   show("help");
@@ -35345,6 +35573,7 @@ function startDraft() {
   advance();
 }
 function startMatch(picks, online) {
+  G.les = null;
   const W = new World({ seed: online ? online.seed : Math.random() * 1e9 | 0 });
   W.buildMatchMap();
   W.phases = [["build", 150], ["clash", 150], ["rebuild", 45], ["final", 120]];
@@ -35416,7 +35645,7 @@ function buildSub() {
   const el = $("sub");
   if (!["rooms", "traps", "spells"].includes(G.tool)) {
     el.classList.add("hidden");
-    tip(G.tool === "dig" ? "Drag over rock to mark it for digging. Drag again to unmark." : "Tap your creature to grab, tap your floor to drop, double-tap to slap. Tap a Fire Pit, Rolling Barrel or Storm Pillar to fire it.");
+    tip(G.tool === "dig" ? "Drag over brown earth to mark it for digging. Gold ore blocks hold gold. Dark slate is bedrock and cannot be dug. Drag again to unmark." : "Tap your creature to grab, tap your floor to drop, double-tap to slap. Tap a Fire Pit, Rolling Barrel or Storm Pillar to fire it.");
     return;
   }
   el.classList.remove("hidden");
@@ -35505,10 +35734,10 @@ function renderArmy() {
     renderArmy();
   };
 }
-function note(text, say) {
+function note(text, say2) {
   const el = document.createElement("div");
   el.textContent = text;
-  if (say) el.className = "say";
+  if (say2) el.className = "say";
   $("feed").prepend(el);
   setTimeout(() => {
     el.style.opacity = 0;
@@ -35898,9 +36127,9 @@ function updateHud(dt) {
   G.hudT -= dt;
   if (G.hudT > 0) return;
   G.hudT = 0.2;
-  const imps = W.units.filter((u) => u.team === tm && u.kind === "imp" && !u.dead).length;
+  const imps2 = W.units.filter((u) => u.team === tm && u.kind === "imp" && !u.dead).length;
   const cr = W.creatures(tm).length;
-  $("res").innerHTML = `<div class="pill">\u{1F4B0} ${W.goldOf(tm)} <span style="color:var(--dim);font-size:11px">/ ${W.goldCap(tm)}</span></div><div class="pill">\u{1F52E} ${Math.floor(T.mana)}</div><div class="pill">\u{1F479} ${cr} \xB7 imps ${imps}</div>`;
+  $("res").innerHTML = `<div class="pill">\u{1F4B0} ${W.goldOf(tm)} <span style="color:var(--dim);font-size:11px">/ ${W.goldCap(tm)}</span></div><div class="pill">\u{1F52E} ${Math.floor(T.mana)}</div><div class="pill">\u{1F479} ${cr} \xB7 imps ${imps2}</div>`;
   if (G.mode === "match") {
     $("phase").innerHTML = `${PHASE_NAMES[W.phase] || W.phase} ${fmt(W.phaseLeft)}<small>${G.ranked ? `Ranked game ${G.series.game} \xB7 ${G.series.wins[0]}-${G.series.wins[1]}` : "Round " + (W.phaseIdx + 1) + " of 4"}</small>`;
     $("ready").classList.toggle("hidden", !(W.phase === "build" || W.phase === "rebuild"));
@@ -35985,8 +36214,15 @@ function handleEvents() {
         buildSub();
         renderArmy();
         break;
+      case "dug":
+        if (e.team === tm && G.les) G.les.s.dug = (G.les.s.dug || 0) + 1;
+        break;
       case "over":
-        if (G.mode === "match") setTimeout(() => finishMatch(false, e.result), 1200);
+        if (G.les) {
+          setTimeout(() => {
+            if (G.les && !G.les.done) lessonOver(false, "The match ended before the lesson goal.");
+          }, 400);
+        } else if (G.mode === "match") setTimeout(() => finishMatch(false, e.result), 1200);
         else onOver(G, api, e.result);
         break;
       case "hit":
@@ -36139,6 +36375,7 @@ function loop(now) {
     }
     if (G.W) {
       handleEvents();
+      lessonTick();
       updateHud(dt);
     }
     G.view.hand.visible = !possessed();

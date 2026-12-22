@@ -14,3 +14,8 @@ No art in this game is drawn in code. Every model and picture comes from these s
 - The player who makes the room runs the battle; the other player sends their moves and sees the battle as it happens.
 
 - Buildings (delvewar): Quaternius "Modular Medieval Buildings" and "Farm Buildings" packs, CC0, converted to medieval_kit.glb. Colours follow the matching materials of the other Quaternius kits, because these OBJ exports came with flat grey materials.
+
+## Added Dec 22
+- Gold ore on gold blocks: `crystal_rock` from the CC0 low-poly library in the `@netforge/asset-library-files` package (CC0 1.0), with a stone-grey rock and gold-coloured crystals.
+- Sound effects and battle music in `assets/sfx/`: from the same CC0 library and the SFX Kit by Wyzowl (CC0 1.0, npm package `@fastmotion/sfx`), converted to MP3.
+- Spoken lines use the voice built into your phone or computer (speech synthesis).
