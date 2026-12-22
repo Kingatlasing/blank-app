@@ -28607,6 +28607,7 @@ var View = class {
     }
     this.fx = this.fx.filter((f) => f.t > 0);
     W.shrines.forEach((s, i) => {
+      this.smesh[i].visible = !this.fog || this.fog.isExp(s.x, s.z);
       const r = this.smesh[i].userData.ring;
       r.material.color.set(s.own >= 0 ? this.tc(s.own) : s.cap < 0 ? 10277119 : s.cap > 0 ? 16756896 : 16777215);
       r.scale.setScalar(0.6 + 0.4 * (s.own >= 0 ? 1 : Math.abs(s.cap)));
@@ -34237,6 +34238,7 @@ function endMatch(won) {
   };
 }
 setCamFree(false);
+if (/[?&]debug\b/.test(location.search)) window.__mf = { G, view };
 var STEP = 1 / 30;
 function loop(now) {
   requestAnimationFrame(loop);
