@@ -27857,7 +27857,9 @@ async function loadAll(onProgress) {
         c.traverse((o) => {
           if (!o.isMesh) return;
           const n = o.material.name;
-          if (n === "Texture_Leaves") {
+          if ((n === "Texture_Leaves" || n === "Bark") && !o.geometry.attributes.uv) {
+            o.material = /Bark/i.test(o.name) ? BARK : LEAVES;
+          } else if (n === "Texture_Leaves") {
             o.material = o.material.clone();
             o.material.map = leaf;
             o.material.alphaTest = 0.5;
@@ -27970,6 +27972,8 @@ var Puppet = class {
     this.mixer.uncacheRoot(this.model);
   }
 };
+var LEAVES = new MeshStandardMaterial({ color: 5147196, roughness: 0.85, flatShading: true });
+var BARK = new MeshStandardMaterial({ color: 7031344, roughness: 0.95, flatShading: true });
 function recolor(n, meshes) {
   meshes.forEach((m, i) => {
     const c = n === "Stump" ? i === 0 ? 7031344 : 13214330 : n === "CrystalRock" && i > 0 ? null : i === 0 ? 9143936 : 10328722;
@@ -27991,11 +27995,24 @@ function piece(name, scale = 1) {
   g.add(c);
   return g;
 }
+var floatAttr = (a) => {
+  if (!a || !a.normalized && a.array instanceof Float32Array) return a;
+  const n = a.itemSize, f = new Float32Array(a.count * n);
+  for (let i = 0; i < a.count; i++) for (let c = 0; c < n; c++) f[i * n + c] = a.getComponent(i, c);
+  return new BufferAttribute(f, n);
+};
 function pieceParts(name) {
   const src = kit[name];
   const out = [];
-  src?.traverse((o) => {
-    if (o.isMesh) out.push({ geo: o.geometry, mat: o.material });
+  if (!src) return out;
+  src.updateMatrixWorld(true);
+  const inv = new Matrix4().copy(src.matrixWorld).invert();
+  src.traverse((o) => {
+    if (!o.isMesh) return;
+    const g = o.geometry.clone();
+    for (const k of ["position", "normal", "uv"]) if (g.attributes[k]) g.setAttribute(k, floatAttr(g.attributes[k]));
+    g.applyMatrix4(new Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    out.push({ geo: g, mat: o.material });
   });
   return out;
 }
