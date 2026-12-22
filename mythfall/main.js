@@ -670,7 +670,7 @@ var BUILDS = {
   barracks: { name: "Barracks", hp: 1400, r: 2.5, cost: { wood: 150 }, time: 25, age: 1, trains: ["hoplite", "slinger", "axeman", "hero"], blurb: "Trains Hoplites, Slingers, Axemen and Heroes." },
   hall: { name: "Mage Hall", hp: 1200, r: 2.3, cost: { wood: 150, gold: 60 }, time: 28, age: 1, trains: ["sorcerer", "sprite"], blurb: "Calls Hex Sorcerers and Spore Sprites." },
   den: { name: "Beast Den", hp: 1600, r: 2.6, cost: { wood: 200, gold: 120 }, time: 35, age: 2, trains: ["minotaur", "giant", "whelp", "dragon"], blurb: "Calls Minotaurs, Frost Giants, dragons and the Titan." },
-  wall: { name: "Wall", hp: 900, r: 1.3, cost: { wood: 15 }, time: 5, age: 1, wall: true, blurb: "A stone wall piece. Place several in a row to block the way." },
+  wall: { name: "Wall", hp: 500, r: 1.3, cost: { wood: 15 }, time: 5, age: 1, wall: true, blurb: "A wall piece. Place several in a row to block the way. Tap a wall to make all your walls stronger." },
   archer: { name: "Archer Tower", hp: 1e3, r: 1.2, cost: { wood: 110, gold: 50 }, time: 22, age: 1, shoots: 16, rate: 0.8, range: 11, arrows: true, garrison: 3, blurb: "Shoots arrows fast and far at enemies." },
   tower: { name: "Watch Tower", hp: 1200, r: 1.2, cost: { wood: 100, gold: 100 }, time: 25, age: 1, shoots: 24, garrison: 5, blurb: "Shoots enemies that come near." }
 };
@@ -738,6 +738,8 @@ var UPGRADES = {
   fury: { b: "den", name: "Beast Fury", icon: "i_Bone", cost: { food: 200, gold: 150, favor: 15 }, time: 35, age: 2, units: BEAST, eff: { atk: 1.15 }, blurb: "Beast Den units hit 15% harder." },
   hides: { b: "den", name: "Thick Hides", icon: "i_Armor_Metal", cost: { food: 200, gold: 150, favor: 15 }, time: 35, age: 2, units: BEAST, eff: { hp: 1.2 }, blurb: "Beast Den units get 20% more health." },
   stride: { b: "den", name: "Swift Stride", icon: "i_Bone", cost: { food: 150, gold: 100 }, time: 25, age: 2, units: BEAST, eff: { speed: 1.15 }, blurb: "Beast Den units move 15% faster." },
+  stonewall: { b: "wall", name: "Stone Walls", icon: "b_wall2", cost: { wood: 100, gold: 75 }, time: 25, age: 1, bhp: { wall: 2 }, wall: 2, blurb: "Every wooden wall is rebuilt in stone, with twice the health." },
+  fortwall: { b: "wall", name: "Fortified Walls", icon: "b_wall3", cost: { wood: 200, gold: 200 }, time: 35, age: 2, need: "stonewall", bhp: { wall: 1.6 }, wall: 3, blurb: "Stone walls get towers and banners, with 60% more health again." },
   arrows: { b: "archer", name: "Barbed Arrows", icon: "i_Arrow", cost: { wood: 100, gold: 100 }, time: 25, age: 1, shoot: { archer: 1.3, tower: 1.3 }, blurb: "Archer and Watch Towers shoot 30% harder." },
   stonetw: { b: "archer", name: "Stone Towers", icon: "i_Armor_Metal", cost: { wood: 150, gold: 50 }, time: 25, age: 2, bhp: { archer: 1.4, tower: 1.4 }, blurb: "Archer and Watch Towers get 40% more health." },
   lookout: { b: "tower", name: "Lookouts", icon: "i_Arrow", cost: { wood: 80, gold: 60 }, time: 20, age: 1, shoot: { tower: 1.25 }, blurb: "Watch Towers shoot 25% harder." }
@@ -1004,6 +1006,7 @@ var World = class {
       }
     }
     if (U.gather) for (const [j, v] of Object.entries(U.gather)) M2.gather[j] = (M2.gather[j] || 1) * v;
+    if (U.wall) M2.wall = Math.max(M2.wall || 1, U.wall);
     if (U.carry) M2.carry += U.carry;
     if (U.shoot) for (const [k, v] of Object.entries(U.shoot)) M2.shoot[k] = (M2.shoot[k] || 1) * v;
     if (U.bhp) {
@@ -27905,7 +27908,7 @@ function zoom(cam, dir, step = 1.2) {
 }
 
 // src/buildings.js
-var P = (name, x, y, z, ry = 0, s = 1) => ({ name, x, y, z, ry, s });
+var P = (name, x, y, z, ry = 0, s = 1, rz = 0) => ({ name, x, y, z, ry, s, rz });
 var floor = (n, size, piece2 = "Floor_SquareLarge") => {
   const out = [];
   const step = 1.98 * size;
@@ -27975,7 +27978,10 @@ var BUILD_PARTS = {
     P("WatchTowerWRoof", 0, 0, 0, 0, 1.3),
     P("FLAG", 0, 1.6, 1, 0, 0.9)
   ],
-  wall: [P("Wall_Modular", 0, 0, 0, 0, 1.25), P("WallCover_Modular", 0, 2.5, 0, 0, 1.25)],
+  // walls come in three looks: a wooden palisade of upright logs (survival pack), then stone, then fortified stone with towers
+  wall: [-0.96, -0.32, 0.32, 0.96].map((x, i) => P("WoodLog", x + 0.38, 1.32 - i % 2 * 0.12, 0, 0, 0.7, Math.PI / 2)),
+  wall2: [P("Wall_Modular", 0, 0, 0, 0, 1.25), P("WallCover_Modular", 0, 2.5, 0, 0, 1.25)],
+  wall3: [P("Wall_Modular", 0, 0, 0, 0, 1.25), P("WallCover_Modular", 0, 2.5, 0, 0, 1.25), P("Column", -1.25, 0, 0, 0, 0.78), P("Column", 1.25, 0, 0, 0, 0.78), P("Banner_wall", 0, 1.1, 0.3, 0, 0.9)],
   archer: [P("Tower", 0, 0, 0, 0, 1.35), P("FLAG", 0, 2.2, 0.64, 0, 0.6), P("Barrel", 1.05, 0, 0.55, 0, 0.45)],
   temple: [
     ...floor(3, 1),
@@ -28104,6 +28110,7 @@ var Fog2 = class {
 
 // src/render.js
 var UP_Y = new Vector3(0, 1, 0);
+var wallTier = (T) => T?.ups?.fortwall ? 3 : T?.ups?.stonewall ? 2 : 1;
 var LITE = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
 var TEAMC = [3842303, 16730682, 12303291];
 var lerpAng = (a, b, t) => {
@@ -28318,6 +28325,7 @@ var View = class {
       m.scale.setScalar(p.s);
       m.position.set(p.x, p.y, p.z);
       m.rotation.y = p.ry;
+      if (p.rz) m.rotation.z = p.rz;
       g.add(m);
     }
     if (this.sun?.castShadow !== void 0) g.traverse((o) => {
@@ -28341,7 +28349,19 @@ var View = class {
         this.world.add(g);
         this.bmesh.set(b.id, g);
       }
-      if (b.kind === "wall") this.alignWall(b, g);
+      if (b.kind === "wall") {
+        const tier = wallTier(W.teams[b.team]);
+        if (g.userData.tier !== tier) {
+          const ng = this.assemble(BUILD_PARTS[tier === 3 ? "wall3" : tier === 2 ? "wall2" : "wall"], b.team);
+          ng.position.copy(g.position);
+          ng.userData.tier = tier;
+          this.world.remove(g);
+          this.world.add(ng);
+          this.bmesh.set(b.id, ng);
+          g = ng;
+        }
+        this.alignWall(b, g);
+      }
       if (b.dead) {
         g.visible = false;
         continue;
@@ -33611,7 +33631,7 @@ function daily() {
   modal(`<h2>${got ? "\u{1F381} +" + got + " gems" : "Daily quests"}</h2>${p.daily.quests.map((q) => `<div class="q ${q.done ? "done" : ""}"><b>${q.name}</b><span>${q.n}/${q.goal}</span><small>${q.done ? "Done" : "+40 gems"}</small></div>`).join("")}<p class="small">New quests and a new chest every day.</p>`);
 }
 function help() {
-  modal(`<h2>How to play</h2><p><b>Your town.</b> Tap a villager (or press Q for all of them), then pick a job: \u{1F33E} Farm, \u{1F98C} Hunt, \u{1FAB5} Chop, \u{1FA99} Mine, \u{1F64F} Pray or \u{1F528} Build. The buttons at the bottom left send one more villager to a job. Praying at the temple earns \u2726 favor for god powers and myth units.</p><p><b>Build.</b> Open \u{1F528} Build (or press B), pick a building and tap the ground. Houses give room for troops, Farms give endless food, a Storehouse near trees or a mine saves walking, the Barracks trains Hoplites, Slingers, Axemen and Heroes, and the Mage Hall and Beast Den call myth units and the Titan.</p><p><b>Exploring.</b> The map starts dark except around your town. Your units uncover ground as they walk, and ground you explored stays dim when nobody is near. Train a \u{1F3C3} Scout at your temple: it runs off and explores by itself. Press \u{1F3C3} Scout, then tap the map or minimap to send your scouts somewhere.</p><p><b>Building.</b> You can only place buildings on ground you have uncovered. The outline turns red over hidden ground. Walls go down piece by piece: keep tapping along a line, then press \u2715. Archer Towers shoot arrows fast and far.</p><p><b>Upgrades.</b> Tap one of your buildings to see what it trains and its upgrades: tools at the temple, farming at farms, bigger baskets and masonry at the storehouse, weapons and armor at the Barracks, magic at the Mage Hall, beasts at the Beast Den, and arrows at the towers.</p><p><b>Camera.</b> Zoom with \uFF0B and \uFF0D (or the + and - keys, the mouse wheel, or a pinch on your phone). \u{1F512} Hero keeps the camera on your champion. Press C (or the \u{1F512} button) for \u{1F5FA} Free camera: move it with WASD, the stick, or by dragging the map, and tap the minimap to jump there. Press C again to go back to your champion.</p><p><b>The bell.</b> Press \u{1F514} (or H) when raiders come: villagers run inside and your buildings shoot harder. Press it again to send them back to work.</p><p><b>Your hero.</b> Move with WASD or the stick, attack with the mouse or \u2694, dash with Shift or \u27A4, special with E or \u2738. Your army follows you, or switch to Attack or Defend.</p><p><b>Who beats whom:</b> Slingers beat Hoplites, Hoplites beat Axemen, Axemen beat Slingers. Heroes crush myth units, and myth units crush soldiers.</p><p><b>God powers:</b> pick one (1, 2, 3) then tap the ground. <b>Camera:</b> Z and X turn it, V changes the view, the wheel zooms.</p>`);
+  modal(`<h2>How to play</h2><p><b>Your town.</b> Tap a villager (or press Q for all of them), then pick a job: \u{1F33E} Farm, \u{1F98C} Hunt, \u{1FAB5} Chop, \u{1FA99} Mine, \u{1F64F} Pray or \u{1F528} Build. The buttons at the bottom left send one more villager to a job. Praying at the temple earns \u2726 favor for god powers and myth units.</p><p><b>Build.</b> Open \u{1F528} Build (or press B), pick a building and tap the ground. Houses give room for troops, Farms give endless food, a Storehouse near trees or a mine saves walking, the Barracks trains Hoplites, Slingers, Axemen and Heroes, and the Mage Hall and Beast Den call myth units and the Titan.</p><p><b>Exploring.</b> The map starts dark except around your town. Your units uncover ground as they walk, and ground you explored stays dim when nobody is near. Train a \u{1F3C3} Scout at your temple: it runs off and explores by itself. Press \u{1F3C3} Scout, then tap the map or minimap to send your scouts somewhere.</p><p><b>Building.</b> You can only place buildings on ground you have uncovered. The outline turns red over hidden ground. Walls go down piece by piece: keep tapping along a line, then press \u2715. Walls start as wooden palisades; tap any wall to upgrade all of them to Stone Walls, then Fortified Walls. Archer Towers shoot arrows fast and far.</p><p><b>Upgrades.</b> Tap one of your buildings to see what it trains and its upgrades: tools at the temple, farming at farms, bigger baskets and masonry at the storehouse, weapons and armor at the Barracks, magic at the Mage Hall, beasts at the Beast Den, and arrows at the towers.</p><p><b>Camera.</b> Zoom with \uFF0B and \uFF0D (or the + and - keys, the mouse wheel, or a pinch on your phone). \u{1F512} Hero keeps the camera on your champion. Press C (or the \u{1F512} button) for \u{1F5FA} Free camera: move it with WASD, the stick, or by dragging the map, and tap the minimap to jump there. Press C again to go back to your champion.</p><p><b>The bell.</b> Press \u{1F514} (or H) when raiders come: villagers run inside and your buildings shoot harder. Press it again to send them back to work.</p><p><b>Your hero.</b> Move with WASD or the stick, attack with the mouse or \u2694, dash with Shift or \u27A4, special with E or \u2738. Your army follows you, or switch to Attack or Defend.</p><p><b>Who beats whom:</b> Slingers beat Hoplites, Hoplites beat Axemen, Axemen beat Slingers. Heroes crush myth units, and myth units crush soldiers.</p><p><b>God powers:</b> pick one (1, 2, 3) then tap the ground. <b>Camera:</b> Z and X turn it, V changes the view, the wheel zooms.</p>`);
 }
 function modal(html) {
   $("modal").innerHTML = `<div class="box">${html}<button class="btn" id="mClose">Close</button></div>`;
@@ -33905,6 +33925,7 @@ function renderBld() {
     return;
   }
   const d = BUILDS[b.kind], T = W.teams[G.me];
+  const bname = b.kind === "wall" ? ["Wooden Wall", "Stone Wall", "Fortified Wall"][wallTier(T) - 1] : d.name;
   if (view.selRing) {
     view.selRing.visible = true;
     view.selRing.position.set(b.x, 0.09, b.z);
@@ -33913,7 +33934,7 @@ function renderBld() {
   const cost = (c) => Object.entries(c).map(([k, v]) => v + RES_ICON[k]).join(" ");
   const ups = Object.entries(UPGRADES).filter(([, U]) => U.b === b.kind);
   const status = !b.done ? "Being built " + Math.round((b.prog || 0) * 100) + "%" : b.res ? "Researching " + UPGRADES[b.res.id].name + " " + Math.round(b.res.t / UPGRADES[b.res.id].time * 100) + "%" : b.queue.length ? "Training " + b.queue.map((k) => UNITS[k].name).join(", ") : "";
-  let h = `<div class="bh"><span>${d.name}</span><i style="width:${Math.round(80 * b.hp / b.maxhp)}px"></i><small>${Math.ceil(b.hp)} / ${b.maxhp} ${status ? "\xB7 " + status : ""}</small><button id="bldX">\u2715</button></div>`;
+  let h = `<div class="bh"><span>${bname}</span><i style="width:${Math.round(80 * b.hp / b.maxhp)}px"></i><small>${Math.ceil(b.hp)} / ${b.maxhp} ${status ? "\xB7 " + status : ""}</small><button id="bldX">\u2715</button></div>`;
   if (d.trains) h += `<div class="lbl">Train</div><div class="brow">` + d.trains.map((k) => {
     const u = UNITS[k], lock = u.age > T.age;
     return `<button class="tb${lock ? " lock" : ""}${W.canAfford(G.me, u.cost) ? "" : " poor"}" data-k="${k}"><img src="${icon("u_" + k)}" alt=""><span>${u.name}</span><small>${cost(u.cost)}</small>${lock ? `<em>${AGES[u.age - 1].name}</em>` : ""}</button>`;

@@ -24,3 +24,5 @@ No art in this game is drawn in code. Every model and picture comes from these s
 
 - Upgrade pictures and arrows: Quaternius "Ultimate RPG Items" pack (CC0): sword, armor, scroll, heart, bone and arrow, converted to items_kit.glb.
 - Walls: Quaternius Modular Dungeon wall pieces. Archer Tower: Quaternius Modular Medieval Buildings tower.
+
+- Wooden walls: Quaternius "Survival Pack" WoodLog model (CC0), stood upright as a palisade. Stone and fortified walls: Modular Dungeon wall, cover, column and banner pieces.
