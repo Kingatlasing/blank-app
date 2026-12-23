@@ -241,7 +241,7 @@ export class World {
     if (v.dead || v.hp <= 0) return; let a = amt; if (!v.isBuild) { const arm = (this.statsOf(v.kind).armor || 0) + this.um(v, 'armor', 0); a = Math.max(amt * 0.25, amt - arm * 2); } else if (src && UNITS[src.kind]?.siege) a *= UNITS[src.kind].siege;
     if (src && !v.isBuild) { const m = COUNTER[this.statsOf(src.kind).cls]?.[this.statsOf(v.kind).cls]; if (m) a *= m; if (v.prey && src.kind === 'gatherer') a *= 3; }
     v.hp -= a; v.hitT = 0.25; if (src && !v.isBuild && v.team === 2) { v.target = src; v.enraged = 5; }
-    this.emit({ type: 'hit', x: v.x, z: v.z, b: !!v.isBuild }); if (v.isBuild && v.kind === 'temple' && v.hp > 0 && v.hp < v.maxhp * 0.2) this.emit({ type: 'finale', x: v.x, z: v.z, team: v.team, left: v.hp / v.maxhp });
+    this.emit({ type: 'hit', x: v.x, z: v.z, b: !!v.isBuild, team: v.team, by: src ? src.team : team }); if (v.isBuild && v.kind === 'temple' && v.hp > 0 && v.hp < v.maxhp * 0.2) this.emit({ type: 'finale', x: v.x, z: v.z, team: v.team, left: v.hp / v.maxhp });
     if (v.hp <= 0) {
       v.hp = 0; const kt = src ? src.team : team;
       if (v.isBuild) { v.dead = true; for (const g of this.units) if (g.inside === v.id) this.leave(g); this.emit({ type: 'wreck', id: v.id, x: v.x, z: v.z, kind: v.kind }); if (v.kind === 'temple') this.finish(1 - v.team, 'temple'); if (kt === 0 || kt === 1) this.teams[kt].favor += v.kind === 'temple' ? 0 : 25; return; }

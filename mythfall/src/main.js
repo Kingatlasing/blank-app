@@ -115,6 +115,7 @@ function start() {
   begin({ seed, map: Mi ? Mi.map : G.mapPick || null, champs: [G.champ, foeChamps[Math.floor((G.mission ?? Math.random() * 9) % foeChamps.length)]], gods: [myGod, story ? 'hollow' : foeGods[Math.floor((G.mission ?? Math.random() * 9) % foeGods.length)]] }, 0);
 }
 function begin(cfg, me) {
+  G.groups = {}; G.hist = []; G.histT = 0; G.alert = null; setTimeout(renderGroups, 0);
   if (!cfg.skins && !G.net) cfg.skins = me === 0 ? [mySkin(cfg.champs?.[0]), null] : [null, mySkin(cfg.champs?.[1])];
   if (!G.loaded) return whenLoaded(() => begin(cfg, me), 'heroes, villagers and temples');
   const W = new World(cfg); G.W = W; G.me = me; G.cfg = cfg;
@@ -172,7 +173,7 @@ $('eco').onclick = (e) => { if (!G.W) return; if (e.target.closest('#idleBtn')) 
 // tap villagers to pick them, then give them a job
 const mineU = (u) => u && u.team === G.me && !u.dead && !u.champ && !u.inside;
 const selUnits = () => G.sel.map(id => G.W.units.find(u => u.id === id)).filter(mineU);
-$('selBar').onclick = (e) => {
+$('selBar').onclick = (e) => { const sv = e.target.closest('[data-save]'); if (sv) { const n = +sv.dataset.save; G.groups ||= {}; G.groups[n] = [...G.sel]; toast('Saved as group ' + n + '. Tap ' + n + ' at the top to pick it again.'); renderGroups(); return; }
   const b = e.target.closest('[data-sj]'); if (b) { const vs = selUnits().filter(u => u.kind === 'gatherer').map(u => u.id); const err = act('assign', vs, b.dataset.sj); if (err) toast(err); else { toast(vs.length + (vs.length > 1 ? ' villagers' : ' villager') + ': ' + JOB_NAME[b.dataset.sj]); sfx('click'); voice('ok'); } return; }
   const id = e.target.closest('button')?.id;
   if (id === 'selAll') selectAll(); else if (id === 'selArmy') selectArmy(); else if (id === 'selIdle') selectIdle(); else if (id === 'selLoad') { const us = selUnits(); const tr = us.find(u => UNITS[u.kind]?.carry); const err = tr && act('load', tr.id, us.filter(u => !u.naval).map(u => u.id)); if (err) toast(err); else { toast('They walk to the shore and climb aboard.'); G.sel = [tr.id]; showSel(); } sfx('click'); } else if (id === 'selUnload') { const tr = selUnits().find(u => UNITS[u.kind]?.carry); const err = tr && act('unload', tr.id); toast(err || 'Everyone is ashore.'); sfx('click'); } else if (id === 'selStop') { act('stop', G.sel); toast('They stop and wait here.'); sfx('click'); } else if (id === 'selX') { clearSel(); sfx('click'); }
@@ -184,7 +185,7 @@ function renderSel() {
   $('selBar').classList.toggle('hidden', !us.length); if (!us.length) { G.selKey = ''; return; }
   const key = v + ':' + m + ':' + sh + ':' + (tr ? tr.id + '/' + aboard : ''); if (key === G.selKey) return; G.selKey = key;
   const who = [v ? v + (v > 1 ? ' villagers' : ' villager') : '', m ? m + (m > 1 ? ' soldiers' : ' soldier') : '', sh ? sh + (sh > 1 ? ' ships' : ' ship') : ''].filter(Boolean).join(' · ');
-  $('selBar').innerHTML = `<b id="selN">${who}</b>` + (v ? JOBS.map(j => `<button data-sj="${j}">${JOB_ICON[j]} ${JOB_NAME[j]}</button>`).join('') + `<button data-sj="build">🔨 Build</button>` : '') + (tr ? `<button id="selLoad" title="Put the other picked units on this ship">⚓ Load${aboard ? ' (' + aboard + '/' + UNITS[tr.kind].carry + ')' : ''}</button><button id="selUnload">⛵ Unload</button>` : '') + `<button id="selStop">🛑 Stop</button><button id="selX" title="Deselect (Esc)">✕ Deselect</button><small class="selTip">${tr ? 'Pick troops too and tap Load. Sail next to land, then Unload.' : sh && !m && !v ? 'Tap the water to sail, or an enemy to attack.' : m ? 'Tap the map to move them, or an enemy to attack.' : 'Tap a tree, rocks, gold or a farm to put them to work, or the ground to walk there.'}</small>`;
+  $('selBar').innerHTML = `<b id="selN">${who}</b>` + (v ? JOBS.map(j => `<button data-sj="${j}">${JOB_ICON[j]} ${JOB_NAME[j]}</button>`).join('') + `<button data-sj="build">🔨 Build</button>` : '') + (tr ? `<button id="selLoad" title="Put the other picked units on this ship">⚓ Load${aboard ? ' (' + aboard + '/' + UNITS[tr.kind].carry + ')' : ''}</button><button id="selUnload">⛵ Unload</button>` : '') + `<button id="selStop">🛑 Stop</button>${[1, 2, 3].map(n => `<button data-save="${n}" title="Save this group as ${n}">💾${n}</button>`).join('')}<button id="selX" title="Deselect (Esc)">✕ Deselect</button><small class="selTip">${tr ? 'Pick troops too and tap Load. Sail next to land, then Unload.' : sh && !m && !v ? 'Tap the water to sail, or an enemy to attack.' : m ? 'Tap the map to move them, or an enemy to attack.' : 'Tap a tree, rocks, gold or a farm to put them to work, or the ground to walk there.'}</small>`;
 }
 function selectAll() { G.sel = G.W.units.filter(u => mineU(u) && u.kind === 'gatherer').map(u => u.id); showSel(); }
 function selectIdle() { const idle = G.W.units.filter(u => mineU(u) && u.kind === 'gatherer' && u.job === 'idle' && !u.buildId); if (!idle.length) return toast('No idle villagers.'); G.sel = idle.map(u => u.id); showSel(); const c = idle[0]; if (G.camFree) { view.camT.x = c.x; view.camT.z = c.z; } sfx('click'); }
@@ -265,7 +266,8 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 function tapAt(e) {
   if (!G.W || G.screen !== 'hud') return; unlockAudio(); const p = view.pick(e.clientX, e.clientY); if (!p) return;
   if (G.placing) { if (e.pointerType === 'mouse') tryPlace(p.x, p.z); else { G.ghostAt = p; } return; }
-  const v = !G.armed && !G.scoutArm ? pickUnit(p, 'mine') : null; if (v) { const i = G.sel.indexOf(v.id); if (e.shiftKey || G.sel.length && selUnits().every(u => (u.kind === 'gatherer') === (v.kind === 'gatherer'))) { if (i >= 0) G.sel.splice(i, 1); else G.sel.push(v.id); } else G.sel = [v.id]; showSel(); sfx('click'); voice('select', v.kind); return; }
+  const v = !G.armed && !G.scoutArm ? pickUnit(p, 'mine') : null; if (v && G.lastTap && G.lastTap.kind === v.kind && performance.now() - G.lastTap.t < 380) { G.sel = G.W.units.filter(u => mineU(u) && u.kind === v.kind && !u.inside).map(u => u.id); G.lastTap = null; showSel(); sfx('click'); toast('All ' + G.sel.length + ' ' + (UNITS[v.kind]?.name || CHAMPS[v.kind]?.name || '') + (G.sel.length > 1 ? 's' : '') + ' picked.'); return; } if (v) G.lastTap = { kind: v.kind, t: performance.now() };
+  if (v) { const i = G.sel.indexOf(v.id); if (e.shiftKey || G.sel.length && selUnits().every(u => (u.kind === 'gatherer') === (v.kind === 'gatherer'))) { if (i >= 0) G.sel.splice(i, 1); else G.sel.push(v.id); } else G.sel = [v.id]; showSel(); sfx('click'); voice('select', v.kind); return; }
   if (!G.armed && !G.scoutArm && G.sel.length && orderAt(p)) return;
   if (!G.armed && !G.scoutArm) { const bb = pickBuild(p); if (bb) { openBld(bb); return; } }
   if (G.scoutArm) { G.scoutArm = false; $('scoutBtn')?.classList.remove('on'); const err = act('scoutGoal', p.x, p.z); if (err) toast(err); else { toast('Scouts are on their way.'); sfx('click'); view.ring(p.x, p.z, 0xffe060, 2, 0.8); } return; }
@@ -320,7 +322,7 @@ function handleEvents() {
   for (const e of W.events) {
     view.onEvent(e);
     switch (e.type) {
-      case 'hit': { const v = nearVol(e.x, e.z); if (v > 0.05) { sfx(e.b ? 'crash' : 'hit', v * (e.b ? 0.5 : 1)); G.fightT = 5; } break; }
+      case 'hit': { if (e.team === G.me && e.by !== G.me && (!G.alert || W.time - G.alert.t > 12)) { const vis = nearVol(e.x, e.z) > 0.3; if (!vis) { G.alert = { x: e.x, z: e.z, t: W.time }; showAlert(); } } const v = nearVol(e.x, e.z); if (v > 0.05) { sfx(e.b ? 'crash' : 'hit', v * (e.b ? 0.5 : 1)); G.fightT = 5; } break; }
       case 'shot': { const v = nearVol(e.x1, e.z1); if (v > 0.05) sfx(e.k === 'arrow' ? 'arrow' : 'shoot', v); break; }
       case 'strike': sfx('zap', nearVol(e.x, e.z) * 0.7 + 0.3); break;
       case 'ability': sfx('slam', nearVol(e.x, e.z)); break;
@@ -423,13 +425,14 @@ function endMatch(won) {
   <div class="rew">${G.ranked ? `<b>${out.trophies >= 0 ? '+' : ''}${out.trophies} trophies</b>` : ''}<b>+${out.gems} 💎</b><b>+${out.xp} XP</b>${out.levelUp ? `<b>Level ${out.levelUp}!</b>` : ''}</div>${out.quests.length ? `<p>Quests done: ${out.quests.join(', ')}</p>` : ''}${out.league ? `<p>🏆 You reached the ${out.league.name} league: +${out.league.gems} 💎 and the ${out.league.look} team look.</p>` : ''}${out.challenge ? '<p>⭐ Daily challenge won: +100 💎</p>' : ''}
   ${mi != null ? `<p>${won ? 'Mission complete: ' + MISSIONS[mi].name + (mgems ? ' · +' + mgems + ' 💎' : '') : 'Mission failed. Try again!'}</p>` : ''}
   <div class="row">${mi != null && won && mi + 1 < MISSIONS.length ? '<button class="btn gold" id="next">Next mission</button>' : ''}<button class="btn ${mi != null && won ? '' : 'gold'}" id="again">${mi != null ? 'Play again' : 'Battle again'}</button><button class="btn" id="toMenu">Menu</button></div>`;
+  try { drawCharts($('result')); } catch (e) { console.warn('charts', e); }
   $('again').onclick = start; $('toMenu').onclick = menu; if ($('next')) $('next').onclick = () => { G.mission = mi + 1; start(); };
 }
 setCamFree(false);
 if (/[?&]debug\b/.test(location.search)) window.__mf = { G, view, menu }; // for testing effects in a browser
 const STEP = 1 / 30;
 function loop(now) {
-  requestAnimationFrame(loop); const dt = Math.min(0.1, (now - (G.last || now)) / 1000); G.last = now; G.fightT = Math.max(0, (G.fightT || 0) - dt); musicMood(G.W && G.screen === 'hud' && G.fightT > 0 ? 1 : 0); if (G.screen === 'hud' && G.W) { const ch = perfTick(dt), sl = perfSlow(); if (ch || sl !== G.wasSlow) { G.wasSlow = sl; view.applyQuality(); } } const W = G.W;
+  requestAnimationFrame(loop); const dt = Math.min(0.1, (now - (G.last || now)) / 1000); G.last = now; G.fightT = Math.max(0, (G.fightT || 0) - dt); musicMood(G.W && G.screen === 'hud' && G.fightT > 0 ? 1 : 0); if (G.W && G.screen === 'hud' && !G.W.over) recordHist(G.W, dt); if (G.screen === 'hud' && G.W) { const ch = perfTick(dt), sl = perfSlow(); if (ch || sl !== G.wasSlow) { G.wasSlow = sl; view.applyQuality(); } } const W = G.W;
   if (W && G.screen === 'hud') {
     if (!G.armed && view.aim?.visible) view.hideAim();
     let mx = G.joy.x, mz = G.joy.z; if (G.keys.has('w') || G.keys.has('arrowup')) mz -= 1; if (G.keys.has('s') || G.keys.has('arrowdown')) mz += 1; if (G.keys.has('a') || G.keys.has('arrowleft')) mx -= 1; if (G.keys.has('d') || G.keys.has('arrowright')) mx += 1;
@@ -460,3 +463,20 @@ function skinsScreen() {
     if (buy) { const sk = SKINS[c].find(x => x.id === buy); if (p.gems < sk.gems) return toast('Not enough gems yet.'); p.gems -= sk.gems; p.skins.push(buy); p.skinOn[c] = buy; P.save(p); sfx('win'); toast(sk.name + ' is yours.'); return skinsScreen(); }
     if (on) { p.skinOn[c] = on; P.save(p); return skinsScreen(); } if (off) { delete p.skinOn[off]; P.save(p); return skinsScreen(); } if (b.id === 'skBack') menu(); };
 }
+
+// saved groups: three buttons at the top; tap to pick the group again, tap twice to also jump the camera there
+function renderGroups() { let el = document.getElementById('groups'); if (!el) { el = document.createElement('div'); el.id = 'groups'; document.getElementById('hud').appendChild(el);
+    el.onpointerdown = (e) => { e.stopPropagation(); const b = e.target.closest('[data-g]'); if (!b) return; const n = +b.dataset.g, ids = (G.groups?.[n] || []).filter(id => G.W?.units.some(u => u.id === id && !u.dead)); if (!ids.length) return toast('Group ' + n + ' is empty. Pick units and tap 💾' + n + '.'); G.groups[n] = ids; G.sel = [...ids]; showSel(); sfx('click');
+      if (G.lastGroup === n && performance.now() - G.lastGroupT < 450) { const us = ids.map(id => G.W.units.find(u => u.id === id)); const cx = us.reduce((a, u) => a + u.x, 0) / us.length, cz = us.reduce((a, u) => a + u.z, 0) / us.length; setCamFree(true); if (view.camT) { view.camT.x = cx; view.camT.z = cz; } } G.lastGroup = n; G.lastGroupT = performance.now(); }; }
+  const n = (k) => (G.groups?.[k] || []).filter(id => G.W?.units.some(u => u.id === id && !u.dead)).length;
+  el.innerHTML = [1, 2, 3].map(k => `<button data-g="${k}" class="${n(k) ? 'on' : ''}">${k}<small>${n(k) || ''}</small></button>`).join(''); }
+
+// under attack somewhere you aren't looking: a button that jumps the camera there
+function showAlert() { let b = document.getElementById('mfAlert'); if (!b) { b = document.createElement('button'); b.id = 'mfAlert'; document.getElementById('hud').appendChild(b); b.onpointerdown = (e) => { e.stopPropagation(); const a = G.alert; if (!a) return; setCamFree(true); if (view.camT) { view.camT.x = a.x; view.camT.z = a.z; } b.classList.add('hidden'); }; }
+  b.textContent = '⚠ Under attack: tap to look'; b.classList.remove('hidden'); sfx('horn'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.add('hidden'), 9000); }
+// match history for the summary charts
+function recordHist(W, dt) { G.histT = (G.histT || 0) - dt; if (G.histT > 0 || !G.hist) return; G.histT = 15; G.hist.push(W.teams.slice(0, 2).map((T, i) => ({ army: W.units.filter(u => u.team === i && !u.dead && u.kind !== 'gatherer' && !u.champ).length, res: Math.round((T.gold || 0) + (T.wood || 0) + (T.food || 0) + (T.stone || 0)), kills: T.kills || 0 }))); }
+function drawCharts(el) { const H = G.hist || []; if (H.length < 2) return; const me = G.me, foe = 1 - me;
+  el.insertAdjacentHTML('beforeend', `<div class="charts">${['army', 'res', 'kills'].map(k => `<div><b>${{ army: 'Army', res: 'Resources', kills: 'Enemies defeated' }[k]}</b><canvas data-k="${k}" width="300" height="110"></canvas></div>`).join('')}<small><span style="color:#5aa8ff">■</span> You <span style="color:#ff5a4a">■</span> Rival · every 15 seconds</small></div>`);
+  for (const cv of el.querySelectorAll('.charts canvas')) { const k = cv.dataset.k, x = cv.getContext('2d'); if (!x || !x.beginPath) continue; const mx = Math.max(1, ...H.map(h => Math.max(h[0][k], h[1][k]))); x.clearRect(0, 0, 300, 110); x.strokeStyle = 'rgba(255,255,255,.15)'; x.beginPath(); x.moveTo(0, 105); x.lineTo(300, 105); x.stroke();
+    for (const [t, col] of [[me, '#5aa8ff'], [foe, '#ff5a4a']]) { x.strokeStyle = col; x.lineWidth = 2.5; x.beginPath(); H.forEach((h, i) => { const px = i / (H.length - 1) * 296 + 2, py = 105 - h[t][k] / mx * 98; i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); } } }
