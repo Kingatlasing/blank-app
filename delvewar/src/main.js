@@ -4,11 +4,12 @@ import { KeeperAI } from './ai.js';
 import { View } from './render.js';
 import { TILE, DIGGABLE, CREATURES, DRAFTABLE, ROOMS, ROOM_ORDER, TRAPS, TRAP_ORDER, SPELLS, SPELL_ORDER, QUIPS } from './data.js';
 import * as Home from './home.js';
-import { sfx, unlockAudio } from './audio.js';
+import { sfx, unlockAudio, say, voice, audioSettings, saveAudio } from './audio.js';
+import { LESSONS } from './lessons.js';
 import { loadAll } from './assets.js';
 import { Net, newCode } from './net.js';
 import { Sender, applySnap, smooth, GUEST_ACTIONS } from './online.js';
-import { cameraBar, rotMove, setView } from './camera.js';
+import { cameraBar, perfTick, perfSlow, rotMove, setView, zoom } from './camera.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -25,26 +26,27 @@ export const G = {
 const canvas = $('c');
 G.prof = Home.loadProfile();
 try { G.view = new View(canvas); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<div class="screen" style="z-index:99"><div class="logo">DELVEWAR</div><p class="tag">This browser could not start 3D graphics (WebGL 2). Try Safari or Chrome with hardware acceleration on.</p></div>'); throw e; }
-// camera views: Normal, Close, Top-down, Wide. Z / X turn the camera, V changes the view, right-drag or a two-finger twist turns it.
+// camera views: Normal, Close, Top-down, Wide. Z / X turn the camera, V changes the view, right-drag or a two-finger twist turns it (the map turns the way your fingers turn).
 const VIEWS = [{ name: 'Normal', pitch: 0.95, dist: 22 }, { name: 'Close', pitch: 0.6, dist: 12 }, { name: 'Top-down', pitch: 1.53, dist: 30 }, { name: 'Wide', pitch: 1.1, dist: 36 }];
-const CAM = { t: G.view.camT, view: 0 }; const camUI = cameraBar($('hud'), VIEWS, CAM, () => G.view.applyQuality());
+const CAM = { t: G.view.camT, view: 0, zoom: [8, 40] }; const camUI = cameraBar($('hud'), VIEWS, CAM, () => G.view.applyQuality());
 const onResize = () => G.view.resize(); window.addEventListener('resize', onResize); onResize();
-$('menu').innerHTML = '<img class="title" src="assets/art/delvewar_title.jpg" alt="Delvewar"><div class="tag" id="loadTxt">Loading monsters and dungeon pieces… 0%</div>';
+$('menu').innerHTML = '<img class="title" src="assets/art/delvewar_title.jpg?v=2" alt="Delvewar"><div class="tag" id="loadTxt">Loading monsters and dungeon pieces… 0%</div>';
 loadAll(f => { const el = $('loadTxt'); if (el) el.textContent = 'Loading monsters and dungeon pieces… ' + Math.round(f * 100) + '%'; })
   .then(() => { G.loaded = true; showMenu(); requestAnimationFrame(loop); })
   .catch(e => { $('menu').innerHTML = '<div class="tag">Could not load the game models: ' + e.message + '</div>'; console.error(e); });
 
-function show(id) { for (const s of ['menu', 'draft', 'result', 'help']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); G.screen = id; }
+function show(id) { const was = G.screen; for (const s of ['menu', 'draft', 'result', 'help']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); G.screen = id; if (was === 'hud' && id !== 'hud') { for (const s of ['modal', 'army', 'confirm', 'poss']) $(s)?.classList.add('hidden'); G.pend = null; } } // leaving the match screen closes every overlay, so none can be left on top
 
 // ---------- menu ----------
 export function showMenu() {
-  show('menu'); G.W = null;
+  show('menu'); G.W = null; G.les = null; $('lesson')?.classList.add('hidden');
   const P = G.prof; const lg = Home.league(P.trophies);
   $('menu').innerHTML = `
-    <img class="title" src="assets/art/delvewar_title.jpg" alt="Delvewar">
+    <img class="title" src="assets/art/delvewar_title.jpg?v=2" alt="Delvewar">
     <div class="tag">Dig a dungeon, trap it, raise monsters, then raid your rival while they raid you. Three stars for a total wipe.</div>
     <div class="pill">${lg.name} league · ${P.trophies} trophies · ${'★'.repeat(Math.min(3, P.streak))} ${P.streak > 1 ? P.streak + ' win streak' : ''}</div>
     <div class="seg" id="lvl">${['easy', 'normal', 'hard'].map(l => `<button data-l="${l}" class="${G.level === l ? 'on' : ''}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>
+    <button class="btn gold" id="mCamp">📜 Campaign<small style="display:block;font-size:12px;opacity:.8">Learn to play, ${Math.min(G.prof.lessons || 0, LESSONS.length)}/${LESSONS.length} lessons</small></button>
     <button class="btn gold" id="mOnline">⚔ Play online</button>
     <button class="btn" id="mQuick">Quick Match vs AI</button>
     <button class="btn" id="mRanked">Ranked: best of 3</button>
@@ -57,6 +59,35 @@ export function showMenu() {
   $('mRanked').onclick = () => { unlockAudio(); G.ranked = true; G.series = { wins: [0, 0], game: 1 }; startDraft(); };
   $('mHome').onclick = () => { unlockAudio(); Home.enterHome(G, api); };
   $('mHelp').onclick = showHelp;
+  $('mCamp').onclick = () => { unlockAudio(); lessonMenu(); };
+}
+// ---------- campaign: lessons that teach the game a step at a time ----------
+function lessonMenu() {
+  show('help'); const done = G.prof.lessons || 0;
+  $('help').innerHTML = `<div class="card"><div class="logo" style="font-size:30px">📜 Campaign</div><div class="tag">Grimble the old imp teaches you everything, one lesson at a time.</div>${LESSONS.map((L, i) => `<button class="btn ${i <= done ? '' : 'lockd'}" data-les="${i}" style="display:block;width:100%;text-align:left;margin:6px 0"><b>${i + 1}. ${L.name}</b>${i < done ? ' ✓' : i > done ? ' 🔒' : ''}<small style="display:block;opacity:.8">${L.blurb}</small></button>`).join('')}</div><button class="btn" id="hBack">← Back</button>`;
+  $('hBack').onclick = showMenu;
+  $('help').querySelectorAll('[data-les]').forEach(b => b.onclick = () => { const i = +b.dataset.les; if (i > done) return note('Finish the lesson before it first.'); startLesson(i); });
+}
+function startLesson(i) {
+  const L = LESSONS[i]; const W = new World({ seed: 500 + i * 31 }); W.buildMatchMap();
+  if (L.match) { W.phases = [['build', 150], ['clash', 150], ['rebuild', 45], ['final', 120]]; W.setPhase('build', 150); } else { W.phases = [['build', 5400]]; W.setPhase('build', 5400); }
+  W.teams[0].draft.push(...(L.draft || ['gloomfang', 'sporeling', 'skulker', 'stonehide', 'hexcaster', 'mawling'])); W.teams[1].draft.push('gloomfang', 'sporeling', 'skulker', 'stonehide', 'hexcaster', 'mawling');
+  G.mode = 'match'; G.ranked = false; G.series = null; G.team = 0; G.ais = L.match ? [new KeeperAI(W, 1, L.match)] : []; G.readies = [0, 0]; G.outEv = []; G.remoteCtrl = {};
+  G.les = { i, step: -1, s: {}, done: false };
+  beginWorld(W); $('ready').classList.toggle('hidden', !L.match); nextStep();
+}
+function nextStep() { const Ls = G.les, L = LESSONS[Ls.i]; Ls.step++; const st = L.steps[Ls.step]; if (!st) return lessonOver(true); st.init?.(G.W, Ls.s); say(st.say, 'villager', true); note('Grimble: ' + st.say, true); renderLesson(); }
+function renderLesson() { const Ls = G.les; if (!Ls) { $('lesson')?.classList.add('hidden'); return; } const L = LESSONS[Ls.i]; let el = $('lesson'); if (!el) { el = document.createElement('div'); el.id = 'lesson'; $('hud').appendChild(el); el.onclick = (e) => { if (e.target.closest('#lSay')) say(L.steps[G.les.step]?.say, 'villager', true); }; }
+  el.classList.remove('hidden'); el.innerHTML = `<b>${Ls.i + 1}. ${L.name}</b>` + L.steps.map((st, k) => `<div class="ls ${k < Ls.step ? 'ok' : k === Ls.step ? 'now' : ''}">${k < Ls.step ? '✓' : k === Ls.step ? '➤' : '·'} ${k <= Ls.step ? st.do : '…'}${k === Ls.step && st.prog ? `<small>${st.prog(G.W, 0, Ls.s)}</small>` : ''}</div>`).join('') + `<button id="lSay" title="Hear it again">🗣</button>`; }
+function lessonTick() { const Ls = G.les; if (!Ls || Ls.done || !G.W) return; const L = LESSONS[Ls.i], st = L.steps[Ls.step]; if (!st) return; const W = G.W;
+  if (W.teams[0].heartDead) return lessonOver(false, 'Your Heart was destroyed.'); const f = st.fail?.(W, 0, Ls.s); if (f) return lessonOver(false, f);
+  if (st.check(W, 0, Ls.s)) { sfx('level'); nextStep(); return; } Ls.t = (Ls.t || 0) + 1; if (Ls.t % 6 === 0) renderLesson(); }
+function lessonOver(won, why) {
+  const Ls = G.les; if (!Ls || Ls.done) return; Ls.done = true; const L = LESSONS[Ls.i];
+  if (won) { G.prof.lessons = Math.max(G.prof.lessons || 0, Ls.i + 1); Home.saveProfile?.(G.prof); }
+  sfx(won ? 'win' : 'lose'); say(won ? 'Well done, keeper. You have learned ' + L.name + '.' : (why || 'Try again, keeper.'), 'villager', true);
+  setTimeout(() => { show('result'); $('result').innerHTML = `<div class="big" style="color:${won ? 'var(--gold)' : 'var(--red)'}">${won ? 'Lesson complete' : 'Lesson failed'}</div><div class="tag">${Ls.i + 1}. ${L.name}${why ? ' · ' + why : ''}</div><div class="row">${won && LESSONS[Ls.i + 1] ? '<button class="btn gold" id="lNext">Next lesson</button>' : ''}<button class="btn ${won ? '' : 'gold'}" id="lAgain">${won ? 'Play again' : 'Try again'}</button><button class="btn" id="lList">Lessons</button><button class="btn" id="lMenu">Menu</button></div>`;
+    if ($('lNext')) $('lNext').onclick = () => startLesson(Ls.i + 1); $('lAgain').onclick = () => startLesson(Ls.i); $('lList').onclick = lessonMenu; $('lMenu').onclick = showMenu; G.les = null; G.W = null; }, won ? 1500 : 1200);
 }
 function showHelp() {
   show('help');
@@ -67,7 +98,7 @@ function showHelp() {
   <h3>Send or save</h3>Open <b>Army</b> to mark creatures as raiders or guards. Raiders head for enemy rooms and treasure. Anything you send is not home to defend. Gold your raiders carry only counts once they get it home.
   <h3>Possess</h3>Spells → Possess, then tap a creature to play it yourself for 25 seconds with a damage boost. WASD or the joystick to move, click or HIT to attack, POWER for its special move.
   <h3>Scoring</h3>★ for 50% of the enemy dungeon destroyed, ★ for their Heart, ★ for 100%. Ties go to gold stolen, then kills.
-  <h3>Keys</h3>1 Hand · 2 Dig · 3 Rooms · 4 Traps · 5 Spells · Tab Army · WASD or arrows to pan · wheel to zoom · Z / X or right-drag to turn the camera · V to change view (Normal, Close, Top-down, Wide) · Space Ready · Esc cancel</div>
+  <h3>Keys</h3>1 Hand · 2 Dig · 3 Rooms · 4 Traps · 5 Spells · Tab Army · WASD or arrows to pan · wheel, pinch, + / - or the ＋ － buttons to zoom · Z / X or right-drag to turn the camera · V to change view (Normal, Close, Top-down, Wide) · Space Ready · Esc cancel</div>
   <button class="btn" id="hBack">Back</button>`;
   $('hBack').onclick = showMenu;
 }
@@ -102,6 +133,7 @@ function startDraft() {
 
 // ---------- match ----------
 function startMatch(picks, online) {
+  G.les = null;
   const W = new World({ seed: online ? online.seed : (Math.random() * 1e9) | 0 });
   W.buildMatchMap();
   W.phases = [['build', 150], ['clash', 150], ['rebuild', 45], ['final', 120]]; W.setPhase('build', 150);
@@ -117,9 +149,10 @@ export function beginWorld(W) {
   show('hud'); buildBar(); $('army').classList.add('hidden'); G.acc = 0; W.events.length = 0;
 }
 const api = { beginWorld, showMenu, note, show, G };
+if (/[?&]debug/.test(location.search)) window.__dw = { G, TILE };
 
 // ---------- toolbar ----------
-const TOOLS = [['hand', '✋', 'Hand'], ['dig', 'img:c_imp', 'Dig'], ['rooms', 'img:r_treasury', 'Rooms'], ['traps', 'img:t_spike', 'Traps'], ['spells', 'img:s_possess', 'Spells'], ['army', 'img:c_ogrok', 'Army']];
+const TOOLS = [['hand', '✋', 'Hand'], ['dig', 'img:m_dig', 'Dig'], ['rooms', 'img:m_rooms', 'Rooms'], ['traps', 'img:t_spike', 'Traps'], ['spells', 'img:s_possess', 'Spells'], ['army', 'img:c_ogrok', 'Army']];
 function buildBar() {
   const tools = G.mode === 'raid' ? TOOLS.filter(t => ['hand', 'spells', 'army'].includes(t[0])) : TOOLS;
   $('bar').innerHTML = tools.map(([k, i, n]) => `<button class="tool ${G.tool === k ? 'on' : ''}" data-t="${k}">${i.startsWith('img:') ? `<img src="assets/icons/${i.slice(4)}.png" alt="">` : `<span>${i}</span>`}${n}</button>`).join('') + (G.mode !== 'match' ? `<button class="tool" data-t="leave"><span>⏏</span>${G.mode === 'raid' ? 'Retreat' : 'Menu'}</button>` : `<button class="tool" data-t="menu"><span>☰</span>Menu</button>`);
@@ -127,23 +160,30 @@ function buildBar() {
 }
 function setTool(t) {
   sfx('click');
-  if (t === 'menu') { if (confirm('Leave this match? It counts as a loss.')) { finishMatch(true); } return; }
+  if (t === 'menu') { if (G.les) { if (confirm('Leave this lesson? You can start it again from the Campaign.')) { G.les = null; G.W = null; showMenu(); } return; } if (confirm('Leave this match? It counts as a loss.')) { finishMatch(true); } return; }
   if (t === 'leave') { Home.leave(G, api); return; }
   if (t === 'army') { $('army').classList.toggle('hidden'); renderArmy(); return; }
-  G.tool = t; G.sub = t === 'rooms' ? (G.sub && ROOMS[G.sub] ? G.sub : 'treasury') : t === 'traps' ? (G.sub && TRAPS[G.sub] ? G.sub : 'spike') : t === 'spells' ? (G.sub && SPELLS[G.sub] ? G.sub : 'possess') : null;
+  cancelPend(); G.tool = t; G.sub = t === 'dig' ? 'mark' : t === 'rooms' ? (G.sub && ROOMS[G.sub] ? G.sub : 'treasury') : t === 'traps' ? (G.sub && TRAPS[G.sub] ? G.sub : 'spike') : t === 'spells' ? (G.sub && SPELLS[G.sub] ? G.sub : 'possess') : null;
   buildBar(); buildSub();
 }
 function buildSub() {
-  const W = G.W, tm = G.team; const el = $('sub');
-  if (!['rooms', 'traps', 'spells'].includes(G.tool)) { el.classList.add('hidden'); tip(G.tool === 'dig' ? 'Drag over rock to mark it for digging. Drag again to unmark.' : 'Tap your creature to grab, tap your floor to drop, double-tap to slap. Tap a Fire Pit, Rolling Barrel or Storm Pillar to fire it.'); return; }
+  const W = G.W, tm = G.team; const el = $('sub'); if (!W) { el.classList.add('hidden'); return; }
+  if (G.tool === 'dig') { el.classList.remove('hidden'); const nm = W.markedCount ? W.markedCount(tm) : countMarks();
+    el.innerHTML = `<button class="chip ${G.sub !== 'unmark' ? 'on' : ''}" data-k="mark"><img src="assets/icons/m_dig.png" alt="">Mark<small>blocks to dig</small></button><button class="chip ${G.sub === 'unmark' ? 'on' : ''}" data-k="unmark">✖ Unmark<small>drag over marks</small></button><button class="chip" data-k="clearmarks">Clear all<small>${nm} marked</small></button><button class="chip" data-k="imp"><img src="assets/icons/c_imp.png" alt="">Make an imp<small>${W.impPrice(tm) ? '💰' + W.impPrice(tm) : 'max'}</small></button>`;
+    el.onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; const k = b.dataset.k; if (k === 'imp') { buyImp(); buildSub(); return; } if (k === 'clearmarks') { clearMarks(); buildSub(); return; } G.sub = k; sfx('click'); buildSub(); };
+    tip(G.sub === 'unmark' ? (TOUCH ? 'Drag one finger over blue marked blocks to unmark them. ' : 'Drag over blue marked blocks to unmark them. ') + 'Pick Mark to go back to marking.' : (TOUCH ? 'Drag one finger over brown earth to mark it for digging. Move the map with two fingers. ' : 'Drag over brown earth to mark it for digging. ') + 'Marked blocks turn blue. Drag over blue blocks to take the marks off. Bright gold blocks hold gold. Dark slate is bedrock.'); return; }
+  if (!['rooms', 'traps', 'spells'].includes(G.tool)) { el.classList.add('hidden'); tip(G.tool === 'dig' ? 'Drag over brown earth to mark it for digging. Gold ore blocks hold gold. Dark slate is bedrock and cannot be dug. Drag again to unmark.' : 'Tap your creature to grab, tap your floor to drop, double-tap to slap. Tap a Fire Pit, Rolling Barrel or Storm Pillar to fire it.'); return; }
   el.classList.remove('hidden'); let html = '';
-  if (G.tool === 'rooms') html = ROOM_ORDER.map(k => `<button class="chip ${G.sub === k ? 'on' : ''}" data-k="${k}"><img src="assets/icons/r_${k}.png" alt="">${ROOMS[k].name}<small>${ROOMS[k].cost}/tile</small></button>`).join('') + `<button class="chip ${G.sub === 'sellroom' ? 'on' : ''}" data-k="sellroom"><img src="assets/icons/m_sell.png" alt="">Sell<small>half back</small></button>`;
-  if (G.tool === 'traps') html = TRAP_ORDER.map(k => { const ok = W.canTrap(tm, k); return `<button class="chip ${G.sub === k ? 'on' : ''} ${ok ? '' : 'lock'}" data-k="${k}"><img src="assets/icons/t_${k}.png" alt="">${TRAPS[k].name}<small>${ok ? TRAPS[k].cost : 'Workshop ' + TRAPS[k].workshop}</small></button>`; }).join('') + `<button class="chip ${G.sub === 'selltrap' ? 'on' : ''}" data-k="selltrap"><img src="assets/icons/m_sell.png" alt="">Sell<small>half back</small></button>` + `<button class="chip" data-k="imp">Buy imp<small>${W.impPrice(tm) || 'max'}</small></button>`;
+  if (G.tool === 'rooms') html = ROOM_ORDER.map(k => `<button class="chip ${G.sub === k ? 'on' : ''}" data-k="${k}"><img src="assets/icons/r_${k}.png" alt="">${ROOMS[k].name}<small>${ROOMS[k].cost}/tile</small></button>`).join('') + `<button class="chip ${G.sub === 'sellroom' ? 'on' : ''}" data-k="sellroom">✖ Sell<small>half back</small></button>`;
+  if (G.tool === 'traps') html = TRAP_ORDER.map(k => { const ok = W.canTrap(tm, k); return `<button class="chip ${G.sub === k ? 'on' : ''} ${ok ? '' : 'lock'}" data-k="${k}"><img src="assets/icons/t_${k}.png" alt="">${TRAPS[k].name}<small>${ok ? TRAPS[k].cost : 'Workshop ' + TRAPS[k].workshop}</small></button>`; }).join('') + `<button class="chip ${G.sub === 'selltrap' ? 'on' : ''}" data-k="selltrap">✖ Sell<small>half back</small></button>` + `<button class="chip" data-k="imp">Buy imp<small>${W.impPrice(tm) || 'max'}</small></button>`;
   if (G.tool === 'spells') html = SPELL_ORDER.map(k => { const ok = W.libraryTiles(tm) >= SPELLS[k].library; return `<button class="chip ${G.sub === k ? 'on' : ''} ${ok ? '' : 'lock'}" data-k="${k}"><img src="assets/icons/s_${k}.png" alt="">${SPELLS[k].name}<small>${ok ? SPELLS[k].mana + ' mana' : 'Library ' + SPELLS[k].library}</small></button>`; }).join('');
   el.innerHTML = html;
-  el.onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; if (b.dataset.k === 'imp') { if (W.buyImp(tm)) { sfx('coin'); note('New imp ready to dig.'); } else note('Not enough gold for an imp.'); buildSub(); return; } G.sub = b.dataset.k; sfx('click'); buildSub(); };
-  const d = ROOMS[G.sub] || TRAPS[G.sub] || SPELLS[G.sub]; tip(d ? d.blurb + (TRAPS[G.sub]?.manual ? ' You can fire it by hand.' : '') : G.sub === 'sellroom' ? 'Tap a room tile to sell it.' : 'Tap a trap or door to sell it.');
+  el.onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; if (b.dataset.k === 'imp') { buyImp(); buildSub(); return; } G.sub = b.dataset.k; sfx('click'); buildSub(); if (G.pend) showPend(); };
+  const d = ROOMS[G.sub] || TRAPS[G.sub] || SPELLS[G.sub]; tip(d ? d.blurb + (TRAPS[G.sub]?.manual ? ' You can fire it by hand.' : '') + (TOUCH && G.tool === 'rooms' ? ' Drag one finger over your blue floor to place it. Move the map with two fingers.' : '') : G.sub === 'sellroom' ? 'Tap a room tile to sell it.' : 'Tap a trap or door to sell it.');
 }
+const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+function buyImp() { const W = G.W, tm = G.team; if (!W) return; const p = W.impPrice(tm); if (!p) return note('You have the most imps you can have.'); if (W.buyImp(tm)) { sfx('coin'); note('A new imp is ready to dig.'); } else note('An imp costs ' + p + ' gold.'); }
+$('impBtn').onclick = (e) => { e.stopPropagation(); buyImp(); };
 let tipT = 0; function tip(t) { const el = $('tip'); el.textContent = t; el.classList.remove('hidden'); tipT = 5; }
 
 // ---------- army panel ----------
@@ -178,39 +218,43 @@ export function note(text, say) {
 const ptrs = new Map(); let drag = null; let lastTap = { t: 0, id: -1 }; const keys = new Set();
 canvas.addEventListener('pointerdown', (e) => {
   if (!G.W) return; canvas.setPointerCapture(e.pointerId); unlockAudio();
-  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), btn: e.button });
-  if (ptrs.size === 2) { drag = { kind: 'pinch' }; return; }
+  if (e.isPrimary || (e.pointerType === 'touch' && ptrs.size && [...ptrs.values()].every(q => performance.now() - q.seen > 1500))) { ptrs.clear(); drag = null; } // a fresh gesture: forget fingers whose lift was missed
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), seen: performance.now(), btn: e.button, type: e.pointerType });
+  if (ptrs.size >= 2) { if (G.view.rect) G.view.rect.visible = false; if (drag && drag.kind === 'paint') G.view.showSel(G.pend ? selCells(G.pend.a, G.pend.b) : []); drag = { kind: 'pinch' }; return; }
   const paint = (G.tool === 'dig' || G.tool === 'rooms') && e.button === 0 && !possessed();
   const p = G.view.pick(e.clientX, e.clientY);
   drag = { kind: paint && p ? 'paint' : (e.pointerType === 'mouse' && (e.button === 2 || e.button === 1)) ? 'turn' : 'pan', start: p, cur: p, moved: false, cam: { x: G.view.camT.x, z: G.view.camT.z }, btn: e.button };
+  if (drag.kind === 'paint' && G.tool === 'dig') { const t0 = G.W.tile(p.tx, p.tz); drag.off = G.sub === 'unmark' || !!(t0 && t0.mark[G.team]); G.digOff = drag.off; G.view.showSel(selCells(p, p)); }
+  if (drag.kind === 'paint' && G.tool === 'rooms') G.view.showSel(selCells(p, p));
 });
 canvas.addEventListener('pointermove', (e) => {
   if (!G.W) return; const pt = ptrs.get(e.pointerId);
   const p = G.view.pick(e.clientX, e.clientY); if (p) { G.view.hover.position.x = p.tx + 0.5; G.view.hover.position.z = p.tz + 0.5; G.view.hand.position.x = p.x; G.view.hand.position.z = p.z; }
-  if (!pt) return; const dx = e.clientX - pt.x, dy = e.clientY - pt.y; pt.x = e.clientX; pt.y = e.clientY;
+  if (!pt) return; const dx = e.clientX - pt.x, dy = e.clientY - pt.y; pt.x = e.clientX; pt.y = e.clientY; pt.seen = performance.now();
   if (Math.hypot(pt.x - pt.sx, pt.y - pt.sy) > 8 && drag) drag.moved = true;
   if (!drag) return;
   if (drag.kind === 'pinch' && ptrs.size === 2) {
-    const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (drag.d) { G.view.camT.dist = clamp(G.view.camT.dist * drag.d / d, 8, 40); } drag.d = d;
-    const ang = Math.atan2(b.y - a.y, b.x - a.x); if (drag.ang != null) { let da = ang - drag.ang; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; G.view.camT.yaw -= da; } drag.ang = ang; // two-finger twist turns the camera
-    const s = G.view.camT.dist / 600; const [wx, wz] = rotMove(dx, dy, G.view.camCur.yaw); G.view.camT.x -= wx * s * 0.5; G.view.camT.z -= wz * s * 0.5; clampCam(); return;
+    const [a, b] = [...ptrs.values()]; const d = Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)); if (drag.d) { const r = drag.d / d; if (drag.zm) G.view.camT.dist = clamp(G.view.camT.dist * r, 8, 40); else if (Math.abs(Math.log(drag.zr = (drag.zr || 1) * r)) > 0.06) drag.zm = true; } drag.d = d;
+    const ang = Math.atan2(b.y - a.y, b.x - a.x); if (drag.ang != null) { let da = ang - drag.ang; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; if (drag.rot) G.view.camT.yaw += da; else if (Math.abs(drag.tw = (drag.tw || 0) + da) > 0.17) drag.rot = true; } drag.ang = ang; // only a real two-finger twist turns the camera, the same way the fingers turn
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; if (drag.mx != null) { const s = G.view.camT.dist / Math.max(400, canvas.clientHeight * 0.9) * 1.3; const [wx, wz] = rotMove(mx - drag.mx, my - drag.my, G.view.camCur.yaw); G.view.camT.x -= wx * s; G.view.camT.z -= wz * s; clampCam(); } drag.mx = mx; drag.my = my; return;
   }
   if (drag.kind === 'turn') { G.view.camT.yaw -= dx * 0.008; return; }
   if (drag.kind === 'pan' && !possessed()) { const s = G.view.camT.dist / Math.max(400, canvas.clientHeight * 0.9) * 1.3; const [wx, wz] = rotMove(dx, dy, G.view.camCur.yaw); G.view.camT.x -= wx * s; G.view.camT.z -= wz * s; clampCam(); }
-  if (drag.kind === 'paint' && p) { drag.cur = p; showRect(drag.start, p); }
+  if (drag.kind === 'paint' && p) { drag.cur = p; G.view.showSel(selCells(drag.start, p)); }
 });
 const endPtr = (e) => {
   if (!G.W) return; const pt = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
   if (!drag || !pt) { return; }
-  if (drag.kind === 'pinch') { if (ptrs.size === 0) drag = null; return; }
+  if (drag.kind === 'pinch') { if (ptrs.size === 1) { drag = { kind: 'pan', moved: true, btn: -1 }; } else if (ptrs.size === 0) drag = null; return; }
   const p = G.view.pick(e.clientX, e.clientY);
-  if (drag.kind === 'paint') { G.view.rect.visible = false; if (drag.start && (drag.cur || p)) applyRect(drag.start, drag.cur || p); }
+  if (drag.kind === 'paint') { G.view.rect.visible = false; if (drag.start && (drag.cur || p)) { if (G.tool === 'rooms') setPend(drag.start, drag.cur || p); else { applyRect(drag.start, drag.cur || p); G.view.showSel([]); buildSub(); } } }
   else if (!drag.moved && p && drag.btn === 0 && !possessed()) tapAt(p, e);
   else if (drag.kind === 'turn' && drag.moved) { /* turned the camera */ }
   else if (!drag.moved && drag.btn === 2 && p) { /* right click: drop */ if (G.W.teams[G.team].hand.length) doDrop(p); }
   drag = null;
 };
-canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
+canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr); canvas.addEventListener('lostpointercapture', (e) => { if (ptrs.has(e.pointerId)) endPtr(e); });
+window.addEventListener('blur', () => { ptrs.clear(); drag = null; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); G.view.camT.dist = clamp(G.view.camT.dist * (1 + Math.sign(e.deltaY) * 0.12), 8, 40); }, { passive: false });
 window.addEventListener('keydown', (e) => {
@@ -218,9 +262,11 @@ window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (possessed()) { if (k === 'escape') G.W.unpossess(G.team); if (k === ' ' || k === 'j') posCtrl().attack = true; if (k === 'shift' || k === 'k' || k === 'q') posCtrl().ability = true; return; }
   if (k >= '1' && k <= '5') setTool(TOOLS[+k - 1][0]);
+  if (k === '=' || k === '+') zoom(CAM, -1); if (k === '-' || k === '_') zoom(CAM, 1);
   if (k === 'tab') { e.preventDefault(); setTool('army'); }
   if (k === ' ') { e.preventDefault(); $('ready').click(); }
-  if (k === 'escape') setTool('hand');
+  if (k === 'escape') { if (G.pend) cancelPend(); else setTool('hand'); }
+  if (k === 'enter' && G.pend) $('cfOk').click();
   if (k === 'z') camUI.act('l'); if (k === 'x') camUI.act('r'); if (k === 'v') camUI.act('v');
 });
 window.addEventListener('keyup', (e) => { keys.delete(e.key.toLowerCase()); if (possessed() && (e.key === ' ' || e.key.toLowerCase() === 'j')) posCtrl().attack = false; });
@@ -229,14 +275,38 @@ canvas.addEventListener('mouseup', () => { if (possessed()) posCtrl().attack = f
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function clampCam() { const W = G.W; G.view.camT.x = clamp(G.view.camT.x, 0, W.W); G.view.camT.z = clamp(G.view.camT.z, 0, W.H + 4); }
 function showRect(a, b) { const r = G.view.rect; const x0 = Math.min(a.tx, b.tx), x1 = Math.max(a.tx, b.tx), z0 = Math.min(a.tz, b.tz), z1 = Math.max(a.tz, b.tz); r.visible = true; r.scale.set(x1 - x0 + 1, 1, z1 - z0 + 1); r.position.set((x0 + x1 + 1) / 2, G.tool === 'dig' ? 1.36 : 0.1, (z0 + z1 + 1) / 2); }
+const box = (a, b) => [Math.min(a.tx, b.tx), Math.max(a.tx, b.tx), Math.min(a.tz, b.tz), Math.max(a.tz, b.tz)];
+// which tiles a drag would touch, and the colour each shows: blue mark, red unmark or sell, green build, dim red where a room can't go
+function selCells(a, b) {
+  const W = G.W, tm = G.team; const [x0, x1, z0, z1] = box(a, b); const out = []; if ((x1 - x0 + 1) * (z1 - z0 + 1) > 400) return out;
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const t = W.tile(x, z); if (!t) continue;
+    if (G.tool === 'dig') { if (!DIGGABLE.has(t.t) || !(t.seen[tm] || W.mode === 'home')) continue; if (G.digOff) { if (t.mark[tm]) out.push([x, z, 1.53, 0xff4a4a]); } else out.push([x, z, 1.53, 0x4fc8ff]); continue; }
+    if (G.tool === 'rooms') { if (DIGGABLE.has(t.t) || t.t === TILE.HARD) continue; if (G.sub === 'sellroom') { if (t.own === tm && t.t === TILE.ROOM) out.push([x, z, 0.1, 0xff4a4a]); continue; }
+      out.push([x, z, 0.1, t.own === tm && t.t === TILE.CLAIM ? 0x5dff8a : 0x7a2a2a]); } }
+  return out;
+}
+function countMarks() { const W = G.W, tm = G.team; let n = 0; for (let z = 0; z < W.H; z++) for (let x = 0; x < W.W; x++) if (W.tile(x, z)?.mark[tm]) n++; return n; }
+function clearMarks() { const W = G.W, tm = G.team; let n = 0; for (let z = 0; z < W.H; z++) for (let x = 0; x < W.W; x++) if (W.tile(x, z)?.mark[tm] && W.markDig(tm, x, z, false)) n++; G.view.refreshMap(true); if (n) { sfx('click'); note(`Took the marks off ${n} blocks.`); } }
+// rooms: a drag or tap picks tiles first (highlighted), then Build places them or Cancel lets them go
+function setPend(a, b) { G.pend = { a, b }; showPend(); }
+function showPend() {
+  const W = G.W, tm = G.team; if (!G.pend) return; const cells = selCells(G.pend.a, G.pend.b); G.view.showSel(cells);
+  const sell = G.sub === 'sellroom'; const ok = cells.filter(c => c[3] === (sell ? 0xff4a4a : 0x5dff8a)).length; const R = ROOMS[G.sub];
+  if (!ok) { cancelPend(); note(sell ? 'Pick tiles of one of your rooms to sell.' : 'Rooms go on your claimed floor (the blue tiles).'); return; }
+  $('cfTxt').innerHTML = sell ? `Sell ${ok} room tile${ok > 1 ? 's' : ''}` : `${R.name} on ${ok} tile${ok > 1 ? 's' : ''} · 💰${ok * R.cost}${ok * R.cost > W.goldOf(tm) ? ' (not enough gold)' : ''}`;
+  $('cfOk').textContent = sell ? '✔ Sell' : '✔ Build'; $('confirm').classList.remove('hidden');
+}
+function cancelPend() { G.pend = null; if (G.view) G.view.showSel([]); const c = $('confirm'); if (c) c.classList.add('hidden'); }
+$('cfOk').onclick = () => { if (!G.pend) return; const { a, b } = G.pend; cancelPend(); applyRect(a, b); buildSub(); };
+$('cfNo').onclick = () => { cancelPend(); sfx('click'); };
 function applyRect(a, b) {
   const W = G.W, tm = G.team; const x0 = Math.min(a.tx, b.tx), x1 = Math.max(a.tx, b.tx), z0 = Math.min(a.tz, b.tz), z1 = Math.max(a.tz, b.tz);
   if ((x1 - x0 + 1) * (z1 - z0 + 1) > 220) { note('That area is too big. Drag a smaller box.'); return; }
   let n = 0, fail = 0;
   if (G.tool === 'dig') {
-    const first = W.tile(a.tx, a.tz); const on = !(first && first.mark[tm]);
+    const on = !G.digOff;
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const t = W.tile(x, z); if (!t || !DIGGABLE.has(t.t) || !(t.seen[tm] || W.mode === 'home')) continue; if (W.markDig(tm, x, z, on)) n++; else fail++; }
-    if (n) sfx('click'); if (!n && fail) note('You cannot dig past the seal.'); W.mapDirty = true; return;
+    if (n) sfx('click'); if (!n && fail) note('You cannot dig past the seal.'); G.view.refreshMap(true); return;
   }
   if (G.tool === 'rooms') {
     let gold = 0; for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { if (G.sub === 'sellroom') { if (W.sellRoom(tm, x, z)) n++; continue; } const t = W.tile(x, z); if (!t || t.own !== tm || t.t !== TILE.CLAIM) continue; if (W.placeRoom(tm, x, z, G.sub)) { n++; gold += ROOMS[G.sub].cost; } else fail++; }
@@ -258,7 +328,7 @@ function tapAt(p, e) {
     if (t && t.t === TILE.ROOM) tip(`${ROOMS[t.room].name}${t.own === tm ? '' : ' (enemy)'} · ${Math.round(t.hp)} hp${t.room === 'treasury' && t.own === tm ? ' · ' + Math.round(t.gold) + ' gold' : ''}`);
     return;
   }
-  if (G.tool === 'rooms') { applyRect(p, p); return; }
+  if (G.tool === 'rooms') { setPend(p, p); return; }
   if (G.tool === 'traps') {
     if (G.sub === 'selltrap') { if (W.sellTrap(tm, p.tx, p.tz)) sfx('coin'); return; }
     if (!W.canTrap(tm, G.sub)) { note(W.workshopTiles(tm) < TRAPS[G.sub].workshop ? `${TRAPS[G.sub].name} needs a Workshop of ${TRAPS[G.sub].workshop} tiles.` : 'Only cheap traps and doors can be built during a clash.'); return; }
@@ -291,7 +361,7 @@ const joyEnd = () => { joy = null; $('joy').firstChild.style.transform = ''; }; 
 const hold = (id, k) => { const b = $(id); b.addEventListener('pointerdown', (e) => { e.preventDefault(); posCtrl()[k] = true; }); b.addEventListener('pointerup', () => { if (k === 'attack') posCtrl()[k] = false; }); b.addEventListener('pointercancel', () => { posCtrl()[k] = false; }); };
 hold('pAtk', 'attack'); hold('pAb', 'ability'); $('pExit').onclick = () => G.W.unpossess(G.team);
 function updatePossess() {
-  const u = possessed(); $('poss').classList.toggle('hidden', !u); $('bar').classList.toggle('hidden', !!u); $('sub').classList.toggle('hidden', !!u || !['rooms', 'traps', 'spells'].includes(G.tool));
+  const u = possessed(); $('poss').classList.toggle('hidden', !u); $('bar').classList.toggle('hidden', !!u); $('sub').classList.toggle('hidden', !!u || !['dig', 'rooms', 'traps', 'spells'].includes(G.tool));
   if (!u) return; const c = u.ctrl; const cam = G.view.cam;
   // camera-relative movement
   let fx = 0, fz = 0; if (keys.has('w') || keys.has('arrowup')) fz -= 1; if (keys.has('s') || keys.has('arrowdown')) fz += 1; if (keys.has('a') || keys.has('arrowleft')) fx -= 1; if (keys.has('d') || keys.has('arrowright')) fx += 1;
@@ -307,10 +377,11 @@ function updateHud(dt) {
   const W = G.W; const tm = G.team; const T = W.teams[tm];
   G.hudT -= dt; if (G.hudT > 0) return; G.hudT = 0.2;
   const imps = W.units.filter(u => u.team === tm && u.kind === 'imp' && !u.dead).length; const cr = W.creatures(tm).length;
-  $('res').innerHTML = `<div class="pill">💰 ${W.goldOf(tm)} <span style="color:var(--dim);font-size:11px">/ ${W.goldCap(tm)}</span></div><div class="pill">🔮 ${Math.floor(T.mana)}</div><div class="pill">👹 ${cr} · imps ${imps}</div>`;
+  const ip = W.impPrice(tm); $('impBtn').innerHTML = ip ? `＋ Imp<small>💰${ip}</small>` : 'Imps full'; $('impBtn').classList.toggle('poor', !ip || W.goldOf(tm) < ip); $('impBtn').classList.toggle('hidden', G.mode === 'raid');
+  $('resP').innerHTML = `<div class="pill">💰 ${W.goldOf(tm)} <span style="color:var(--dim);font-size:11px">/ ${W.goldCap(tm)}</span></div><div class="pill">🔮 ${Math.floor(T.mana)}</div><div class="pill">👹 ${cr} · imps ${imps}</div>`;
   if (G.mode === 'match') {
-    $('phase').innerHTML = `${PHASE_NAMES[W.phase] || W.phase} ${fmt(W.phaseLeft)}<small>${G.ranked ? `Ranked game ${G.series.game} · ${G.series.wins[0]}-${G.series.wins[1]}` : 'Round ' + (W.phaseIdx + 1) + ' of 4'}</small>`;
-    $('ready').classList.toggle('hidden', !(W.phase === 'build' || W.phase === 'rebuild'));
+    $('phase').innerHTML = G.les && !LESSONS[G.les.i].match ? `Lesson ${G.les.i + 1}<small>${LESSONS[G.les.i].name}</small>` : `${PHASE_NAMES[W.phase] || W.phase} ${fmt(W.phaseLeft)}<small>${G.ranked ? `Ranked game ${G.series.game} · ${G.series.wins[0]}-${G.series.wins[1]}` : 'Round ' + (W.phaseIdx + 1) + ' of 4'}</small>`;
+    $('ready').classList.toggle('hidden', !(W.phase === 'build' || W.phase === 'rebuild') || !!(G.les && !LESSONS[G.les.i].match));
     const st = (a) => '★'.repeat(W.stars(a)) + '☆'.repeat(3 - W.stars(a)); const op = 1 - tm;
     $('score').innerHTML = `<div class="sr"><span style="color:var(--blue)">You</span><span class="stars">${st(tm)}</span></div><div class="sr"><span>${Math.round(W.destruction(op) * 100)}% wrecked</span><span>💰${Math.round(T.stats.stolen)} ☠${T.stats.kills}</span></div><div class="sr" style="margin-top:3px"><span style="color:var(--red)">Rival</span><span class="stars">${st(op)}</span></div><div class="sr"><span>${Math.round(W.destruction(tm) * 100)}% wrecked</span><span>💰${Math.round(W.teams[op].stats.stolen)} ☠${W.teams[op].stats.kills}</span></div>`;
   } else Home.hud(G, api);
@@ -339,7 +410,8 @@ function handleEvents() {
       case 'note': if (e.team === tm) note(e.text); break;
       case 'say': if (e.team === tm || e.team === undefined) note(e.text, true); break;
       case 'phase': note(`${PHASE_NAMES[e.phase] || e.phase}: ${PHASE_TIPS[e.phase] || ''}`); sfx(e.phase === 'clash' || e.phase === 'final' ? 'horn' : 'bell'); buildSub(); renderArmy(); break;
-      case 'over': if (G.mode === 'match') setTimeout(() => finishMatch(false, e.result), 1200); else Home.onOver(G, api, e.result); break;
+      case 'dug': if (e.team === tm && G.les) G.les.s.dug = (G.les.s.dug || 0) + 1; break;
+      case 'over': if (G.les) { setTimeout(() => { if (G.les && !G.les.done) lessonOver(false, 'The match ended before the lesson goal.'); }, 400); } else if (G.mode === 'match') setTimeout(() => finishMatch(false, e.result), 1200); else Home.onOver(G, api, e.result); break;
       case 'hit': if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))] && Math.random() < 0.3) sfx('hit'); break;
       case 'death': if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))]) sfx('die'); break;
       case 'stolen': if (e.team === tm) { sfx('coin'); note(`Your raiders brought home ${Math.round(e.amt)} gold!`); } else note(`The rival stole ${Math.round(e.amt)} of your gold.`); break;
@@ -387,7 +459,7 @@ function finishMatch(quit, given) {
 const STEP = 1 / 30;
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.1, (now - (G.last || now)) / 1000); G.last = now;
+  const dt = Math.min(0.1, (now - (G.last || now)) / 1000); G.last = now; if (G.screen === 'hud' && G.W) { const ch = perfTick(dt), sl = perfSlow(); if (ch || sl !== G.wasSlow) { G.wasSlow = sl; G.view.applyQuality(); } }
   const W = G.W;
   if (W && G.screen === 'hud') {
     // keyboard pan
@@ -397,7 +469,7 @@ function loop(now) {
     if (G.role === 'guest') { G.inT -= dt; if (G.inT <= 0) { G.inT = 0.05; const pu = possessed(); G.net.send({ t: 'in', ctrl: pu ? pu.ctrl || {} : null }); } smooth(W, dt); }
     else { while (G.acc >= STEP && n < 5) { for (const a of G.ais) a.update(STEP); if (G.mode !== 'match') Home.tick(G, api, STEP); if (G.net) { const pu = W.unitById(W.teams[1].possess); if (pu) pu.ctrl = { ...G.remoteCtrl }; } W.step(STEP); G.acc -= STEP; n++; }
       if (G.net) { G.outEv.push(...W.events); G.snapT -= dt; if (G.snapT <= 0 || W.phase === 'over') { G.snapT = 1 / 12; G.net.send(G.sender.snap(W, G.outEv)); G.outEv = []; } } }
-    if (G.W) { handleEvents(); updateHud(dt); }
+    if (G.W) { handleEvents(); lessonTick(); updateHud(dt); }
     G.view.hand.visible = !possessed(); G.view.hand.position.y = 1.6 + Math.sin(now / 300) * 0.08 + (W.teams[G.team].hand.length ? 0.3 : 0);
     G.view.hover.visible = !possessed();
     G.view.render(dt, possessed());

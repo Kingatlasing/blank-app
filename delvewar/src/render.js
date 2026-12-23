@@ -13,6 +13,9 @@ const WHITE = new THREE.Color(0xffffff);
 const TRAP_PIECE = { spike: ['Trap_spikes', 0.45, 0], tar: ['Bucket', 1.1, 0], alarm: ['Torch', 0.9, 0], wooddoor: ['Arch_Door', 0.4, 0], steeldoor: ['Arch_bars', 0.4, 0],
   gas: ['Vase', 1.5, 0], flame: ['Woodfire', 0.8, 0], boulder: ['Barrel', 0.55, 0], freeze: ['Spikes', 0.4, 0], pit: ['Trapdoor_open', 0.45, 0.05], lightning: ['Column', 0.22, 0], blades: ['Sword_WallMount', 1.0, 0.3] };
 
+// gold and gems show as tinted copies of the downloaded crystal rock model (no coin or bag models)
+const GOLDC = new THREE.Color(0xffc83a).multiplyScalar(1.5), GEMC = new THREE.Color(0xc58cff).multiplyScalar(1.4);
+function goldChunk(sc) { const g = piece('OreRock', sc); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiply(GOLDC); } }); return g; }
 export class View {
   constructor(canvas) {
     this.canvas = canvas;
@@ -34,6 +37,7 @@ export class View {
   }
   mat(hex, opts = {}) { const k = hex + JSON.stringify(opts); if (!this.mats.has(k)) this.mats.set(k, new THREE.MeshLambertMaterial({ color: hex, ...opts })); return this.mats.get(k); }
   applyQuality() { this.resize(); }
+  showSel(cells) { const m = new THREE.Matrix4(), c = new THREE.Color(); let i = 0; for (const [x, z, y, col] of cells) { if (i >= 400) break; m.makeTranslation(x + 0.5, y, z + 0.5); this.sel.setMatrixAt(i, m); this.sel.setColorAt(i, c.set(col)); i++; } this.sel.count = i; this.sel.instanceMatrix.needsUpdate = true; if (this.sel.instanceColor) this.sel.instanceColor.needsUpdate = true; }
   resize() { const w = this.canvas.clientWidth, h = this.canvas.clientHeight; this.r.setPixelRatio(pixelRatio(gfxLevel(), w || innerWidth)); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
 
   buildStatic() {
@@ -41,6 +45,8 @@ export class View {
     this.hover = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, depthWrite: false }));
     this.hover.position.y = 0.08; this.scene.add(this.hover);
     this.rect = this.hover.clone(); this.rect.material = new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.22, depthWrite: false }); this.rect.visible = false; this.scene.add(this.rect);
+    // selected tiles: one see-through square per tile, coloured by what the drag will do (interface marker, not art)
+    this.sel = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }), 400); this.sel.count = 0; this.sel.renderOrder = 5; this.sel.frustumCulled = false; this.scene.add(this.sel);
     this.hand = new THREE.Group(); this.scene.add(this.hand); // the hand is the cursor; no drawn mesh
     this.light = new THREE.PointLight(0xff9a40, 30, 9, 1.6); this.light.position.y = 2.5; this.scene.add(this.light);
   }
@@ -64,16 +70,19 @@ export class View {
     const P = Math.ceil(N / 3);
     this.inst = {
       rock: inst('Wall_Modular', N, 0.5, ROCK_H / 2, 2.27),
+      // gold blocks: the same wall model with a shiny, softly glowing gold finish, and glowing gold ore on top
+      goldrock: inst('Wall_Modular', N, 0.5, ROCK_H / 2, 2.27, 0, 0, { color: new THREE.Color(0xffcf3a), metalness: 0.7, roughness: 0.25, emissive: new THREE.Color(0xb07800), emissiveIntensity: 0.8, map: null }),
+      goldore: inst('OreRock', N, 1.1, 0.9, 1.1, 0, 0, { color: new THREE.Color(0xffe066), metalness: 0.5, roughness: 0.3, emissive: new THREE.Color(0xffb000), emissiveIntensity: 1 }),
       floor: inst('Floor_Modular', N, 0.5, 0.4, 0.5, -0.05),
       seal: inst('Arch_bars', W.H * 2, 0.4, 0.4, 0.4),
-      gold: inst('Coin_Pile', N, 2.6, 2.6, 2.6),
-      vein: inst('Coin_Pile', N, 2.6, 2.6, 2.6),
+      vein: inst('OreRock', N, 1.1, 0.9, 1.1),
       crate: inst('Crate', P, 0.45, 0.45, 0.45), barrel: inst('Barrel', P, 0.4, 0.4, 0.4), bucket: inst('Bucket', P, 0.8, 0.8, 0.8),
-      table: inst('Table_Big', P, 0.3, 0.45, 0.3), rack: inst('Sword_WallMount', P, 0.7, 0.7, 0.7, 0.35), pedestal: inst('Pedestal', P, 0.3, 0.3, 0.3),
+      table: inst('Table_Big', P, 0.3, 0.45, 0.3), rack: inst('Sword_WallMount', P, 0.7, 0.7, 0.7, 0.35), pedestal: inst('Pedestal', P, 0.3, 0.3, 0.3), dummy: inst('Dummy', P, 0.75, 0.75, 0.75), target: inst('TargetWithArrows', P, 1.1, 1.1, 1.1),
       bars: inst('Arch_bars', P, 0.4, 0.4, 0.4), fire: inst('Woodfire', P, 0.6, 0.6, 0.6), chest: inst('Chest', P, 0.55, 0.55, 0.55), column: inst('Column', P, 0.25, 0.3, 0.25),
       rubble: inst('Floor_BricksSeparate', N, 0.6, 0.6, 0.6), skull: inst('Skull', P, 0.7, 0.7, 0.7), vase: inst('Vase', P, 1, 1, 1),
-      mark: mk(new THREE.BoxGeometry(1.02, 0.04, 1.02), new THREE.MeshBasicMaterial({ color: 0xffa030, transparent: true, opacity: 0.55, depthWrite: false }), N),
+      mark: mk(new THREE.BoxGeometry(1.02, 0.04, 1.02), new THREE.MeshBasicMaterial({ color: 0x4fc8ff, transparent: true, opacity: 0.6, depthWrite: false }), N),
     };
+    { const GOLD = new THREE.MeshStandardMaterial({ color: 0xf2c14e, metalness: 0.75, roughness: 0.32, emissive: 0x3a2600 }); const v = this.inst.vein; if (Array.isArray(v.material)) v.material = v.material.map((m, i) => i === 0 ? m : GOLD); }
     // hearts: a marble pedestal with a skull, lit in the team colour. Portals: a stone arch.
     this.hearts = W.teams.map((T, i) => { if (!T.heart) return null; const g = new THREE.Group(); const ped = piece('Pedestal', 0.7); g.add(ped); const orb = piece('Skull', 2.2); orb.position.y = 1.55; g.add(orb); for (let k = 0; k < 4; k++) { const c = piece('Column', 0.45); c.position.set(k < 2 ? -1.25 : 1.25, 0, k % 2 ? -1.25 : 1.25); g.add(c); } g.position.set(T.heart.x + 0.5, 0, T.heart.z + 0.5); const pl = new THREE.PointLight(TEAMC[i], 25, 8, 1.5); pl.position.y = 2.2; g.add(pl); this.scene.add(g); g.userData.orb = orb; return g; });
     this.portals = W.teams.map((T) => { if (!T.portal) return null; const g = piece('Arch', 0.55); g.position.set(T.portal.x + 0.5, 0, T.portal.z + 0.5); const pl = new THREE.PointLight(0xb04aff, 14, 5, 1.5); pl.position.y = 1.4; g.add(pl); this.scene.add(g); return g; });
@@ -96,6 +105,7 @@ export class View {
   refreshMap(force) {
     const W = this.W; if (!W) return;
     if (!force && !W.mapDirty && !W.mapDirtyGold && this.visStamp === this.visAge) return;
+    const now = performance.now(); if (!force && now - (this.mapAt || 0) < 300) return; this.mapAt = now; // rebuild the whole map at most about three times a second (it used to happen every frame)
     W.mapDirty = false; W.mapDirtyGold = false; this.visStamp = this.visAge;
     const I = this.inst; const m = new THREE.Matrix4(); const q = new THREE.Quaternion(); const s = new THREE.Vector3(); const p = new THREE.Vector3();
     const cnt = {}; for (const k of Object.keys(I)) cnt[k] = 0;
@@ -105,24 +115,25 @@ export class View {
       const t = W.tiles[z * W.W + x]; const seen = t.seen[team] || W.mode === 'sandbox'; const now = vis[z * W.W + x] || t.own === team;
       const n = ((x * 73856093) ^ (z * 19349663)) & 255; const j = 0.85 + (n / 255) * 0.25; const rot = (n & 3) * Math.PI / 2;
       const cx = x + 0.5, cz = z + 0.5;
-      if (!seen) { put('rock', cx, 0, cz, 1, c3(0x3a3440).multiplyScalar(j), 0, 1 + (n % 7) * 0.02); if (t.mark[team]) put('mark', cx, ROCK_H + 0.04, cz); continue; }
+      if (!seen) { put('rock', cx, 0, cz, 1, c3(0x3a3440).multiplyScalar(j), 0, 1 + (n % 7) * 0.02); if (t.mark[team]) put('mark', cx, 1.5, cz); continue; }
       if (t.t === TILE.SEAL) { put('seal', cx, 0, cz, 1, null, Math.PI / 2); put('floor', cx, 0, cz, 1, c3(0xffa0a0).multiplyScalar(2)); continue; }
       if (t.t === TILE.ROCK || t.t === TILE.HARD || t.t === TILE.GOLD || t.t === TILE.GEM) {
-        const col = (t.t === TILE.HARD ? c3(0x6a6878) : t.t === TILE.GOLD ? c3(0xffe090) : t.t === TILE.GEM ? c3(0xd8a0ff) : c3(0xffffff)).multiplyScalar(j * (now ? 1 : 0.5));
-        put('rock', cx, 0, cz, 1, col, (n & 1) * Math.PI, (t.t === TILE.HARD ? 1.15 : 1) + (n % 5) * 0.02);
-        if (t.t === TILE.GOLD && t.gold > 0) put('vein', cx, ROCK_H, cz, 0.35 + 1.05 * Math.cbrt(Math.min(1, t.gold / 420)), null, rot); if (t.t === TILE.GEM) put('vase', cx, ROCK_H, cz, 1, null, rot);
-        if (t.mark[team]) put('mark', cx, ROCK_H + 0.04, cz);
+        // earth you can dig is warm brown; bedrock you cannot dig is dark slate and taller; gold blocks show gold ore on top
+        const col = (t.t === TILE.HARD ? c3(0x34323e) : t.t === TILE.GOLD ? c3(0xffc22e).multiplyScalar(1.3) : t.t === TILE.GEM ? c3(0xd8a0ff) : c3(0xe2b98c)).multiplyScalar(j * (now ? 1 : 0.5));
+        if (t.t === TILE.GOLD) put('goldrock', cx, 0, cz, 1, c3(0xffffff).multiplyScalar(now ? 1 : 0.55), (n & 1) * Math.PI, 1 + (n % 5) * 0.02); else put('rock', cx, 0, cz, 1, col, (n & 1) * Math.PI, (t.t === TILE.HARD ? 1.3 : 1) + (n % 5) * 0.02);
+        if (t.t === TILE.GOLD && t.gold > 0) put('goldore', cx, ROCK_H - 0.02, cz, 0.75 + 0.4 * Math.cbrt(Math.min(1, t.gold / 420)), null, rot); if (t.t === TILE.GEM) put('vein', cx, ROCK_H - 0.02, cz, 0.9, GEMC, rot);
+        if (t.mark[team]) put('mark', cx, 1.5, cz);
         continue;
       }
       put('floor', cx, 0, cz, 1, this.tileColor(t, x, z, now), rot);
-      if (t.pile > 0) put('gold', cx, 0.04, cz, 0.3 + 1.3 * Math.cbrt(Math.min(1, t.pile / 600)));
+      if (t.pile > 0) put('vein', cx, 0.04, cz, 0.25 + 0.3 * Math.cbrt(Math.min(1, t.pile / 600)), GOLDC, rot); // mined gold waiting to be carried: a small gold ore chunk
       if (t.t === TILE.ROOM) {
         const enemyDecoy = t.room === 'decoy' && t.own !== team; const rt = enemyDecoy ? 'treasury' : t.room;
         const dmg = t.maxhp ? t.hp / t.maxhp : 1; const odd = (x + z) % 2 === 0;
-        if (rt === 'treasury') { const g = t.room === 'decoy' ? 220 : t.gold; if (g > 0 || enemyDecoy) { const f = Math.cbrt(Math.min(1, g / 400)); put('gold', cx - 0.2, 0.04, cz - 0.15, 0.25 + 1.1 * f); if (g > 120) put('gold', cx + 0.2, 0.04, cz + 0.15, 0.2 + 0.9 * f); if (g > 250 && odd) put('chest', cx, 0.04, cz, 1, null, rot); } }
+        if (rt === 'treasury') { const g = t.room === 'decoy' ? 220 : t.gold; if (g > 0 || enemyDecoy) { const f = Math.cbrt(Math.min(1, g / 400)); put('chest', cx, 0.04, cz, 0.6 + 0.45 * f, null, rot); } }
         else if (rt === 'lair') { if (odd) put('fire', cx, 0.04, cz, 1, null, rot); else put('crate', cx, 0.04, cz, 1, null, rot); }
         else if (rt === 'hatchery') { if (odd) put('bucket', cx, 0.04, cz, 1, null, rot); else if (n % 3 === 0) put('barrel', cx, 0.04, cz, 1, null, rot); }
-        else if (rt === 'pit') { if (odd) put('rack', cx, 0.04, cz, 1, null, rot); else if (n % 3 === 0) put('column', cx, 0.04, cz); }
+        else if (rt === 'pit') { if (odd) put(n % 2 ? 'dummy' : 'target', cx, 0.04, cz, 1, null, rot); else if (n % 3 === 0) put('rack', cx, 0.04, cz, 1, null, rot); }
         else if (rt === 'workshop') { if (odd) put('table', cx, 0.04, cz, 1, null, rot); else if (n % 2) put('crate', cx, 0.04, cz, 0.8, null, rot); }
         else if (rt === 'library') { if (odd) put('pedestal', cx, 0.04, cz); else if (n % 3 === 0) put('vase', cx, 0.04, cz, 1, null, rot); }
         else if (rt === 'prison') { if (z % 2 === 0) put('bars', cx, 0.04, cz, 1, null, 0); else if (n % 4 === 0) put('skull', cx, 0.04, cz, 1, null, rot); }
@@ -163,7 +174,7 @@ export class View {
     const bar = new THREE.Group(); const bg = new THREE.Mesh(this.geo.plane, new THREE.MeshBasicMaterial({ color: 0x000000, depthTest: false, transparent: true, opacity: 0.7 })); bg.scale.set(0.8, 0.1, 1); bar.add(bg);
     const fg = new THREE.Mesh(this.geo.plane, new THREE.MeshBasicMaterial({ color: TEAMC[u.team], depthTest: false })); fg.scale.set(0.78, 0.07, 1); fg.position.z = 0.001; bar.add(fg); bar.renderOrder = 10; bg.renderOrder = 10; fg.renderOrder = 11;
     bar.position.y = pup.height + 0.25; g.add(bar);
-    const sack = piece('Bag_Coins', 1.6); sack.position.set(0, pup.height * 0.55, -0.3); sack.visible = false; g.add(sack);
+    const sack = goldChunk(0.32); sack.position.set(0, pup.height * 0.55, -0.3); sack.visible = false; g.add(sack);
     g.userData = { body, pup, ring, bar, fg, sack, lastX: u.x, lastZ: u.z };
     return g;
   }
@@ -178,15 +189,17 @@ export class View {
       const g = o.g; const ud = g.userData; const pup = ud.pup;
       const visible = !u.held && !u.removed && (u.team === team || W.canSee(team, u) || u.dead);
       g.visible = visible;
-      const moved = Math.hypot(u.x - ud.lastX, u.z - ud.lastZ) / Math.max(dt, 1e-3); ud.lastX = u.x; ud.lastZ = u.z;
-      ud.spd = (ud.spd || 0) + (moved - (ud.spd || 0)) * Math.min(1, dt * 10);
+      // glide between the game's 30-a-second steps so movement looks smooth at any frame rate
+      if (ud.sx == null || Math.hypot(u.x - ud.sx, u.z - ud.sz) > 2.5) { ud.sx = u.x; ud.sz = u.z; ud.lastX = u.x; ud.lastZ = u.z; } else { const k = Math.min(1, dt * 16); ud.sx += (u.x - ud.sx) * k; ud.sz += (u.z - ud.sz) * k; }
+      const moved = Math.hypot(ud.sx - ud.lastX, ud.sz - ud.lastZ) / Math.max(dt, 1e-3); ud.lastX = ud.sx; ud.lastZ = ud.sz;
+      ud.spd = (ud.spd || 0) + (moved - (ud.spd || 0)) * Math.min(1, dt * 8);
       if (!visible) continue;
-      g.position.set(u.x, 0, u.z);
+      g.position.set(ud.sx, 0, ud.sz);
       const ang = Math.atan2(u.fx || 0, u.fz || 1); g.rotation.y = lerpAng(g.rotation.y, ang, Math.min(1, dt * 12));
       // animation state from the simulation
       let state = 'idle';
       const working = u.kind === 'imp' && u.job && !(u.job.path && u.job.path.length) && ['dig', 'claim', 'build', 'convert'].includes(u.job.kind);
-      if (u.dead) state = 'die'; else if (u.prisoner || u.stun > 0.2) state = 'hit'; else if (working) state = 'work'; else if (ud.spd > 0.35) state = ud.spd > 2.6 ? 'run' : 'move';
+      if (u.dead) state = 'die'; else if (u.prisoner || u.stun > 0.2) state = 'hit'; else if (working) state = 'work'; else if ((ud.moving = ud.moving ? ud.spd > 0.18 : ud.spd > 0.45)) state = ud.spd > 2.6 ? 'run' : 'move';
       if (!u.dead && u.atkAnim > 0.25 && !ud.atkFired) { pup.fire('attack'); ud.atkFired = true; } if (u.atkAnim <= 0) ud.atkFired = false;
       if (!u.dead && u.hitT > 0 && !ud.hitFired && state !== 'work') { pup.fire('hit'); ud.hitFired = true; } if (u.hitT <= 0) ud.hitFired = false;
       // far-away units animate less often, which saves a lot of work on phones
@@ -206,11 +219,11 @@ export class View {
   // ---------- effects ----------
   // bits that fly out (coins, stone chunks) are small copies of kit models
   part(x, y, z, col, n = 6, spd = 2, life = 0.6, size = 0.08, up = 2) {
-    const kind = col === 0xffd23a ? 'Coin_Pile' : [0x7a6a5a, 0x9a8a7a, 0x6a5a4a, 0x8a7a6a].includes(col) ? 'Floor_BricksSeparate' : null; if (!kind) return;
+    const kind = col === 0xffd23a ? 'OreRock' : [0x7a6a5a, 0x9a8a7a, 0x6a5a4a, 0x8a7a6a].includes(col) ? 'Floor_BricksSeparate' : null; if (!kind) return;
     for (let i = 0; i < n; i++) {
       let p = this.parts.find(q => q.life <= 0 && q.kind === kind);
-      if (!p) { if (this.parts.length > 300) return; p = { m: piece(kind, 1), life: 0, kind }; this.parts.push(p); this.scene.add(p.m); }
-      p.m.visible = true; p.m.position.set(x, y, z); p.m.scale.setScalar(kind === 'Coin_Pile' ? size * 9 : size * 1.6); p.m.rotation.set(Math.random() * 6, Math.random() * 6, 0); p.life = life * (0.6 + Math.random() * 0.6); p.max = p.life;
+      if (!p) { if (this.parts.length > 300) return; p = { m: kind === 'OreRock' ? goldChunk(1) : piece(kind, 1), life: 0, kind }; this.parts.push(p); this.scene.add(p.m); }
+      p.m.visible = true; p.m.position.set(x, y, z); p.m.scale.setScalar(kind === 'OreRock' ? size * 2.2 : size * 1.6); p.m.rotation.set(Math.random() * 6, Math.random() * 6, 0); p.life = life * (0.6 + Math.random() * 0.6); p.max = p.life;
       p.v = [(Math.random() - 0.5) * spd, Math.random() * up, (Math.random() - 0.5) * spd];
     }
   }
@@ -248,6 +261,7 @@ export class View {
 
   // ---------- frame ----------
   render(dt, possessed) {
+    this.shine = (this.shine || 0) + dt; const gm = [this.inst?.goldrock?.material, this.inst?.goldore?.material].flat().filter(Boolean); const glow = 0.75 + 0.35 * Math.sin(this.shine * 2.6); for (const m of gm) if (m.emissive) m.emissiveIntensity = glow;
     const W = this.W; if (!W) return;
     this.visAge = Math.floor(W.time / 0.3);
     this.refreshMap(false);

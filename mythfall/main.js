@@ -813,6 +813,28 @@ function attempt(W, H, opts) {
     return false;
   };
   taken.push([homes[0].x, homes[0].z, 9], [homes[1].x, homes[1].z, 9]);
+  const spot = (x, z) => {
+    for (let rr = 0; rr <= 14; rr += 1) for (let a = 0; a < 16; a++) {
+      const px = x + Math.cos(a * Math.PI / 8) * rr, pz = z + Math.sin(a * Math.PI / 8) * rr;
+      const mx = W - px, mz = H - pz;
+      if (free(px, pz, 3.5) && free(mx, mz, 3.5) && !wetNear(px, pz, 4.5) && !wetNear(mx, mz, 4.5)) return [px, pz];
+      if (rr === 0) break;
+    }
+    return [x, z];
+  };
+  const sh = [[W / 2, H / 2], [W / 2 - W * 0.18, H * 0.17], [W / 2 - W * 0.18, H * 0.83]];
+  for (const [x0, z0] of sh) {
+    const mid = x0 === W / 2 && z0 === H / 2;
+    const [x, z] = mid ? [x0, z0] : spot(x0, z0);
+    out.shrines.push({ x, z, own: -1, cap: 0 });
+    if (!mid) out.shrines.push({ x: W - x, z: H - z, own: -1, cap: 0 });
+    taken.push([x, z, 4], [W - x, H - z, 4]);
+    for (const [px, pz] of [[x, z], [W - x, H - z]]) for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) if (inMap(px + dx, pz + dz) && wet[at(px + dx, pz + dz)] >= 1 && Math.hypot(dx, dz) <= 4.6) wet[at(px + dx, pz + dz)] = 0;
+  }
+  for (const h of homes) {
+    const sgn = h.x < W / 2 ? 1 : -1;
+    taken.push([h.x + 9 * sgn, h.z - 9, 2.6], [h.x + 9 * sgn, h.z + 9, 2.6]);
+  }
   const hx = homes[0].x, hz = homes[0].z;
   let need = 0;
   for (let i = 0; i < 2 + (B.gold > 1.2 ? 1 : 0); i++) need += !tryPut(out.mines, () => [hx + R2(-4, 12), hz + (i % 2 ? 1 : -1) * R2(9, 14)], 2.6, { gold: 2600, base: 0 });
@@ -834,16 +856,6 @@ function attempt(W, H, opts) {
   for (let i = 0; i < cnt(1); i++) tryPut(out.quarries, () => [W / 2 + R2(-W * 0.3, -W * 0.12), R2(5, H * 0.4)], 2.6, { stone: 2e3 });
   for (let i = 0; i < cnt(10 * B.wood); i++) forest(R2(20, W - 20), r() < 0.5 ? R2(3, H * 0.22) : R2(H * 0.78, H - 3), 7, 4);
   for (let i = 0; i < cnt(4 * B.wood); i++) forest(R2(24, W / 2 - 8), R2(10, H - 10), 6, 3.5);
-  const sh = [[W / 2, H / 2], [W / 2 - W * 0.18, H * 0.17], [W / 2 - W * 0.18, H * 0.83]];
-  for (const [x, z] of sh) {
-    const ok = free(x, z, 3) || true;
-    out.shrines.push({ x, z, own: -1, cap: 0 });
-    if (!(x === W / 2 && z === H / 2)) out.shrines.push({ x: W - x, z: H - z, own: -1, cap: 0 });
-    taken.push([x, z, 4], [W - x, H - z, 4]);
-    for (const [px, pz] of [[x, z], [W - x, H - z]]) for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) if (inMap(px + dx, pz + dz) && wet[at(px + dx, pz + dz)] >= 2) {
-      wet[at(px + dx, pz + dz)] = wet[at(px + dx, pz + dz)] === 3 ? 0 : 1;
-    }
-  }
   for (const [k, n] of [["dino", 2], ["crab", 2], ["spiky", 2], ["bee", 2], ...A > 1.5 ? [["dino", 2], ["crab", 3], ["spiky", 2]] : []]) tryPut(out.camps, () => [R2(30, W - 30), R2(8, H - 8)], 2, { kind: k, n }, 30);
   for (let i = 0; i < Math.max(1, Math.round(2 * B.deer)); i++) tryPut(out.herds, () => [hx + R2(6, 16), hz + R2(-16, 16)], 2, { n: 4 });
   for (let i = 0; i < cnt(1.5); i++) tryPut(out.herds, () => [R2(30, W / 2 - 6), R2(10, H - 10)], 2, { n: 4 });
@@ -887,6 +899,10 @@ function attempt(W, H, opts) {
     return false;
   };
   out.ok = !need && seen[at(homes[1].x, homes[1].z)] && [...out.mines, ...out.quarries, ...out.berries, ...out.shrines].every(reach) && homeTrees * 150 >= 1200 && out.mines.length >= 4;
+  const dry = (o) => !wet[at(Math.floor(o.x), Math.floor(o.z))];
+  out.groves = out.groves.filter(dry);
+  out.deco = out.deco.filter(dry);
+  out.berries = out.berries.filter(dry);
   out.groves = out.groves.filter(reach);
   out.camps = out.camps.filter(reach);
   out.herds = out.herds.filter(reach);
@@ -30119,7 +30135,8 @@ var View = class {
     const gyT = Math.max(0, W.hAt(c.x, c.z));
     c.gy = c.gy == null ? gyT : c.gy + (gyT - c.gy) * Math.min(1, dt * 3);
     const cp = camPos(c);
-    this.cam.position.set(cp.x, cp.y + c.gy, cp.z);
+    const camFloor = Math.max(0, W.hAt(cp.x, cp.z), W.hAt((cp.x + c.x) / 2, (cp.z + c.z) / 2)) + 1.6;
+    this.cam.position.set(cp.x, Math.max(cp.y + c.gy, camFloor), cp.z);
     this.cam.lookAt(c.x, c.gy, c.z);
     this.scene.fog.near = c.dist + 40;
     this.scene.fog.far = c.dist + 120;

@@ -1,0 +1,3 @@
+import * as THREE from 'three'; import { loadGLB } from './glb.mjs';
+for (const k of process.argv.slice(2)) { const g = await loadGLB(k); const root = g.scene.children.length === 1 ? g.scene.children[0] : g.scene;
+  for (const c of root.children) { c.position.set(0,0,0); c.rotation.set(0,0,0); c.scale.set(1,1,1); c.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(c); const s = b.getSize(new THREE.Vector3()); console.log(c.name.padEnd(22), s.toArray().map(v=>v.toFixed(2)).join(' x '), ' minY', b.min.y.toFixed(2), ' ctr', b.getCenter(new THREE.Vector3()).toArray().map(v=>v.toFixed(2)).join(',')); } }

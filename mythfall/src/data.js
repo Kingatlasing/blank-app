@@ -1,12 +1,21 @@
 // Mythfall data. Every unit is a downloaded Quaternius model (see assets.js); names and numbers are game design only.
-export const MAP = { W: 120, H: 72 };
+export const MAP = { W: 180, H: 108 };
 export const UNITS = {
   // people: villagers and human soldiers (Quaternius human models; weapons are the pack's own sword, greatsword and axe models)
   gatherer: { name: 'Villager', model: 'worker', h: 1.0, hp: 60, atk: 4, rate: 1.2, range: 0.9, speed: 3.2, armor: 0, cost: { food: 50 }, age: 1, pop: 1, cls: 'villager', blurb: 'Farms, hunts, chops wood, mines gold, prays for favor and builds.' },
+  scout: { name: 'Scout', model: 'rogue', h: 1.1, hp: 80, atk: 5, rate: 1.0, range: 1.0, speed: 4.6, armor: 0, sight: 20, cost: { food: 60 }, age: 1, pop: 1, cls: 'scout', blurb: 'Runs across the map by itself and uncovers hidden ground.' },
   hoplite: { name: 'Hoplite', model: 'adventurer', weapon: 'sword', h: 1.15, hp: 170, atk: 13, rate: 1.1, range: 1.1, speed: 3.2, armor: 3, cost: { food: 50, gold: 40 }, age: 1, pop: 1, cls: 'inf', blurb: 'Shield-line infantry. Strong against Axemen.' },
   slinger: { name: 'Slinger', model: 'hooded_adventurer', h: 1.1, hp: 90, atk: 11, rate: 1.3, range: 6, speed: 3.3, armor: 0, cost: { food: 40, wood: 40 }, age: 1, pop: 1, cls: 'ranged', ranged: 'stone', blurb: 'Throws stones from range. Strong against Hoplites.' },
   axeman: { name: 'Axeman', model: 'worker', weapon: 'axe', h: 1.25, hp: 140, atk: 16, rate: 1.0, range: 1.1, speed: 4.2, armor: 1, cost: { food: 60, gold: 30 }, age: 1, pop: 1, cls: 'raider', blurb: 'Fast raider. Strong against Slingers and villagers.' },
   hero: { name: 'Hero', model: 'adventurer', weapon: 'greatsword', h: 1.3, hp: 450, atk: 30, rate: 1.0, range: 1.3, speed: 3.6, armor: 4, cost: { food: 150, gold: 150 }, age: 2, pop: 2, cls: 'hero', max: 3, blurb: 'A legend in the making. Deals huge damage to myth units.' },
+  // ships, built at a Dock (Quaternius Ship Pack models). They only move on water.
+  fishboat: { name: 'Fishing Boat', model: 'ship_Boat', h: 0.5, hp: 160, atk: 0, rate: 1, range: 1, speed: 3.6, armor: 0, cost: { wood: 50 }, age: 1, pop: 1, cls: 'ship', naval: true, fisher: true, blurb: 'Catches fish from schools in the water and brings the food back to your Dock.' },
+  transport: { name: 'Transport Ship', model: 'ship_BoatWSail', h: 1.9, hp: 420, atk: 0, rate: 1, range: 1, speed: 4.2, armor: 1, cost: { wood: 100 }, age: 1, pop: 1, cls: 'ship', naval: true, carry: 10, blurb: 'Carries up to 10 troops or villagers across water. Load them, sail, then unload.' },
+  galley: { name: 'War Galley', model: 'ship_Vikingboat', h: 2.0, hp: 520, atk: 13, rate: 1.2, range: 8, speed: 3.8, armor: 2, cost: { wood: 140, gold: 40 }, age: 1, pop: 2, cls: 'ship', naval: true, ranged: 'arrow', blurb: 'Archers on deck shoot ships, troops and buildings near the water.' },
+  siegeship: { name: 'Siege Ship', model: 'ship_Sailship', h: 2.9, hp: 900, atk: 34, rate: 2.6, range: 10, speed: 3.0, armor: 3, cost: { wood: 220, gold: 140 }, age: 2, pop: 3, cls: 'ship', naval: true, ranged: 'stone', siege: 3, blurb: 'Throws heavy stones far. Wrecks buildings near the shore.' },
+  // sea monsters, called at a Dock with favor (Quaternius Animated Fish models)
+  shark: { name: 'Sea Hound', model: 'shark', h: 0.9, hp: 380, atk: 26, rate: 1.0, range: 1.6, speed: 4.6, armor: 1, cost: { food: 80, gold: 80, favor: 15 }, age: 2, pop: 2, cls: 'myth', myth: true, naval: true, swim: true, blurb: 'A huge shark that hunts ships and fishing boats.' },
+  leviathan: { name: 'Leviathan', model: 'whale', h: 2.0, hp: 1800, atk: 55, rate: 1.6, range: 2.6, speed: 3.0, armor: 4, cost: { food: 200, gold: 300, favor: 60 }, age: 3, pop: 5, cls: 'myth', myth: true, naval: true, swim: true, siege: 2, blurb: 'A sea giant that smashes fleets and docks.' },
   // myth units: monsters called by your gods (Quaternius monster models)
   sorcerer: { name: 'Hex Sorcerer', model: 'blob_wizard', h: 1.1, hp: 130, atk: 18, rate: 1.4, range: 6, speed: 2.8, armor: 0, cost: { food: 40, gold: 70, favor: 8 }, age: 1, pop: 1, cls: 'myth', ranged: 'hex', blurb: 'Myth caster. Hurls hexes from range.' },
   sprite: { name: 'Spore Sprite', model: 'mushroom_imp', h: 0.9, hp: 110, atk: 10, rate: 1.4, range: 5, speed: 2.8, armor: 0, cost: { food: 50, gold: 60, favor: 10 }, age: 1, pop: 1, cls: 'myth', heals: true, blurb: 'Myth healer. Mends the most hurt ally nearby.' },
@@ -15,26 +24,29 @@ export const UNITS = {
   whelp: { name: 'Dragon Whelp', model: 'dragon_whelp', h: 1.3, hp: 260, atk: 20, rate: 1.0, range: 4, speed: 4.2, armor: 1, cost: { food: 60, gold: 120, favor: 30 }, age: 2, pop: 2, flying: true, ranged: 'fire', cls: 'myth', blurb: 'Myth flyer. Breathes fire.' },
   dragon: { name: 'Titan Dragon', model: 'dragon', h: 3.2, hp: 3200, atk: 80, rate: 1.6, range: 5, speed: 3.0, armor: 6, cost: { food: 300, gold: 500, favor: 150 }, age: 3, pop: 8, flying: true, ranged: 'fire', cls: 'titan', max: 1, siege: 2, blurb: 'The Titan. One at a time. Burns everything.' },
 };
-export const TRAIN_ORDER = ['gatherer', 'hoplite', 'slinger', 'axeman', 'hero', 'sorcerer', 'sprite', 'minotaur', 'giant', 'whelp', 'dragon'];
+export const TRAIN_ORDER = ['gatherer', 'scout', 'hoplite', 'slinger', 'axeman', 'hero', 'sorcerer', 'sprite', 'minotaur', 'giant', 'whelp', 'dragon', 'fishboat', 'transport', 'galley', 'siegeship', 'shark', 'leviathan'];
 // Buildings you place. trains: what it trains; drop: villagers bring resources here; pop: room for more troops.
 export const BUILDS = {
-  temple: { name: 'Temple', hp: 5000, r: 3.2, trains: ['gatherer'], drop: true, shoots: 30, garrison: 15 },
+  temple: { name: 'Temple', hp: 5000, r: 3.2, trains: ['gatherer', 'scout'], drop: true, shoots: 30, garrison: 15 },
   house: { name: 'House', hp: 500, r: 1.7, cost: { wood: 60 }, time: 12, age: 1, pop: 5, max: 12, blurb: 'Room for 5 more troops.' },
   farm: { name: 'Farm', hp: 300, r: 2.0, cost: { wood: 70 }, time: 12, age: 1, farm: true, blurb: 'Endless food for one villager.' },
-  store: { name: 'Storehouse', hp: 700, r: 1.7, cost: { wood: 80 }, time: 15, age: 1, drop: true, garrison: 5, blurb: 'Villagers drop gold, wood and food here. Build it near trees or a mine.' },
+  store: { name: 'Storehouse', hp: 700, r: 1.7, cost: { wood: 80 }, time: 15, age: 1, drop: true, garrison: 5, blurb: 'Villagers drop gold, wood, stone and food here. Build it near trees, rocks or a gold mine.' },
   barracks: { name: 'Barracks', hp: 1400, r: 2.5, cost: { wood: 150 }, time: 25, age: 1, trains: ['hoplite', 'slinger', 'axeman', 'hero'], blurb: 'Trains Hoplites, Slingers, Axemen and Heroes.' },
   hall: { name: 'Mage Hall', hp: 1200, r: 2.3, cost: { wood: 150, gold: 60 }, time: 28, age: 1, trains: ['sorcerer', 'sprite'], blurb: 'Calls Hex Sorcerers and Spore Sprites.' },
   den: { name: 'Beast Den', hp: 1600, r: 2.6, cost: { wood: 200, gold: 120 }, time: 35, age: 2, trains: ['minotaur', 'giant', 'whelp', 'dragon'], blurb: 'Calls Minotaurs, Frost Giants, dragons and the Titan.' },
-  tower: { name: 'Watch Tower', hp: 1200, r: 1.2, cost: { wood: 100, gold: 100 }, time: 25, age: 1, shoots: 24, garrison: 5, blurb: 'Shoots enemies that come near.' },
+  dock: { name: 'Dock', hp: 1500, r: 2.4, cost: { wood: 150 }, time: 25, age: 1, dock: true, drop: true, trains: ['fishboat', 'transport', 'galley', 'siegeship', 'shark', 'leviathan'], blurb: 'Build it on a shore. Makes boats and warships, and calls sea monsters.' },
+  wall: { name: 'Wall', hp: 500, r: 1.3, cost: { wood: 15 }, time: 5, age: 1, wall: true, blurb: 'A wall piece. Place several in a row to block the way. Tap a wall to make all your walls stronger.' },
+  archer: { name: 'Archer Tower', hp: 1000, r: 1.2, cost: { wood: 90, stone: 60 }, time: 22, age: 1, shoots: 16, rate: 0.8, range: 11, arrows: true, garrison: 3, blurb: 'Shoots arrows fast and far at enemies.' },
+  tower: { name: 'Watch Tower', hp: 1200, r: 1.2, cost: { wood: 60, stone: 120 }, time: 25, age: 1, shoots: 24, garrison: 5, blurb: 'Shoots enemies that come near.' },
 };
-export const BUILD_ORDER = ['house', 'farm', 'store', 'barracks', 'hall', 'den', 'tower'];
-export const RES = ['gold', 'wood', 'food', 'favor'];
-export const RES_ICON = { gold: '🪙', wood: '🪵', food: '🌾', favor: '✦' };
-export const JOBS = ['food', 'hunt', 'wood', 'gold', 'favor'];
-export const JOB_NAME = { food: 'Farm', hunt: 'Hunt', wood: 'Chop', gold: 'Mine', favor: 'Pray', build: 'Build' };
-export const JOB_ICON = { food: '🌾', hunt: '🦌', wood: '🪵', gold: '🪙', favor: '🙏', build: '🔨' };
+export const BUILD_ORDER = ['house', 'farm', 'store', 'barracks', 'hall', 'den', 'dock', 'tower', 'archer', 'wall'];
+export const RES = ['gold', 'wood', 'stone', 'food', 'favor'];
+export const RES_ICON = { gold: '🪙', wood: '🪵', stone: '🪨', food: '🌾', favor: '✦' };
+export const JOBS = ['food', 'hunt', 'wood', 'gold', 'stone', 'favor'];
+export const JOB_NAME = { food: 'Farm', hunt: 'Hunt', wood: 'Chop', gold: 'Mine', stone: 'Quarry', favor: 'Pray', build: 'Build', idle: 'Idle' };
+export const JOB_ICON = { food: '🌾', hunt: '🦌', wood: '🪵', gold: '🪙', stone: '🪨', favor: '🙏', build: '🔨', idle: '💤' };
 // who beats whom (Age of Mythology style): ranged > infantry > raiders > ranged, heroes > myth, myth > people
-export const COUNTER = { ranged: { inf: 1.5 }, inf: { raider: 1.5 }, raider: { ranged: 1.5, villager: 1.5 }, hero: { myth: 2.5, titan: 2.5, beast: 1.5 }, myth: { inf: 1.4, ranged: 1.4, raider: 1.4, villager: 1.4 } };
+export const COUNTER = { ship: { ship: 1.2, villager: 1.3 }, ranged: { inf: 1.5 }, inf: { raider: 1.5 }, raider: { ranged: 1.5, villager: 1.5 }, hero: { myth: 2.5, titan: 2.5, beast: 1.5 }, myth: { inf: 1.4, ranged: 1.4, raider: 1.4, villager: 1.4 } };
 export const BEASTS = {
   // wild myth creatures that guard camps; hurt one and your hero can tame it
   dino: { name: 'Wild Dino', model: 'dino', h: 1.3, hp: 380, atk: 24, rate: 0.9, range: 1.3, speed: 3.6, armor: 1, cls: 'beast' },
@@ -52,9 +64,27 @@ export const CHAMPS = {
   doran: { name: 'Doran', title: 'the Wanderer', model: 'adventurer', weapon: 'greatsword', h: 1.6, hp: 1000, atk: 34, rate: 0.6, range: 1.8, speed: 5.2, armor: 4, ability: 'warcry', abilityName: 'War Cry', blurb: 'Rallies the army: faster, harder hits.', gems: 300, cls: 'hero' },
 };
 export const GODS = {
-  storm: { name: 'Vohr', title: 'God of Storms', color: 0x6ab8ff, powers: ['bolt', 'gale', 'tempest'] },
-  wild: { name: 'Sylva', title: 'Goddess of the Wild', color: 0x6adf6a, powers: ['pack', 'vines', 'stampede'], gems: 200 },
-  sun: { name: 'Solun', title: 'God of the Sun', color: 0xffb040, powers: ['mend', 'flare', 'rebirth'], gems: 200 },
+  storm: { name: 'Vohr', title: 'God of Storms', color: 0x6ab8ff, powers: ['bolt', 'gale', 'tempest'], minors: [['aeolos', 'pyros'], ['tarran', 'helion']] },
+  wild: { name: 'Sylva', title: 'Goddess of the Wild', color: 0x6adf6a, powers: ['pack', 'vines', 'stampede'], minors: [['ardan', 'lumia'], ['ossra', 'charybd']], gems: 200 },
+  sun: { name: 'Solun', title: 'God of the Sun', color: 0xffb040, powers: ['mend', 'flare', 'rebirth'], minors: [['pyros', 'aeolos'], ['helion', 'tarran']], gems: 200 },
+  sea: { name: 'Nerith', title: 'Goddess of the Sea', color: 0x3ac0d0, powers: ['tide', 'whirl', 'kraken'], minors: [['charybd', 'ardan'], ['leviath', 'ossra']], gems: 200 },
+  // the campaign's villain: only the Black King prays to him
+  hollow: { name: 'Morrak', title: 'the Hollow God', color: 0x9a40d0, powers: ['plague', 'shadows', 'eclipse'], minors: [['umbra', 'umbra'], ['nyx', 'nyx']], enemyOnly: true },
+};
+// lesser gods, chosen at each new age (like Age of Mythology): each adds one god power and a lasting blessing.
+// perk uses the same fields as upgrades: gather (work speed), units + eff (unit stats), shoot (building damage), bhp, carry
+export const MINORS = {
+  aeolos: { name: 'Aeolos', title: 'Lord of the Winds', power: 'gale', perk: { units: ['scout', 'fishboat', 'transport', 'galley', 'siegeship'], eff: { speed: 1.2 } }, perkText: 'Scouts and ships move 20% faster.' },
+  pyros: { name: 'Pyros', title: 'the Forge-Fire', power: 'flare', perk: { units: ['hoplite', 'slinger', 'axeman', 'hero'], eff: { atk: 1.1 } }, perkText: 'Barracks troops hit 10% harder.' },
+  ardan: { name: 'Ardan', title: 'Keeper of Roots', power: 'vines', perk: { gather: { wood: 1.2 } }, perkText: 'Villagers chop wood 20% faster.' },
+  lumia: { name: 'Lumia', title: 'the Dawn', power: 'mend', perk: { units: ['gatherer'], eff: { hp: 1.3 } }, perkText: 'Villagers get 30% more health.' },
+  charybd: { name: 'Charybd', title: 'the Whirling Deep', power: 'whirl', perk: { gather: { fish: 1.3 }, units: ['galley', 'siegeship'], eff: { atk: 1.15 } }, perkText: 'Fishing 30% faster and warships hit 15% harder.' },
+  tarran: { name: 'Tarran', title: 'the Storm-King', power: 'tempest', perk: { shoot: { tower: 1.25, archer: 1.25, temple: 1.25 } }, perkText: 'Towers and your temple shoot 25% harder.' },
+  helion: { name: 'Helion', title: 'the High Sun', power: 'rebirth', perk: { champ: 1.2 }, perkText: 'Your champion gets 20% more health.' },
+  ossra: { name: 'Ossra', title: 'Mother of Beasts', power: 'stampede', perk: { units: ['minotaur', 'giant', 'whelp', 'dragon'], eff: { hp: 1.15 } }, perkText: 'Beast Den units get 15% more health.' },
+  leviath: { name: 'Leviath', title: 'Lord of the Abyss', power: 'kraken', perk: { units: ['shark', 'leviathan'], eff: { hp: 1.25, atk: 1.1 } }, perkText: 'Sea monsters are tougher and hit harder.' },
+  umbra: { name: 'Umbra', title: 'Lady of Shadows', power: 'shadows', perk: { units: ['minotaur', 'giant'], eff: { atk: 1.15 } }, perkText: 'Brutes and giants hit 15% harder.' },
+  nyx: { name: 'Nyx', title: 'the Endless Night', power: 'eclipse', perk: { shoot: { tower: 1.2, temple: 1.2 } }, perkText: 'Towers and the temple shoot 20% harder.' },
 };
 export const POWERS = {
   bolt: { name: 'Lightning', favor: 25, cd: 18, age: 1, r: 2.5, icon: 0, blurb: 'A bolt hits one spot hard.' },
@@ -65,8 +95,50 @@ export const POWERS = {
   stampede: { name: 'Stampede', favor: 90, cd: 80, age: 3, r: 1, icon: 5, blurb: 'Six rock crabs charge at the enemy.' },
   mend: { name: 'Healing Light', favor: 25, cd: 22, age: 1, r: 4.5, icon: 6, blurb: 'Heals your units in an area.' },
   flare: { name: 'Sunflare', favor: 45, cd: 35, age: 2, r: 4, icon: 7, blurb: 'Burns enemies and buildings.' },
+  tide: { name: 'Tidal Surge', favor: 30, cd: 24, age: 1, r: 4, icon: 'p_tide', blurb: 'A wave knocks enemies back and hurts ships.' },
+  whirl: { name: 'Whirlpool', favor: 45, cd: 40, age: 2, r: 4.5, icon: 'p_whirl', blurb: 'Traps and hurts everything in the water, and slows troops on land.' },
+  kraken: { name: 'Call the Leviathan', favor: 90, cd: 90, age: 3, r: 1, icon: 'p_kraken', blurb: 'A Leviathan rises in water near the spot and fights for 60 seconds.' },
+  plague: { name: 'Black Rot', favor: 30, cd: 24, age: 1, r: 4, blurb: 'A cloud of rot hurts and slows enemies.' },
+  shadows: { name: 'Shadow Brutes', favor: 50, cd: 45, age: 2, r: 1, blurb: 'Three brutes of shadow rise and fight for 35 seconds.' },
+  eclipse: { name: 'Eclipse', favor: 90, cd: 80, age: 3, r: 6, blurb: 'Darkness stuns enemies and heals the Hollow God\u2019s army.' },
   rebirth: { name: 'Rebirth', favor: 90, cd: 80, age: 3, r: 6, icon: 8, blurb: 'Brings your champion back and heals everyone near.' },
 };
 export const AGES = [{ name: 'Age of Heroes', pop: 30 }, { name: 'Age of Legends', pop: 50, cost: { food: 400, gold: 250, favor: 30 }, time: 30 }, { name: 'Age of Myth', pop: 70, cost: { food: 700, gold: 600, favor: 80 }, time: 40 }];
 export const MATCH_TIME = 15 * 60;
 export const LEAGUES = [[0, 'Clay'], [200, 'Bronze'], [500, 'Silver'], [900, 'Gold'], [1400, 'Marble'], [2000, 'Olympian']];
+
+// Upgrades, researched at a building: tap the building to see its own. Each one is bought once.
+// eff: atk / hp / speed (x multiplier) and armor / range (+) for the units listed in units;
+// gather: work speed for a job (farm, hunt, berry, wood, gold, favor); carry: bigger loads;
+// shoot: tower and temple damage; bhp: building health for the kinds listed.
+const BAR = ['hoplite', 'slinger', 'axeman', 'hero'], MYTHU = ['sorcerer', 'sprite'], BEAST = ['minotaur', 'giant', 'whelp', 'dragon'];
+export const UPGRADES = {
+  handaxe: { b: 'temple', name: 'Hand Axes', icon: 'i_Sword_big', cost: { food: 100, wood: 50 }, time: 20, age: 1, gather: { wood: 1.25 }, blurb: 'Villagers chop wood 25% faster.' },
+  pickaxe: { b: 'temple', name: 'Pickaxes', icon: 'i_Sword_big', cost: { food: 100, wood: 75 }, time: 20, age: 1, gather: { gold: 1.25 }, blurb: 'Villagers mine gold 25% faster.' },
+  devotion: { b: 'temple', name: 'Devotion', icon: 'i_Scroll', cost: { food: 120, gold: 60 }, time: 25, age: 1, gather: { favor: 1.4 }, blurb: 'Praying earns 40% more favor.' },
+  watch: { b: 'temple', name: 'Temple Guard', icon: 'i_Arrow', cost: { wood: 100, gold: 80 }, time: 25, age: 2, shoot: { temple: 1.4 }, blurb: 'Your temple shoots 40% harder.' },
+  plow: { b: 'farm', name: 'Plows', icon: 'i_Sword_big', cost: { food: 50, wood: 100 }, time: 20, age: 1, gather: { farm: 1.25, berry: 1.2 }, blurb: 'Farms and berry bushes give food 25% faster.' },
+  irrigation: { b: 'farm', name: 'Irrigation', icon: 'i_Heart', cost: { food: 100, wood: 150, gold: 50 }, time: 30, age: 2, gather: { farm: 1.3 }, blurb: 'Farms give food 30% faster again.' },
+  hounds: { b: 'farm', name: 'Hunting Dogs', icon: 'i_Bone', cost: { food: 75, gold: 50 }, time: 20, age: 1, gather: { hunt: 1.4 }, blurb: 'Villagers hunt and butcher 40% faster.' },
+  baskets: { b: 'store', name: 'Bigger Baskets', icon: 'i_Scroll', cost: { food: 100, wood: 100 }, time: 25, age: 1, carry: 5, blurb: 'Villagers carry 15 instead of 10, so fewer trips.' },
+  masonry: { b: 'store', name: 'Masonry', icon: 'i_Armor_Metal', cost: { wood: 100, stone: 150 }, time: 30, age: 2, bhp: { all: 1.25 }, blurb: 'Every building and wall gets 25% more health.' },
+  bronzew: { b: 'barracks', name: 'Bronze Weapons', icon: 'i_Sword_big', cost: { food: 100, gold: 100 }, time: 25, age: 1, units: BAR, eff: { atk: 1.15 }, blurb: 'Hoplites, Slingers, Axemen and Heroes hit 15% harder.' },
+  bronzea: { b: 'barracks', name: 'Bronze Armor', icon: 'i_Armor_Metal', cost: { food: 100, gold: 100 }, time: 25, age: 1, units: BAR, eff: { armor: 1, hp: 1.1 }, blurb: '+1 armor and 10% more health for barracks troops.' },
+  ironw: { b: 'barracks', name: 'Iron Weapons', icon: 'i_Sword_big', cost: { food: 200, gold: 200 }, time: 35, age: 2, need: 'bronzew', units: BAR, eff: { atk: 1.15 }, blurb: 'Barracks troops hit another 15% harder.' },
+  irona: { b: 'barracks', name: 'Iron Armor', icon: 'i_Armor_Metal', cost: { food: 200, gold: 200 }, time: 35, age: 2, need: 'bronzea', units: BAR, eff: { armor: 1, hp: 1.1 }, blurb: 'Another +1 armor and 10% health for barracks troops.' },
+  hexes: { b: 'hall', name: 'Deep Hexes', icon: 'i_Scroll', cost: { gold: 150, favor: 10 }, time: 30, age: 1, units: ['sorcerer'], eff: { atk: 1.2, range: 1 }, blurb: 'Hex Sorcerers hit 20% harder and reach further.' },
+  bloom: { b: 'hall', name: 'Spore Bloom', icon: 'i_Heart', cost: { gold: 120, favor: 10 }, time: 30, age: 1, units: ['sprite'], eff: { heal: 1.6 }, blurb: 'Spore Sprites heal 60% more.' },
+  wards: { b: 'hall', name: 'Arcane Wards', icon: 'i_Armor_Metal', cost: { food: 150, gold: 150 }, time: 30, age: 2, units: MYTHU, eff: { hp: 1.2, armor: 1 }, blurb: 'Mage Hall units get 20% more health and +1 armor.' },
+  fury: { b: 'den', name: 'Beast Fury', icon: 'i_Bone', cost: { food: 200, gold: 150, favor: 15 }, time: 35, age: 2, units: BEAST, eff: { atk: 1.15 }, blurb: 'Beast Den units hit 15% harder.' },
+  hides: { b: 'den', name: 'Thick Hides', icon: 'i_Armor_Metal', cost: { food: 200, gold: 150, favor: 15 }, time: 35, age: 2, units: BEAST, eff: { hp: 1.2 }, blurb: 'Beast Den units get 20% more health.' },
+  stride: { b: 'den', name: 'Swift Stride', icon: 'i_Bone', cost: { food: 150, gold: 100 }, time: 25, age: 2, units: BEAST, eff: { speed: 1.15 }, blurb: 'Beast Den units move 15% faster.' },
+  stonewall: { b: 'wall', name: 'Stone Walls', icon: 'b_wall2', cost: { wood: 50, stone: 150 }, time: 25, age: 1, bhp: { wall: 2 }, wall: 2, blurb: 'Every wooden wall is rebuilt in stone, with twice the health.' },
+  fortwall: { b: 'wall', name: 'Fortified Walls', icon: 'b_wall3', cost: { stone: 300, gold: 150 }, time: 35, age: 2, need: 'stonewall', bhp: { wall: 1.6 }, wall: 3, blurb: 'Stone walls get towers and banners, with 60% more health again.' },
+  arrows: { b: 'archer', name: 'Barbed Arrows', icon: 'i_Arrow', cost: { wood: 100, gold: 100 }, time: 25, age: 1, shoot: { archer: 1.3, tower: 1.3 }, blurb: 'Archer and Watch Towers shoot 30% harder.' },
+  stonetw: { b: 'archer', name: 'Stone Towers', icon: 'i_Armor_Metal', cost: { stone: 200, gold: 50 }, time: 25, age: 2, bhp: { archer: 1.4, tower: 1.4 }, blurb: 'Archer and Watch Towers get 40% more health.' },
+  nets: { b: 'dock', name: 'Fishing Nets', icon: 'i_Scroll', cost: { food: 80, wood: 120 }, time: 20, age: 1, gather: { fish: 1.4 }, blurb: 'Fishing Boats catch fish 40% faster.' },
+  hulls: { b: 'dock', name: 'Oak Hulls', icon: 'i_Armor_Metal', cost: { wood: 200, gold: 100 }, time: 30, age: 1, units: ['fishboat', 'transport', 'galley', 'siegeship'], eff: { hp: 1.25, armor: 1 }, blurb: 'Ships get 25% more health and +1 armor.' },
+  rams: { b: 'dock', name: 'Bronze Rams', icon: 'i_Sword_big', cost: { wood: 150, gold: 150 }, time: 30, age: 2, units: ['galley', 'siegeship'], eff: { atk: 1.2, range: 1 }, blurb: 'Warships hit 20% harder and shoot further.' },
+  deeps: { b: 'dock', name: 'Call of the Deep', icon: 'i_Bone', cost: { food: 150, gold: 150, favor: 20 }, time: 30, age: 2, units: ['shark', 'leviathan'], eff: { atk: 1.15, hp: 1.15 }, blurb: 'Sea monsters hit 15% harder with 15% more health.' },
+  lookout: { b: 'tower', name: 'Lookouts', icon: 'i_Arrow', cost: { wood: 80, gold: 60 }, time: 20, age: 1, shoot: { tower: 1.25 }, blurb: 'Watch Towers shoot 25% harder.' },
+};

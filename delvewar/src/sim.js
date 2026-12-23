@@ -525,6 +525,7 @@ export class World {
     // at work spot
     u.working = true; const rate = (u.slapped > 0 ? 2 : 1);
     if (j.kind === 'dig') {
+      { const fx = Math.floor(u.x), fz = Math.floor(u.z); u.x = Math.min(fx + 0.76, Math.max(fx + 0.24, u.x)); u.z = Math.min(fz + 0.76, Math.max(fz + 0.24, u.z)); } // stand a step back from the rock face, so the imp doesn't sink into the wall
       u.face = [j.x + 0.5 - u.x, j.z + 0.5 - u.z];
       j.work += dt * rate; u.anim += dt * 12; if (this.rand() < dt * 3) this.emit({ type: 'dig', x: j.x + 0.5, z: j.z + 0.5 });
       const need = jt.t === TILE.GOLD ? 0.9 : jt.t === TILE.GEM ? 1.4 : 1.5;
@@ -784,6 +785,10 @@ export class World {
       if (!a.possessed && this.passableFor(a, Math.floor(a.x - nx), Math.floor(a.z - nz))) { a.x -= nx; a.z -= nz; }
       if (!b.possessed && this.passableFor(b, Math.floor(b.x + nx), Math.floor(b.z + nz))) { b.x += nx; b.z += nz; }
     }
+    // keep bodies a little way off the rock faces, so models don't sink into the walls
+    for (const u of live) { if (u.possessed) continue; const fx = Math.floor(u.x), fz = Math.floor(u.z), m = u.kind === 'imp' ? 0.2 : 0.26; if (!this.passableFor(u, fx, fz)) continue;
+      if (u.x - fx < m && !this.passableFor(u, fx - 1, fz)) u.x = fx + m; if (fx + 1 - u.x < m && !this.passableFor(u, fx + 1, fz)) u.x = fx + 1 - m;
+      if (u.z - fz < m && !this.passableFor(u, fx, fz - 1)) u.z = fz + m; if (fz + 1 - u.z < m && !this.passableFor(u, fx, fz + 1)) u.z = fz + 1 - m; }
     this.updateTraps(dt);
     this.secTimer -= dt;
     if (this.secTimer <= 0) { this.secTimer = 0.5; for (const T of this.teams) T.standing = this.standingValue(T.id); this.units = this.units.filter(u => !u.dead || (this.time - (u.deadAt ??= this.time)) < 3); if (this.mode === 'match' && this.phase !== 'over' && (this.stars(0) === 3 || this.stars(1) === 3)) { this.phase = 'over'; this.emit({ type: 'over', result: this.result() }); } }

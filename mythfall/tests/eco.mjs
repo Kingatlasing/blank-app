@@ -1,0 +1,12 @@
+import { World } from '../src/sim.js';
+const W = new World({ seed: 3 }); const st = (n) => { for (let i = 0; i < 30 * n; i++) W.step(1 / 30); };
+const T = W.teams[0], h = T.home;
+console.log('bad spot', W.placeBuild(0, 'barracks', 60, 36));
+console.log('place barracks', W.placeBuild(0, 'barracks', h.x + 7, h.z + 1));
+console.log('train brute before built', W.train(0, 'brute'));
+st(30); const b = W.builds.find(b => b.kind === 'barracks'); console.log('barracks prog', b.prog.toFixed(2), b.done);
+st(30); console.log('barracks prog', b.prog.toFixed(2), b.done, 'train', W.train(0, 'brute'), W.train(0, 'gatherer'));
+console.log('house', W.placeBuild(0, 'house', h.x - 5, h.z + 13), 'farm', W.placeBuild(0, 'farm', h.x + 1, h.z - 13));
+W.shiftWorker(0, 'wood'); W.shiftWorker(0, 'wood');
+st(60); console.log('t', W.time | 0, 'res', T.gold | 0, T.wood | 0, T.food | 0, 'pop', W.pop(0), W.popCap(0), 'split', JSON.stringify(T.split), W.units.filter(u => u.team == 0 && u.kind == 'gatherer').map(u => u.job + (u.buildId ? '*' : '')).join(','), W.builds.filter(b => b.team == 0).map(b => b.kind + (b.done ? '' : '(' + b.prog.toFixed(1) + ')')).join(' '));
+console.log('units', W.units.filter(u => u.team == 0 && !u.dead).map(u => u.kind).join(','));

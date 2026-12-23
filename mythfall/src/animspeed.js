@@ -1,0 +1,3 @@
+// How fast each unit's walk and run clips carry it at normal playback, in world units per second.
+// Measured from the models' foot movement by test/animcheck.mjs, so feet don't slide.
+export const NATURAL = {"gatherer": {"move": 0.88, "run": 1.48}, "scout": {"move": 0.67, "run": 1.19}, "hoplite": {"move": 0.83, "run": 1.61}, "slinger": {"move": 0.63, "run": 1.24}, "axeman": {"move": 1.1, "run": 1.84}, "hero": {"move": 0.94, "run": 1.82}, "minotaur": {"move": 1.13, "run": 1.71}, "giant": {"move": 1.56, "run": 2.35}, "dino": {"move": 0.93, "run": 1.4}, "aric": {"move": 1.13, "run": 2.18}, "brenna": {"move": 0.89, "run": 1.75}, "doran": {"move": 1.16, "run": 2.24}};

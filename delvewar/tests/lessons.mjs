@@ -1,0 +1,9 @@
+import { World } from '../src/sim.js'; import { LESSONS } from '../src/lessons.js'; import { TILE } from '../src/data.js';
+for (const [i, L] of LESSONS.entries()) { const W = new World({ seed: 500 + i }); W.buildMatchMap(); W.phases = [['build', 5400]]; W.setPhase('build', 5400); W.teams[0].draft.push(...(L.draft || ['gloomfang']));
+  const s = { dug: 0 }; for (const st of L.steps) { st.init?.(W, s); st.check(W, 0, s); st.prog?.(W, 0, s); st.fail?.(W, 0, s); } console.log(i + 1, L.name, 'ok', s.ids ? 'raiders ' + s.ids.length : ''); }
+// lesson 1: mark 12 rock tiles next to the start room and let imps dig
+{ const W = new World({ seed: 1 }); W.buildMatchMap(); W.phases = [['build', 5400]]; W.setPhase('build', 5400); const s = { dug: 0 }; let marked = 0; for (let x = 12; x < 16 && marked < 12; x++) for (let z = 15; z < 19 && marked < 12; z++) if (W.markDig(0, x, z, true)) marked++;
+  for (let k = 0; k < 30 * 90; k++) { W.step(1 / 30); for (const e of W.events) if (e.type === 'dug' && e.team === 0) s.dug++; W.events.length = 0; } console.log('marked', marked, 'dug after 90s', s.dug, 'step1 done', LESSONS[0].steps[0].check(W, 0, s)); }
+// lesson 4 raid: raiders come in at the portal and go for the dungeon
+{ const W = new World({ seed: 2 }); W.buildMatchMap(); W.phases = [['build', 5400]]; W.setPhase('build', 5400); const s = {}; LESSONS[3].steps[2].init(W, s); const h = W.teams[0].heart; const d0 = s.ids.map(id => { const u = W.unitById(id); return Math.hypot(u.x - h.x, u.z - h.z); });
+  for (let k = 0; k < 30 * 40; k++) { W.step(1 / 30); W.events.length = 0; } const alive = s.ids.map(id => W.unitById(id)).filter(u => u && !u.dead); console.log('raid: start dist', d0.map(d => d.toFixed(1)).join(','), 'after 40s alive', alive.length, 'heart hp', Math.round(W.teams[0].heartHp), 'dists', alive.map(u => Math.hypot(u.x - h.x, u.z - h.z).toFixed(1)).join(',')); }

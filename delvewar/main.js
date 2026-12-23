@@ -2016,6 +2016,11 @@ var World = class {
     u.working = true;
     const rate = u.slapped > 0 ? 2 : 1;
     if (j.kind === "dig") {
+      {
+        const fx = Math.floor(u.x), fz = Math.floor(u.z);
+        u.x = Math.min(fx + 0.76, Math.max(fx + 0.24, u.x));
+        u.z = Math.min(fz + 0.76, Math.max(fz + 0.24, u.z));
+      }
       u.face = [j.x + 0.5 - u.x, j.z + 0.5 - u.z];
       j.work += dt * rate;
       u.anim += dt * 12;
@@ -2674,6 +2679,15 @@ var World = class {
         b.x += nx;
         b.z += nz;
       }
+    }
+    for (const u of live) {
+      if (u.possessed) continue;
+      const fx = Math.floor(u.x), fz = Math.floor(u.z), m = u.kind === "imp" ? 0.2 : 0.26;
+      if (!this.passableFor(u, fx, fz)) continue;
+      if (u.x - fx < m && !this.passableFor(u, fx - 1, fz)) u.x = fx + m;
+      if (fx + 1 - u.x < m && !this.passableFor(u, fx + 1, fz)) u.x = fx + 1 - m;
+      if (u.z - fz < m && !this.passableFor(u, fx, fz - 1)) u.z = fz + m;
+      if (fz + 1 - u.z < m && !this.passableFor(u, fx, fz + 1)) u.z = fz + 1 - m;
     }
     this.updateTraps(dt);
     this.secTimer -= dt;

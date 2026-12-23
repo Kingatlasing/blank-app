@@ -19,14 +19,17 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map(); let kit = null;
 // every texture is sampled with full anisotropic filtering so surfaces stay sharp at an angle
 const sharpen = (g) => { g.scene.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'emissiveMap', 'roughnessMap', 'metalnessMap']) if (m[k]) { m[k].anisotropy = 16; m[k].needsUpdate = true; } }); return g; };
-const loadOne = (url) => new Promise((res, rej) => loader.load(url, g => res(sharpen(g)), undefined, rej));
+// a model that fails to download is tried again (phones on a weak signal), so the loading screen never hangs on one hiccup
+const loadOne = (url, tries = 3) => new Promise((res, rej) => loader.load(url, g => res(sharpen(g)), undefined, (e) => tries > 1 ? setTimeout(() => loadOne(url, tries - 1).then(res, rej), 800) : rej(e)));
 
 export async function loadAll(onProgress) {
   const files = [...new Set(Object.values(MODEL).map(m => m[0]))];
-  let done = 0; const total = files.length + 1; const tick = () => onProgress && onProgress(++done / total);
+  let done = 0; const total = files.length + 3; kit = {}; const tick = () => onProgress && onProgress(++done / total);
   await Promise.all([
     ...files.map(f => loadOne(base(f)).then(g => { prepModel(g); cache.set(f, g); tick(); })),
-    loadOne(KIT_URL).then(g => { kit = {}; const root = g.scene.getObjectByName('DungeonKit') || g.scene; for (const c of root.children) { c.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } }); kit[c.name] = c; } tick(); }),
+    // gold ore: a rock with crystals, shapes baked in and standing on the ground (CC0 low-poly library)
+    loadOne('assets/models/crystal_rock.glb').then(g => { g.scene.updateMatrixWorld(true); const w = new THREE.Group(); const ms = []; g.scene.traverse(o => { if (o.isMesh) ms.push(new THREE.Mesh(o.geometry.clone().applyMatrix4(o.matrixWorld), o.material)); }); const b = new THREE.Box3(); for (const m of ms) { m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox); } const c = b.getCenter(new THREE.Vector3()); for (const m of ms) { m.geometry.translate(-c.x, -b.min.y, -c.z); w.add(m); } ms[0].material = new THREE.MeshStandardMaterial({ color: 0x8b8680, roughness: 0.92, flatShading: true }); w.name = 'OreRock'; kit.OreRock = w; tick(); }),
+    ...[KIT_URL, 'assets/models/medieval_kit.glb'].map(u => loadOne(u).then(g => { const root = g.scene.getObjectByName('DungeonKit') || g.scene.getObjectByName('MedievalKit') || g.scene; for (const c of root.children) { c.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } }); kit[c.name] = c; } tick(); })),
   ]);
 }
 function prepModel(g) {
