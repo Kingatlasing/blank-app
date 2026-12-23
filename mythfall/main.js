@@ -1185,13 +1185,44 @@ var World = class {
     const w = this.wet ? this.wet[this.cellOf(x, z)] : 0;
     return naval ? w === 1 || w === 2 : w <= 1;
   }
-  lineOK(x0, z0, x1, z1, naval) {
-    const l = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(l / 0.6);
+  lineOK(x0, z0, x1, z1, naval, team) {
+    const l = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(l / 0.45);
+    const bm = team == null || naval ? null : this.blocks();
+    const s0 = bm ? this.cellOf(x0, z0) : -1;
     for (let i = 1; i <= n; i++) {
-      const k = i / n;
-      if (!this.passable(x0 + (x1 - x0) * k, z0 + (z1 - z0) * k, naval)) return false;
+      const k = i / n, x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k;
+      if (!this.passable(x, z, naval)) return false;
+      if (bm) {
+        const c = this.cellOf(x, z), v = bm[c];
+        if (v && v !== team + 1 && c !== s0) return false;
+      }
     }
     return true;
+  }
+  // which ground cells buildings stand on, rebuilt whenever a building goes up or falls; a gate cell holds its team, so only that team walks through
+  blocks() {
+    let sig = 0;
+    for (const b of this.builds) if (!b.dead) sig = sig * 31 + b.id * 7 + (b.gate ? 3 : 1) | 0;
+    if (this._bm && this._bsig === sig) return this._bm;
+    const W = this.W, H = this.H, bm = this._bm && this._bm.length === W * H ? this._bm.fill(0) : new Int8Array(W * H);
+    this._bsig = sig;
+    this._bm = bm;
+    for (const b of this.builds) {
+      if (b.dead || b.kind === "farm") continue;
+      const r = b.r + 0.2, v = b.gate ? b.team + 1 : -1;
+      for (let z = Math.max(0, Math.floor(b.z - r)); z <= Math.min(H - 1, Math.floor(b.z + r)); z++) for (let x = Math.max(0, Math.floor(b.x - r)); x <= Math.min(W - 1, Math.floor(b.x + r)); x++) if (Math.hypot(x + 0.5 - b.x, z + 0.5 - b.z) < r) {
+        const i = z * W + x;
+        if (v === -1 || bm[i] === 0) bm[i] = v;
+      }
+    }
+    return bm;
+  }
+  toggleGate(t, id) {
+    const b = this.builds.find((x) => x.id === id);
+    if (!b || b.dead || b.team !== t || b.kind !== "wall") return "Only your own walls can become gates";
+    b.gate = !b.gate;
+    this.emit({ type: "gate", id: b.id, on: b.gate });
+    return null;
   }
   // ground height for drawing: hills from the map, river and lake beds lower
   hAt(x, z) {
@@ -1225,7 +1256,8 @@ var World = class {
     return null;
   }
   // A* over the map's 1x1 cells; returns a short list of turning points, or null
-  findPath(x0, z0, x1, z1, naval) {
+  findPath(x0, z0, x1, z1, naval, team) {
+    const bm = team == null || naval ? null : this.blocks(), mine2 = team + 1;
     const W = this.W, H = this.H, N = W * H;
     const start2 = this.nearestOpen(x0, z0, naval);
     if (!start2) return null;
@@ -1241,6 +1273,7 @@ var World = class {
           const px = gx0 + dx, pz = gz0 + dz;
           if (px < 0 || pz < 0 || px >= W || pz >= H) continue;
           if (area[pz * W + px] !== myA) continue;
+          if (bm && bm[pz * W + px] && bm[pz * W + px] !== mine2) continue;
           const d = Math.hypot(px + 0.5 - x1, pz + 0.5 - z1);
           if (d < bd) {
             bd = d;
@@ -1252,7 +1285,7 @@ var World = class {
     if (!goal) return null;
     if (this.cellOf(goal[0], goal[1]) === this.cellOf(x1, z1)) goal = [x1, z1];
     const gi = this.cellOf(goal[0], goal[1]);
-    if (si === gi || this.lineOK(start2[0], start2[1], goal[0], goal[1], naval)) return [[goal[0], goal[1]]];
+    if (si === gi || this.lineOK(start2[0], start2[1], goal[0], goal[1], naval, team)) return [[goal[0], goal[1]]];
     if (!this._g || this._g.length !== N) {
       this._g = new Float32Array(N);
       this._from = new Int32Array(N);
@@ -1308,7 +1341,13 @@ var World = class {
     const ok = (cx, cz) => {
       if (cx < 0 || cz < 0 || cx >= W || cz >= H) return false;
       const w = wet[cz * W + cx];
-      return naval ? w === 1 || w === 2 : w <= 1;
+      if (naval) return w === 1 || w === 2;
+      if (w > 1) return false;
+      if (bm) {
+        const v = bm[cz * W + cx];
+        if (v && v !== mine2) return false;
+      }
+      return true;
     };
     stamp[si] = run;
     G2[si] = 0;
@@ -1351,7 +1390,7 @@ var World = class {
     let k = 0;
     while (k < pts.length - 1) {
       let j = Math.min(pts.length - 1, k + 40);
-      while (j > k + 1 && !this.lineOK(pts[k][0], pts[k][1], pts[j][0], pts[j][1], naval)) j--;
+      while (j > k + 1 && !this.lineOK(pts[k][0], pts[k][1], pts[j][0], pts[j][1], naval, team)) j--;
       out.push(pts[j]);
       k = j;
     }
@@ -1407,12 +1446,13 @@ var World = class {
     if (x < r + 1 || z < r + 1 || x > this.W - r - 1 || z > this.H - r - 1) return "Too close to the edge";
     if (this.wet) {
       const dock = kind2 === "dock";
-      let wetN = 0, cliff = 0, deepNear = false;
+      let wetN = 0, deepN = 0, cliff = 0, deepNear = false;
       for (let dz = -Math.ceil(r + 2); dz <= r + 2; dz++) for (let dx = -Math.ceil(r + 2); dx <= r + 2; dx++) {
         const d2 = Math.hypot(dx, dz);
         const w = this.wetAt(x + dx, z + dz);
         if (d2 <= r) {
           if (w === 1 || w === 2) wetN++;
+          if (w === 2) deepN++;
           if (w === 3) cliff++;
         }
         if (d2 <= r + 2 && w === 2) deepNear = true;
@@ -1421,11 +1461,13 @@ var World = class {
       if (dock) {
         if (!deepNear || !this.dockWater(x, z)) return "Build the Dock right on a shore, next to deep water";
         if (this.wetAt(x, z) === 2) return "Put the Dock on the shore, not in the water";
-      } else if (wetN) return "You cannot build in water";
+      } else if (deepN) return "You cannot build in deep water. Shallow water is fine.";
     }
     for (const b of this.builds) if (!b.dead && Math.hypot(b.x - x, b.z - z) < (kind2 === "wall" && b.kind === "wall" ? 2.2 : b.r + r + (kind2 === "wall" || b.kind === "wall" ? 0.2 : 0.6))) return "Too close to another building";
-    for (const m of [...this.mines, ...this.berries, ...this.quarries]) if (Math.hypot(m.x - x, m.z - z) < r + 2.6) return "Too close to a mine or rocks";
-    for (const m of this.groves) if (m.wood > 0 && Math.hypot(m.x - x, m.z - z) < r + 0.9) return "Too close to trees";
+    for (const m of this.mines) if (m.gold > 0 && Math.hypot(m.x - x, m.z - z) < r + 2.6) return "A gold mine is in the way. Mine it out first.";
+    for (const m of this.quarries) if (m.stone > 0 && Math.hypot(m.x - x, m.z - z) < r + 2.6) return "Rocks are in the way. Mine them out first.";
+    for (const m of this.berries) if (m.food > 0 && Math.hypot(m.x - x, m.z - z) < r + 2.6) return "Berry bushes are in the way. Gather them first.";
+    for (const m of this.groves) if (m.wood > 0 && Math.hypot(m.x - x, m.z - z) < r + 0.9) return "Trees are in the way. Chop them down first.";
     for (const s of this.shrines) if (Math.hypot(s.x - x, s.z - z) < r + 4) return "Too close to a shrine";
     const home = this.teams[t].temple, far = kind2 === "dock" ? 1.6 : 1;
     const near = Math.hypot(home.x - x, home.z - z) < 30 * far || this.builds.some((b) => b.team === t && !b.dead && b.done && Math.hypot(b.x - x, b.z - z) < 13 * far);
@@ -2225,25 +2267,25 @@ var World = class {
     const l = Math.hypot(x - u.x, z - u.z);
     if (l < stop) return true;
     let tx = x, tz = z;
-    const nav = !!u.naval, water = this.hasWater && !u.flying;
+    const nav = !!u.naval, water = !u.flying, tm = u.team === 2 ? null : u.team;
     if (water) {
       const gk = this.cellOf(x, z);
       if (u.losGoal !== gk || (u.losT = (u.losT || 0) - dt) <= 0) {
         u.losGoal = gk;
         u.losT = 0.4;
-        u.losOK = this.lineOK(u.x, u.z, x, z, nav);
+        u.losOK = this.lineOK(u.x, u.z, x, z, nav, tm);
       }
       if (!u.losOK) {
         u.pathT = (u.pathT || 0) - dt;
         const moved = u.pathGoal == null || Math.max(Math.abs(u.pathGoal % this.W - gk % this.W), Math.abs((u.pathGoal / this.W | 0) - (gk / this.W | 0))) > 2;
         if (!u.path && (u.pathT <= 0 || moved) || u.path && (moved || u.pathT <= 0)) {
-          u.path = this.findPath(u.x, u.z, x, z, nav);
+          u.path = this.findPath(u.x, u.z, x, z, nav, tm);
           u.pathGoal = gk;
           u.pathT = u.path ? 4 : 2;
           u.pathI = 0;
         }
         if (!u.path) return l < stop + 3;
-        while (u.pathI < u.path.length - 1 && (Math.hypot(u.path[u.pathI][0] - u.x, u.path[u.pathI][1] - u.z) < 0.5 || this.lineOK(u.x, u.z, u.path[u.pathI + 1][0], u.path[u.pathI + 1][1], nav))) u.pathI++;
+        while (u.pathI < u.path.length - 1 && (Math.hypot(u.path[u.pathI][0] - u.x, u.path[u.pathI][1] - u.z) < 0.5 || this.lineOK(u.x, u.z, u.path[u.pathI + 1][0], u.path[u.pathI + 1][1], nav, tm))) u.pathI++;
         [tx, tz] = u.path[u.pathI];
         if (u.pathI === u.path.length - 1 && Math.hypot(tx - u.x, tz - u.z) < Math.max(stop, 0.4)) return true;
       } else u.path = null;
@@ -2482,6 +2524,7 @@ var World = class {
     for (const b of this.builds) {
       if (b.dead || b.kind === "farm") continue;
       for (const u of this.near(b.x, b.z, b.r + 0.5)) {
+        if (b.gate && u.team === b.team) continue;
         const dx = u.x - b.x, dz = u.z - b.z, d = Math.hypot(dx, dz), m = b.r + 0.4;
         if (!u.dead && !u.flying && !u.naval && d < m && d > 0) {
           u.x = b.x + dx / d * m;
@@ -29220,6 +29263,8 @@ var BUILD_PARTS = {
   ],
   // walls come in three looks: a wooden palisade of upright logs (survival pack), then stone, then fortified stone with towers
   wall: [-0.96, -0.32, 0.32, 0.96].map((x, i) => P("WoodLog", x + 0.38, 1.32 - i % 2 * 0.12, 0, 0, 0.7, Math.PI / 2)),
+  // a gate: a stone arch with an iron portcullis that drops into the ground to let your own side through
+  gate: [P("Arch", 0, 0, 0, 0, 0.62), P("Arch_bars", 0, 0, 0, 0, 0.6)],
   wall2: [P("Wall_Modular", 0, 0, 0, 0, 1.25), P("WallCover_Modular", 0, 2.5, 0, 0, 1.25)],
   wall3: [P("Wall_Modular", 0, 0, 0, 0, 1.25), P("WallCover_Modular", 0, 2.5, 0, 0, 1.25), P("Column", -1.25, 0, 0, 0, 0.78), P("Column", 1.25, 0, 0, 0, 0.78), P("Banner_wall", 0, 1.1, 0.3, 0, 0.9)],
   archer: [P("Tower", 0, 0, 0, 0, 1.35), P("FLAG", 0, 2.2, 0.64, 0, 0.6), P("Barrel", 1.05, 0, 0.55, 0, 0.45)],
@@ -29461,6 +29506,7 @@ var View = class {
     }
     const m = new InstancedMesh(mergeGeometries(geos, true), mats.length > 1 ? mats : mats[0], list.length);
     const M2 = new Matrix4(), q = new Quaternion();
+    (this.props || (this.props = [])).push([m, list]);
     list.forEach((o, i) => {
       q.setFromAxisAngle(Object3D.DEFAULT_UP, o.r || 0);
       const s = (o.s || 1) * scale;
@@ -29470,7 +29516,24 @@ var View = class {
     this.world.add(m);
     return m;
   }
+  // grass, flowers and small decorative rocks under a new building are cleared away, so nothing pokes through its floor (trees, rocks and mines must be used up first)
+  clearProps(x, z, r) {
+    const Z = new Matrix4().makeScale(0, 0, 0);
+    for (const [m, list] of this.props || []) {
+      if (this.treeSets?.some((t) => t[0] === m) || m === this.stumps) continue;
+      let ch = false;
+      list.forEach((o, i) => {
+        if (!o.gone && Math.hypot(o.x - x, o.z - z) < r) {
+          o.gone = true;
+          m.setMatrixAt(i, Z);
+          ch = true;
+        }
+      });
+      if (ch) m.instanceMatrix.needsUpdate = true;
+    }
+  }
   setWorld(W, team, fog = true) {
+    this.props = [];
     if (this.world) this.scene.remove(this.world);
     for (const [, o] of this.units) {
       this.scene.remove(o.g);
@@ -29674,6 +29737,7 @@ var View = class {
     for (const b of W.builds) {
       let g = this.bmesh.get(b.id);
       if (!g) {
+        this.clearProps(b.x, b.z, BUILDS[b.kind].r + 0.3);
         g = this.assemble(BUILD_PARTS[b.kind] || BUILD_PARTS.tower, b.team);
         g.position.set(b.x, this.groundUnder(b.x, b.z, BUILDS[b.kind].r), b.z);
         g.userData.y0 = g.position.y;
@@ -29683,9 +29747,10 @@ var View = class {
         this.bmesh.set(b.id, g);
       }
       if (b.kind === "wall") {
-        const tier = wallTier(W.teams[b.team]);
+        const tier = b.gate ? "g" : wallTier(W.teams[b.team]);
         if (g.userData.tier !== tier) {
-          const ng = this.assemble(BUILD_PARTS[tier === 3 ? "wall3" : tier === 2 ? "wall2" : "wall"], b.team);
+          const ng = this.assemble(BUILD_PARTS[tier === "g" ? "gate" : tier === 3 ? "wall3" : tier === 2 ? "wall2" : "wall"], b.team);
+          if (tier === "g") ng.userData.leaf = ng.children[1];
           ng.position.copy(g.position);
           ng.userData.tier = tier;
           this.world.remove(g);
@@ -29694,6 +29759,15 @@ var View = class {
           g = ng;
         }
         this.alignWall(b, g);
+        if (g.userData.leaf) {
+          let open = false;
+          for (const u of W.units) if (!u.dead && !u.inside && u.team === b.team && !u.flying && Math.abs(u.x - b.x) < 3 && Math.abs(u.z - b.z) < 3) {
+            open = true;
+            break;
+          }
+          const L = g.userData.leaf;
+          L.position.y += ((open ? -2.3 : 0) - L.position.y) * Math.min(1, (this._dt || 0.016) * 5);
+        }
       }
       if (b.dead) {
         g.visible = false;
@@ -30111,6 +30185,7 @@ var View = class {
     }
   }
   render(dt, follow) {
+    this._dt = dt;
     const W = this.W;
     if (!W) return;
     if (this.fog) {
@@ -35995,7 +36070,7 @@ function renderBld() {
     return;
   }
   const d = BUILDS[b.kind], T = W.teams[G.me];
-  const bname = b.kind === "wall" ? ["Wooden Wall", "Stone Wall", "Fortified Wall"][wallTier(T) - 1] : d.name;
+  const bname = b.kind === "wall" ? b.gate ? "Gate" : ["Wooden Wall", "Stone Wall", "Fortified Wall"][wallTier(T) - 1] : d.name;
   if (view.selRing) {
     view.selRing.visible = true;
     view.selRing.position.set(b.x, 0.09, b.z);
@@ -36013,7 +36088,8 @@ function renderBld() {
     const done = T.ups[id], busy = b.res && b.res.id === id, lock = U.age > T.age || U.need && !T.ups[U.need];
     return `<button class="tb${done ? " done" : busy ? " busy" : lock ? " lock" : W.canAfford(G.me, U.cost) ? "" : " poor"}" data-u="${id}" title="${U.blurb}"><img src="${icon(U.icon)}" alt=""><span>${U.name}</span>${done ? "<b>\u2713 Done</b>" : busy ? `<b>${Math.round(b.res.t / U.time * 100)}%</b>` : `<small>${cost(U.cost)}</small>`}${!done && lock ? `<em>${U.age > T.age ? AGES[U.age - 1].name : "Needs " + UPGRADES[U.need].name}</em>` : ""}</button>`;
   }).join("") + `</div>`;
-  if (!d.trains && !ups.length) h += `<div class="lbl">${d.blurb || ""}</div>`;
+  if (b.kind === "wall" && b.team === G.me) h += `<div class="lbl">${b.gate ? "Gate: opens for your villagers, troops and scouts, and stays shut to enemies." : "Turn this piece into a gate. You can have as many gates as you like."}</div><div class="brow"><button class="tb" data-gate="1"><img src="${icon("b_wall")}" alt=""><span>${b.gate ? "Make it a wall" : "Make a gate"}</span><small>free</small></button></div>`;
+  if (!d.trains && !ups.length && b.kind !== "wall") h += `<div class="lbl">${d.blurb || ""}</div>`;
   if (h !== G.bldHtml) {
     G.bldHtml = h;
     $("bldPanel").innerHTML = h;
@@ -36032,6 +36108,17 @@ $("bldPanel").addEventListener("pointerdown", (e) => {
     const err = act("train", t.dataset.k);
     if (err) toast(err);
     else sfx("click");
+    G.bldHtml = null;
+    renderBld();
+    return;
+  }
+  if (e.target.closest("[data-gate]")) {
+    const err = act("toggleGate", G.selB);
+    if (err) toast(err);
+    else {
+      sfx("click");
+      toast(W.builds.find((x) => x.id === G.selB)?.gate ? "Gate made. It opens for your side only." : "Back to a solid wall.");
+    }
     G.bldHtml = null;
     renderBld();
     return;

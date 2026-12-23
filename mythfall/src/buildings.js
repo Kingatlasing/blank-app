@@ -52,6 +52,8 @@ export const BUILD_PARTS = {
   ],
   // walls come in three looks: a wooden palisade of upright logs (survival pack), then stone, then fortified stone with towers
   wall: [-0.96, -0.32, 0.32, 0.96].map((x, i) => P('WoodLog', x + 0.38, 1.32 - (i % 2) * 0.12, 0, 0, 0.7, Math.PI / 2)),
+  // a gate: a stone arch with an iron portcullis that drops into the ground to let your own side through
+  gate: [P('Arch', 0, 0, 0, 0, 0.62), P('Arch_bars', 0, 0, 0, 0, 0.6)],
   wall2: [P('Wall_Modular', 0, 0, 0, 0, 1.25), P('WallCover_Modular', 0, 2.5, 0, 0, 1.25)],
   wall3: [P('Wall_Modular', 0, 0, 0, 0, 1.25), P('WallCover_Modular', 0, 2.5, 0, 0, 1.25), P('Column', -1.25, 0, 0, 0, 0.78), P('Column', 1.25, 0, 0, 0, 0.78), P('Banner_wall', 0, 1.1, 0.3, 0, 0.9)],
   archer: [P('Tower', 0, 0, 0, 0, 1.35), P('FLAG', 0, 2.2, 0.64, 0, 0.6), P('Barrel', 1.05, 0, 0.55, 0, 0.45)],

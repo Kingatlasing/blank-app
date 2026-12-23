@@ -2708,6 +2708,7 @@ var World = class {
     const live = this.units.filter((u) => !u.dead && !u.held && !u.prisoner);
     for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
       const a = live[i], b = live[j];
+      if (a.team === b.team || a.kind === "imp" || b.kind === "imp") continue;
       const dx = b.x - a.x, dz = b.z - a.z;
       const d2 = dx * dx + dz * dz;
       const rr = 0.42;

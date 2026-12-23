@@ -784,10 +784,10 @@ export class World {
       for (const k of ['stun', 'slow', 'freeze', 'haste', 'slapped']) if (u[k] > 0) u[k] -= dt;
       if (u.kind === 'imp') this.updateImp(u, dt); else this.updateCreature(u, dt);
     }
-    // separation
+    // separation: only enemy fighters block each other; your own imps and creatures walk past one another in the halls
     const live = this.units.filter(u => !u.dead && !u.held && !u.prisoner);
     for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
-      const a = live[i], b = live[j]; const dx = b.x - a.x, dz = b.z - a.z; const d2 = dx * dx + dz * dz; const rr = 0.42; if (d2 > rr * rr || d2 < 1e-6) continue;
+      const a = live[i], b = live[j]; if (a.team === b.team || a.kind === 'imp' || b.kind === 'imp') continue; const dx = b.x - a.x, dz = b.z - a.z; const d2 = dx * dx + dz * dz; const rr = 0.42; if (d2 > rr * rr || d2 < 1e-6) continue;
       const d = Math.sqrt(d2), p = (rr - d) * 0.5; const nx = dx / d * p, nz = dz / d * p;
       if (!a.possessed && this.passableFor(a, Math.floor(a.x - nx), Math.floor(a.z - nz))) { a.x -= nx; a.z -= nz; }
       if (!b.possessed && this.passableFor(b, Math.floor(b.x + nx), Math.floor(b.z + nz))) { b.x += nx; b.z += nz; }

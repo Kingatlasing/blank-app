@@ -54,10 +54,12 @@ export class View {
     for (const p of parts) { const g = p.geo.clone(); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); for (const k of ['position', 'normal', 'uv']) { const a = g.attributes[k]; if (a && (a.normalized || !(a.array instanceof Float32Array))) { const n = a.itemSize, f = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let c = 0; c < n; c++) f[i * n + c] = a.getComponent(i, c); g.setAttribute(k, new THREE.BufferAttribute(f, n)); } } geos.push(g); mats.push(p.mat); }
     if (geos.some(g => g.attributes.uv)) { for (const g of geos) if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); } // keep texture coordinates, so textured leaves and bark show
     const m = new THREE.InstancedMesh(mergeGeometries(geos, true), mats.length > 1 ? mats : mats[0], list.length); const M = new THREE.Matrix4(), q = new THREE.Quaternion();
-    list.forEach((o, i) => { q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, o.r || 0); const s = (o.s || 1) * scale; M.compose(new THREE.Vector3(o.x, o.y ?? (this.W ? this.W.hAt(o.x, o.z) - 0.05 : 0), o.z), q, new THREE.Vector3(s, s, s)); m.setMatrixAt(i, M); });
+    (this.props ||= []).push([m, list]); list.forEach((o, i) => { q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, o.r || 0); const s = (o.s || 1) * scale; M.compose(new THREE.Vector3(o.x, o.y ?? (this.W ? this.W.hAt(o.x, o.z) - 0.05 : 0), o.z), q, new THREE.Vector3(s, s, s)); m.setMatrixAt(i, M); });
     this.world.add(m); return m;
   }
-  setWorld(W, team, fog = true) {
+  // grass, flowers and small decorative rocks under a new building are cleared away, so nothing pokes through its floor (trees, rocks and mines must be used up first)
+  clearProps(x, z, r) { const Z = new THREE.Matrix4().makeScale(0, 0, 0); for (const [m, list] of this.props || []) { if (this.treeSets?.some(t => t[0] === m) || m === this.stumps) continue; let ch = false; list.forEach((o, i) => { if (!o.gone && Math.hypot(o.x - x, o.z - z) < r) { o.gone = true; m.setMatrixAt(i, Z); ch = true; } }); if (ch) m.instanceMatrix.needsUpdate = true; } }
+  setWorld(W, team, fog = true) { this.props = [];
     if (this.world) this.scene.remove(this.world); for (const [, o] of this.units) { this.scene.remove(o.g); o.pup.dispose(); } this.units.clear();
     this.W = W; this.team = team; const world = this.world = new THREE.Group(); this.scene.add(world);
     const ground = this.terrain(W); world.add(ground); this.ground = ground;
@@ -100,8 +102,9 @@ export class View {
     const W = this.W; if (!W || !this.world) return;
     for (const b of W.builds) {
       let g = this.bmesh.get(b.id);
-      if (!g) { g = this.assemble(BUILD_PARTS[b.kind] || BUILD_PARTS.tower, b.team); g.position.set(b.x, this.groundUnder(b.x, b.z, BUILDS[b.kind].r), b.z); g.userData.y0 = g.position.y; const ang = Math.atan2(W.W / 2 - b.x, W.H / 2 - b.z); g.rotation.y = b.kind === 'dock' && b.water ? Math.atan2(b.water.x - b.x, b.water.z - b.z) : b.kind === 'temple' || b.kind === 'tower' ? (b.team ? -Math.PI / 2 : Math.PI / 2) : Math.round(ang / (Math.PI / 2)) * Math.PI / 2; this.world.add(g); this.bmesh.set(b.id, g); }
-      if (b.kind === 'wall') { const tier = wallTier(W.teams[b.team]); if (g.userData.tier !== tier) { const ng = this.assemble(BUILD_PARTS[tier === 3 ? 'wall3' : tier === 2 ? 'wall2' : 'wall'], b.team); ng.position.copy(g.position); ng.userData.tier = tier; this.world.remove(g); this.world.add(ng); this.bmesh.set(b.id, ng); g = ng; } this.alignWall(b, g); }
+      if (!g) { this.clearProps(b.x, b.z, BUILDS[b.kind].r + 0.3); g = this.assemble(BUILD_PARTS[b.kind] || BUILD_PARTS.tower, b.team); g.position.set(b.x, this.groundUnder(b.x, b.z, BUILDS[b.kind].r), b.z); g.userData.y0 = g.position.y; const ang = Math.atan2(W.W / 2 - b.x, W.H / 2 - b.z); g.rotation.y = b.kind === 'dock' && b.water ? Math.atan2(b.water.x - b.x, b.water.z - b.z) : b.kind === 'temple' || b.kind === 'tower' ? (b.team ? -Math.PI / 2 : Math.PI / 2) : Math.round(ang / (Math.PI / 2)) * Math.PI / 2; this.world.add(g); this.bmesh.set(b.id, g); }
+      if (b.kind === 'wall') { const tier = b.gate ? 'g' : wallTier(W.teams[b.team]); if (g.userData.tier !== tier) { const ng = this.assemble(BUILD_PARTS[tier === 'g' ? 'gate' : tier === 3 ? 'wall3' : tier === 2 ? 'wall2' : 'wall'], b.team); if (tier === 'g') ng.userData.leaf = ng.children[1]; ng.position.copy(g.position); ng.userData.tier = tier; this.world.remove(g); this.world.add(ng); this.bmesh.set(b.id, ng); g = ng; } this.alignWall(b, g);
+        if (g.userData.leaf) { let open = false; for (const u of W.units) if (!u.dead && !u.inside && u.team === b.team && !u.flying && Math.abs(u.x - b.x) < 3 && Math.abs(u.z - b.z) < 3) { open = true; break; } const L = g.userData.leaf; L.position.y += ((open ? -2.3 : 0) - L.position.y) * Math.min(1, (this._dt || 0.016) * 5); } }
       if (b.dead) { g.visible = false; continue; } g.visible = !this.fog || b.team === this.team || this.fog.isExp(b.x, b.z);
       const p = b.done ? 1 : Math.max(0.12, b.prog || 0); g.scale.set(1, p, 1);
     }
@@ -216,7 +219,7 @@ export class View {
       case 'level': { const u = this.W.units.find(v => v.id === e.id); if (u) { this.ring(u.x, u.z, 0xffe060, 3, 1); this.sparks(u.x, 0.2, u.z, 0xffe060, 16, { r: 0.8, spread: 0.3, up: 4, grav: -0.3, life: 1.2 }); } break; }
     }
   }
-  render(dt, follow) {
+  render(dt, follow) { this._dt = dt;
     const W = this.W; if (!W) return;
     if (this.fog) { this.fog.update(dt); this.fog.draw(dt); } this.fogT -= dt; if (this.fogT <= 0) { this.fogT = 0.5; fogScene(this.scene); }
     this.syncUnits(dt);

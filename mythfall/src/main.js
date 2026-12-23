@@ -192,7 +192,7 @@ function pickBuild(p) { let best = null, bd = 1e9; for (const b of G.W.builds) {
 function openBld(b) { G.selB = b.id; G.bldT = 0; G.bldHtml = null; $('bldPanel').classList.remove('hidden'); for (const id of ['train', 'queue', 'acts', 'stick']) $(id).classList.add('bp'); renderBld(); sfx('click'); }
 function closeBld() { G.selB = null; $('bldPanel').classList.add('hidden'); for (const id of ['train', 'queue', 'acts', 'stick']) $(id).classList.remove('bp'); if (view.selRing) view.selRing.visible = false; }
 function renderBld() {
-  const W = G.W, b = W && W.builds.find(x => x.id === G.selB); if (!b || b.dead) { closeBld(); return; } const d = BUILDS[b.kind], T = W.teams[G.me]; const bname = b.kind === 'wall' ? ['Wooden Wall', 'Stone Wall', 'Fortified Wall'][wallTier(T) - 1] : d.name;
+  const W = G.W, b = W && W.builds.find(x => x.id === G.selB); if (!b || b.dead) { closeBld(); return; } const d = BUILDS[b.kind], T = W.teams[G.me]; const bname = b.kind === 'wall' ? (b.gate ? 'Gate' : ['Wooden Wall', 'Stone Wall', 'Fortified Wall'][wallTier(T) - 1]) : d.name;
   if (view.selRing) { view.selRing.visible = true; view.selRing.position.set(b.x, 0.09, b.z); view.selRing.scale.setScalar(b.r + 0.5); }
   const cost = (c) => Object.entries(c).map(([k, v]) => v + RES_ICON[k]).join(' ');
   const ups = Object.entries(UPGRADES).filter(([, U]) => U.b === b.kind);
@@ -201,11 +201,13 @@ function renderBld() {
   if (d.trains) h += `<div class="lbl">Train</div><div class="brow">` + d.trains.map(k => { const u = UNITS[k], lock = u.age > T.age; return `<button class="tb${lock ? ' lock' : ''}${W.canAfford(G.me, u.cost) ? '' : ' poor'}" data-k="${k}"><img src="${icon('u_' + k)}" alt=""><span>${u.name}</span><small>${cost(u.cost)}</small>${lock ? `<em>${AGES[u.age - 1].name}</em>` : ''}</button>`; }).join('') + `</div>`;
   if (ups.length) h += `<div class="lbl">Upgrades</div><div class="brow">` + ups.map(([id, U]) => { const done = T.ups[id], busy = b.res && b.res.id === id, lock = U.age > T.age || (U.need && !T.ups[U.need]);
     return `<button class="tb${done ? ' done' : busy ? ' busy' : lock ? ' lock' : W.canAfford(G.me, U.cost) ? '' : ' poor'}" data-u="${id}" title="${U.blurb}"><img src="${icon(U.icon)}" alt=""><span>${U.name}</span>${done ? '<b>✓ Done</b>' : busy ? `<b>${Math.round(b.res.t / U.time * 100)}%</b>` : `<small>${cost(U.cost)}</small>`}${!done && lock ? `<em>${U.age > T.age ? AGES[U.age - 1].name : 'Needs ' + UPGRADES[U.need].name}</em>` : ''}</button>`; }).join('') + `</div>`;
-  if (!d.trains && !ups.length) h += `<div class="lbl">${d.blurb || ''}</div>`;
+  if (b.kind === 'wall' && b.team === G.me) h += `<div class="lbl">${b.gate ? 'Gate: opens for your villagers, troops and scouts, and stays shut to enemies.' : 'Turn this piece into a gate. You can have as many gates as you like.'}</div><div class="brow"><button class="tb" data-gate="1"><img src="${icon('b_wall')}" alt=""><span>${b.gate ? 'Make it a wall' : 'Make a gate'}</span><small>free</small></button></div>`;
+  if (!d.trains && !ups.length && b.kind !== 'wall') h += `<div class="lbl">${d.blurb || ''}</div>`;
   if (h !== G.bldHtml) { G.bldHtml = h; $('bldPanel').innerHTML = h; }
 }
 $('bldPanel').addEventListener('pointerdown', e => { e.stopPropagation(); const W = G.W; if (!W) return; if (e.target.closest('#bldX')) { closeBld(); return; }
   const t = e.target.closest('[data-k]'); if (t) { const err = act('train', t.dataset.k); if (err) toast(err); else sfx('click'); G.bldHtml = null; renderBld(); return; }
+  if (e.target.closest('[data-gate]')) { const err = act('toggleGate', G.selB); if (err) toast(err); else { sfx('click'); toast(W.builds.find(x => x.id === G.selB)?.gate ? 'Gate made. It opens for your side only.' : 'Back to a solid wall.'); } G.bldHtml = null; renderBld(); return; }
   const u = e.target.closest('[data-u]'); if (u) { const U = UPGRADES[u.dataset.u]; if (W.teams[G.me].ups[u.dataset.u]) { toast(U.name + ': ' + U.blurb); return; } const err = act('research', G.selB, u.dataset.u); if (err) toast(err); else { toast('Researching ' + U.name + ': ' + U.blurb); sfx('coin'); } G.bldHtml = null; renderBld(); } });
 function stopPlacing() { G.placing = null; G.ghostAt = null; view.ghost(null); $('placeBar').classList.add('hidden'); }
 // buildings go only on ground you have uncovered: the whole footprint must have been seen

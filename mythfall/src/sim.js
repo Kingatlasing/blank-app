@@ -50,29 +50,35 @@ export class World {
   cellOf(x, z) { return Math.min(this.H - 1, Math.max(0, Math.floor(z))) * this.W + Math.min(this.W - 1, Math.max(0, Math.floor(x))); }
   wetAt(x, z) { return this.wet ? this.wet[this.cellOf(x, z)] : 0; }
   passable(x, z, naval) { if (x < 0.5 || z < 0.5 || x > this.W - 0.5 || z > this.H - 0.5) return false; const w = this.wet ? this.wet[this.cellOf(x, z)] : 0; return naval ? (w === 1 || w === 2) : w <= 1; }
-  lineOK(x0, z0, x1, z1, naval) { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(l / 0.6); for (let i = 1; i <= n; i++) { const k = i / n; if (!this.passable(x0 + (x1 - x0) * k, z0 + (z1 - z0) * k, naval)) return false; } return true; }
+  lineOK(x0, z0, x1, z1, naval, team) { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(l / 0.45); const bm = team == null || naval ? null : this.blocks(); const s0 = bm ? this.cellOf(x0, z0) : -1; for (let i = 1; i <= n; i++) { const k = i / n, x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k; if (!this.passable(x, z, naval)) return false; if (bm) { const c = this.cellOf(x, z), v = bm[c]; if (v && v !== team + 1 && c !== s0) return false; } } return true; }
+  // which ground cells buildings stand on, rebuilt whenever a building goes up or falls; a gate cell holds its team, so only that team walks through
+  blocks() { let sig = 0; for (const b of this.builds) if (!b.dead) sig = (sig * 31 + b.id * 7 + (b.gate ? 3 : 1)) | 0; if (this._bm && this._bsig === sig) return this._bm; const W = this.W, H = this.H, bm = this._bm && this._bm.length === W * H ? this._bm.fill(0) : new Int8Array(W * H); this._bsig = sig; this._bm = bm;
+    for (const b of this.builds) { if (b.dead || b.kind === 'farm') continue; const r = b.r + 0.2, v = b.gate ? b.team + 1 : -1; for (let z = Math.max(0, Math.floor(b.z - r)); z <= Math.min(H - 1, Math.floor(b.z + r)); z++) for (let x = Math.max(0, Math.floor(b.x - r)); x <= Math.min(W - 1, Math.floor(b.x + r)); x++) if (Math.hypot(x + 0.5 - b.x, z + 0.5 - b.z) < r) { const i = z * W + x; if (v === -1 || bm[i] === 0) bm[i] = v; } }
+    return bm; }
+  toggleGate(t, id) { const b = this.builds.find(x => x.id === id); if (!b || b.dead || b.team !== t || b.kind !== 'wall') return 'Only your own walls can become gates'; b.gate = !b.gate; this.emit({ type: 'gate', id: b.id, on: b.gate }); return null; }
   // ground height for drawing: hills from the map, river and lake beds lower
   hAt(x, z) { if (!this.ht) return 0; const W = this.W, H = this.H; const g = (cx, cz) => { cx = Math.min(W - 1, Math.max(0, cx)); cz = Math.min(H - 1, Math.max(0, cz)); const i = cz * W + cx, w = this.wet[i]; return w === 2 ? -0.95 : w === 1 ? -0.32 : this.ht[i]; }; const fx = x - 0.5, fz = z - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), a = fx - x0, b = fz - z0; return (g(x0, z0) * (1 - a) + g(x0 + 1, z0) * a) * (1 - b) + (g(x0, z0 + 1) * (1 - a) + g(x0 + 1, z0 + 1) * a) * b; }
   nearestOpen(x, z, naval, maxR = 14) { if (this.passable(x, z, naval)) return [x, z]; for (let r = 1; r <= maxR; r++) { let best = null, bd = 1e9; for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const px = Math.floor(x) + dx + 0.5, pz = Math.floor(z) + dz + 0.5; if (!this.passable(px, pz, naval)) continue; const d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; best = [px, pz]; } } if (best) return best; } return null; }
   // A* over the map's 1x1 cells; returns a short list of turning points, or null
-  findPath(x0, z0, x1, z1, naval) {
+  findPath(x0, z0, x1, z1, naval, team) {
+    const bm = team == null || naval ? null : this.blocks(), mine = team + 1;
     const W = this.W, H = this.H, N = W * H; const start = this.nearestOpen(x0, z0, naval); if (!start) return null; const area = naval ? this.seaArea : this.landArea; const si = this.cellOf(start[0], start[1]), myA = area[si];
     // the goal must be in the same piece of land or water: else head for the closest point of it
-    let goal = null; { const gx0 = Math.floor(x1), gz0 = Math.floor(z1); for (let r = 0; r <= 30 && !goal; r++) { let bd = 1e9; for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const px = gx0 + dx, pz = gz0 + dz; if (px < 0 || pz < 0 || px >= W || pz >= H) continue; if (area[pz * W + px] !== myA) continue; const d = Math.hypot(px + 0.5 - x1, pz + 0.5 - z1); if (d < bd) { bd = d; goal = [px + 0.5, pz + 0.5]; } } } }
+    let goal = null; { const gx0 = Math.floor(x1), gz0 = Math.floor(z1); for (let r = 0; r <= 30 && !goal; r++) { let bd = 1e9; for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const px = gx0 + dx, pz = gz0 + dz; if (px < 0 || pz < 0 || px >= W || pz >= H) continue; if (area[pz * W + px] !== myA) continue; if (bm && bm[pz * W + px] && bm[pz * W + px] !== mine) continue; const d = Math.hypot(px + 0.5 - x1, pz + 0.5 - z1); if (d < bd) { bd = d; goal = [px + 0.5, pz + 0.5]; } } } }
     if (!goal) return null; if (this.cellOf(goal[0], goal[1]) === this.cellOf(x1, z1)) goal = [x1, z1];
-    const gi = this.cellOf(goal[0], goal[1]); if (si === gi || this.lineOK(start[0], start[1], goal[0], goal[1], naval)) return [[goal[0], goal[1]]];
+    const gi = this.cellOf(goal[0], goal[1]); if (si === gi || this.lineOK(start[0], start[1], goal[0], goal[1], naval, team)) return [[goal[0], goal[1]]];
     if (!this._g || this._g.length !== N) { this._g = new Float32Array(N); this._from = new Int32Array(N); this._stamp = new Uint32Array(N); this._shut = new Uint32Array(N); this._hp = new Int32Array(N * 4); this._hf = new Float32Array(N * 4); this._run = 0; }
     const G = this._g, from = this._from, stamp = this._stamp, shut = this._shut, hp = this._hp, hf = this._hf, run = ++this._run; const gx = gi % W, gz = (gi / W) | 0; let n = 0;
     const hh = (i) => { const dx = Math.abs(i % W - gx), dz = Math.abs(((i / W) | 0) - gz); return (Math.max(dx, dz) + 0.414 * Math.min(dx, dz)) * 1.05; };
     const push = (i, f) => { let k = n++; hp[k] = i; hf[k] = f; while (k > 0) { const p = (k - 1) >> 1; if (hf[p] <= f) break; hp[k] = hp[p]; hf[k] = hf[p]; k = p; } hp[k] = i; hf[k] = f; };
     const pop = () => { const top = hp[0]; n--; if (n > 0) { const li = hp[n], lf = hf[n]; let k = 0; for (;;) { const l = 2 * k + 1; if (l >= n) break; const r = l + 1; const m = r < n && hf[r] < hf[l] ? r : l; if (hf[m] >= lf) break; hp[k] = hp[m]; hf[k] = hf[m]; k = m; } hp[k] = li; hf[k] = lf; } return top; };
-    const wet = this.wet; const ok = (cx, cz) => { if (cx < 0 || cz < 0 || cx >= W || cz >= H) return false; const w = wet[cz * W + cx]; return naval ? (w === 1 || w === 2) : w <= 1; };
+    const wet = this.wet; const ok = (cx, cz) => { if (cx < 0 || cz < 0 || cx >= W || cz >= H) return false; const w = wet[cz * W + cx]; if (naval) return w === 1 || w === 2; if (w > 1) return false; if (bm) { const v = bm[cz * W + cx]; if (v && v !== mine) return false; } return true; };
     stamp[si] = run; G[si] = 0; from[si] = -1; push(si, hh(si)); let found = false;
     while (n > 0 && n < hp.length - 8) { const i = pop(); if (shut[i] === run) continue; shut[i] = run; if (i === gi) { found = true; break; } const cx = i % W, cz = (i / W) | 0;
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dz) continue; const nx = cx + dx, nz = cz + dz; if (!ok(nx, nz)) continue; if (dx && dz && (!ok(cx + dx, cz) || !ok(cx, cz + dz))) continue; const j = nz * W + nx; if (shut[j] === run) continue; const ng = G[i] + (dx && dz ? 1.414 : 1); if (stamp[j] !== run || ng < G[j]) { stamp[j] = run; G[j] = ng; from[j] = i; push(j, ng + hh(j)); } } }
     if (!found) return null; const cells = []; for (let i = gi; i !== -1; i = from[i]) cells.push(i); cells.reverse();
     const pts = cells.map(i => [i % W + 0.5, ((i / W) | 0) + 0.5]); pts[0] = [start[0], start[1]]; pts[pts.length - 1] = [goal[0], goal[1]];
-    const out = []; let k = 0; while (k < pts.length - 1) { let j = Math.min(pts.length - 1, k + 40); while (j > k + 1 && !this.lineOK(pts[k][0], pts[k][1], pts[j][0], pts[j][1], naval)) j--; out.push(pts[j]); k = j; } return out;
+    const out = []; let k = 0; while (k < pts.length - 1) { let j = Math.min(pts.length - 1, k + 40); while (j > k + 1 && !this.lineOK(pts[k][0], pts[k][1], pts[j][0], pts[j][1], naval, team)) j--; out.push(pts[j]); k = j; } return out;
   }
 
   get mines() { return this._mines ||= []; }
@@ -86,11 +92,13 @@ export class World {
   // can a building of this size go here? Inside your land, clear of other buildings, mines, trees and shrines.
   spotOk(t, kind, x, z) {
     const r = BUILDS[kind].r; if (x < r + 1 || z < r + 1 || x > this.W - r - 1 || z > this.H - r - 1) return 'Too close to the edge';
-    if (this.wet) { const dock = kind === 'dock'; let wetN = 0, cliff = 0, deepNear = false; for (let dz = -Math.ceil(r + 2); dz <= r + 2; dz++) for (let dx = -Math.ceil(r + 2); dx <= r + 2; dx++) { const d2 = Math.hypot(dx, dz); const w = this.wetAt(x + dx, z + dz); if (d2 <= r) { if (w === 1 || w === 2) wetN++; if (w === 3) cliff++; } if (d2 <= r + 2 && w === 2) deepNear = true; }
-      if (cliff) return 'Too steep: pick flatter ground'; if (dock) { if (!deepNear || !this.dockWater(x, z)) return 'Build the Dock right on a shore, next to deep water'; if (this.wetAt(x, z) === 2) return 'Put the Dock on the shore, not in the water'; } else if (wetN) return 'You cannot build in water'; }
+    if (this.wet) { const dock = kind === 'dock'; let wetN = 0, deepN = 0, cliff = 0, deepNear = false; for (let dz = -Math.ceil(r + 2); dz <= r + 2; dz++) for (let dx = -Math.ceil(r + 2); dx <= r + 2; dx++) { const d2 = Math.hypot(dx, dz); const w = this.wetAt(x + dx, z + dz); if (d2 <= r) { if (w === 1 || w === 2) wetN++; if (w === 2) deepN++; if (w === 3) cliff++; } if (d2 <= r + 2 && w === 2) deepNear = true; }
+      if (cliff) return 'Too steep: pick flatter ground'; if (dock) { if (!deepNear || !this.dockWater(x, z)) return 'Build the Dock right on a shore, next to deep water'; if (this.wetAt(x, z) === 2) return 'Put the Dock on the shore, not in the water'; } else if (deepN) return 'You cannot build in deep water. Shallow water is fine.'; }
     for (const b of this.builds) if (!b.dead && Math.hypot(b.x - x, b.z - z) < (kind === 'wall' && b.kind === 'wall' ? 2.2 : b.r + r + (kind === 'wall' || b.kind === 'wall' ? 0.2 : 0.6))) return 'Too close to another building';
-    for (const m of [...this.mines, ...this.berries, ...this.quarries]) if (Math.hypot(m.x - x, m.z - z) < r + 2.6) return 'Too close to a mine or rocks';
-    for (const m of this.groves) if (m.wood > 0 && Math.hypot(m.x - x, m.z - z) < r + 0.9) return 'Too close to trees';
+    for (const m of this.mines) if (m.gold > 0 && Math.hypot(m.x - x, m.z - z) < r + 2.6) return 'A gold mine is in the way. Mine it out first.';
+    for (const m of this.quarries) if (m.stone > 0 && Math.hypot(m.x - x, m.z - z) < r + 2.6) return 'Rocks are in the way. Mine them out first.';
+    for (const m of this.berries) if (m.food > 0 && Math.hypot(m.x - x, m.z - z) < r + 2.6) return 'Berry bushes are in the way. Gather them first.';
+    for (const m of this.groves) if (m.wood > 0 && Math.hypot(m.x - x, m.z - z) < r + 0.9) return 'Trees are in the way. Chop them down first.';
     for (const s of this.shrines) if (Math.hypot(s.x - x, s.z - z) < r + 4) return 'Too close to a shrine';
     const home = this.teams[t].temple, far = kind === 'dock' ? 1.6 : 1; const near = Math.hypot(home.x - x, home.z - z) < 30 * far || this.builds.some(b => b.team === t && !b.dead && b.done && Math.hypot(b.x - x, b.z - z) < 13 * far);
     return near ? null : 'Build near your temple or your other buildings';
@@ -284,13 +292,13 @@ export class World {
     const spots = []; for (let r = 1; r <= 5 && spots.length < cargo.length; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const px = Math.floor(ship.x) + dx + 0.5, pz = Math.floor(ship.z) + dz + 0.5; if (this.wetAt(px, pz) === 0 && px > 1 && pz > 1 && px < this.W - 1 && pz < this.H - 1) spots.push([px, pz]); }
     if (!spots.length) return 'Sail right next to land first'; cargo.forEach((v, i) => { const [px, pz] = spots[i % spots.length]; v.inside = null; v.x = px + (i / spots.length | 0) * 0.3; v.z = pz; v.hold = { x: v.x, z: v.z }; }); this.emit({ type: 'unload', id: ship.id, n: cargo.length }); this.teams[t].unloads = (this.teams[t].unloads || 0) + 1; return null; }
   moveTo(u, x, z, dt, stop = 0.2) { if (u.root > 0 || u.stun > 0) return true; const l = Math.hypot(x - u.x, z - u.z); if (l < stop) return true;
-    let tx = x, tz = z; const nav = !!u.naval, water = this.hasWater && !u.flying;
+    let tx = x, tz = z; const nav = !!u.naval, water = !u.flying, tm = u.team === 2 ? null : u.team;
     if (water) {
-      const gk = this.cellOf(x, z); if (u.losGoal !== gk || (u.losT = (u.losT || 0) - dt) <= 0) { u.losGoal = gk; u.losT = 0.4; u.losOK = this.lineOK(u.x, u.z, x, z, nav); }
+      const gk = this.cellOf(x, z); if (u.losGoal !== gk || (u.losT = (u.losT || 0) - dt) <= 0) { u.losGoal = gk; u.losT = 0.4; u.losOK = this.lineOK(u.x, u.z, x, z, nav, tm); }
       if (!u.losOK) {
-        u.pathT = (u.pathT || 0) - dt; const moved = u.pathGoal == null || Math.max(Math.abs(u.pathGoal % this.W - gk % this.W), Math.abs(((u.pathGoal / this.W) | 0) - ((gk / this.W) | 0))) > 2; if ((!u.path && (u.pathT <= 0 || moved)) || (u.path && (moved || u.pathT <= 0))) { u.path = this.findPath(u.x, u.z, x, z, nav); u.pathGoal = gk; u.pathT = u.path ? 4 : 2; u.pathI = 0; }
+        u.pathT = (u.pathT || 0) - dt; const moved = u.pathGoal == null || Math.max(Math.abs(u.pathGoal % this.W - gk % this.W), Math.abs(((u.pathGoal / this.W) | 0) - ((gk / this.W) | 0))) > 2; if ((!u.path && (u.pathT <= 0 || moved)) || (u.path && (moved || u.pathT <= 0))) { u.path = this.findPath(u.x, u.z, x, z, nav, tm); u.pathGoal = gk; u.pathT = u.path ? 4 : 2; u.pathI = 0; }
         if (!u.path) return l < stop + 3; // nowhere to go: the spot can't be reached on foot (or by boat)
-        while (u.pathI < u.path.length - 1 && (Math.hypot(u.path[u.pathI][0] - u.x, u.path[u.pathI][1] - u.z) < 0.5 || this.lineOK(u.x, u.z, u.path[u.pathI + 1][0], u.path[u.pathI + 1][1], nav))) u.pathI++;
+        while (u.pathI < u.path.length - 1 && (Math.hypot(u.path[u.pathI][0] - u.x, u.path[u.pathI][1] - u.z) < 0.5 || this.lineOK(u.x, u.z, u.path[u.pathI + 1][0], u.path[u.pathI + 1][1], nav, tm))) u.pathI++;
         [tx, tz] = u.path[u.pathI]; if (u.pathI === u.path.length - 1 && Math.hypot(tx - u.x, tz - u.z) < Math.max(stop, 0.4)) return true;
       } else u.path = null;
     }
@@ -350,7 +358,7 @@ export class World {
     // keep units from stacking: light separation
     const alive = this.units.filter(u => !u.dead); if (this.hasWater) for (const u of alive) { u.ox = u.x; u.oz = u.z; }
     for (const a of alive) for (const b of this.near(a.x, a.z, 0.9)) { if (b.id <= a.id || b.dead || a.flying !== b.flying) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = 0.9; if (d > 0 && d < m) { const p = (m - d) / 2; a.x -= dx / d * p; a.z -= dz / d * p; b.x += dx / d * p; b.z += dz / d * p; } }
-    for (const b of this.builds) { if (b.dead || b.kind === 'farm') continue; for (const u of this.near(b.x, b.z, b.r + 0.5)) { const dx = u.x - b.x, dz = u.z - b.z, d = Math.hypot(dx, dz), m = b.r + 0.4; if (!u.dead && !u.flying && !u.naval && d < m && d > 0) { u.x = b.x + dx / d * m; u.z = b.z + dz / d * m; } } }
+    for (const b of this.builds) { if (b.dead || b.kind === 'farm') continue; for (const u of this.near(b.x, b.z, b.r + 0.5)) { if (b.gate && u.team === b.team) continue; const dx = u.x - b.x, dz = u.z - b.z, d = Math.hypot(dx, dz), m = b.r + 0.4; if (!u.dead && !u.flying && !u.naval && d < m && d > 0) { u.x = b.x + dx / d * m; u.z = b.z + dz / d * m; } } }
     if (this.hasWater) for (const u of alive) if (!u.flying && !u.inside && u.ox != null && !this.passable(u.x, u.z, u.naval)) { if (this.passable(u.ox, u.oz, u.naval)) { u.x = u.ox; u.z = u.oz; } else if (!u.naval) this.unstick(u); }
     this.units = this.units.filter(u => !(u.dead && u.deadT > 6 && !u.champ && !(u.prey && u.meat > 0)));
     if (this.time >= MATCH_TIME) { const a = this.teams[0].temple.hp / this.teams[0].temple.maxhp, b = this.teams[1].temple.hp / this.teams[1].temple.maxhp; this.finish(a === b ? (this.teams[0].kills >= this.teams[1].kills ? 0 : 1) : a > b ? 0 : 1, 'time'); }
