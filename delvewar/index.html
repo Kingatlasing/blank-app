@@ -41,7 +41,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #hud > *{pointer-events:auto}
 #top{position:absolute;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center}
 .pill{background:var(--panel);border:2px solid var(--edge);border-radius:999px;padding:5px 12px;font-weight:900;white-space:nowrap}
-#phase{font-size:15px;text-align:center;min-width:150px}#phase small{display:block;font-size:11px;color:var(--dim);font-weight:800}
+#phase{font-size:15px;text-align:center;min-width:150px}
+#resP{display:flex;flex-direction:column;gap:5px}#impBtn{align-self:flex-start;padding:7px 12px;font-size:13px;font-weight:900;border-radius:12px;touch-action:manipulation}#impBtn small{opacity:.8;font-weight:700;margin-left:4px}#impBtn.poor{filter:grayscale(.7);opacity:.7}
+#bar button,#sub button,#top button,#camBar button,#army button,#handTray button,#impBtn{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}#phase small{display:block;font-size:11px;color:var(--dim);font-weight:800}
 #res{position:absolute;top:calc(env(safe-area-inset-top) + 6px);left:max(8px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:5px}
 #res .pill{font-size:14px}
 #score{position:absolute;top:calc(env(safe-area-inset-top) + 6px);right:max(8px,env(safe-area-inset-right));background:var(--panel);border:2px solid var(--edge);border-radius:12px;padding:6px 10px;font-size:13px;font-weight:800;min-width:170px}
@@ -98,7 +100,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 <body>
 <canvas id="c"></canvas>
 <div id="hud" class="hidden">
-  <div id="res"></div>
+  <div id="res"><div id="resP"></div><button id="impBtn" class="btn small gold">＋ Imp</button></div>
   <div id="top"><div id="phase" class="pill"></div><button id="ready" class="btn small gold">Ready</button></div>
   <div id="score"></div>
   <div id="feed"></div>
@@ -117,6 +119,6 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 <div id="modal" class="modal hidden"></div>
 <div id="err" style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#400;color:#fff;font:12px monospace;white-space:pre-wrap;display:none;padding:6px;max-height:40vh;overflow:auto"></div>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent+=(e.message||e)+' @'+(e.lineno||'')+':'+(e.colno||'')+'\n'});window.addEventListener('unhandledrejection',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent+='promise: '+(e.reason&&e.reason.stack||e.reason)+'\n'});</script>
-<script type="module" src="./main.js?v=1222i"></script>
+<script type="module" src="./main.js?v=1223a"></script>
 </body>
 </html>

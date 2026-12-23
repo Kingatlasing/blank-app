@@ -35653,6 +35653,18 @@ function setTool(t) {
 function buildSub() {
   const W = G.W, tm = G.team;
   const el = $("sub");
+  if (G.tool === "dig") {
+    el.classList.remove("hidden");
+    el.innerHTML = `<button class="chip" data-k="imp"><img src="assets/icons/c_imp.png" alt="">Make an imp<small>${W.impPrice(tm) ? "\u{1F4B0}" + W.impPrice(tm) : "max"}</small></button>`;
+    el.onclick = (e) => {
+      if (e.target.closest("[data-k=imp]")) {
+        buyImp();
+        buildSub();
+      }
+    };
+    tip((TOUCH ? "Drag one finger over brown earth to mark it for digging. Move the map with two fingers. " : "Drag over brown earth to mark it for digging. ") + "Gold ore blocks hold gold. Dark slate is bedrock. Drag again to unmark.");
+    return;
+  }
   if (!["rooms", "traps", "spells"].includes(G.tool)) {
     el.classList.add("hidden");
     tip(G.tool === "dig" ? "Drag over brown earth to mark it for digging. Gold ore blocks hold gold. Dark slate is bedrock and cannot be dug. Drag again to unmark." : "Tap your creature to grab, tap your floor to drop, double-tap to slap. Tap a Fire Pit, Rolling Barrel or Storm Pillar to fire it.");
@@ -35674,10 +35686,7 @@ function buildSub() {
     const b = e.target.closest(".chip");
     if (!b) return;
     if (b.dataset.k === "imp") {
-      if (W.buyImp(tm)) {
-        sfx("coin");
-        note("New imp ready to dig.");
-      } else note("Not enough gold for an imp.");
+      buyImp();
       buildSub();
       return;
     }
@@ -35686,8 +35695,23 @@ function buildSub() {
     buildSub();
   };
   const d = ROOMS[G.sub] || TRAPS[G.sub] || SPELLS[G.sub];
-  tip(d ? d.blurb + (TRAPS[G.sub]?.manual ? " You can fire it by hand." : "") : G.sub === "sellroom" ? "Tap a room tile to sell it." : "Tap a trap or door to sell it.");
+  tip(d ? d.blurb + (TRAPS[G.sub]?.manual ? " You can fire it by hand." : "") + (TOUCH && G.tool === "rooms" ? " Drag one finger over your blue floor to place it. Move the map with two fingers." : "") : G.sub === "sellroom" ? "Tap a room tile to sell it." : "Tap a trap or door to sell it.");
 }
+var TOUCH = matchMedia("(pointer:coarse)").matches || "ontouchstart" in window;
+function buyImp() {
+  const W = G.W, tm = G.team;
+  if (!W) return;
+  const p = W.impPrice(tm);
+  if (!p) return note("You have the most imps you can have.");
+  if (W.buyImp(tm)) {
+    sfx("coin");
+    note("A new imp is ready to dig.");
+  } else note("An imp costs " + p + " gold.");
+}
+$("impBtn").onclick = (e) => {
+  e.stopPropagation();
+  buyImp();
+};
 var tipT = 0;
 function tip(t) {
   const el = $("tip");
@@ -35764,7 +35788,8 @@ canvas.addEventListener("pointerdown", (e) => {
   canvas.setPointerCapture(e.pointerId);
   unlockAudio();
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), btn: e.button });
-  if (ptrs.size === 2) {
+  if (ptrs.size >= 2) {
+    if (G.view.rect) G.view.rect.visible = false;
     drag = { kind: "pinch" };
     return;
   }
@@ -35803,11 +35828,16 @@ canvas.addEventListener("pointermove", (e) => {
       G.view.camT.yaw -= da;
     }
     drag.ang = ang;
-    const s = G.view.camT.dist / 600;
-    const [wx, wz] = rotMove(dx, dy, G.view.camCur.yaw);
-    G.view.camT.x -= wx * s * 0.5;
-    G.view.camT.z -= wz * s * 0.5;
-    clampCam();
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    if (drag.mx != null) {
+      const s = G.view.camT.dist / Math.max(400, canvas.clientHeight * 0.9) * 1.3;
+      const [wx, wz] = rotMove(mx - drag.mx, my - drag.my, G.view.camCur.yaw);
+      G.view.camT.x -= wx * s;
+      G.view.camT.z -= wz * s;
+      clampCam();
+    }
+    drag.mx = mx;
+    drag.my = my;
     return;
   }
   if (drag.kind === "turn") {
@@ -36139,7 +36169,11 @@ function updateHud(dt) {
   G.hudT = 0.2;
   const imps2 = W.units.filter((u) => u.team === tm && u.kind === "imp" && !u.dead).length;
   const cr = W.creatures(tm).length;
-  $("res").innerHTML = `<div class="pill">\u{1F4B0} ${W.goldOf(tm)} <span style="color:var(--dim);font-size:11px">/ ${W.goldCap(tm)}</span></div><div class="pill">\u{1F52E} ${Math.floor(T.mana)}</div><div class="pill">\u{1F479} ${cr} \xB7 imps ${imps2}</div>`;
+  const ip = W.impPrice(tm);
+  $("impBtn").innerHTML = ip ? `\uFF0B Imp<small>\u{1F4B0}${ip}</small>` : "Imps full";
+  $("impBtn").classList.toggle("poor", !ip || W.goldOf(tm) < ip);
+  $("impBtn").classList.toggle("hidden", G.mode === "raid");
+  $("resP").innerHTML = `<div class="pill">\u{1F4B0} ${W.goldOf(tm)} <span style="color:var(--dim);font-size:11px">/ ${W.goldCap(tm)}</span></div><div class="pill">\u{1F52E} ${Math.floor(T.mana)}</div><div class="pill">\u{1F479} ${cr} \xB7 imps ${imps2}</div>`;
   if (G.mode === "match") {
     $("phase").innerHTML = G.les && !LESSONS[G.les.i].match ? `Lesson ${G.les.i + 1}<small>${LESSONS[G.les.i].name}</small>` : `${PHASE_NAMES[W.phase] || W.phase} ${fmt(W.phaseLeft)}<small>${G.ranked ? `Ranked game ${G.series.game} \xB7 ${G.series.wins[0]}-${G.series.wins[1]}` : "Round " + (W.phaseIdx + 1) + " of 4"}</small>`;
     $("ready").classList.toggle("hidden", !(W.phase === "build" || W.phase === "rebuild") || !!(G.les && !LESSONS[G.les.i].match));
