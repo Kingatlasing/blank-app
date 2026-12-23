@@ -29292,6 +29292,18 @@ var TRAP_PIECE = {
   lightning: ["Column", 0.22, 0],
   blades: ["Sword_WallMount", 1, 0.3]
 };
+var GOLDC = new Color(16762938).multiplyScalar(1.5);
+var GEMC = new Color(12946687).multiplyScalar(1.4);
+function goldChunk(sc) {
+  const g = piece("OreRock", sc);
+  g.traverse((o) => {
+    if (o.isMesh) {
+      o.material = o.material.clone();
+      o.material.color.multiply(GOLDC);
+    }
+  });
+  return g;
+}
 var View = class {
   constructor(canvas2) {
     this.canvas = canvas2;
@@ -29420,7 +29432,6 @@ var View = class {
       rock: inst("Wall_Modular", N, 0.5, ROCK_H / 2, 2.27),
       floor: inst("Floor_Modular", N, 0.5, 0.4, 0.5, -0.05),
       seal: inst("Arch_bars", W.H * 2, 0.4, 0.4, 0.4),
-      gold: inst("Coin_Pile", N, 2.6, 2.6, 2.6),
       vein: inst("OreRock", N, 1.1, 0.9, 1.1),
       crate: inst("Crate", P, 0.45, 0.45, 0.45),
       barrel: inst("Barrel", P, 0.4, 0.4, 0.4),
@@ -29437,7 +29448,7 @@ var View = class {
       rubble: inst("Floor_BricksSeparate", N, 0.6, 0.6, 0.6),
       skull: inst("Skull", P, 0.7, 0.7, 0.7),
       vase: inst("Vase", P, 1, 1, 1),
-      mark: mk(new BoxGeometry(1.02, 0.04, 1.02), new MeshBasicMaterial({ color: 16752688, transparent: true, opacity: 0.55, depthWrite: false }), N)
+      mark: mk(new BoxGeometry(1.02, 0.04, 1.02), new MeshBasicMaterial({ color: 5228799, transparent: true, opacity: 0.6, depthWrite: false }), N)
     };
     {
       const GOLD = new MeshStandardMaterial({ color: 15909198, metalness: 0.75, roughness: 0.32, emissive: 3810816 });
@@ -29557,15 +29568,15 @@ var View = class {
         continue;
       }
       if (t.t === TILE.ROCK || t.t === TILE.HARD || t.t === TILE.GOLD || t.t === TILE.GEM) {
-        const col = (t.t === TILE.HARD ? c3(3420734) : t.t === TILE.GOLD ? c3(15255696) : t.t === TILE.GEM ? c3(14196991) : c3(14858636)).multiplyScalar(j * (now ? 1 : 0.5));
+        const col = (t.t === TILE.HARD ? c3(3420734) : t.t === TILE.GOLD ? c3(16761390).multiplyScalar(1.3) : t.t === TILE.GEM ? c3(14196991) : c3(14858636)).multiplyScalar(j * (now ? 1 : 0.5));
         put("rock", cx, 0, cz, 1, col, (n & 1) * Math.PI, (t.t === TILE.HARD ? 1.3 : 1) + n % 5 * 0.02);
-        if (t.t === TILE.GOLD && t.gold > 0) put("vein", cx, ROCK_H - 0.02, cz, 0.55 + 0.45 * Math.cbrt(Math.min(1, t.gold / 420)), null, rot);
-        if (t.t === TILE.GEM) put("vase", cx, ROCK_H, cz, 1, null, rot);
+        if (t.t === TILE.GOLD && t.gold > 0) put("vein", cx, ROCK_H - 0.02, cz, 0.6 + 0.45 * Math.cbrt(Math.min(1, t.gold / 420)), GOLDC, rot);
+        if (t.t === TILE.GEM) put("vein", cx, ROCK_H - 0.02, cz, 0.9, GEMC, rot);
         if (t.mark[team]) put("mark", cx, ROCK_H + 0.04, cz);
         continue;
       }
       put("floor", cx, 0, cz, 1, this.tileColor(t, x, z, now), rot);
-      if (t.pile > 0) put("gold", cx, 0.04, cz, 0.3 + 0.6 * Math.cbrt(Math.min(1, t.pile / 600)));
+      if (t.pile > 0) put("vein", cx, 0.04, cz, 0.25 + 0.3 * Math.cbrt(Math.min(1, t.pile / 600)), GOLDC, rot);
       if (t.t === TILE.ROOM) {
         const enemyDecoy = t.room === "decoy" && t.own !== team;
         const rt = enemyDecoy ? "treasury" : t.room;
@@ -29575,9 +29586,7 @@ var View = class {
           const g = t.room === "decoy" ? 220 : t.gold;
           if (g > 0 || enemyDecoy) {
             const f = Math.cbrt(Math.min(1, g / 400));
-            put("gold", cx - 0.2, 0.04, cz - 0.15, 0.25 + 0.6 * f);
-            if (g > 120) put("gold", cx + 0.2, 0.04, cz + 0.15, 0.2 + 0.5 * f);
-            if (g > 250 && odd) put("chest", cx, 0.04, cz, 1, null, rot);
+            put("chest", cx, 0.04, cz, 0.6 + 0.45 * f, null, rot);
           }
         } else if (rt === "lair") {
           if (odd) put("fire", cx, 0.04, cz, 1, null, rot);
@@ -29683,7 +29692,7 @@ var View = class {
     fg.renderOrder = 11;
     bar.position.y = pup.height + 0.25;
     g.add(bar);
-    const sack = piece("Bag_Coins", 0.9);
+    const sack = goldChunk(0.32);
     sack.position.set(0, pup.height * 0.55, -0.3);
     sack.visible = false;
     g.add(sack);
@@ -29799,19 +29808,19 @@ var View = class {
   // ---------- effects ----------
   // bits that fly out (coins, stone chunks) are small copies of kit models
   part(x, y, z, col, n = 6, spd = 2, life = 0.6, size = 0.08, up = 2) {
-    const kind = col === 16765498 ? "Coin_Pile" : [8022618, 10127994, 6969930, 9075306].includes(col) ? "Floor_BricksSeparate" : null;
+    const kind = col === 16765498 ? "OreRock" : [8022618, 10127994, 6969930, 9075306].includes(col) ? "Floor_BricksSeparate" : null;
     if (!kind) return;
     for (let i = 0; i < n; i++) {
       let p = this.parts.find((q) => q.life <= 0 && q.kind === kind);
       if (!p) {
         if (this.parts.length > 300) return;
-        p = { m: piece(kind, 1), life: 0, kind };
+        p = { m: kind === "OreRock" ? goldChunk(1) : piece(kind, 1), life: 0, kind };
         this.parts.push(p);
         this.scene.add(p.m);
       }
       p.m.visible = true;
       p.m.position.set(x, y, z);
-      p.m.scale.setScalar(kind === "Coin_Pile" ? size * 9 : size * 1.6);
+      p.m.scale.setScalar(kind === "OreRock" ? size * 2.2 : size * 1.6);
       p.m.rotation.set(Math.random() * 6, Math.random() * 6, 0);
       p.life = life * (0.6 + Math.random() * 0.6);
       p.max = p.life;
@@ -35838,7 +35847,8 @@ canvas.addEventListener("pointermove", (e) => {
       let da = ang - drag.ang;
       while (da > Math.PI) da -= Math.PI * 2;
       while (da < -Math.PI) da += Math.PI * 2;
-      G.view.camT.yaw -= da;
+      if (drag.rot) G.view.camT.yaw += da;
+      else if (Math.abs(drag.tw = (drag.tw || 0) + da) > 0.17) drag.rot = true;
     }
     drag.ang = ang;
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;

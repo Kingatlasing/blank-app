@@ -36096,7 +36096,8 @@ canvas.addEventListener("pointermove", (e) => {
     let da = ang - pinch.ang;
     while (da > Math.PI) da -= Math.PI * 2;
     while (da < -Math.PI) da += Math.PI * 2;
-    view.camT.yaw -= da;
+    if (pinch.rot) view.camT.yaw += da;
+    else if (Math.abs(pinch.tw = (pinch.tw || 0) + da) > 0.17) pinch.rot = true;
   }
   pinch.d = d;
   pinch.ang = ang;
