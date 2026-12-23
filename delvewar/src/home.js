@@ -3,6 +3,7 @@ import { World, rng } from './sim.js';
 import { KeeperAI, instantBuild } from './ai.js';
 import { TILE, CREATURES, DRAFTABLE, TRAPS, TRAP_ORDER, ROOMS } from './data.js';
 import { sfx } from './audio.js';
+import { Recorder, saveReplay, loadReplay, hasReplay, applyFrame } from './replay.js';
 
 const KEY = 'delvewar.v1';
 const LEAGUES = [[0, 'Dirt'], [200, 'Copper'], [500, 'Iron'], [900, 'Obsidian'], [1400, 'Brimstone'], [2000, 'Hellfire']];
@@ -101,7 +102,7 @@ export function enterHome(G, api) {
   W.spawnLevel = (k) => P.coll[k]?.lvl || 1;
   api.beginWorld(W);
   const away = offline(G, W);
-  if (away) setTimeout(() => modal(away.html, [['OK', null]].concat(away.revenge ? [['Revenge raid', () => raidPicker(G, api, away.revenge)]] : [])), 300);
+  if (away) setTimeout(() => awayReport(G, api, away), 300);
   else api.note('Welcome home. Dig into the dark to find gold, lost rooms, sleeping monsters and hero tombs.');
   saveHome(G);
 }
@@ -123,22 +124,40 @@ function offline(G, W) {
   // gem seams and portal tribute keep working while you are away
   const gems = W.tiles.filter(t => t.t === TILE.GEM && t.seen[0]).length; const income = Math.round(hrs * (300 + gems * 400));
   const got = W.addGold(0, income); if (got) lines.push(`While you were away your imps gathered ${got} gold.`);
-  let revenge = null; const n = Date.now() < P.shieldUntil ? 0 : Math.min(3, Math.floor(hrs / 1.2 + Math.random()));
-  const def = defensePower(W);
-  for (let i = 0; i < n; i++) {
-    const name = NAMES[Math.floor(Math.random() * NAMES.length)]; const atk = 6 + P.trophies / 60 + Math.random() * 14;
-    const ratio = def / atk; const stars = ratio > 1.4 ? 0 : ratio > 0.9 ? (Math.random() < 0.5 ? 0 : 1) : ratio > 0.5 ? 1 + (Math.random() < 0.4 ? 1 : 0) : 2 + (Math.random() < 0.3 ? 1 : 0);
-    const gold = stars ? Math.min(W.goldOf(0), Math.round((W.goldOf(0) * 0.12 + 150) * stars)) : 0;
-    if (gold) W.spend(0, gold);
-    const trophyD = stars ? -8 * stars : 10; P.trophies = Math.max(0, P.trophies + trophyD);
-    if (stars) { P.defense.lost++; P.shieldUntil = Date.now() + 4 * 36e5; revenge = { name, trophies: Math.max(0, P.trophies + Math.round((Math.random() - 0.4) * 80)), seed: (Math.random() * 1e9) | 0 }; P.revenge.unshift(revenge); P.revenge = P.revenge.slice(0, 5); }
-    else { P.defense.stopped++; P.defense.killed += 3 + Math.floor(Math.random() * 4); }
-    P.log.unshift({ t: Date.now(), who: name, stars, gold, won: !stars }); P.log = P.log.slice(0, 20);
-    lines.push(stars ? `${name} raided you: ${'★'.repeat(stars)}, took ${gold} gold (${trophyD} trophies). Shield on for 4 hours.` : `${name} raided you and your traps won (+10 trophies).`);
-    if (stars) break;
-  }
-  if (!lines.length) return null;
-  return { html: `<h3 style="margin-top:0">While you were away</h3>${lines.map(l => `<p>${l}</p>`).join('')}`, revenge };
+  const n = Date.now() < P.shieldUntil ? 0 : Math.min(2, Math.floor(hrs / 1.2 + Math.random()));
+  const raids = []; for (let i = 0; i < n; i++) raids.push({ name: NAMES[Math.floor(Math.random() * NAMES.length)], size: Math.min(9, 3 + Math.floor(P.trophies / 250) + Math.floor(Math.random() * 2)), lvl: 1 + Math.floor(P.trophies / 450), seed: (Math.random() * 1e9) | 0 });
+  if (!lines.length && !raids.length) return null;
+  return { lines, raids };
+}
+// a raid that happened while you were away is really played out on a copy of your dungeon, a slice at a time so the game stays smooth; you can watch it afterwards
+function playAwayRaid(G, raid, done) {
+  const P = G.prof; let RW; try { RW = deserialize(P, serialize(G.W)); } catch (e) { console.warn(e); return done(null); }
+  RW.teams[0].draft = []; RW.teams[1].draft = []; RW.phase = 'free'; RW.phases = null; RW.teams[0].noSpawn = true; RW.rand = rng(raid.seed); RW.computeVis();
+  const pool = DRAFTABLE.filter(k => !CREATURES[k].rare); const R = rng(raid.seed + 1);
+  for (let i = 0; i < raid.size; i++) { const u = RW.spawnCreature(1, pool[Math.floor(R() * pool.length)], 60.5 - R(), 22.5 + (R() - 0.5), raid.lvl); u.mode = 'raid'; u.digger = true; }
+  const rec = new Recorder(serialize(RW), { who: raid.name }); const s0 = RW.teams[1].stats.stolen; const dt = 1 / 15; let t = 0;
+  const slice = () => { for (let k = 0; k < 120 && t < 150; k++) { RW.step(dt); rec.sample(RW, dt); RW.events.length = 0; t += dt; if (!RW.units.some(u => u.team === 1 && !u.dead && u.kind !== 'imp')) { t = 999; break; } }
+    if (t < 150) return setTimeout(slice, 0);
+    const stolen = Math.round(RW.teams[1].stats.stolen - s0), won = stolen <= 0 && !RW.teams[0].heartDead; const stars = won ? 0 : Math.max(1, RW.stars(1)); const killed = RW.units.filter(u => u.team === 1 && u.dead).length;
+    done({ won, stolen, stars, killed, replay: saveReplay(rec.finish({ won, stolen })) }); };
+  slice();
+}
+function awayReport(G, api, away) {
+  const P = G.prof, W = G.W, lines = away.lines.slice(); let revenge = null; const raids = away.raids.slice();
+  const next = () => {
+    const raid = raids.shift(); if (!raid) { saveHome(G); modal(`<h3 style="margin-top:0">While you were away</h3>${lines.map(l => `<p>${l}</p>`).join('')}${P.log[0]?.replay && !P.log[0].won ? '<p>Open 📜 to watch the raid.</p>' : ''}`, [['OK', null]].concat(revenge ? [['Revenge raid', () => raidPicker(G, api, revenge)]] : [])); return; }
+    api.note(`Checking what ${raid.name} did while you were away…`);
+    playAwayRaid(G, raid, (r) => {
+      if (!r) { next(); return; }
+      if (r.stolen) W.spend(0, Math.min(W.goldOf(0), r.stolen)); const trophyD = r.won ? 10 : -8 * r.stars; P.trophies = Math.max(0, P.trophies + trophyD);
+      if (!r.won) { P.defense.lost++; P.shieldUntil = Date.now() + 4 * 36e5; revenge = { name: raid.name, trophies: Math.max(0, P.trophies + Math.round((Math.random() - 0.4) * 80)), seed: (Math.random() * 1e9) | 0 }; P.revenge.unshift(revenge); P.revenge = P.revenge.slice(0, 5); }
+      else { P.defense.stopped++; P.defense.killed += r.killed; }
+      P.log.unshift({ t: Date.now(), who: raid.name, stars: r.stars, gold: r.stolen, won: r.won, replay: r.replay }); P.log = P.log.slice(0, 20);
+      lines.push(r.won ? `${raid.name} raided you and your dungeon held (+10 trophies, ${r.killed} raiders down).` : `${raid.name} raided you: ${'★'.repeat(r.stars)}, took ${r.stolen} gold (${trophyD} trophies). Shield on for 4 hours.`);
+      if (!r.won) raids.length = 0; next();
+    });
+  };
+  next();
 }
 
 // ---------- discoveries ----------
@@ -164,28 +183,31 @@ function feature(G, api, x, z, team, how) {
 // ---------- live raids and hero invasions at home ----------
 export function tick(G, api, dt) {
   if (G.mode === 'home') {
-    const H = G.home, W = G.W, P = G.prof;
+    const H = G.home, W = G.W, P = G.prof; nightTick(G, api, dt);
     H.saveT -= dt; if (H.saveT <= 0) { H.saveT = 15; saveHome(G); window.__delveG = G; }
     // keep new arrivals at collection level
     for (const u of W.units) if (u.team === 0 && u.kind !== 'imp' && !u.lvlSet) { u.lvlSet = true; const L = W.spawnLevel?.(u.kind) || 1; if (u.lvl < L) W.setLevel(u, L); }
     if (H.incoming) {
+      if (G.rec) G.rec.sample(W, dt);
       H.incoming.t -= dt; const left = W.units.filter(u => u.team === 1 && !u.dead && u.kind !== 'imp' && !u.prisoner);
       if (!left.length || H.incoming.t <= 0) {
         const won = !left.length; const inc = H.incoming; H.incoming = null; const stolen = Math.round(W.teams[1].stats.stolen - inc.stolen0);
         if (won) { const g = 300 + inc.size * 80; W.addGold(0, g); P.defense.stopped++; P.defense.killed += inc.size; P.trophies += inc.hero ? 0 : 12; if (inc.hero) P.gems += 20; api.note(inc.hero ? `You beat the heroes! +20 gems, +${g} gold.` : `You stopped ${inc.name}'s raid! +12 trophies, +${g} gold.`); sfx('win'); if (inc.hero) api.note('🗝 ' + unlockSomething(P)); }
         else { for (const u of left) { u.dead = true; u.removed = true; } P.trophies = Math.max(0, P.trophies - 8); api.note(`${inc.name} got away with ${stolen} gold.`); P.revenge.unshift({ name: inc.name, trophies: P.trophies + 20, seed: (Math.random() * 1e9) | 0 }); P.revenge = P.revenge.slice(0, 5); }
-        P.log.unshift({ t: Date.now(), who: inc.name, stars: won ? 0 : 1, gold: won ? 0 : stolen, won, live: true }); P.log = P.log.slice(0, 20); saveHome(G);
+        const rid = G.rec ? saveReplay(G.rec.finish({ won, stolen })) : null; G.rec = null;
+        if (inc.night) nightOver(G, api, won); P.log.unshift({ t: Date.now(), who: inc.name, stars: won ? 0 : 1, gold: won ? 0 : stolen, won, live: true, replay: rid }); P.log = P.log.slice(0, 20); saveHome(G);
       }
       return;
     }
     if (Date.now() < P.shieldUntil) return;
+    if (H.paused) return;
     H.raidT -= dt;
     if (H.raidT <= 0) {
       H.raidT = 240 + Math.random() * 180; const hero = H.heroNext; H.heroNext = !H.heroNext;
       const size = Math.min(9, 3 + Math.floor(P.trophies / 250) + Math.floor(Math.random() * 2)); const pool = hero ? ['shardknight', 'bonelash', 'hexcaster', 'mirewitch', 'wailwraith'] : DRAFTABLE.filter(k => !CREATURES[k].rare);
       const name = hero ? 'A hero party' : NAMES[Math.floor(Math.random() * NAMES.length)];
       for (let i = 0; i < size; i++) { const u = W.spawnCreature(1, pool[Math.floor(Math.random() * pool.length)], 60.5 - Math.random(), 22.5 + (Math.random() - 0.5), 1 + Math.floor(P.trophies / 450)); u.mode = 'raid'; u.digger = true; }
-      H.incoming = { name, size, t: 150, hero, stolen0: W.teams[1].stats.stolen };
+      H.incoming = { name, size, t: 150, hero, stolen0: W.teams[1].stats.stolen }; G.rec = new Recorder(serialize(W), { who: name });
       api.note(`⚠ ${name} is raiding your dungeon live! Grab, drop, slap and possess to defend.`); sfx('horn');
       const g = W.teams[1].portal; api.G.view.camT.x = Math.max(g.x - 14, 12); api.G.view.camT.z = g.z;
     }
@@ -205,8 +227,8 @@ export function hud(G, api) {
     el.innerHTML = `My Dungeon<small>${lg.name} · ${P.trophies}🏆 · ${P.gems}💎${sh}</small>`;
     const inc = G.home.incoming;
     document.getElementById('score').innerHTML = inc ? `<div class="sr" style="color:var(--red)">⚠ ${inc.name}</div><div class="sr"><span>Raiders left</span><span>${W.units.filter(u => u.team === 1 && !u.dead && u.kind !== 'imp').length}</span></div><div class="sr"><span>Time</span><span>${Math.ceil(inc.t)}s</span></div>`
-      : `<div class="row" style="gap:4px;justify-content:flex-end"><button class="btn small" id="hRaid">⚔ Raid</button><button class="btn small" id="hLog">📜</button><button class="btn small" id="hChest">🎁</button><button class="btn small" id="hGuild">🏰</button></div><div class="sr" style="margin-top:4px"><span>Defenses held</span><span>${P.defense.stopped} · ☠${P.defense.killed}</span></div>`;
-    if (!inc) { document.getElementById('hRaid').onclick = () => raidPicker(G, api); document.getElementById('hLog').onclick = () => showLog(G); document.getElementById('hChest').onclick = () => chest(G); document.getElementById('hGuild').onclick = () => guild(G); }
+      : `<div class="row" style="gap:4px;justify-content:flex-end"><button class="btn small" id="hRaid">⚔ Raid</button><button class="btn small" id="hNight">🌙 ${P.night || 1}</button><button class="btn small" id="hLog">📜</button><button class="btn small" id="hChest">🎁</button><button class="btn small" id="hGuild">🏰</button></div><div class="sr" style="margin-top:4px"><span>Defenses held</span><span>${P.defense.stopped} · ☠${P.defense.killed}</span></div>`;
+    if (!inc) { document.getElementById('hRaid').onclick = () => raidPicker(G, api); document.getElementById('hLog').onclick = () => showLog(G); document.getElementById('hNight').onclick = () => nightPicker(G, api); document.getElementById('hChest').onclick = () => chest(G); document.getElementById('hGuild').onclick = () => guild(G); }
   } else if (G.mode === 'raid') {
     el.innerHTML = `Raid: ${G.raid.opp.name} ${Math.floor(W.phaseLeft / 60)}:${String(Math.ceil(W.phaseLeft) % 60).padStart(2, '0')}<small>Drop your army on your camp, then send them in</small>`;
     const st = W.stars(0);
@@ -223,8 +245,9 @@ function modal(html, buttons) {
 }
 function showLog(G) {
   const P = G.prof;
-  modal(`<h3 style="margin-top:0">Defense log</h3><p>Raids stopped: ${P.defense.stopped} · Raiders killed: ${P.defense.killed} · Raids lost: ${P.defense.lost}</p>${P.log.length ? P.log.map(l => `<div class="opp"><div>${l.who}${l.live ? ' (live)' : ''}<small>${new Date(l.t).toLocaleString()}</small></div><div>${l.won ? '🛡 held' : '★'.repeat(l.stars) + ' · -' + l.gold + '💰'}</div></div>`).join('') : '<p>No raids yet.</p>'}
+  modal(`<h3 style="margin-top:0">Defense log</h3><p>Raids stopped: ${P.defense.stopped} · Raiders killed: ${P.defense.killed} · Raids lost: ${P.defense.lost}</p>${P.log.length ? P.log.map(l => `<div class="opp"><div>${l.who}${l.live ? ' (live)' : ''}<small>${new Date(l.t).toLocaleString()}</small></div><div>${l.won ? '🛡 held' : '★'.repeat(l.stars) + ' · -' + l.gold + '💰'}${hasReplay(l.replay) ? ` <button class="btn small" data-rp="${l.replay}">▶ Watch</button>` : ''}</div></div>`).join('') : '<p>No raids yet.</p>'}
     ${P.revenge.length ? '<h3>Revenge</h3>' + P.revenge.map((r, i) => `<div class="opp"><div>${r.name}<small>${r.trophies} trophies</small></div><button class="btn small gold" data-rv="${i}">Revenge</button></div>`).join('') : ''}`, [['Close', null]]);
+  document.querySelectorAll('[data-rp]').forEach(b => b.onclick = () => { document.getElementById('modal').classList.add('hidden'); startReplay(G, G.apiRef, b.dataset.rp); });
   document.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => { const r = P.revenge.splice(+b.dataset.rv, 1)[0]; document.getElementById('modal').classList.add('hidden'); startRaid(G, G.apiRef, { ...r, revenge: true }); });
 }
 function chest(G) {
@@ -307,4 +330,55 @@ function endRaid(G, api, r, retreat) {
   sfx(stars ? 'win' : 'lose');
 }
 
-export const _test = { newHomeWorld, serialize, deserialize, defensePower };
+export const _test = { newHomeWorld, serialize, deserialize, defensePower, playAwayRaid: (...a) => playAwayRaid(...a) };
+
+// ---------- hero nights: a solo defense mode, a little harder each night you survive ----------
+const NIGHT_HEROES = ['shardknight', 'hexcaster', 'skulker', 'bonelash', 'mirewitch', 'wailwraith', 'stonehide'];
+function nightPicker(G, api) {
+  const P = G.prof; const n = P.night || 1; if (G.home.incoming) return;
+  modal(`<h3 style="margin-top:0">🌙 Night ${n}: hero invasion</h3><p>Three waves of knights, wizards and thieves come through the hero gate, each night stronger than the last. Keep them from your gold and your Heart.</p><p>Win: +${300 + n * 150} gold and +${10 + n * 5} 💎. Each night you survive, the next one is harder.</p>`, [['Not now', null], ['Start the night', () => startNight(G, api)]]);
+}
+function nightWave(G, api, k) {
+  const W = G.W, P = G.prof, n = P.night || 1; const size = Math.min(12, 1 + n + k); const lvl = Math.min(5, 1 + Math.floor((n - 1) / 2) + (k === 2 && n >= 3 ? 1 : 0));
+  const pool = NIGHT_HEROES.slice(0, Math.min(NIGHT_HEROES.length, 2 + n));
+  for (let i = 0; i < size; i++) { const u = W.spawnCreature(1, pool[(i + k) % pool.length], 60.5 - Math.random(), 22.5 + (Math.random() - 0.5), lvl); u.mode = 'raid'; u.digger = true; }
+  G.home.incoming.size += size; api.note(`🌙 Wave ${k + 1} of 3: ${size} heroes at the gate.`); sfx('horn');
+}
+function startNight(G, api) {
+  const W = G.W, H = G.home, n = G.prof.night || 1; if (H.incoming) return;
+  H.incoming = { name: `Night ${n} heroes`, size: 0, t: 210, hero: true, night: { n, wave: 0, next: 0 }, stolen0: W.teams[1].stats.stolen }; G.rec = new Recorder(serialize(W), { who: `Night ${n} heroes` });
+  nightWave(G, api, 0); H.incoming.night.wave = 1; H.incoming.night.next = 45;
+  const g = W.teams[1].portal; G.view.camT.x = Math.max(g.x - 14, 12); G.view.camT.z = g.z;
+}
+export function nightTick(G, api, dt) { const inc = G.home?.incoming; if (!inc || !inc.night || inc.night.wave >= 3) return; inc.night.next -= dt; if (inc.night.next <= 0) { nightWave(G, api, inc.night.wave); inc.night.wave++; inc.night.next = 45; inc.t = Math.max(inc.t, 90); } }
+function nightOver(G, api, won) {
+  const P = G.prof, n = P.night || 1;
+  if (won) { const g = 300 + n * 150, gems = 10 + n * 5; G.W.addGold(0, g); P.gems += gems; P.night = n + 1; api.note(`🌙 You survived night ${n}! +${g} gold, +${gems} 💎. Night ${n + 1} will be harder.`); sfx('win'); }
+  else { const T = G.W.teams[0]; if (T.heartDead) { T.heartDead = false; T.heartHp = T.heartMax; } api.note(`🌙 The heroes broke through on night ${n}. Rebuild and try again.`); }
+}
+
+// ---------- replays ----------
+export function startReplay(G, api, id) {
+  const rep = loadReplay(id); if (!rep) { api.note('That replay is no longer saved.'); return; }
+  saveHome(G); let W; try { W = deserialize(G.prof, rep.snap); } catch (e) { console.warn(e); api.note('That replay could not be opened.'); return; }
+  W.units = []; W.phase = 'free'; W.phases = null; W.teams[1].noSpawn = true; W.teams[0].noSpawn = true;
+  G.mode = 'replay'; G.team = 0; G.ais = []; G.rp = { rep, t: 0, speed: 1, units: new Map(), ev: 0 };
+  api.beginWorld(W); const g = W.teams[1].portal; G.view.camT.x = Math.max(g.x - 14, 12); G.view.camT.z = g.z;
+  api.note(`Watching ${rep.meta.who}'s raid on your dungeon. Use 1×, 2× or 4× to change speed.`);
+}
+export function replayTick(G, api, dt) {
+  const R = G.rp, W = G.W; if (!R) return; R.t = Math.min(R.rep.len, R.t + dt * R.speed);
+  applyFrame(W, R.rep, R.t, R.units);
+  while (R.ev < R.rep.ev.length && R.rep.ev[R.ev][0] <= R.t) { const e = R.rep.ev[R.ev++][1]; if (e.team === undefined || e.type !== 'note') { G.view.onEvent(e); if (e.type === 'trap') sfx(e.trap === 'boulder' || e.trap === 'collapse' ? 'boom' : 'trap'); if (e.type === 'death') sfx('die'); } }
+  if (R.t >= R.rep.len && !R.done) { R.done = true; api.note(R.rep.result.won ? 'Replay over: your dungeon held.' : `Replay over: they got away with ${R.rep.result.stolen} gold.`); }
+}
+export function replayHud(G, api) {
+  const R = G.rp; const el = document.getElementById('phase'); document.getElementById('ready').classList.add('hidden');
+  el.innerHTML = `Replay: ${R.rep.meta.who}<small>${Math.floor(R.t / 60)}:${String(Math.floor(R.t) % 60).padStart(2, '0')} / ${Math.floor(R.rep.len / 60)}:${String(Math.floor(R.rep.len) % 60).padStart(2, '0')}</small>`;
+  const sc = document.getElementById('score'); if (sc.dataset.rp !== String(R.speed) + R.done) { sc.dataset.rp = String(R.speed) + R.done;
+    sc.innerHTML = `<div class="row" style="gap:4px;justify-content:flex-end">${[1, 2, 4].map(s => `<button class="btn small ${R.speed === s ? 'gold' : ''}" data-sp="${s}">${s}×</button>`).join('')}<button class="btn small" id="rpExit">← Home</button></div>${R.rep.result.won ? '' : `<div class="row" style="justify-content:flex-end;margin-top:4px"><button class="btn small gold" id="rpRev">⚔ Revenge</button></div>`}`;
+    sc.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { R.speed = +b.dataset.sp; });
+    document.getElementById('rpExit').onclick = () => { G.rp = null; enterHome(G, api); };
+    const rv = document.getElementById('rpRev'); if (rv) rv.onclick = () => { G.rp = null; enterHome(G, api); setTimeout(() => raidPicker(G, api, { name: R.rep.meta.who, trophies: G.prof.trophies + 20, seed: (Math.random() * 1e9) | 0 }), 200); }; }
+}
+

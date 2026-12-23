@@ -154,7 +154,7 @@ if (/[?&]debug/.test(location.search)) window.__dw = { G, TILE };
 // ---------- toolbar ----------
 const TOOLS = [['hand', '✋', 'Hand'], ['dig', 'img:m_dig', 'Dig'], ['rooms', 'img:m_rooms', 'Rooms'], ['traps', 'img:t_spike', 'Traps'], ['spells', 'img:s_possess', 'Spells'], ['army', 'img:c_ogrok', 'Army']];
 function buildBar() {
-  const tools = G.mode === 'raid' ? TOOLS.filter(t => ['hand', 'spells', 'army'].includes(t[0])) : TOOLS;
+  const tools = G.mode === 'replay' ? TOOLS.filter(t => t[0] === 'hand') : G.mode === 'raid' ? TOOLS.filter(t => ['hand', 'spells', 'army'].includes(t[0])) : TOOLS;
   $('bar').innerHTML = tools.map(([k, i, n]) => `<button class="tool ${G.tool === k ? 'on' : ''}" data-t="${k}">${i.startsWith('img:') ? `<img src="assets/icons/${i.slice(4)}.png" alt="">` : `<span>${i}</span>`}${n}</button>`).join('') + (G.mode !== 'match' ? `<button class="tool" data-t="leave"><span>⏏</span>${G.mode === 'raid' ? 'Retreat' : 'Menu'}</button>` : `<button class="tool" data-t="menu"><span>☰</span>Menu</button>`);
   $('bar').onclick = (e) => { const b = e.target.closest('.tool'); if (!b) return; setTool(b.dataset.t); };
 }
@@ -315,6 +315,7 @@ function applyRect(a, b) {
 }
 function unitAt(p, pred) { return G.W.nearestUnit(p.x, p.z, u => pred(u) && G.W.canSee(G.team, u), 0.75); }
 function tapAt(p, e) {
+  if (G.mode === 'replay') return;
   const W = G.W, tm = G.team; const t = W.tile(p.tx, p.tz);
   if (G.tool === 'hand') {
     const now = performance.now();
@@ -384,7 +385,7 @@ function updateHud(dt) {
     $('ready').classList.toggle('hidden', !(W.phase === 'build' || W.phase === 'rebuild') || !!(G.les && !LESSONS[G.les.i].match));
     const st = (a) => '★'.repeat(W.stars(a)) + '☆'.repeat(3 - W.stars(a)); const op = 1 - tm;
     $('score').innerHTML = `<div class="sr"><span style="color:var(--blue)">You</span><span class="stars">${st(tm)}</span></div><div class="sr"><span>${Math.round(W.destruction(op) * 100)}% wrecked</span><span>💰${Math.round(T.stats.stolen)} ☠${T.stats.kills}</span></div><div class="sr" style="margin-top:3px"><span style="color:var(--red)">Rival</span><span class="stars">${st(op)}</span></div><div class="sr"><span>${Math.round(W.destruction(tm) * 100)}% wrecked</span><span>💰${Math.round(W.teams[op].stats.stolen)} ☠${W.teams[op].stats.kills}</span></div>`;
-  } else Home.hud(G, api);
+  } else if (G.mode === 'replay') Home.replayHud(G, api); else Home.hud(G, api);
   if (!$('army').classList.contains('hidden')) renderArmy();
   renderHand(); drawMini();
   if (tipT > 0) { tipT -= 0.2; if (tipT <= 0) $('tip').classList.add('hidden'); }
@@ -469,6 +470,7 @@ function loop(now) {
     updatePossess();
     G.acc += dt; let n = 0;
     if (G.role === 'guest') { G.inT -= dt; if (G.inT <= 0) { G.inT = 0.05; const pu = possessed(); G.net.send({ t: 'in', ctrl: pu ? pu.ctrl || {} : null }); } smooth(W, dt); }
+    else if (G.mode === 'replay') { Home.replayTick(G, api, dt); G.acc = 0; }
     else { while (G.acc >= STEP && n < 5) { for (const a of G.ais) a.update(STEP); if (G.mode !== 'match') Home.tick(G, api, STEP); if (G.net) { const pu = W.unitById(W.teams[1].possess); if (pu) pu.ctrl = { ...G.remoteCtrl }; } W.step(STEP); G.acc -= STEP; n++; }
       if (G.net) { G.outEv.push(...W.events); G.snapT -= dt; if (G.snapT <= 0 || W.phase === 'over') { G.snapT = 1 / 12; G.net.send(G.sender.snap(W, G.outEv)); G.outEv = []; } } }
     if (G.W) { handleEvents(); lessonTick(); updateHud(dt); }

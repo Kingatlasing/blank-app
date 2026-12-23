@@ -30325,8 +30325,117 @@ function say(text, who = "narrator", force = false) {
   speechSynthesis.speak(u);
 }
 
+// src/replay.js
+var KEY = "delvewar.replays";
+var KEEP = ["trap", "death", "stolen", "zap", "freeze", "spell", "heartDead", "wreck", "possess"];
+var STEP = 0.4;
+var Recorder = class {
+  constructor(snap, meta) {
+    this.snap = snap;
+    this.meta = meta;
+    this.frames = [];
+    this.ev = [];
+    this.t = 0;
+    this.acc = STEP;
+    this.ids = /* @__PURE__ */ new Map();
+    this.kinds = [];
+    this.seen = /* @__PURE__ */ new WeakSet();
+  }
+  sample(W, dt) {
+    this.t += dt;
+    this.acc += dt;
+    for (const e of W.events) if (!this.seen.has(e) && KEEP.includes(e.type)) {
+      this.seen.add(e);
+      this.ev.push([+this.t.toFixed(1), e]);
+    }
+    if (this.acc < STEP) return;
+    this.acc = 0;
+    const fr = [];
+    for (const u of W.units) {
+      if (u.removed || u.held || u.prisoner || u.kind === "imp" && u.team === 0 && u.dead) continue;
+      let k = this.ids.get(u.id);
+      if (k === void 0) {
+        k = this.kinds.length;
+        this.ids.set(u.id, k);
+        this.kinds.push([u.team, u.kind]);
+      }
+      fr.push([k, Math.round(u.x * 20), Math.round(u.z * 20), Math.round(Math.atan2(u.fz || 0, u.fx || 1) * 50), Math.round(100 * Math.max(0, u.hp) / (u.maxhp || 1)), u.atkAnim > 0 ? 1 : 0, u.dead ? 1 : 0]);
+    }
+    this.frames.push(fr);
+  }
+  finish(result) {
+    return { snap: this.snap, meta: this.meta, kinds: this.kinds, frames: this.frames, ev: this.ev.map(([t, e]) => [t, { ...e }]), result, len: +this.t.toFixed(1), step: STEP };
+  }
+};
+function saveReplay(rep) {
+  let list = [];
+  try {
+    list = JSON.parse(localStorage.getItem(KEY)) || [];
+  } catch {
+    list = [];
+  }
+  rep.id = Date.now() + "" + Math.floor(Math.random() * 1e3);
+  list.unshift(rep);
+  list = list.slice(0, 2);
+  for (; ; ) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(list));
+      break;
+    } catch {
+      if (list.length <= 1) {
+        try {
+          localStorage.removeItem(KEY);
+        } catch {
+        }
+        return null;
+      }
+      list.pop();
+    }
+  }
+  return rep.id;
+}
+function loadReplay(id) {
+  try {
+    return (JSON.parse(localStorage.getItem(KEY)) || []).find((r) => r.id === id) || null;
+  } catch {
+    return null;
+  }
+}
+var hasReplay = (id) => !!id && !!loadReplay(id);
+function applyFrame(W, rep, t, units) {
+  const i = Math.min(rep.frames.length - 1, Math.floor(t / rep.step)), f = Math.min(1, t / rep.step - i);
+  const A = rep.frames[i] || [], B = rep.frames[i + 1] || A;
+  const bm = new Map(B.map((r) => [r[0], r]));
+  const live = /* @__PURE__ */ new Set();
+  for (const a of A) {
+    const [k, x0, z0, ang, hp, atk, dead] = a;
+    const b = bm.get(k) || a;
+    const [team, kind] = rep.kinds[k];
+    let u = units.get(k);
+    if (!u) {
+      u = { id: 9e5 + k, team, kind, x: x0 / 20, z: z0 / 20, fx: 1, fz: 0, hp: 100, maxhp: 100, lvl: 1, happy: 80, job: null, mode: team === 1 ? "raid" : "guard", slow: 0, stun: 0, replay: true };
+      units.set(k, u);
+      W.units.push(u);
+    }
+    u.x = (x0 + (b[1] - x0) * f) / 20;
+    u.z = (z0 + (b[2] - z0) * f) / 20;
+    u.fx = Math.cos(ang / 50);
+    u.fz = Math.sin(ang / 50);
+    u.hp = hp;
+    u.atkAnim = atk ? 0.3 : 0;
+    u.dead = !!dead;
+    live.add(k);
+  }
+  for (const [k, u] of units) if (!live.has(k)) {
+    u.removed = true;
+    u.dead = true;
+    units.delete(k);
+    W.units = W.units.filter((v) => v !== u);
+  }
+}
+
 // src/home.js
-var KEY = "delvewar.v1";
+var KEY2 = "delvewar.v1";
 var LEAGUES = [[0, "Dirt"], [200, "Copper"], [500, "Iron"], [900, "Obsidian"], [1400, "Brimstone"], [2e3, "Hellfire"]];
 var NAMES = ["Grimtusk", "Mortessa", "Vexmoor", "Old Bilge", "Sablethorn", "Duke Murk", "Ashgrin", "Nettlebone", "Gorvane", "Lady Cinder", "Skarn", "Moldwick", "Rotmaw", "Hexley", "Brannoch", "Quillgut"];
 var GUILDS = ["The Low Halls", "Rust Crown", "Ninth Pit", "Gloam Syndicate", "Ember Court"];
@@ -30346,7 +30455,7 @@ function league(t) {
 function loadProfile() {
   let P = null;
   try {
-    P = JSON.parse(localStorage.getItem(KEY));
+    P = JSON.parse(localStorage.getItem(KEY2));
   } catch (e) {
     P = null;
   }
@@ -30389,7 +30498,7 @@ function loadProfile() {
 }
 function saveProfile(P) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(P));
+    localStorage.setItem(KEY2, JSON.stringify(P));
   } catch (e) {
   }
 }
@@ -30598,7 +30707,7 @@ function enterHome(G2, api2) {
   W.spawnLevel = (k) => P.coll[k]?.lvl || 1;
   api2.beginWorld(W);
   const away = offline(G2, W);
-  if (away) setTimeout(() => modal(away.html, [["OK", null]].concat(away.revenge ? [["Revenge raid", () => raidPicker(G2, api2, away.revenge)]] : [])), 300);
+  if (away) setTimeout(() => awayReport(G2, api2, away), 300);
   else api2.note("Welcome home. Dig into the dark to find gold, lost rooms, sleeping monsters and hero tombs.");
   saveHome(G2);
 }
@@ -30623,12 +30732,6 @@ if (typeof window !== "undefined") window.addEventListener("beforeunload", () =>
   } catch (e) {
   }
 });
-function defensePower(W) {
-  let p = 0;
-  for (const t of W.tiles) if (t.trap && t.trap.team === 0 && t.trap.built) p += TRAPS[t.trap.type].cost / 40;
-  for (const u of W.creatures(0)) p += u.maxhp * CREATURES[u.kind].atk / 2500 * (1 + (u.lvl - 1) * 0.2);
-  return p;
-}
 function offline(G2, W) {
   const P = G2.prof;
   const away = Date.now() - (P.lastSeen || Date.now());
@@ -30639,35 +30742,96 @@ function offline(G2, W) {
   const income = Math.round(hrs * (300 + gems * 400));
   const got = W.addGold(0, income);
   if (got) lines.push(`While you were away your imps gathered ${got} gold.`);
-  let revenge = null;
-  const n = Date.now() < P.shieldUntil ? 0 : Math.min(3, Math.floor(hrs / 1.2 + Math.random()));
-  const def = defensePower(W);
-  for (let i = 0; i < n; i++) {
-    const name = NAMES[Math.floor(Math.random() * NAMES.length)];
-    const atk = 6 + P.trophies / 60 + Math.random() * 14;
-    const ratio = def / atk;
-    const stars = ratio > 1.4 ? 0 : ratio > 0.9 ? Math.random() < 0.5 ? 0 : 1 : ratio > 0.5 ? 1 + (Math.random() < 0.4 ? 1 : 0) : 2 + (Math.random() < 0.3 ? 1 : 0);
-    const gold = stars ? Math.min(W.goldOf(0), Math.round((W.goldOf(0) * 0.12 + 150) * stars)) : 0;
-    if (gold) W.spend(0, gold);
-    const trophyD = stars ? -8 * stars : 10;
-    P.trophies = Math.max(0, P.trophies + trophyD);
-    if (stars) {
-      P.defense.lost++;
-      P.shieldUntil = Date.now() + 4 * 36e5;
-      revenge = { name, trophies: Math.max(0, P.trophies + Math.round((Math.random() - 0.4) * 80)), seed: Math.random() * 1e9 | 0 };
-      P.revenge.unshift(revenge);
-      P.revenge = P.revenge.slice(0, 5);
-    } else {
-      P.defense.stopped++;
-      P.defense.killed += 3 + Math.floor(Math.random() * 4);
-    }
-    P.log.unshift({ t: Date.now(), who: name, stars, gold, won: !stars });
-    P.log = P.log.slice(0, 20);
-    lines.push(stars ? `${name} raided you: ${"\u2605".repeat(stars)}, took ${gold} gold (${trophyD} trophies). Shield on for 4 hours.` : `${name} raided you and your traps won (+10 trophies).`);
-    if (stars) break;
+  const n = Date.now() < P.shieldUntil ? 0 : Math.min(2, Math.floor(hrs / 1.2 + Math.random()));
+  const raids = [];
+  for (let i = 0; i < n; i++) raids.push({ name: NAMES[Math.floor(Math.random() * NAMES.length)], size: Math.min(9, 3 + Math.floor(P.trophies / 250) + Math.floor(Math.random() * 2)), lvl: 1 + Math.floor(P.trophies / 450), seed: Math.random() * 1e9 | 0 });
+  if (!lines.length && !raids.length) return null;
+  return { lines, raids };
+}
+function playAwayRaid(G2, raid2, done) {
+  const P = G2.prof;
+  let RW;
+  try {
+    RW = deserialize(P, serialize(G2.W));
+  } catch (e) {
+    console.warn(e);
+    return done(null);
   }
-  if (!lines.length) return null;
-  return { html: `<h3 style="margin-top:0">While you were away</h3>${lines.map((l) => `<p>${l}</p>`).join("")}`, revenge };
+  RW.teams[0].draft = [];
+  RW.teams[1].draft = [];
+  RW.phase = "free";
+  RW.phases = null;
+  RW.teams[0].noSpawn = true;
+  RW.rand = rng(raid2.seed);
+  RW.computeVis();
+  const pool = DRAFTABLE.filter((k) => !CREATURES[k].rare);
+  const R2 = rng(raid2.seed + 1);
+  for (let i = 0; i < raid2.size; i++) {
+    const u = RW.spawnCreature(1, pool[Math.floor(R2() * pool.length)], 60.5 - R2(), 22.5 + (R2() - 0.5), raid2.lvl);
+    u.mode = "raid";
+    u.digger = true;
+  }
+  const rec = new Recorder(serialize(RW), { who: raid2.name });
+  const s0 = RW.teams[1].stats.stolen;
+  const dt = 1 / 15;
+  let t = 0;
+  const slice = () => {
+    for (let k = 0; k < 120 && t < 150; k++) {
+      RW.step(dt);
+      rec.sample(RW, dt);
+      RW.events.length = 0;
+      t += dt;
+      if (!RW.units.some((u) => u.team === 1 && !u.dead && u.kind !== "imp")) {
+        t = 999;
+        break;
+      }
+    }
+    if (t < 150) return setTimeout(slice, 0);
+    const stolen = Math.round(RW.teams[1].stats.stolen - s0), won = stolen <= 0 && !RW.teams[0].heartDead;
+    const stars = won ? 0 : Math.max(1, RW.stars(1));
+    const killed = RW.units.filter((u) => u.team === 1 && u.dead).length;
+    done({ won, stolen, stars, killed, replay: saveReplay(rec.finish({ won, stolen })) });
+  };
+  slice();
+}
+function awayReport(G2, api2, away) {
+  const P = G2.prof, W = G2.W, lines = away.lines.slice();
+  let revenge = null;
+  const raids = away.raids.slice();
+  const next = () => {
+    const raid2 = raids.shift();
+    if (!raid2) {
+      saveHome(G2);
+      modal(`<h3 style="margin-top:0">While you were away</h3>${lines.map((l) => `<p>${l}</p>`).join("")}${P.log[0]?.replay && !P.log[0].won ? "<p>Open \u{1F4DC} to watch the raid.</p>" : ""}`, [["OK", null]].concat(revenge ? [["Revenge raid", () => raidPicker(G2, api2, revenge)]] : []));
+      return;
+    }
+    api2.note(`Checking what ${raid2.name} did while you were away\u2026`);
+    playAwayRaid(G2, raid2, (r) => {
+      if (!r) {
+        next();
+        return;
+      }
+      if (r.stolen) W.spend(0, Math.min(W.goldOf(0), r.stolen));
+      const trophyD = r.won ? 10 : -8 * r.stars;
+      P.trophies = Math.max(0, P.trophies + trophyD);
+      if (!r.won) {
+        P.defense.lost++;
+        P.shieldUntil = Date.now() + 4 * 36e5;
+        revenge = { name: raid2.name, trophies: Math.max(0, P.trophies + Math.round((Math.random() - 0.4) * 80)), seed: Math.random() * 1e9 | 0 };
+        P.revenge.unshift(revenge);
+        P.revenge = P.revenge.slice(0, 5);
+      } else {
+        P.defense.stopped++;
+        P.defense.killed += r.killed;
+      }
+      P.log.unshift({ t: Date.now(), who: raid2.name, stars: r.stars, gold: r.stolen, won: r.won, replay: r.replay });
+      P.log = P.log.slice(0, 20);
+      lines.push(r.won ? `${raid2.name} raided you and your dungeon held (+10 trophies, ${r.killed} raiders down).` : `${raid2.name} raided you: ${"\u2605".repeat(r.stars)}, took ${r.stolen} gold (${trophyD} trophies). Shield on for 4 hours.`);
+      if (!r.won) raids.length = 0;
+      next();
+    });
+  };
+  next();
 }
 function feature(G2, api2, x, z, team, how) {
   const W = G2.W, P = G2.prof;
@@ -30719,6 +30883,7 @@ function feature(G2, api2, x, z, team, how) {
 function tick(G2, api2, dt) {
   if (G2.mode === "home") {
     const H = G2.home, W = G2.W, P = G2.prof;
+    nightTick(G2, api2, dt);
     H.saveT -= dt;
     if (H.saveT <= 0) {
       H.saveT = 15;
@@ -30731,6 +30896,7 @@ function tick(G2, api2, dt) {
       if (u.lvl < L) W.setLevel(u, L);
     }
     if (H.incoming) {
+      if (G2.rec) G2.rec.sample(W, dt);
       H.incoming.t -= dt;
       const left = W.units.filter((u) => u.team === 1 && !u.dead && u.kind !== "imp" && !u.prisoner);
       if (!left.length || H.incoming.t <= 0) {
@@ -30758,13 +30924,17 @@ function tick(G2, api2, dt) {
           P.revenge.unshift({ name: inc.name, trophies: P.trophies + 20, seed: Math.random() * 1e9 | 0 });
           P.revenge = P.revenge.slice(0, 5);
         }
-        P.log.unshift({ t: Date.now(), who: inc.name, stars: won ? 0 : 1, gold: won ? 0 : stolen, won, live: true });
+        const rid = G2.rec ? saveReplay(G2.rec.finish({ won, stolen })) : null;
+        G2.rec = null;
+        if (inc.night) nightOver(G2, api2, won);
+        P.log.unshift({ t: Date.now(), who: inc.name, stars: won ? 0 : 1, gold: won ? 0 : stolen, won, live: true, replay: rid });
         P.log = P.log.slice(0, 20);
         saveHome(G2);
       }
       return;
     }
     if (Date.now() < P.shieldUntil) return;
+    if (H.paused) return;
     H.raidT -= dt;
     if (H.raidT <= 0) {
       H.raidT = 240 + Math.random() * 180;
@@ -30779,6 +30949,7 @@ function tick(G2, api2, dt) {
         u.digger = true;
       }
       H.incoming = { name, size, t: 150, hero, stolen0: W.teams[1].stats.stolen };
+      G2.rec = new Recorder(serialize(W), { who: name });
       api2.note(`\u26A0 ${name} is raiding your dungeon live! Grab, drop, slap and possess to defend.`);
       sfx("horn");
       const g = W.teams[1].portal;
@@ -30809,10 +30980,11 @@ function hud(G2, api2) {
     const sh = Date.now() < P.shieldUntil ? ` \xB7 \u{1F6E1} ${Math.ceil((P.shieldUntil - Date.now()) / 6e4)}m` : "";
     el.innerHTML = `My Dungeon<small>${lg.name} \xB7 ${P.trophies}\u{1F3C6} \xB7 ${P.gems}\u{1F48E}${sh}</small>`;
     const inc = G2.home.incoming;
-    document.getElementById("score").innerHTML = inc ? `<div class="sr" style="color:var(--red)">\u26A0 ${inc.name}</div><div class="sr"><span>Raiders left</span><span>${W.units.filter((u) => u.team === 1 && !u.dead && u.kind !== "imp").length}</span></div><div class="sr"><span>Time</span><span>${Math.ceil(inc.t)}s</span></div>` : `<div class="row" style="gap:4px;justify-content:flex-end"><button class="btn small" id="hRaid">\u2694 Raid</button><button class="btn small" id="hLog">\u{1F4DC}</button><button class="btn small" id="hChest">\u{1F381}</button><button class="btn small" id="hGuild">\u{1F3F0}</button></div><div class="sr" style="margin-top:4px"><span>Defenses held</span><span>${P.defense.stopped} \xB7 \u2620${P.defense.killed}</span></div>`;
+    document.getElementById("score").innerHTML = inc ? `<div class="sr" style="color:var(--red)">\u26A0 ${inc.name}</div><div class="sr"><span>Raiders left</span><span>${W.units.filter((u) => u.team === 1 && !u.dead && u.kind !== "imp").length}</span></div><div class="sr"><span>Time</span><span>${Math.ceil(inc.t)}s</span></div>` : `<div class="row" style="gap:4px;justify-content:flex-end"><button class="btn small" id="hRaid">\u2694 Raid</button><button class="btn small" id="hNight">\u{1F319} ${P.night || 1}</button><button class="btn small" id="hLog">\u{1F4DC}</button><button class="btn small" id="hChest">\u{1F381}</button><button class="btn small" id="hGuild">\u{1F3F0}</button></div><div class="sr" style="margin-top:4px"><span>Defenses held</span><span>${P.defense.stopped} \xB7 \u2620${P.defense.killed}</span></div>`;
     if (!inc) {
       document.getElementById("hRaid").onclick = () => raidPicker(G2, api2);
       document.getElementById("hLog").onclick = () => showLog(G2);
+      document.getElementById("hNight").onclick = () => nightPicker(G2, api2);
       document.getElementById("hChest").onclick = () => chest(G2);
       document.getElementById("hGuild").onclick = () => guild(G2);
     }
@@ -30840,8 +31012,12 @@ function modal(html, buttons) {
 }
 function showLog(G2) {
   const P = G2.prof;
-  modal(`<h3 style="margin-top:0">Defense log</h3><p>Raids stopped: ${P.defense.stopped} \xB7 Raiders killed: ${P.defense.killed} \xB7 Raids lost: ${P.defense.lost}</p>${P.log.length ? P.log.map((l) => `<div class="opp"><div>${l.who}${l.live ? " (live)" : ""}<small>${new Date(l.t).toLocaleString()}</small></div><div>${l.won ? "\u{1F6E1} held" : "\u2605".repeat(l.stars) + " \xB7 -" + l.gold + "\u{1F4B0}"}</div></div>`).join("") : "<p>No raids yet.</p>"}
+  modal(`<h3 style="margin-top:0">Defense log</h3><p>Raids stopped: ${P.defense.stopped} \xB7 Raiders killed: ${P.defense.killed} \xB7 Raids lost: ${P.defense.lost}</p>${P.log.length ? P.log.map((l) => `<div class="opp"><div>${l.who}${l.live ? " (live)" : ""}<small>${new Date(l.t).toLocaleString()}</small></div><div>${l.won ? "\u{1F6E1} held" : "\u2605".repeat(l.stars) + " \xB7 -" + l.gold + "\u{1F4B0}"}${hasReplay(l.replay) ? ` <button class="btn small" data-rp="${l.replay}">\u25B6 Watch</button>` : ""}</div></div>`).join("") : "<p>No raids yet.</p>"}
     ${P.revenge.length ? "<h3>Revenge</h3>" + P.revenge.map((r, i) => `<div class="opp"><div>${r.name}<small>${r.trophies} trophies</small></div><button class="btn small gold" data-rv="${i}">Revenge</button></div>`).join("") : ""}`, [["Close", null]]);
+  document.querySelectorAll("[data-rp]").forEach((b) => b.onclick = () => {
+    document.getElementById("modal").classList.add("hidden");
+    startReplay(G2, G2.apiRef, b.dataset.rp);
+  });
   document.querySelectorAll("[data-rv]").forEach((b) => b.onclick = () => {
     const r = P.revenge.splice(+b.dataset.rv, 1)[0];
     document.getElementById("modal").classList.add("hidden");
@@ -31022,6 +31198,140 @@ function endRaid(G2, api2, r, retreat) {
   el.innerHTML = `<div class="big" style="color:${stars ? "var(--gold)" : "var(--red)"}">${stars ? "Raid won" : retreat ? "Retreated" : "Raid failed"}</div><div class="stars3">${st}</div><div class="card" style="text-align:center">${Math.round(W.destruction(1) * 100)}% wrecked \xB7 ${stolen} gold stolen \xB7 ${kills} kills<br>${lines.join("<br>")}</div><div class="row"><button class="btn gold" id="rHome2">Back to my dungeon</button></div>`;
   document.getElementById("rHome2").onclick = () => enterHome(G2, api2);
   sfx(stars ? "win" : "lose");
+}
+var NIGHT_HEROES = ["shardknight", "hexcaster", "skulker", "bonelash", "mirewitch", "wailwraith", "stonehide"];
+function nightPicker(G2, api2) {
+  const P = G2.prof;
+  const n = P.night || 1;
+  if (G2.home.incoming) return;
+  modal(`<h3 style="margin-top:0">\u{1F319} Night ${n}: hero invasion</h3><p>Three waves of knights, wizards and thieves come through the hero gate, each night stronger than the last. Keep them from your gold and your Heart.</p><p>Win: +${300 + n * 150} gold and +${10 + n * 5} \u{1F48E}. Each night you survive, the next one is harder.</p>`, [["Not now", null], ["Start the night", () => startNight(G2, api2)]]);
+}
+function nightWave(G2, api2, k) {
+  const W = G2.W, P = G2.prof, n = P.night || 1;
+  const size = Math.min(12, 1 + n + k);
+  const lvl = Math.min(5, 1 + Math.floor((n - 1) / 2) + (k === 2 && n >= 3 ? 1 : 0));
+  const pool = NIGHT_HEROES.slice(0, Math.min(NIGHT_HEROES.length, 2 + n));
+  for (let i = 0; i < size; i++) {
+    const u = W.spawnCreature(1, pool[(i + k) % pool.length], 60.5 - Math.random(), 22.5 + (Math.random() - 0.5), lvl);
+    u.mode = "raid";
+    u.digger = true;
+  }
+  G2.home.incoming.size += size;
+  api2.note(`\u{1F319} Wave ${k + 1} of 3: ${size} heroes at the gate.`);
+  sfx("horn");
+}
+function startNight(G2, api2) {
+  const W = G2.W, H = G2.home, n = G2.prof.night || 1;
+  if (H.incoming) return;
+  H.incoming = { name: `Night ${n} heroes`, size: 0, t: 210, hero: true, night: { n, wave: 0, next: 0 }, stolen0: W.teams[1].stats.stolen };
+  G2.rec = new Recorder(serialize(W), { who: `Night ${n} heroes` });
+  nightWave(G2, api2, 0);
+  H.incoming.night.wave = 1;
+  H.incoming.night.next = 45;
+  const g = W.teams[1].portal;
+  G2.view.camT.x = Math.max(g.x - 14, 12);
+  G2.view.camT.z = g.z;
+}
+function nightTick(G2, api2, dt) {
+  const inc = G2.home?.incoming;
+  if (!inc || !inc.night || inc.night.wave >= 3) return;
+  inc.night.next -= dt;
+  if (inc.night.next <= 0) {
+    nightWave(G2, api2, inc.night.wave);
+    inc.night.wave++;
+    inc.night.next = 45;
+    inc.t = Math.max(inc.t, 90);
+  }
+}
+function nightOver(G2, api2, won) {
+  const P = G2.prof, n = P.night || 1;
+  if (won) {
+    const g = 300 + n * 150, gems = 10 + n * 5;
+    G2.W.addGold(0, g);
+    P.gems += gems;
+    P.night = n + 1;
+    api2.note(`\u{1F319} You survived night ${n}! +${g} gold, +${gems} \u{1F48E}. Night ${n + 1} will be harder.`);
+    sfx("win");
+  } else {
+    const T = G2.W.teams[0];
+    if (T.heartDead) {
+      T.heartDead = false;
+      T.heartHp = T.heartMax;
+    }
+    api2.note(`\u{1F319} The heroes broke through on night ${n}. Rebuild and try again.`);
+  }
+}
+function startReplay(G2, api2, id) {
+  const rep = loadReplay(id);
+  if (!rep) {
+    api2.note("That replay is no longer saved.");
+    return;
+  }
+  saveHome(G2);
+  let W;
+  try {
+    W = deserialize(G2.prof, rep.snap);
+  } catch (e) {
+    console.warn(e);
+    api2.note("That replay could not be opened.");
+    return;
+  }
+  W.units = [];
+  W.phase = "free";
+  W.phases = null;
+  W.teams[1].noSpawn = true;
+  W.teams[0].noSpawn = true;
+  G2.mode = "replay";
+  G2.team = 0;
+  G2.ais = [];
+  G2.rp = { rep, t: 0, speed: 1, units: /* @__PURE__ */ new Map(), ev: 0 };
+  api2.beginWorld(W);
+  const g = W.teams[1].portal;
+  G2.view.camT.x = Math.max(g.x - 14, 12);
+  G2.view.camT.z = g.z;
+  api2.note(`Watching ${rep.meta.who}'s raid on your dungeon. Use 1\xD7, 2\xD7 or 4\xD7 to change speed.`);
+}
+function replayTick(G2, api2, dt) {
+  const R2 = G2.rp, W = G2.W;
+  if (!R2) return;
+  R2.t = Math.min(R2.rep.len, R2.t + dt * R2.speed);
+  applyFrame(W, R2.rep, R2.t, R2.units);
+  while (R2.ev < R2.rep.ev.length && R2.rep.ev[R2.ev][0] <= R2.t) {
+    const e = R2.rep.ev[R2.ev++][1];
+    if (e.team === void 0 || e.type !== "note") {
+      G2.view.onEvent(e);
+      if (e.type === "trap") sfx(e.trap === "boulder" || e.trap === "collapse" ? "boom" : "trap");
+      if (e.type === "death") sfx("die");
+    }
+  }
+  if (R2.t >= R2.rep.len && !R2.done) {
+    R2.done = true;
+    api2.note(R2.rep.result.won ? "Replay over: your dungeon held." : `Replay over: they got away with ${R2.rep.result.stolen} gold.`);
+  }
+}
+function replayHud(G2, api2) {
+  const R2 = G2.rp;
+  const el = document.getElementById("phase");
+  document.getElementById("ready").classList.add("hidden");
+  el.innerHTML = `Replay: ${R2.rep.meta.who}<small>${Math.floor(R2.t / 60)}:${String(Math.floor(R2.t) % 60).padStart(2, "0")} / ${Math.floor(R2.rep.len / 60)}:${String(Math.floor(R2.rep.len) % 60).padStart(2, "0")}</small>`;
+  const sc = document.getElementById("score");
+  if (sc.dataset.rp !== String(R2.speed) + R2.done) {
+    sc.dataset.rp = String(R2.speed) + R2.done;
+    sc.innerHTML = `<div class="row" style="gap:4px;justify-content:flex-end">${[1, 2, 4].map((s) => `<button class="btn small ${R2.speed === s ? "gold" : ""}" data-sp="${s}">${s}\xD7</button>`).join("")}<button class="btn small" id="rpExit">\u2190 Home</button></div>${R2.rep.result.won ? "" : `<div class="row" style="justify-content:flex-end;margin-top:4px"><button class="btn small gold" id="rpRev">\u2694 Revenge</button></div>`}`;
+    sc.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => {
+      R2.speed = +b.dataset.sp;
+    });
+    document.getElementById("rpExit").onclick = () => {
+      G2.rp = null;
+      enterHome(G2, api2);
+    };
+    const rv = document.getElementById("rpRev");
+    if (rv) rv.onclick = () => {
+      G2.rp = null;
+      enterHome(G2, api2);
+      setTimeout(() => raidPicker(G2, api2, { name: R2.rep.meta.who, trophies: G2.prof.trophies + 20, seed: Math.random() * 1e9 | 0 }), 200);
+    };
+  }
 }
 
 // src/lessons.js
@@ -35775,7 +36085,7 @@ var api = { beginWorld, showMenu, note, show, G };
 if (/[?&]debug/.test(location.search)) window.__dw = { G, TILE };
 var TOOLS = [["hand", "\u270B", "Hand"], ["dig", "img:m_dig", "Dig"], ["rooms", "img:m_rooms", "Rooms"], ["traps", "img:t_spike", "Traps"], ["spells", "img:s_possess", "Spells"], ["army", "img:c_ogrok", "Army"]];
 function buildBar() {
-  const tools = G.mode === "raid" ? TOOLS.filter((t) => ["hand", "spells", "army"].includes(t[0])) : TOOLS;
+  const tools = G.mode === "replay" ? TOOLS.filter((t) => t[0] === "hand") : G.mode === "raid" ? TOOLS.filter((t) => ["hand", "spells", "army"].includes(t[0])) : TOOLS;
   $("bar").innerHTML = tools.map(([k, i, n]) => `<button class="tool ${G.tool === k ? "on" : ""}" data-t="${k}">${i.startsWith("img:") ? `<img src="assets/icons/${i.slice(4)}.png" alt="">` : `<span>${i}</span>`}${n}</button>`).join("") + (G.mode !== "match" ? `<button class="tool" data-t="leave"><span>\u23CF</span>${G.mode === "raid" ? "Retreat" : "Menu"}</button>` : `<button class="tool" data-t="menu"><span>\u2630</span>Menu</button>`);
   $("bar").onclick = (e) => {
     const b = e.target.closest(".tool");
@@ -36273,6 +36583,7 @@ function unitAt(p, pred) {
   return G.W.nearestUnit(p.x, p.z, (u) => pred(u) && G.W.canSee(G.team, u), 0.75);
 }
 function tapAt(p, e) {
+  if (G.mode === "replay") return;
   const W = G.W, tm = G.team;
   const t = W.tile(p.tx, p.tz);
   if (G.tool === "hand") {
@@ -36471,7 +36782,8 @@ function updateHud(dt) {
     const st = (a) => "\u2605".repeat(W.stars(a)) + "\u2606".repeat(3 - W.stars(a));
     const op = 1 - tm;
     $("score").innerHTML = `<div class="sr"><span style="color:var(--blue)">You</span><span class="stars">${st(tm)}</span></div><div class="sr"><span>${Math.round(W.destruction(op) * 100)}% wrecked</span><span>\u{1F4B0}${Math.round(T.stats.stolen)} \u2620${T.stats.kills}</span></div><div class="sr" style="margin-top:3px"><span style="color:var(--red)">Rival</span><span class="stars">${st(op)}</span></div><div class="sr"><span>${Math.round(W.destruction(tm) * 100)}% wrecked</span><span>\u{1F4B0}${Math.round(W.teams[op].stats.stolen)} \u2620${W.teams[op].stats.kills}</span></div>`;
-  } else hud(G, api);
+  } else if (G.mode === "replay") replayHud(G, api);
+  else hud(G, api);
   if (!$("army").classList.contains("hidden")) renderArmy();
   renderHand();
   drawMini();
@@ -36681,7 +36993,7 @@ function finishMatch(quit, given) {
   $("rMenu").onclick = showMenu;
   G.W = null;
 }
-var STEP = 1 / 30;
+var STEP2 = 1 / 30;
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - (G.last || now)) / 1e3);
@@ -36721,16 +37033,19 @@ function loop(now) {
         G.net.send({ t: "in", ctrl: pu ? pu.ctrl || {} : null });
       }
       smooth(W, dt);
+    } else if (G.mode === "replay") {
+      replayTick(G, api, dt);
+      G.acc = 0;
     } else {
-      while (G.acc >= STEP && n < 5) {
-        for (const a of G.ais) a.update(STEP);
-        if (G.mode !== "match") tick(G, api, STEP);
+      while (G.acc >= STEP2 && n < 5) {
+        for (const a of G.ais) a.update(STEP2);
+        if (G.mode !== "match") tick(G, api, STEP2);
         if (G.net) {
           const pu = W.unitById(W.teams[1].possess);
           if (pu) pu.ctrl = { ...G.remoteCtrl };
         }
-        W.step(STEP);
-        G.acc -= STEP;
+        W.step(STEP2);
+        G.acc -= STEP2;
         n++;
       }
       if (G.net) {
