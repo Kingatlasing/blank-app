@@ -36491,7 +36491,7 @@ function minimap() {
     x.fillRect(m.x * sx - 2, m.z * sz - 2, 4, 4);
   }
   for (const s of W.shrines) {
-    const px = s.x * sx, pz = s.z * sz, k = 5 + Math.sin(performance.now() / 250);
+    const px = s.x * sx, pz = s.z * sz, k = 5 + Math.sin(W.time * 4);
     x.fillStyle = "#ffd23a";
     x.beginPath();
     x.moveTo(px, pz - k);
