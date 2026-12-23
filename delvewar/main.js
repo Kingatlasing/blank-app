@@ -5817,9 +5817,9 @@ var Box3 = class {
   clone() {
     return new this.constructor().copy(this);
   }
-  copy(box) {
-    this.min.copy(box.min);
-    this.max.copy(box.max);
+  copy(box2) {
+    this.min.copy(box2.min);
+    this.max.copy(box2.max);
     return this;
   }
   makeEmpty() {
@@ -5891,8 +5891,8 @@ var Box3 = class {
   containsPoint(point) {
     return point.x >= this.min.x && point.x <= this.max.x && point.y >= this.min.y && point.y <= this.max.y && point.z >= this.min.z && point.z <= this.max.z;
   }
-  containsBox(box) {
-    return this.min.x <= box.min.x && box.max.x <= this.max.x && this.min.y <= box.min.y && box.max.y <= this.max.y && this.min.z <= box.min.z && box.max.z <= this.max.z;
+  containsBox(box2) {
+    return this.min.x <= box2.min.x && box2.max.x <= this.max.x && this.min.y <= box2.min.y && box2.max.y <= this.max.y && this.min.z <= box2.min.z && box2.max.z <= this.max.z;
   }
   getParameter(point, target) {
     return target.set(
@@ -5901,8 +5901,8 @@ var Box3 = class {
       (point.z - this.min.z) / (this.max.z - this.min.z)
     );
   }
-  intersectsBox(box) {
-    return box.max.x >= this.min.x && box.min.x <= this.max.x && box.max.y >= this.min.y && box.min.y <= this.max.y && box.max.z >= this.min.z && box.min.z <= this.max.z;
+  intersectsBox(box2) {
+    return box2.max.x >= this.min.x && box2.min.x <= this.max.x && box2.max.y >= this.min.y && box2.min.y <= this.max.y && box2.max.z >= this.min.z && box2.min.z <= this.max.z;
   }
   intersectsSphere(sphere) {
     this.clampPoint(sphere.center, _vector$b);
@@ -6000,15 +6000,15 @@ var Box3 = class {
     }
     return target;
   }
-  intersect(box) {
-    this.min.max(box.min);
-    this.max.min(box.max);
+  intersect(box2) {
+    this.min.max(box2.min);
+    this.max.min(box2.max);
     if (this.isEmpty()) this.makeEmpty();
     return this;
   }
-  union(box) {
-    this.min.min(box.min);
-    this.max.max(box.max);
+  union(box2) {
+    this.min.min(box2.min);
+    this.max.max(box2.max);
     return this;
   }
   applyMatrix4(matrix) {
@@ -6029,8 +6029,8 @@ var Box3 = class {
     this.max.add(offset);
     return this;
   }
-  equals(box) {
-    return box.min.equals(this.min) && box.max.equals(this.max);
+  equals(box2) {
+    return box2.min.equals(this.min) && box2.max.equals(this.max);
   }
 };
 var _points = [
@@ -6119,8 +6119,8 @@ var Sphere = class {
     const radiusSum = this.radius + sphere.radius;
     return sphere.center.distanceToSquared(this.center) <= radiusSum * radiusSum;
   }
-  intersectsBox(box) {
-    return box.intersectsSphere(this);
+  intersectsBox(box2) {
+    return box2.intersectsSphere(this);
   }
   intersectsPlane(plane) {
     return Math.abs(plane.distanceToPoint(this.center)) <= this.radius;
@@ -6349,33 +6349,33 @@ var Ray = class {
     }
     return false;
   }
-  intersectBox(box, target) {
+  intersectBox(box2, target) {
     let tmin, tmax, tymin, tymax, tzmin, tzmax;
     const invdirx = 1 / this.direction.x, invdiry = 1 / this.direction.y, invdirz = 1 / this.direction.z;
     const origin = this.origin;
     if (invdirx >= 0) {
-      tmin = (box.min.x - origin.x) * invdirx;
-      tmax = (box.max.x - origin.x) * invdirx;
+      tmin = (box2.min.x - origin.x) * invdirx;
+      tmax = (box2.max.x - origin.x) * invdirx;
     } else {
-      tmin = (box.max.x - origin.x) * invdirx;
-      tmax = (box.min.x - origin.x) * invdirx;
+      tmin = (box2.max.x - origin.x) * invdirx;
+      tmax = (box2.min.x - origin.x) * invdirx;
     }
     if (invdiry >= 0) {
-      tymin = (box.min.y - origin.y) * invdiry;
-      tymax = (box.max.y - origin.y) * invdiry;
+      tymin = (box2.min.y - origin.y) * invdiry;
+      tymax = (box2.max.y - origin.y) * invdiry;
     } else {
-      tymin = (box.max.y - origin.y) * invdiry;
-      tymax = (box.min.y - origin.y) * invdiry;
+      tymin = (box2.max.y - origin.y) * invdiry;
+      tymax = (box2.min.y - origin.y) * invdiry;
     }
     if (tmin > tymax || tymin > tmax) return null;
     if (tymin > tmin || isNaN(tmin)) tmin = tymin;
     if (tymax < tmax || isNaN(tmax)) tmax = tymax;
     if (invdirz >= 0) {
-      tzmin = (box.min.z - origin.z) * invdirz;
-      tzmax = (box.max.z - origin.z) * invdirz;
+      tzmin = (box2.min.z - origin.z) * invdirz;
+      tzmax = (box2.max.z - origin.z) * invdirz;
     } else {
-      tzmin = (box.max.z - origin.z) * invdirz;
-      tzmax = (box.min.z - origin.z) * invdirz;
+      tzmin = (box2.max.z - origin.z) * invdirz;
+      tzmax = (box2.min.z - origin.z) * invdirz;
     }
     if (tmin > tzmax || tzmin > tmax) return null;
     if (tzmin > tmin || tmin !== tmin) tmin = tzmin;
@@ -6383,8 +6383,8 @@ var Ray = class {
     if (tmax < 0) return null;
     return this.at(tmin >= 0 ? tmin : tmax, target);
   }
-  intersectsBox(box) {
-    return this.intersectBox(box, _vector$a) !== null;
+  intersectsBox(box2) {
+    return this.intersectBox(box2, _vector$a) !== null;
   }
   intersectTriangle(a, b, c, backfaceCulling, target) {
     _edge1.subVectors(b, a);
@@ -8106,8 +8106,8 @@ var Triangle = class _Triangle {
   isFrontFacing(direction) {
     return _Triangle.isFrontFacing(this.a, this.b, this.c, direction);
   }
-  intersectsBox(box) {
-    return box.intersectsTriangle(this);
+  intersectsBox(box2) {
+    return box2.intersectsTriangle(this);
   }
   closestPointToPoint(p, target) {
     const a = this.a, b = this.b, c = this.c;
@@ -10787,8 +10787,8 @@ var Plane = class {
     const endSign = this.distanceToPoint(line.end);
     return startSign < 0 && endSign > 0 || endSign < 0 && startSign > 0;
   }
-  intersectsBox(box) {
-    return box.intersectsPlane(this);
+  intersectsBox(box2) {
+    return box2.intersectsPlane(this);
   }
   intersectsSphere(sphere) {
     return sphere.intersectsPlane(this);
@@ -10887,13 +10887,13 @@ var Frustum = class {
     }
     return true;
   }
-  intersectsBox(box) {
+  intersectsBox(box2) {
     const planes = this.planes;
     for (let i = 0; i < 6; i++) {
       const plane = planes[i];
-      _vector$7.x = plane.normal.x > 0 ? box.max.x : box.min.x;
-      _vector$7.y = plane.normal.y > 0 ? box.max.y : box.min.y;
-      _vector$7.z = plane.normal.z > 0 ? box.max.z : box.min.z;
+      _vector$7.x = plane.normal.x > 0 ? box2.max.x : box2.min.x;
+      _vector$7.y = plane.normal.y > 0 ? box2.max.y : box2.min.y;
+      _vector$7.z = plane.normal.z > 0 ? box2.max.z : box2.min.z;
       if (plane.distanceToPoint(_vector$7) < 0) {
         return false;
       }
@@ -28804,20 +28804,20 @@ var GLTFParser = class {
 };
 function computeBounds(geometry, primitiveDef, parser) {
   const attributes = primitiveDef.attributes;
-  const box = new Box3();
+  const box2 = new Box3();
   if (attributes.POSITION !== void 0) {
     const accessor = parser.json.accessors[attributes.POSITION];
     const min = accessor.min;
     const max = accessor.max;
     if (min !== void 0 && max !== void 0) {
-      box.set(
+      box2.set(
         new Vector3(min[0], min[1], min[2]),
         new Vector3(max[0], max[1], max[2])
       );
       if (accessor.normalized) {
         const boxScale = getNormalizedComponentScale(WEBGL_COMPONENT_TYPES[accessor.componentType]);
-        box.min.multiplyScalar(boxScale);
-        box.max.multiplyScalar(boxScale);
+        box2.min.multiplyScalar(boxScale);
+        box2.max.multiplyScalar(boxScale);
       }
     } else {
       console.warn("THREE.GLTFLoader: Missing min/max properties for accessor POSITION.");
@@ -28850,12 +28850,12 @@ function computeBounds(geometry, primitiveDef, parser) {
         }
       }
     }
-    box.expandByVector(maxDisplacement);
+    box2.expandByVector(maxDisplacement);
   }
-  geometry.boundingBox = box;
+  geometry.boundingBox = box2;
   const sphere = new Sphere();
-  box.getCenter(sphere.center);
-  sphere.radius = box.min.distanceTo(box.max) / 2;
+  box2.getCenter(sphere.center);
+  sphere.radius = box2.min.distanceTo(box2.max) / 2;
   geometry.boundingSphere = sphere;
 }
 function addPrimitiveAttributes(geometry, primitiveDef, parser) {
@@ -29346,6 +29346,20 @@ var View = class {
   applyQuality() {
     this.resize();
   }
+  showSel(cells) {
+    const m = new Matrix4(), c = new Color();
+    let i = 0;
+    for (const [x, z, y, col] of cells) {
+      if (i >= 400) break;
+      m.makeTranslation(x + 0.5, y, z + 0.5);
+      this.sel.setMatrixAt(i, m);
+      this.sel.setColorAt(i, c.set(col));
+      i++;
+    }
+    this.sel.count = i;
+    this.sel.instanceMatrix.needsUpdate = true;
+    if (this.sel.instanceColor) this.sel.instanceColor.needsUpdate = true;
+  }
   resize() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     this.r.setPixelRatio(pixelRatio(gfxLevel(), w || innerWidth));
@@ -29363,6 +29377,11 @@ var View = class {
     this.rect.material = new MeshBasicMaterial({ color: 16765498, transparent: true, opacity: 0.22, depthWrite: false });
     this.rect.visible = false;
     this.scene.add(this.rect);
+    this.sel = new InstancedMesh(new PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 16777215, transparent: true, opacity: 0.6, depthWrite: false }), 400);
+    this.sel.count = 0;
+    this.sel.renderOrder = 5;
+    this.sel.frustumCulled = false;
+    this.scene.add(this.sel);
     this.hand = new Group();
     this.scene.add(this.hand);
     this.light = new PointLight(16751168, 30, 9, 1.6);
@@ -29559,7 +29578,7 @@ var View = class {
       const cx = x + 0.5, cz = z + 0.5;
       if (!seen) {
         put("rock", cx, 0, cz, 1, c3(3814464).multiplyScalar(j), 0, 1 + n % 7 * 0.02);
-        if (t.mark[team]) put("mark", cx, ROCK_H + 0.04, cz);
+        if (t.mark[team]) put("mark", cx, 1.5, cz);
         continue;
       }
       if (t.t === TILE.SEAL) {
@@ -29572,7 +29591,7 @@ var View = class {
         put("rock", cx, 0, cz, 1, col, (n & 1) * Math.PI, (t.t === TILE.HARD ? 1.3 : 1) + n % 5 * 0.02);
         if (t.t === TILE.GOLD && t.gold > 0) put("vein", cx, ROCK_H - 0.02, cz, 0.6 + 0.45 * Math.cbrt(Math.min(1, t.gold / 420)), GOLDC, rot);
         if (t.t === TILE.GEM) put("vein", cx, ROCK_H - 0.02, cz, 0.9, GEMC, rot);
-        if (t.mark[team]) put("mark", cx, ROCK_H + 0.04, cz);
+        if (t.mark[team]) put("mark", cx, 1.5, cz);
         continue;
       }
       put("floor", cx, 0, cz, 1, this.tileColor(t, x, z, now), rot);
@@ -30930,7 +30949,7 @@ var LESSONS = [
     { say: "Blocks with gold ore on top hold gold. Imps dig it out and carry it home.", do: "Dig out 3 gold blocks.", init: (W, s) => {
       s.g0 = goldLeft(W);
     }, check: (W, t, s) => s.g0 - goldLeft(W) >= 3, prog: (W, t, s) => `${Math.max(0, s.g0 - goldLeft(W))}/3 gold blocks` },
-    { say: "More imps dig faster. Buy them with gold.", do: "Open \u{1F3DB} Rooms and tap the Imp button to buy imps, until you have 8.", check: (W, t) => imps(W, t) >= 8, prog: (W, t) => `${imps(W, t)}/8 imps` },
+    { say: "More imps dig faster. Buy them with gold.", do: "Tap \uFF0B Imp under your gold (or Make an imp in \u26CF Dig) to buy imps, until you have 8.", check: (W, t) => imps(W, t) >= 8, prog: (W, t) => `${imps(W, t)}/8 imps` },
     { say: "Imps claim every floor tile they reach. Claimed floor is where rooms go.", do: "Grow your claimed floor to 120 tiles.", check: (W, t) => myTiles(W, t, (x) => x.t === TILE.CLAIM || x.t === TILE.ROOM) >= 120, prog: (W, t) => `${myTiles(W, t, (x) => x.t === TILE.CLAIM || x.t === TILE.ROOM)}/120 tiles` }
   ] },
   { name: "A Place for Gold", blurb: "Treasuries, and why they need guarding.", draft: ["gloomfang", "skulker"], steps: [
@@ -35628,7 +35647,7 @@ function beginWorld(W) {
 }
 var api = { beginWorld, showMenu, note, show, G };
 if (/[?&]debug/.test(location.search)) window.__dw = { G, TILE };
-var TOOLS = [["hand", "\u270B", "Hand"], ["dig", "img:c_imp", "Dig"], ["rooms", "img:r_treasury", "Rooms"], ["traps", "img:t_spike", "Traps"], ["spells", "img:s_possess", "Spells"], ["army", "img:c_ogrok", "Army"]];
+var TOOLS = [["hand", "\u270B", "Hand"], ["dig", "img:m_dig", "Dig"], ["rooms", "img:m_rooms", "Rooms"], ["traps", "img:t_spike", "Traps"], ["spells", "img:s_possess", "Spells"], ["army", "img:c_ogrok", "Army"]];
 function buildBar() {
   const tools = G.mode === "raid" ? TOOLS.filter((t) => ["hand", "spells", "army"].includes(t[0])) : TOOLS;
   $("bar").innerHTML = tools.map(([k, i, n]) => `<button class="tool ${G.tool === k ? "on" : ""}" data-t="${k}">${i.startsWith("img:") ? `<img src="assets/icons/${i.slice(4)}.png" alt="">` : `<span>${i}</span>`}${n}</button>`).join("") + (G.mode !== "match" ? `<button class="tool" data-t="leave"><span>\u23CF</span>${G.mode === "raid" ? "Retreat" : "Menu"}</button>` : `<button class="tool" data-t="menu"><span>\u2630</span>Menu</button>`);
@@ -35663,8 +35682,9 @@ function setTool(t) {
     renderArmy();
     return;
   }
+  cancelPend();
   G.tool = t;
-  G.sub = t === "rooms" ? G.sub && ROOMS[G.sub] ? G.sub : "treasury" : t === "traps" ? G.sub && TRAPS[G.sub] ? G.sub : "spike" : t === "spells" ? G.sub && SPELLS[G.sub] ? G.sub : "possess" : null;
+  G.sub = t === "dig" ? "mark" : t === "rooms" ? G.sub && ROOMS[G.sub] ? G.sub : "treasury" : t === "traps" ? G.sub && TRAPS[G.sub] ? G.sub : "spike" : t === "spells" ? G.sub && SPELLS[G.sub] ? G.sub : "possess" : null;
   buildBar();
   buildSub();
 }
@@ -35677,14 +35697,27 @@ function buildSub() {
   }
   if (G.tool === "dig") {
     el.classList.remove("hidden");
-    el.innerHTML = `<button class="chip" data-k="imp"><img src="assets/icons/c_imp.png" alt="">Make an imp<small>${W.impPrice(tm) ? "\u{1F4B0}" + W.impPrice(tm) : "max"}</small></button>`;
+    const nm = W.markedCount ? W.markedCount(tm) : countMarks();
+    el.innerHTML = `<button class="chip ${G.sub !== "unmark" ? "on" : ""}" data-k="mark"><img src="assets/icons/m_dig.png" alt="">Mark<small>blocks to dig</small></button><button class="chip ${G.sub === "unmark" ? "on" : ""}" data-k="unmark">\u2716 Unmark<small>drag over marks</small></button><button class="chip" data-k="clearmarks">Clear all<small>${nm} marked</small></button><button class="chip" data-k="imp"><img src="assets/icons/c_imp.png" alt="">Make an imp<small>${W.impPrice(tm) ? "\u{1F4B0}" + W.impPrice(tm) : "max"}</small></button>`;
     el.onclick = (e) => {
-      if (e.target.closest("[data-k=imp]")) {
+      const b = e.target.closest(".chip");
+      if (!b) return;
+      const k = b.dataset.k;
+      if (k === "imp") {
         buyImp();
         buildSub();
+        return;
       }
+      if (k === "clearmarks") {
+        clearMarks();
+        buildSub();
+        return;
+      }
+      G.sub = k;
+      sfx("click");
+      buildSub();
     };
-    tip((TOUCH ? "Drag one finger over brown earth to mark it for digging. Move the map with two fingers. " : "Drag over brown earth to mark it for digging. ") + "Gold ore blocks hold gold. Dark slate is bedrock. Drag again to unmark.");
+    tip(G.sub === "unmark" ? (TOUCH ? "Drag one finger over blue marked blocks to unmark them. " : "Drag over blue marked blocks to unmark them. ") + "Pick Mark to go back to marking." : (TOUCH ? "Drag one finger over brown earth to mark it for digging. Move the map with two fingers. " : "Drag over brown earth to mark it for digging. ") + "Marked blocks turn blue. Bright gold blocks hold gold. Dark slate is bedrock. Pick \u2716 Unmark to take marks off.");
     return;
   }
   if (!["rooms", "traps", "spells"].includes(G.tool)) {
@@ -35694,11 +35727,11 @@ function buildSub() {
   }
   el.classList.remove("hidden");
   let html = "";
-  if (G.tool === "rooms") html = ROOM_ORDER.map((k) => `<button class="chip ${G.sub === k ? "on" : ""}" data-k="${k}"><img src="assets/icons/r_${k}.png" alt="">${ROOMS[k].name}<small>${ROOMS[k].cost}/tile</small></button>`).join("") + `<button class="chip ${G.sub === "sellroom" ? "on" : ""}" data-k="sellroom"><img src="assets/icons/m_sell.png" alt="">Sell<small>half back</small></button>`;
+  if (G.tool === "rooms") html = ROOM_ORDER.map((k) => `<button class="chip ${G.sub === k ? "on" : ""}" data-k="${k}"><img src="assets/icons/r_${k}.png" alt="">${ROOMS[k].name}<small>${ROOMS[k].cost}/tile</small></button>`).join("") + `<button class="chip ${G.sub === "sellroom" ? "on" : ""}" data-k="sellroom">\u2716 Sell<small>half back</small></button>`;
   if (G.tool === "traps") html = TRAP_ORDER.map((k) => {
     const ok = W.canTrap(tm, k);
     return `<button class="chip ${G.sub === k ? "on" : ""} ${ok ? "" : "lock"}" data-k="${k}"><img src="assets/icons/t_${k}.png" alt="">${TRAPS[k].name}<small>${ok ? TRAPS[k].cost : "Workshop " + TRAPS[k].workshop}</small></button>`;
-  }).join("") + `<button class="chip ${G.sub === "selltrap" ? "on" : ""}" data-k="selltrap"><img src="assets/icons/m_sell.png" alt="">Sell<small>half back</small></button><button class="chip" data-k="imp">Buy imp<small>${W.impPrice(tm) || "max"}</small></button>`;
+  }).join("") + `<button class="chip ${G.sub === "selltrap" ? "on" : ""}" data-k="selltrap">\u2716 Sell<small>half back</small></button><button class="chip" data-k="imp">Buy imp<small>${W.impPrice(tm) || "max"}</small></button>`;
   if (G.tool === "spells") html = SPELL_ORDER.map((k) => {
     const ok = W.libraryTiles(tm) >= SPELLS[k].library;
     return `<button class="chip ${G.sub === k ? "on" : ""} ${ok ? "" : "lock"}" data-k="${k}"><img src="assets/icons/s_${k}.png" alt="">${SPELLS[k].name}<small>${ok ? SPELLS[k].mana + " mana" : "Library " + SPELLS[k].library}</small></button>`;
@@ -35715,6 +35748,7 @@ function buildSub() {
     G.sub = b.dataset.k;
     sfx("click");
     buildSub();
+    if (G.pend) showPend();
   };
   const d = ROOMS[G.sub] || TRAPS[G.sub] || SPELLS[G.sub];
   tip(d ? d.blurb + (TRAPS[G.sub]?.manual ? " You can fire it by hand." : "") + (TOUCH && G.tool === "rooms" ? " Drag one finger over your blue floor to place it. Move the map with two fingers." : "") : G.sub === "sellroom" ? "Tap a room tile to sell it." : "Tap a trap or door to sell it.");
@@ -35812,6 +35846,7 @@ canvas.addEventListener("pointerdown", (e) => {
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), btn: e.button });
   if (ptrs.size >= 2) {
     if (G.view.rect) G.view.rect.visible = false;
+    if (drag && drag.kind === "paint") G.view.showSel(G.pend ? selCells(G.pend.a, G.pend.b) : []);
     drag = { kind: "pinch" };
     return;
   }
@@ -35876,7 +35911,7 @@ canvas.addEventListener("pointermove", (e) => {
   }
   if (drag.kind === "paint" && p) {
     drag.cur = p;
-    showRect(drag.start, p);
+    G.view.showSel(selCells(drag.start, p));
   }
 });
 var endPtr = (e) => {
@@ -35893,7 +35928,14 @@ var endPtr = (e) => {
   const p = G.view.pick(e.clientX, e.clientY);
   if (drag.kind === "paint") {
     G.view.rect.visible = false;
-    if (drag.start && (drag.cur || p)) applyRect(drag.start, drag.cur || p);
+    if (drag.start && (drag.cur || p)) {
+      if (G.tool === "rooms") setPend(drag.start, drag.cur || p);
+      else {
+        applyRect(drag.start, drag.cur || p);
+        G.view.showSel([]);
+        buildSub();
+      }
+    }
   } else if (!drag.moved && p && drag.btn === 0 && !possessed()) tapAt(p, e);
   else if (drag.kind === "turn" && drag.moved) {
   } else if (!drag.moved && drag.btn === 2 && p) {
@@ -35929,7 +35971,11 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     $("ready").click();
   }
-  if (k === "escape") setTool("hand");
+  if (k === "escape") {
+    if (G.pend) cancelPend();
+    else setTool("hand");
+  }
+  if (k === "enter" && G.pend) $("cfOk").click();
   if (k === "z") camUI.act("l");
   if (k === "x") camUI.act("r");
   if (k === "v") camUI.act("v");
@@ -35950,13 +35996,87 @@ function clampCam() {
   G.view.camT.x = clamp2(G.view.camT.x, 0, W.W);
   G.view.camT.z = clamp2(G.view.camT.z, 0, W.H + 4);
 }
-function showRect(a, b) {
-  const r = G.view.rect;
-  const x0 = Math.min(a.tx, b.tx), x1 = Math.max(a.tx, b.tx), z0 = Math.min(a.tz, b.tz), z1 = Math.max(a.tz, b.tz);
-  r.visible = true;
-  r.scale.set(x1 - x0 + 1, 1, z1 - z0 + 1);
-  r.position.set((x0 + x1 + 1) / 2, G.tool === "dig" ? 1.36 : 0.1, (z0 + z1 + 1) / 2);
+var box = (a, b) => [Math.min(a.tx, b.tx), Math.max(a.tx, b.tx), Math.min(a.tz, b.tz), Math.max(a.tz, b.tz)];
+function selCells(a, b) {
+  const W = G.W, tm = G.team;
+  const [x0, x1, z0, z1] = box(a, b);
+  const out = [];
+  if ((x1 - x0 + 1) * (z1 - z0 + 1) > 400) return out;
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+    const t = W.tile(x, z);
+    if (!t) continue;
+    if (G.tool === "dig") {
+      if (!DIGGABLE.has(t.t) || !(t.seen[tm] || W.mode === "home")) continue;
+      if (G.sub === "unmark") {
+        if (t.mark[tm]) out.push([x, z, 1.53, 16730698]);
+      } else out.push([x, z, 1.53, 5228799]);
+      continue;
+    }
+    if (G.tool === "rooms") {
+      if (DIGGABLE.has(t.t) || t.t === TILE.HARD) continue;
+      if (G.sub === "sellroom") {
+        if (t.own === tm && t.t === TILE.ROOM) out.push([x, z, 0.1, 16730698]);
+        continue;
+      }
+      out.push([x, z, 0.1, t.own === tm && t.t === TILE.CLAIM ? 6160266 : 8006186]);
+    }
+  }
+  return out;
 }
+function countMarks() {
+  const W = G.W, tm = G.team;
+  let n = 0;
+  for (let z = 0; z < W.H; z++) for (let x = 0; x < W.W; x++) if (W.tile(x, z)?.mark[tm]) n++;
+  return n;
+}
+function clearMarks() {
+  const W = G.W, tm = G.team;
+  let n = 0;
+  for (let z = 0; z < W.H; z++) for (let x = 0; x < W.W; x++) if (W.tile(x, z)?.mark[tm] && W.markDig(tm, x, z, false)) n++;
+  W.mapDirty = true;
+  if (n) {
+    sfx("click");
+    note(`Took the marks off ${n} blocks.`);
+  }
+}
+function setPend(a, b) {
+  G.pend = { a, b };
+  showPend();
+}
+function showPend() {
+  const W = G.W, tm = G.team;
+  if (!G.pend) return;
+  const cells = selCells(G.pend.a, G.pend.b);
+  G.view.showSel(cells);
+  const sell = G.sub === "sellroom";
+  const ok = cells.filter((c) => c[3] === (sell ? 16730698 : 6160266)).length;
+  const R2 = ROOMS[G.sub];
+  if (!ok) {
+    cancelPend();
+    note(sell ? "Pick tiles of one of your rooms to sell." : "Rooms go on your claimed floor (the blue tiles).");
+    return;
+  }
+  $("cfTxt").innerHTML = sell ? `Sell ${ok} room tile${ok > 1 ? "s" : ""}` : `${R2.name} on ${ok} tile${ok > 1 ? "s" : ""} \xB7 \u{1F4B0}${ok * R2.cost}${ok * R2.cost > W.goldOf(tm) ? " (not enough gold)" : ""}`;
+  $("cfOk").textContent = sell ? "\u2714 Sell" : "\u2714 Build";
+  $("confirm").classList.remove("hidden");
+}
+function cancelPend() {
+  G.pend = null;
+  if (G.view) G.view.showSel([]);
+  const c = $("confirm");
+  if (c) c.classList.add("hidden");
+}
+$("cfOk").onclick = () => {
+  if (!G.pend) return;
+  const { a, b } = G.pend;
+  cancelPend();
+  applyRect(a, b);
+  buildSub();
+};
+$("cfNo").onclick = () => {
+  cancelPend();
+  sfx("click");
+};
 function applyRect(a, b) {
   const W = G.W, tm = G.team;
   const x0 = Math.min(a.tx, b.tx), x1 = Math.max(a.tx, b.tx), z0 = Math.min(a.tz, b.tz), z1 = Math.max(a.tz, b.tz);
@@ -35966,8 +36086,7 @@ function applyRect(a, b) {
   }
   let n = 0, fail = 0;
   if (G.tool === "dig") {
-    const first = W.tile(a.tx, a.tz);
-    const on2 = !(first && first.mark[tm]);
+    const on2 = G.sub !== "unmark";
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
       const t = W.tile(x, z);
       if (!t || !DIGGABLE.has(t.t) || !(t.seen[tm] || W.mode === "home")) continue;
@@ -36049,7 +36168,7 @@ function tapAt(p, e) {
     return;
   }
   if (G.tool === "rooms") {
-    applyRect(p, p);
+    setPend(p, p);
     return;
   }
   if (G.tool === "traps") {
