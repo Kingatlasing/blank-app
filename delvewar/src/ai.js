@@ -103,7 +103,7 @@ export class KeeperAI {
     if (decoy) for (let z = decoy.z0; z < decoy.z0 + decoy.h; z++) for (let x = decoy.x0; x < decoy.x0 + decoy.w; x++) { const t = W.tile(x, z); if (t.t === TILE.ROOM && !t.trap) cands.push({ i: W.idx(x, z), k: 0, door: false, decoy: true }); }
     if (!cands.length) return;
     const c = cands[Math.floor(W.rand() * cands.length)]; const x = c.i % W.W, z = (c.i / W.W) | 0;
-    const types = c.door ? ['steeldoor', 'wooddoor'] : c.decoy ? ['gas', 'spike', 'freeze', 'blades', 'lightning'] : ['spike', 'flame', 'boulder', 'gas', 'freeze', 'lightning', 'pit', 'tar', 'alarm', 'blades'];
+    const types = c.door ? ['steeldoor', 'wooddoor'] : c.decoy ? ['gas', 'spike', 'freeze', 'blades', 'lightning'] : ['spike', 'flame', 'boulder', 'gas', 'freeze', 'lightning', 'pit', 'tar', 'alarm', 'blades', 'lava', 'water', 'collapse'];
     const ok = types.filter(t => W.canTrap(this.team, t) && W.goldOf(this.team) > TRAPS[t].cost + 200);
     if (!ok.length) return; W.placeTrap(this.team, x, z, ok[Math.floor(W.rand() * ok.length)]);
   }
@@ -148,6 +148,7 @@ export class KeeperAI {
       const t = W.tiles[i]; if (!t.trap || t.trap.team !== this.team || !t.trap.built || !t.trap.armed || !TRAPS[t.trap.type].manual) continue;
       const x = i % W.W, z = (i / W.W) | 0;
       if (t.trap.type === 'lightning') { if (intruders.some(u => Math.hypot(u.x - x - 0.5, u.z - z - 0.5) < 3)) W.triggerTrap(this.team, x, z); continue; }
+      if (t.trap.type === 'collapse') { if (intruders.filter(u => Math.abs(Math.floor(u.x) - x) + Math.abs(Math.floor(u.z) - z) <= 1).length >= 1) W.triggerTrap(this.team, x, z); continue; }
       const [dx, dz] = t.trap.dir; let n = 0; for (let k = 1; k <= 4; k++) n += W.unitsOnTile(x + dx * k, z + dz * k).filter(u => u.team !== this.team).length;
       if (n >= 1) W.triggerTrap(this.team, x, z);
     }

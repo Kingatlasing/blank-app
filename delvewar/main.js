@@ -706,9 +706,12 @@ var TRAPS = {
   pit: { name: "Trapdoor", cost: 200, workshop: 9, dmg: 90, rearm: 0, color: 3811866, blurb: "Drops a raider into the dark. One use." },
   lightning: { name: "Storm Pillar", cost: 220, workshop: 9, dmg: 70, rearm: 7, color: 12094719, manual: true, blurb: "Chains lightning through 3 raiders." },
   blades: { name: "Blade Rack", cost: 200, workshop: 12, dmg: 18, rearm: 0.4, color: 13619151, blurb: "Spinning blades hurt anything next to it." },
+  lava: { name: "Lava Pool", cost: 230, workshop: 6, dmg: 28, rearm: 0, color: 16734746, floor: true, blurb: "Burns raiders who walk through it. Fliers are safe." },
+  water: { name: "Flooded Floor", cost: 120, workshop: 4, dmg: 0, rearm: 0, color: 3838160, floor: true, clash: true, blurb: "Raiders wade slowly. Storm Pillars hit them harder." },
+  collapse: { name: "Weak Ceiling", cost: 260, workshop: 9, dmg: 240, rearm: 0, color: 9075306, manual: true, blurb: "Tap it to bring the roof down. One use: the tile turns back to rock." },
   steeldoor: { name: "Steel Door", cost: 200, workshop: 6, hp: 1e3, door: true, color: 8952234, blurb: "Takes a long time to break." }
 };
-var TRAP_ORDER = ["spike", "tar", "alarm", "wooddoor", "gas", "flame", "boulder", "freeze", "steeldoor", "pit", "lightning", "blades"];
+var TRAP_ORDER = ["spike", "tar", "alarm", "wooddoor", "water", "gas", "flame", "boulder", "freeze", "lava", "steeldoor", "pit", "lightning", "collapse", "blades"];
 var SPELLS = {
   heal: { name: "Heal", mana: 60, library: 0, blurb: "Heals your creatures in a small area." },
   speed: { name: "Haste", mana: 40, library: 0, blurb: "One creature moves and hits faster for 15s." },
@@ -1791,9 +1794,34 @@ var World = class {
           if (!u) break;
           hit.add(u.id);
           this.emit({ type: "zap", x1: src.x, z1: src.z, x2: u.x, z2: u.z });
-          this.damage(u, d.dmg * corr * (u.kind === "shardknight" ? 0.5 : 1), null, "trap", team);
+          this.damage(u, d.dmg * corr * (u.kind === "shardknight" ? 0.5 : 1) * (u.wet > 0 ? 1.6 : 1), null, "trap", team);
           src = u;
         }
+        break;
+      }
+      case "collapse": {
+        for (const u of this.units) {
+          if (u.dead || u.held || u.team === team || u.prisoner) continue;
+          const fx = Math.floor(u.x), fz = Math.floor(u.z);
+          if (Math.abs(fx - x) + Math.abs(fz - z) > 1) continue;
+          this.damage(u, (fx === x && fz === z ? d.dmg : d.dmg * 0.4) * corr, null, "trap", team);
+          u.stun = 2;
+        }
+        for (const u of this.unitsOnTile(x, z)) {
+          const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([ax, az]) => this.passableFor(u, x + ax, z + az));
+          if (nb) {
+            u.x = x + nb[0] + 0.5;
+            u.z = z + nb[1] + 0.5;
+          }
+        }
+        t.trap = null;
+        t.t = TILE.ROCK;
+        t.own = -1;
+        t.room = null;
+        t.mark = [0, 0];
+        this.mapDirty = true;
+        this.fieldDirty = true;
+        this.emit({ type: "spell", sp: "cavein", team, x: x + 0.5, z: z + 0.5 });
         break;
       }
       default:
@@ -1831,6 +1859,21 @@ var World = class {
         for (const u of this.unitsOnTile(x, z)) if (u.team !== tr.team && u.kind !== "duskwing") u.slow = Math.max(u.slow, 1.2);
         continue;
       }
+      if (tr.type === "lava") {
+        for (const u of this.unitsOnTile(x, z)) if (u.team !== tr.team && !u.held && !u.prisoner && !CREATURES[u.kind]?.fly) {
+          this.damage(u, d.dmg * dt, null, "trap", tr.team);
+          u.burnT = 0.5;
+        }
+        continue;
+      }
+      if (tr.type === "water") {
+        for (const u of this.unitsOnTile(x, z)) if (u.team !== tr.team && !CREATURES[u.kind]?.fly) {
+          u.slow = Math.max(u.slow, 0.8);
+          u.wet = 2;
+        }
+        continue;
+      }
+      if (tr.type === "collapse") continue;
       if (tr.type === "flame" || tr.type === "boulder") {
         const [dx, dz] = tr.dir;
         let found = null;
@@ -2897,7 +2940,7 @@ var KeeperAI = class {
     if (!cands.length) return;
     const c = cands[Math.floor(W.rand() * cands.length)];
     const x = c.i % W.W, z = c.i / W.W | 0;
-    const types = c.door ? ["steeldoor", "wooddoor"] : c.decoy ? ["gas", "spike", "freeze", "blades", "lightning"] : ["spike", "flame", "boulder", "gas", "freeze", "lightning", "pit", "tar", "alarm", "blades"];
+    const types = c.door ? ["steeldoor", "wooddoor"] : c.decoy ? ["gas", "spike", "freeze", "blades", "lightning"] : ["spike", "flame", "boulder", "gas", "freeze", "lightning", "pit", "tar", "alarm", "blades", "lava", "water", "collapse"];
     const ok = types.filter((t) => W.canTrap(this.team, t) && W.goldOf(this.team) > TRAPS[t].cost + 200);
     if (!ok.length) return;
     W.placeTrap(this.team, x, z, ok[Math.floor(W.rand() * ok.length)]);
@@ -2963,6 +3006,10 @@ var KeeperAI = class {
       const x = i % W.W, z = i / W.W | 0;
       if (t.trap.type === "lightning") {
         if (intruders.some((u) => Math.hypot(u.x - x - 0.5, u.z - z - 0.5) < 3)) W.triggerTrap(this.team, x, z);
+        continue;
+      }
+      if (t.trap.type === "collapse") {
+        if (intruders.filter((u) => Math.abs(Math.floor(u.x) - x) + Math.abs(Math.floor(u.z) - z) <= 1).length >= 1) W.triggerTrap(this.team, x, z);
         continue;
       }
       const [dx, dz] = t.trap.dir;
@@ -29331,8 +29378,12 @@ var TRAP_PIECE = {
   freeze: ["Spikes", 0.4, 0],
   pit: ["Trapdoor_open", 0.45, 0.05],
   lightning: ["Column", 0.22, 0],
-  blades: ["Sword_WallMount", 1, 0.3]
+  blades: ["Sword_WallMount", 1, 0.3],
+  lava: ["Floor_Modular", 0.5, 0.02],
+  water: ["Floor_Modular", 0.5, 0.02],
+  collapse: ["Floor_BricksSeparate", 0.6, 0.01]
 };
+var TRAP_FINISH = { lava: { color: 16734736, emissive: 16726528, emissiveIntensity: 1.4, roughness: 0.6, metalness: 0 }, water: { color: 2783424, emissive: 666192, emissiveIntensity: 0.5, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.82 } };
 var GOLDC = new Color(16762938).multiplyScalar(1.5);
 var GEMC = new Color(12946687).multiplyScalar(1.4);
 function goldChunk(sc) {
@@ -29727,6 +29778,21 @@ var View = class {
     const pc = piece(name, sc);
     pc.position.y = y;
     g.add(pc);
+    if (TRAP_FINISH[type]) {
+      const f = TRAP_FINISH[type];
+      pc.traverse((o) => {
+        if (o.isMesh) {
+          o.material = o.material.clone();
+          o.material.map = null;
+          for (const [k, v] of Object.entries(f)) {
+            if (k === "color" || k === "emissive") o.material[k] = new Color(v);
+            else o.material[k] = v;
+          }
+          o.material.needsUpdate = true;
+        }
+      });
+      if (type === "lava") g.userData.glow = pc;
+    }
     if (type === "flame" && tr.dir) {
       const [dx, dz] = tr.dir;
       pc.position.x -= dx * 0.2;
@@ -30076,6 +30142,9 @@ var View = class {
       }
     });
     for (const o of this.trapObjs) if (o.userData.spin) o.userData.spin.rotation.y += dt * 12;
+    for (const o of this.trapObjs) if (o.userData.glow) o.userData.glow.traverse((m) => {
+      if (m.isMesh) m.material.emissiveIntensity = 1.2 + 0.4 * Math.sin(this.shine * 3 + o.position.x);
+    });
     const c = this.camCur, t = this.camT;
     const k = Math.min(1, dt * 8);
     if (possessed2) {
@@ -36462,6 +36531,20 @@ $("mini").addEventListener("pointerdown", (e) => {
   G.view.camT.x = (e.clientX - r.left) / r.width * G.W.W;
   G.view.camT.z = (e.clientY - r.top) / r.height * G.W.H;
 });
+function updateAlert() {
+  const b = $("alertBtn");
+  const A = G.alert;
+  const on2 = !!(A && G.screen === "hud" && performance.now() - A.t < 8e3);
+  b.classList.toggle("hidden", !on2);
+  if (on2 && b.textContent !== A.text) b.textContent = A.text;
+}
+$("alertBtn").onclick = () => {
+  const A = G.alert;
+  if (!A) return;
+  G.view.camT.x = A.x;
+  G.view.camT.z = A.z + 2;
+  sfx("click");
+};
 function handleEvents() {
   const W = G.W;
   const tm = G.team;
@@ -36493,6 +36576,16 @@ function handleEvents() {
         break;
       case "hit":
         if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))] && Math.random() < 0.3) sfx("hit");
+        if (e.team === tm && G.mode !== "raid" && W.unitById(e.id)?.kind !== void 0) {
+          const src = W.tile(Math.floor(e.x), Math.floor(e.z));
+          const now = performance.now();
+          if (src && src.own === tm && (!G.attackAt || now - G.attackAt > 15e3)) {
+            G.attackAt = now;
+            sfx("horn");
+            note("\u26A0 Your dungeon is under attack! Tap the alert to look.");
+          }
+          if (src && src.own === tm) G.alert = { x: e.x, z: e.z, t: now, kind: "attack", text: "\u26A0 Under attack" };
+        }
         break;
       case "death":
         if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))]) sfx("die");
@@ -36514,7 +36607,10 @@ function handleEvents() {
         }
         break;
       case "trap":
-        if (e.team === tm) sfx(e.trap === "boulder" ? "boom" : e.trap === "lightning" ? "zap" : "trap");
+        if (e.team === tm) {
+          sfx(e.trap === "boulder" || e.trap === "collapse" ? "boom" : e.trap === "lightning" ? "zap" : "trap");
+          G.alert = { x: e.x, z: e.z, t: performance.now(), kind: "trap", text: "\u{1F4F7} " + TRAPS[e.trap].name + " fired" };
+        }
         break;
       case "spawn":
         if (e.team === tm && e.kind) sfx("spawn");
@@ -36590,6 +36686,7 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - (G.last || now)) / 1e3);
   G.last = now;
+  updateAlert();
   if (G.screen === "hud" && G.W) {
     const ch = perfTick(dt), sl = perfSlow();
     if (ch || sl !== G.wasSlow) {

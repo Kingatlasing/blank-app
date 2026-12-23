@@ -427,7 +427,10 @@ export class World {
       case 'boulder': { const [dx, dz] = tr.dir; this.fx.push({ kind: 'boulder', team, x: x + 0.5, z: z + 0.5, dx, dz, t: 6, hit: new Set(), dmg: d.dmg * corr }); t.trap = null; this.mapDirty = true; break; }
       case 'freeze': for (const u of enemies(2.3)) { u.freeze = 3; this.damage(u, d.dmg, null, 'trap', team); } this.emit({ type: 'freeze', x: x + 0.5, z: z + 0.5 }); break;
       case 'pit': if (victim) { this.damage(victim, d.dmg * corr, null, 'trap', team); if (!victim.dead) { victim.carryDrop(); const P = this.teams[victim.team].portal || this.teams[victim.team].heart; victim.x = P.x + 0.5; victim.z = P.z + 0.5; victim.stun = 3; victim.path = null; this.emit({ type: 'note', team, text: `Trapdoor dropped a raider back to its own side.` }); } } t.trap = null; this.mapDirty = true; this.fieldDirty = true; break;
-      case 'lightning': { let src = { x: x + 0.5, z: z + 0.5 }; const hit = new Set(); for (let k = 0; k < 3; k++) { const u = this.nearestUnit(src.x, src.z, u => u.team !== team && !hit.has(u.id) && !u.prisoner, 4.5); if (!u) break; hit.add(u.id); this.emit({ type: 'zap', x1: src.x, z1: src.z, x2: u.x, z2: u.z }); this.damage(u, d.dmg * corr * (u.kind === 'shardknight' ? 0.5 : 1), null, 'trap', team); src = u; } break; }
+      case 'lightning': { let src = { x: x + 0.5, z: z + 0.5 }; const hit = new Set(); for (let k = 0; k < 3; k++) { const u = this.nearestUnit(src.x, src.z, u => u.team !== team && !hit.has(u.id) && !u.prisoner, 4.5); if (!u) break; hit.add(u.id); this.emit({ type: 'zap', x1: src.x, z1: src.z, x2: u.x, z2: u.z }); this.damage(u, d.dmg * corr * (u.kind === 'shardknight' ? 0.5 : 1) * (u.wet > 0 ? 1.6 : 1), null, 'trap', team); src = u; } break; }
+      case 'collapse': { for (const u of this.units) { if (u.dead || u.held || u.team === team || u.prisoner) continue; const fx = Math.floor(u.x), fz = Math.floor(u.z); if (Math.abs(fx - x) + Math.abs(fz - z) > 1) continue; this.damage(u, (fx === x && fz === z ? d.dmg : d.dmg * 0.4) * corr, null, 'trap', team); u.stun = 2; }
+        for (const u of this.unitsOnTile(x, z)) { const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([ax, az]) => this.passableFor(u, x + ax, z + az)); if (nb) { u.x = x + nb[0] + 0.5; u.z = z + nb[1] + 0.5; } }
+        t.trap = null; t.t = TILE.ROCK; t.own = -1; t.room = null; t.mark = [0, 0]; this.mapDirty = true; this.fieldDirty = true; this.emit({ type: 'spell', sp: 'cavein', team, x: x + 0.5, z: z + 0.5 }); break; }
       default: break;
     }
     if (t.trap) { t.trap.armed = false; t.trap.cd = d.rearm; }
@@ -440,6 +443,10 @@ export class World {
       if (!tr.armed) { if (d.rearm > 0) { tr.cd -= dt; if (tr.cd <= 0) tr.armed = true; } continue; }
       if (tr.type === 'blades') { tr.cd -= dt; if (tr.cd <= 0) { tr.cd = d.rearm; for (const u of this.units) if (!u.dead && !u.held && u.team !== tr.team && !u.prisoner && Math.hypot(u.x - x - 0.5, u.z - z - 0.5) < 1.25) this.damage(u, d.dmg, null, 'trap', tr.team); } continue; }
       if (tr.type === 'tar') { for (const u of this.unitsOnTile(x, z)) if (u.team !== tr.team && u.kind !== 'duskwing') u.slow = Math.max(u.slow, 1.2); continue; }
+      // danger tiles: lava burns and flooded floor slows anyone of the other side standing in it (fliers stay clear)
+      if (tr.type === 'lava') { for (const u of this.unitsOnTile(x, z)) if (u.team !== tr.team && !u.held && !u.prisoner && !CREATURES[u.kind]?.fly) { this.damage(u, d.dmg * dt, null, 'trap', tr.team); u.burnT = 0.5; } continue; }
+      if (tr.type === 'water') { for (const u of this.unitsOnTile(x, z)) if (u.team !== tr.team && !CREATURES[u.kind]?.fly) { u.slow = Math.max(u.slow, 0.8); u.wet = 2; } continue; }
+      if (tr.type === 'collapse') continue; // fired by hand
       // trigger check
       if (tr.type === 'flame' || tr.type === 'boulder') {
         const [dx, dz] = tr.dir; let found = null;

@@ -11,7 +11,10 @@ const c3 = (hex) => new THREE.Color(hex);
 const WHITE = new THREE.Color(0xffffff);
 // trap -> [dungeon kit model, scale, height]
 const TRAP_PIECE = { spike: ['Trap_spikes', 0.45, 0], tar: ['Bucket', 1.1, 0], alarm: ['Torch', 0.9, 0], wooddoor: ['Arch_Door', 0.4, 0], steeldoor: ['Arch_bars', 0.4, 0],
-  gas: ['Vase', 1.5, 0], flame: ['Woodfire', 0.8, 0], boulder: ['Barrel', 0.55, 0], freeze: ['Spikes', 0.4, 0], pit: ['Trapdoor_open', 0.45, 0.05], lightning: ['Column', 0.22, 0], blades: ['Sword_WallMount', 1.0, 0.3] };
+  gas: ['Vase', 1.5, 0], flame: ['Woodfire', 0.8, 0], boulder: ['Barrel', 0.55, 0], freeze: ['Spikes', 0.4, 0], pit: ['Trapdoor_open', 0.45, 0.05], lightning: ['Column', 0.22, 0], blades: ['Sword_WallMount', 1.0, 0.3],
+  lava: ['Floor_Modular', 0.5, 0.02], water: ['Floor_Modular', 0.5, 0.02], collapse: ['Floor_BricksSeparate', 0.6, 0.01] };
+// danger tiles reuse the dungeon floor model with a new finish: glowing lava, still water
+const TRAP_FINISH = { lava: { color: 0xff5a10, emissive: 0xff3a00, emissiveIntensity: 1.4, roughness: 0.6, metalness: 0 }, water: { color: 0x2a78c0, emissive: 0x0a2a50, emissiveIntensity: 0.5, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.82 } };
 
 // gold and gems show as tinted copies of the downloaded crystal rock model (no coin or bag models)
 const GOLDC = new THREE.Color(0xffc83a).multiplyScalar(1.5), GEMC = new THREE.Color(0xc58cff).multiplyScalar(1.4);
@@ -161,6 +164,7 @@ export class View {
   trapMesh(type, tr) { // each trap is a downloaded dungeon-kit model
     const [name, sc, y] = TRAP_PIECE[type] || ['Spikes', 0.4, 0];
     const g = new THREE.Group(); const pc = piece(name, sc); pc.position.y = y; g.add(pc);
+    if (TRAP_FINISH[type]) { const f = TRAP_FINISH[type]; pc.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.map = null; for (const [k, v] of Object.entries(f)) { if (k === 'color' || k === 'emissive') o.material[k] = new THREE.Color(v); else o.material[k] = v; } o.material.needsUpdate = true; } }); if (type === 'lava') g.userData.glow = pc; }
     if (type === 'flame' && tr.dir) { const [dx, dz] = tr.dir; pc.position.x -= dx * 0.2; pc.position.z -= dz * 0.2; }
     if (type === 'blades') g.userData.spin = pc;
     return g;
@@ -281,6 +285,7 @@ export class View {
     this.hearts.forEach((h, i) => { if (h && h.visible) { const T = W.teams[i]; h.userData.orb.rotation.y += dt * 0.6; h.userData.orb.position.y = 1.55 + Math.sin(W.time * 2) * 0.08 * (1 + (1 - T.heartHp / T.heartMax) * 3); } });
     
     for (const o of this.trapObjs) if (o.userData.spin) o.userData.spin.rotation.y += dt * 12;
+    for (const o of this.trapObjs) if (o.userData.glow) o.userData.glow.traverse(m => { if (m.isMesh) m.material.emissiveIntensity = 1.2 + 0.4 * Math.sin(this.shine * 3 + o.position.x); });
     // camera
     const c = this.camCur, t = this.camT; const k = Math.min(1, dt * 8);
     if (possessed) {

@@ -402,6 +402,8 @@ function drawMini() {
 $('mini').addEventListener('pointerdown', (e) => { const r = $('mini').getBoundingClientRect(); G.view.camT.x = (e.clientX - r.left) / r.width * G.W.W; G.view.camT.z = (e.clientY - r.top) / r.height * G.W.H; });
 
 // ---------- events ----------
+function updateAlert() { const b = $('alertBtn'); const A = G.alert; const on = !!(A && G.screen === 'hud' && performance.now() - A.t < 8000); b.classList.toggle('hidden', !on); if (on && b.textContent !== A.text) b.textContent = A.text; }
+$('alertBtn').onclick = () => { const A = G.alert; if (!A) return; G.view.camT.x = A.x; G.view.camT.z = A.z + 2; sfx('click'); };
 function handleEvents() {
   const W = G.W; const tm = G.team;
   for (const e of W.events) {
@@ -412,12 +414,12 @@ function handleEvents() {
       case 'phase': note(`${PHASE_NAMES[e.phase] || e.phase}: ${PHASE_TIPS[e.phase] || ''}`); sfx(e.phase === 'clash' || e.phase === 'final' ? 'horn' : 'bell'); buildSub(); renderArmy(); break;
       case 'dug': if (e.team === tm && G.les) G.les.s.dug = (G.les.s.dug || 0) + 1; break;
       case 'over': if (G.les) { setTimeout(() => { if (G.les && !G.les.done) lessonOver(false, 'The match ended before the lesson goal.'); }, 400); } else if (G.mode === 'match') setTimeout(() => finishMatch(false, e.result), 1200); else Home.onOver(G, api, e.result); break;
-      case 'hit': if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))] && Math.random() < 0.3) sfx('hit'); break;
+      case 'hit': if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))] && Math.random() < 0.3) sfx('hit'); if (e.team === tm && G.mode !== 'raid' && W.unitById(e.id)?.kind !== undefined) { const src = W.tile(Math.floor(e.x), Math.floor(e.z)); const now = performance.now(); if (src && src.own === tm && (!G.attackAt || now - G.attackAt > 15000)) { G.attackAt = now; sfx('horn'); note('⚠ Your dungeon is under attack! Tap the alert to look.'); } if (src && src.own === tm) G.alert = { x: e.x, z: e.z, t: now, kind: 'attack', text: '⚠ Under attack' }; } break;
       case 'death': if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))]) sfx('die'); break;
       case 'stolen': if (e.team === tm) { sfx('coin'); note(`Your raiders brought home ${Math.round(e.amt)} gold!`); } else note(`The rival stole ${Math.round(e.amt)} of your gold.`); break;
       case 'heartDead': note(e.team === tm ? 'Your Heart was destroyed!' : 'You destroyed the rival Heart! ★'); sfx('boom'); break;
       case 'level': if (e.team === tm) { const u = W.unitById(e.id); if (u) note(`${CREATURES[u.kind].name} reached level ${e.lvl}.`); } break;
-      case 'trap': if (e.team === tm) sfx(e.trap === 'boulder' ? 'boom' : e.trap === 'lightning' ? 'zap' : 'trap'); break;
+      case 'trap': if (e.team === tm) { sfx(e.trap === 'boulder' || e.trap === 'collapse' ? 'boom' : e.trap === 'lightning' ? 'zap' : 'trap'); G.alert = { x: e.x, z: e.z, t: performance.now(), kind: 'trap', text: '📷 ' + TRAPS[e.trap].name + ' fired' }; } break;
       case 'spawn': if (e.team === tm && e.kind) sfx('spawn'); break;
       case 'possess': if (e.team === tm) { note('You are inside the creature. Move, hit, use its power. 25 seconds.'); $('army').classList.add('hidden'); } break;
       case 'unpossess': if (e.team === tm) G.view.refreshMap(true); break;
@@ -459,7 +461,7 @@ function finishMatch(quit, given) {
 const STEP = 1 / 30;
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.1, (now - (G.last || now)) / 1000); G.last = now; if (G.screen === 'hud' && G.W) { const ch = perfTick(dt), sl = perfSlow(); if (ch || sl !== G.wasSlow) { G.wasSlow = sl; G.view.applyQuality(); } }
+  const dt = Math.min(0.1, (now - (G.last || now)) / 1000); G.last = now; updateAlert(); if (G.screen === 'hud' && G.W) { const ch = perfTick(dt), sl = perfSlow(); if (ch || sl !== G.wasSlow) { G.wasSlow = sl; G.view.applyQuality(); } }
   const W = G.W;
   if (W && G.screen === 'hud') {
     // keyboard pan

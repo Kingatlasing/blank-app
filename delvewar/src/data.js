@@ -62,9 +62,12 @@ export const TRAPS = {
   pit:      { name: 'Trapdoor',       cost: 200, workshop: 9,  dmg: 90,  rearm: 0,  color: 0x3a2a1a, blurb: 'Drops a raider into the dark. One use.' },
   lightning:{ name: 'Storm Pillar', cost: 220, workshop: 9,  dmg: 70,  rearm: 7,  color: 0xb88cff, manual: true, blurb: 'Chains lightning through 3 raiders.' },
   blades:   { name: 'Blade Rack',   cost: 200, workshop: 12, dmg: 18,  rearm: 0.4, color: 0xcfcfcf, blurb: 'Spinning blades hurt anything next to it.' },
+  lava:     { name: 'Lava Pool',      cost: 230, workshop: 6,  dmg: 28,  rearm: 0,  color: 0xff5a1a, floor: true, blurb: 'Burns raiders who walk through it. Fliers are safe.' },
+  water:    { name: 'Flooded Floor',  cost: 120, workshop: 4,  dmg: 0,   rearm: 0,  color: 0x3a90d0, floor: true, clash: true, blurb: 'Raiders wade slowly. Storm Pillars hit them harder.' },
+  collapse: { name: 'Weak Ceiling',   cost: 260, workshop: 9,  dmg: 240, rearm: 0,  color: 0x8a7a6a, manual: true, blurb: 'Tap it to bring the roof down. One use: the tile turns back to rock.' },
   steeldoor:{ name: 'Steel Door',     cost: 200, workshop: 6,  hp: 1000, door: true, color: 0x8899aa, blurb: 'Takes a long time to break.' },
 };
-export const TRAP_ORDER = ['spike', 'tar', 'alarm', 'wooddoor', 'gas', 'flame', 'boulder', 'freeze', 'steeldoor', 'pit', 'lightning', 'blades'];
+export const TRAP_ORDER = ['spike', 'tar', 'alarm', 'wooddoor', 'water', 'gas', 'flame', 'boulder', 'freeze', 'lava', 'steeldoor', 'pit', 'lightning', 'collapse', 'blades'];
 
 export const SPELLS = {
   heal:      { name: 'Heal',      mana: 60,  library: 0, blurb: 'Heals your creatures in a small area.' },
