@@ -10,7 +10,7 @@ import { Fog, fogScene } from './fog.js';
 const UP_Y = new THREE.Vector3(0, 1, 0);
 export const wallTier = (T) => T?.ups?.fortwall ? 3 : T?.ups?.stonewall ? 2 : 1;
 const LITE = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
-import { BUILDS, POWERS } from './data.js';
+import { BUILDS, POWERS , DAY_LEN } from './data.js';
 export const TEAMC = [0x3aa0ff, 0xff4a3a, 0xbbbbbb];
 const lerpAng = (a, b, t) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
 const WATER_Y = -0.14;
@@ -37,7 +37,7 @@ export class View {
     this.r.outputColorSpace = THREE.SRGBColorSpace; this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.15; this.r.shadowMap.enabled = true; this.r.shadowMap.type = isTouch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; this.r.shadowMap.autoUpdate = !isTouch; this.shFrame = 0; // phones redraw shadows every other frame
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x9ccbe8); this.scene.fog = new THREE.Fog(0x9ccbe8, 40, 90);
     this.cam = new THREE.PerspectiveCamera(45, 1, 0.1, 300); this.camT = { x: 12, z: 36, dist: 22, pitch: 0.95, yaw: 0 }; this.camC = { ...this.camT };
-    this.scene.add(new THREE.HemisphereLight(0xeef4ff, 0x4a5a30, 1.9)); const sun = this.sun = new THREE.DirectionalLight(0xfff0d8, 2.4); sun.position.set(-30, 50, 20); this.scene.add(sun); this.scene.add(sun.target);
+    this.scene.add(this.hemi = new THREE.HemisphereLight(0xeef4ff, 0x4a5a30, 1.9)); const sun = this.sun = new THREE.DirectionalLight(0xfff0d8, 2.4); sun.position.set(-30, 50, 20); this.scene.add(sun); this.scene.add(sun.target);
     const sc = sun.shadow.camera; sc.left = sc.bottom = -34; sc.right = sc.top = 34; sc.near = 1; sc.far = 140; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; this.applyQuality();
     this.units = new Map(); this.fx = []; this.ringGeo = new THREE.RingGeometry(0.34, 0.44, 20).rotateX(-Math.PI / 2); this.plane = new THREE.PlaneGeometry(1, 1);
   }
@@ -89,6 +89,8 @@ export class View {
     // stone quarries: piles of grey boulders
     this.qmesh = W.quarries.map(q => { const g = new THREE.Group(); const parts = []; for (const [dx, dz, s, k] of [[0, 0, 2.8, 'RockLarge'], [1.4, 0.8, 2.2, 'RockTall'], [-1.2, 0.9, 2.4, 'RockLarge'], [0.4, -1.3, 2.0, 'RockTall'], [-1.3, -1.0, 1.8, 'RockLarge'], [1.6, -0.8, 1.6, 'RockLarge']]) { const c = piece(k, s); c.position.set(dx, 0, dz); c.rotation.y = dx * 2.3 + dz * 1.7; g.add(c); parts.push(c); } g.userData.parts = parts; g.position.set(q.x, W.hAt(q.x, q.z), q.z); world.add(g); return g; });
     // shrines: a fox statue on a stone floor, ring shows the owner
+    // relics: a small chest on a glowing ring; carried, it floats over the hero; at home it sits beside the temple
+    this.rmesh = (W.relics || []).map(r => { const g = new THREE.Group(); const c = piece('Chest', 0.55); g.add(c); const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xbfe7ff, transparent: true, opacity: 0.85, depthWrite: false })); ring.position.y = 0.06; g.add(ring); g.userData.ring = ring; g.userData.chest = c; this.world.add(g); return g; });
     this.smesh = W.shrines.map(s => { const g = new THREE.Group(); const f = piece('Floor_Diamond', 1.6); g.add(f); const st = piece('Statue_Fox', 0.75); st.position.y = 0.18; g.add(st); for (const a of [0, 1, 2, 3]) { const c = piece('Column_Round_Short', 0.8); c.position.set(Math.cos(a * Math.PI / 2 + 0.78) * 2.4, 0, Math.sin(a * Math.PI / 2 + 0.78) * 2.4); g.add(c); } const ring = new THREE.Mesh(new THREE.RingGeometry(3.3, 3.6, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 })); ring.position.y = 0.06; g.add(ring); g.userData.ring = ring; g.position.set(s.x, W.hAt(s.x, s.z), s.z); world.add(g); return g; });
     const aniso = this.r.capabilities.getMaxAnisotropy(); world.traverse(o => { if (o.isMesh) { o.castShadow = o !== ground && o !== this.water; o.receiveShadow = true; for (const m of [].concat(o.material)) if (m?.map && m.map.anisotropy !== aniso) { m.map.anisotropy = aniso; m.map.needsUpdate = true; } } });
     this.selRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe060, transparent: true, opacity: 0.8, depthWrite: false })); this.selRing.visible = false; this.selRing.position.y = 0.08; world.add(this.selRing);
@@ -110,6 +112,9 @@ export class View {
     }
   }
   // a see-through copy of a building that follows the pointer while you choose where to put it
+  // rain or snow: thin falling streaks that follow the camera (an effect, like spell sparks)
+  weatherFx(wk) { const want = wk === 'rain' || wk === 'snow' ? wk : null; if (this.wxK !== want) { if (this.wx) { this.scene.remove(this.wx); this.wx.geometry.dispose(); this.wx = null; } this.wxK = want; if (want) { const n = isTouch || perfSlow() ? 500 : 1100; const pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 60; pos[i * 3 + 1] = Math.random() * 25; pos[i * 3 + 2] = (Math.random() - 0.5) * 60; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); this.wx = new THREE.Points(g, new THREE.PointsMaterial({ color: want === 'snow' ? 0xffffff : 0xaac4e0, size: want === 'snow' ? 0.16 : 0.07, transparent: true, opacity: want === 'snow' ? 0.9 : 0.55, depthWrite: false })); this.wx.frustumCulled = false; this.scene.add(this.wx); } }
+    if (this.wx) { const p = this.wx.geometry.attributes.position, a = p.array, dt = this._dt || 0.016, sp = this.wxK === 'snow' ? 2.2 : 16; for (let i = 0; i < a.length; i += 3) { a[i + 1] -= sp * dt; if (this.wxK === 'snow') a[i] += Math.sin(a[i + 1] + i) * dt * 0.4; if (a[i + 1] < 0) a[i + 1] += 25; } p.needsUpdate = true; const c = this.camT || { x: 0, z: 0 }; this.wx.position.set(c.x, 0, c.z); } }
   ghost(kind, x, z, ok) {
     if (!kind) { if (this.ghostG) this.ghostG.visible = false; return; }
     if (!this.ghostG || this.ghostK !== kind) {
@@ -230,6 +235,13 @@ export class View {
       if (f.trail && f.o.visible) { f.trail.t -= dt; if (f.trail.t <= 0) { f.trail.t = LITE ? 0.07 : 0.035; this.sparks(f.o.position.x, f.o.position.y, f.o.position.z, f.trail.col, 1, { spread: 0.2, up: 0.3, grav: 0, life: 0.3, s: 0.07 }); } }
       f.t -= dt; const k = 1 - f.t / f.max; if (f.t <= 0 && f.end) { const cb = f.end; f.end = null; cb(); } if (f.aim) { const p0 = f.o.position.clone(); f.o.userData.p0 = p0; } if (f.from) f.o.position.set(f.from[0] + (f.to[0] - f.from[0]) * k, f.from[1] + (f.to[1] - f.from[1]) * k + Math.sin(k * Math.PI) * 0.8, f.from[2] + (f.to[2] - f.from[2]) * k); if (f.aim && f.o.userData.p0) { const d = f.o.position.clone().sub(f.o.userData.p0); if (d.lengthSq() > 1e-8) f.o.quaternion.setFromUnitVectors(UP_Y, d.normalize()); } if (f.grow) { f.o.scale.setScalar(0.2 + f.grow * k); f.o.material.opacity = 1 - k; } if (f.pop && f.max < 10) f.o.scale.setScalar(Math.min(1, (f.max - f.t) * 4) * Math.min(1, f.t * 3)); if (f.t <= 0) { this.scene.remove(f.o); if (f.own) f.o.geometry.dispose(); } }
     this.fx = this.fx.filter(f => f.t > 0);
+    (W.relics || []).forEach((r, i) => { const g = this.rmesh?.[i]; if (!g) return; const car = r.carrier != null ? W.units.find(u => u.id === r.carrier) : null; let x = r.x, z = r.z, y = W.hAt(x, z); if (r.home >= 0) { const tp = W.teams[r.home]?.temple; if (tp) { const a = i * 1.7; x = tp.x + Math.cos(a) * (tp.r + 1.2); z = tp.z + Math.sin(a) * (tp.r + 1.2); y = W.hAt(x, z); } }
+      if (car) { y = W.hAt(car.x, car.z) + 2.4 + Math.sin(W.time * 3) * 0.12; g.userData.chest.scale.setScalar(0.6); g.userData.ring.visible = false; g.userData.chest.rotation.y += this._dt || 0.016; } else { g.userData.chest.scale.setScalar(1); g.userData.ring.visible = r.home < 0; g.userData.ring.material.opacity = 0.55 + Math.sin(W.time * 2.5 + i) * 0.3; }
+      g.position.set(x, y, z); g.visible = !this.fog || (car ? (car.team === this.team || this.fog.isVis(x, z)) : this.fog.isExp(x, z)); });
+    // day and night, and the weather: the sun dims and cools at night, fog thickens the haze
+    { const f = (W.time % DAY_LEN) / DAY_LEN; const nightK = Math.max(0, Math.min(1, (f - 0.6) / 0.06)) * Math.max(0, Math.min(1, (1.0 - f) / 0.06)); const wk = W.weather?.k; const dim = (wk === 'rain' ? 0.75 : wk === 'fog' ? 0.85 : wk === 'snow' ? 0.9 : 1);
+      if (this.sun) { this.sun.intensity = (2.4 - 1.8 * nightK) * dim; this.sun.color.setRGB(1 - 0.45 * nightK, 0.94 - 0.3 * nightK, 0.85 + 0.1 * nightK); } if (this.hemi) this.hemi.intensity = (1.9 - 1.1 * nightK) * dim;
+      this.weatherFx(wk); }
     W.shrines.forEach((s, i) => { this.smesh[i].visible = !this.fog || this.fog.isExp(s.x, s.z); const r = this.smesh[i].userData.ring; r.material.color.set(s.own >= 0 ? this.tc(s.own) : s.cap < 0 ? 0x9cd0ff : s.cap > 0 ? 0xffb0a0 : 0xffd23a); r.scale.setScalar((0.75 + 0.25 * (s.own >= 0 ? 1 : Math.abs(s.cap))) * (1 + 0.06 * Math.sin(W.time * 4))); r.material.opacity = 0.75 + 0.25 * Math.sin(W.time * 4); r.material.transparent = true; /* a glowing ring marks each shrine, even in the fog */ });
     const shrink = (g, f) => { const ps = g.userData.parts, show = Math.ceil(f * ps.length); ps.forEach((c, i) => { c.visible = i < show; }); g.visible = f > 0; };
     W.mines.forEach((m, i) => shrink(this.mmesh[i], Math.max(0, m.gold / (m.max || 4000))));
@@ -242,7 +254,7 @@ export class View {
     if (follow) { const lead = 2 * Math.cos(this.camT.pitch); this.camT.x = follow.x + Math.sin(this.camT.yaw) * lead; this.camT.z = follow.z + Math.cos(this.camT.yaw) * lead; }
     const c = this.camC, t = this.camT, k = Math.min(1, dt * 6); for (const key of ['x', 'z', 'dist', 'pitch']) c[key] += (t[key] - c[key]) * k; c.yaw = lerpYaw(c.yaw || 0, t.yaw || 0, k);
     const gyT = Math.max(0, W.hAt(c.x, c.z)); c.gy = c.gy == null ? gyT : c.gy + (gyT - c.gy) * Math.min(1, dt * 3); const cp = camPos(c); const camFloor = Math.max(0, W.hAt(cp.x, cp.z), W.hAt((cp.x + c.x) / 2, (cp.z + c.z) / 2)) + 1.6; this.cam.position.set(cp.x, Math.max(cp.y + c.gy, camFloor), cp.z); /* the camera never dips into a hill or mountain behind it */ this.cam.lookAt(c.x, c.gy, c.z);
-    this.scene.fog.near = c.dist + 40; this.scene.fog.far = c.dist + 120; // only the far distance fades, so the battle stays crisp
+    { const wk = this.W?.weather?.k, k = wk === 'fog' ? 0.45 : wk === 'rain' || wk === 'snow' ? 0.75 : 1; this.scene.fog.near = (c.dist + 40) * k; this.scene.fog.far = (c.dist + 120) * k; } // only the far distance fades, so the battle stays crisp
     this.sun.target.position.set(c.x, 0, c.z); this.sun.position.set(c.x - 30, 50, c.z + 20);
     if (this.flash > 0) { this.flash -= dt; this.scene.background.set(0xffffff); } else this.scene.background.set(this.bio?.sky ?? 0x9ccbe8);
     if (this.water) this.water.position.y = WATER_Y + Math.sin(W.time * 0.8) * 0.015;

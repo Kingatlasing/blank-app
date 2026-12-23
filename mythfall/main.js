@@ -788,7 +788,7 @@ function attempt(W, H, opts) {
     }
     return false;
   };
-  const out = { biome, water, wet, ht, W, H, mines: [], groves: [], quarries: [], berries: [], fish: [], herds: [], camps: [], shrines: [], deco: [], homes };
+  const out = { biome, water, wet, ht, W, H, mines: [], groves: [], quarries: [], berries: [], fish: [], herds: [], camps: [], shrines: [], relics: [], deco: [], homes };
   const pair = (fn) => {
     const a = fn(0);
     if (!a) return;
@@ -898,6 +898,13 @@ function attempt(W, H, opts) {
     }
     return false;
   };
+  for (let i = 0, got = 0; i < 80 && got < 2; i++) {
+    const x = W * (0.3 + r() * 0.2), z = H * (0.15 + r() * 0.7);
+    const a = at(Math.floor(x), Math.floor(z)), b = at(Math.floor(W - x), Math.floor(H - z));
+    if (wet[a] || wet[b] || !reach({ x, z }) || !reach({ x: W - x, z: H - z }) || out.shrines.some((s) => Math.hypot(s.x - x, s.z - z) < 8 || Math.hypot(s.x - (W - x), s.z - (H - z)) < 8)) continue;
+    out.relics.push({ x, z }, { x: W - x, z: H - z });
+    got++;
+  }
   out.ok = !need && seen[at(homes[1].x, homes[1].z)] && [...out.mines, ...out.quarries, ...out.berries, ...out.shrines].every(reach) && homeTrees * 150 >= 1200 && out.mines.length >= 4;
   const dry = (o) => !wet[at(Math.floor(o.x), Math.floor(o.z))];
   out.groves = out.groves.filter(dry);
@@ -945,11 +952,12 @@ var BUILDS = {
   hall: { name: "Mage Hall", hp: 1200, r: 2.3, cost: { wood: 150, gold: 60 }, time: 28, age: 1, trains: ["sorcerer", "sprite"], blurb: "Calls Hex Sorcerers and Spore Sprites." },
   den: { name: "Beast Den", hp: 1600, r: 2.6, cost: { wood: 200, gold: 120 }, time: 35, age: 2, trains: ["minotaur", "giant", "whelp", "dragon"], blurb: "Calls Minotaurs, Frost Giants, dragons and the Titan." },
   dock: { name: "Dock", hp: 1500, r: 2.4, cost: { wood: 150 }, time: 25, age: 1, dock: true, drop: true, trains: ["fishboat", "transport", "galley", "siegeship", "shark", "leviathan"], blurb: "Build it on a shore. Makes boats and warships, and calls sea monsters." },
+  wonder: { name: "Wonder", hp: 6e3, r: 3.6, cost: { wood: 1e3, food: 1e3, gold: 1e3, favor: 100 }, time: 120, age: 3, max: 1, blurb: "A mighty monument to your god. If it stands for 3 minutes once finished, you win." },
   wall: { name: "Wall", hp: 500, r: 1.3, cost: { wood: 15 }, time: 5, age: 1, wall: true, blurb: "A wall piece. Place several in a row to block the way. Tap a wall to make all your walls stronger." },
   archer: { name: "Archer Tower", hp: 1e3, r: 1.2, cost: { wood: 90, stone: 60 }, time: 22, age: 1, shoots: 16, rate: 0.8, range: 11, arrows: true, garrison: 3, blurb: "Shoots arrows fast and far at enemies." },
   tower: { name: "Watch Tower", hp: 1200, r: 1.2, cost: { wood: 60, stone: 120 }, time: 25, age: 1, shoots: 24, garrison: 5, blurb: "Shoots enemies that come near." }
 };
-var BUILD_ORDER = ["house", "farm", "store", "barracks", "hall", "den", "dock", "tower", "archer", "wall"];
+var BUILD_ORDER = ["house", "farm", "store", "barracks", "hall", "den", "dock", "tower", "archer", "wall", "wonder"];
 var RES_ICON = { gold: "\u{1FA99}", wood: "\u{1FAB5}", stone: "\u{1FAA8}", food: "\u{1F33E}", favor: "\u2726" };
 var JOBS = ["food", "hunt", "wood", "gold", "stone", "favor"];
 var JOB_NAME = { food: "Farm", hunt: "Hunt", wood: "Chop", gold: "Mine", stone: "Quarry", favor: "Pray", build: "Build", idle: "Idle" };
@@ -1055,6 +1063,30 @@ var UPGRADES = {
   deeps: { b: "dock", name: "Call of the Deep", icon: "i_Bone", cost: { food: 150, gold: 150, favor: 20 }, time: 30, age: 2, units: ["shark", "leviathan"], eff: { atk: 1.15, hp: 1.15 }, blurb: "Sea monsters hit 15% harder with 15% more health." },
   lookout: { b: "tower", name: "Lookouts", icon: "i_Arrow", cost: { wood: 80, gold: 60 }, time: 20, age: 1, shoot: { tower: 1.25 }, blurb: "Watch Towers shoot 25% harder." }
 };
+var GOD_MYTHS = {
+  stormwasp: { name: "Storm Wasp", minor: "aeolos", pic: "u_bee", model: "armored_bee", h: 1, hp: 170, atk: 14, rate: 0.8, range: 1.2, speed: 5.2, armor: 1, flying: true, cost: { food: 60, gold: 40, favor: 10 }, age: 2, pop: 2, cls: "myth", blurb: "Fast flying stinger from Aeolos. Great for raiding villagers." },
+  cinder: { name: "Cinder Raptor", minor: "pyros", pic: "u_dino", model: "dino", h: 1.4, hp: 300, atk: 24, rate: 0.9, range: 1.2, speed: 4.4, armor: 2, cost: { food: 90, gold: 60, favor: 15 }, age: 2, pop: 2, cls: "myth", blurb: "Pyros' fire-lizard. Quick and fierce against soldiers." },
+  rootback: { name: "Rootback", minor: "ardan", pic: "u_crab", model: "crab", h: 1.3, hp: 620, atk: 18, rate: 1.2, range: 1.3, speed: 2.4, armor: 7, cost: { food: 110, gold: 50, favor: 15 }, age: 2, pop: 3, cls: "myth", siege: 1.5, blurb: "Ardan's armoured crab. Soaks up arrows and cracks walls." },
+  dawnstag: { name: "Dawn Stag", minor: "lumia", pic: "u_stag", model: "stag", h: 1.5, hp: 260, atk: 12, rate: 1.4, range: 5, speed: 4, armor: 2, heals: true, cost: { food: 80, gold: 70, favor: 15 }, age: 2, pop: 2, cls: "myth", blurb: "Lumia's white stag. Heals the most hurt ally nearby." },
+  brineooze: { name: "Brine Ooze", minor: "charybd", pic: "u_spiky", model: "slime_spiky", h: 1.1, hp: 360, atk: 16, rate: 1, range: 1.2, speed: 3, armor: 3, cost: { food: 70, gold: 60, favor: 12 }, age: 2, pop: 2, cls: "myth", blurb: "Charybd's spiked slime. Tough and cheap." },
+  thundergiant: { name: "Storm Colossus", minor: "tarran", pic: "u_giant", model: "yeti", h: 2.4, hp: 1100, atk: 42, rate: 1.5, range: 1.6, speed: 2.4, armor: 6, siege: 2.5, cost: { food: 200, gold: 150, favor: 35 }, age: 3, pop: 4, cls: "myth", blurb: "Tarran's giant. Smashes buildings and walls." },
+  sunhind: { name: "Sun Hind", minor: "helion", pic: "u_deer", model: "deer", h: 1.3, hp: 240, atk: 16, rate: 1.1, range: 6, speed: 4.6, armor: 1, ranged: "fire", cost: { food: 70, gold: 90, favor: 18 }, age: 3, pop: 2, cls: "myth", blurb: "Helion's golden deer. Throws sunfire from range." },
+  thunderlizard: { name: "Thunder Lizard", minor: "ossra", pic: "u_dino", model: "dino", h: 2.1, hp: 900, atk: 36, rate: 1.4, range: 1.6, speed: 3, armor: 5, cost: { food: 180, gold: 120, favor: 30 }, age: 3, pop: 4, cls: "myth", blurb: "Ossra's great beast. Tramples through a battle line." },
+  abyssal: { name: "Abyss Crab", minor: "leviath", pic: "u_crab", model: "crab", h: 1.9, hp: 980, atk: 30, rate: 1.3, range: 1.5, speed: 2.6, armor: 7, siege: 2, cost: { food: 170, gold: 130, favor: 30 }, age: 3, pop: 4, cls: "myth", blurb: "Leviath's crab from the deep. Very hard to kill." },
+  shade: { name: "Shade", minor: "umbra", pic: "u_minotaur", model: "orc_brute", h: 1.9, hp: 520, atk: 34, rate: 1.1, range: 1.4, speed: 3.6, armor: 3, cost: { food: 120, gold: 80, favor: 20 }, age: 2, pop: 3, cls: "myth", blurb: "Umbra's shadow brute. Hits hard and moves fast." },
+  nightwraith: { name: "Night Wraith", minor: "nyx", pic: "u_sorcerer", model: "blob_wizard", h: 1.5, hp: 300, atk: 26, rate: 1.3, range: 7, speed: 3, armor: 1, ranged: "hex", cost: { food: 80, gold: 110, favor: 22 }, age: 3, pop: 2, cls: "myth", blurb: "Nyx's night caster. Long-range hexes." }
+};
+Object.assign(UNITS, GOD_MYTHS);
+BUILDS.temple.trains.push(...Object.keys(GOD_MYTHS));
+TRAIN_ORDER.push(...Object.keys(GOD_MYTHS));
+var RELICS = [
+  { name: "Relic of Plenty", text: "All gathering 10% faster.", gather: { food: 1.1, hunt: 1.1, wood: 1.1, gold: 1.1, stone: 1.1, fish: 1.1 } },
+  { name: "Relic of the Faithful", text: "+0.5 favor every second.", favor: 0.5 },
+  { name: "Relic of Bronze", text: "Soldiers hit 10% harder.", units: ["hoplite", "slinger", "axeman", "hero"], eff: { atk: 1.1 } },
+  { name: "Relic of Beasts", text: "Myth units get 15% more health.", myth: 1.15 }
+];
+var DAY_LEN = 300;
+var WEATHER = { clear: { name: "Clear skies", icon: "\u2600\uFE0F" }, rain: { name: "Storm", icon: "\u{1F327}\uFE0F", text: "Ships move slower." }, fog: { name: "Fog", icon: "\u{1F32B}\uFE0F", text: "Everyone sees less far." }, snow: { name: "Snowfall", icon: "\u{1F328}\uFE0F", text: "Everyone walks a little slower." } };
 
 // src/sim.js
 var dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -1110,6 +1142,9 @@ var World = class {
     for (const q of this.quarries) q.max = q.stone;
     for (const m of this.mines) m.max = m.gold;
     this.shrines = M2.shrines.map((s) => ({ ...s }));
+    this.relics = (M2.relics || []).map((r, i) => ({ id: i, x: r.x, z: r.z, kind: i % RELICS.length, carrier: null, home: -1 }));
+    this.weather = { k: "clear", t: 90 + this.rand() * 60 };
+    this.biome = M2.biome;
     for (const c of M2.camps) for (let i = 0; i < c.n; i++) {
       const u = this.spawn(2, c.kind, c.x + i * 1.5, c.z + i);
       u.camp = { x: c.x, z: c.z };
@@ -1715,6 +1750,12 @@ var World = class {
   stat(u, k) {
     const d = this.statsOf(u.kind);
     let v = d[k];
+    if (k === "speed") {
+      const wk = this.weather?.k;
+      if (wk === "rain" && d.naval) v *= 0.75;
+      else if (wk === "snow" && !d.naval && !d.flying) v *= 0.9;
+    }
+    if (k === "atk" && this._night && (d.night || this.teams[u.team]?.god === "hollow")) v *= 1.2;
     if (k === "atk" || k === "speed") v *= this.um(u, k);
     if (k === "range") v = (v || 1) + this.um(u, "range", 0);
     if (k === "atk") v *= (u.atkMul || 1) * (this.teams[u.team]?.warcry > 0 ? 1.3 : 1) * (u.vet || 1);
@@ -1756,6 +1797,7 @@ var World = class {
       const need = Object.entries(BUILDS).find(([, b]) => b.trains?.includes(kind2));
       return "Build a " + (need ? need[1].name : "building") + " first";
     }
+    if (d.minor && !(T.minors || []).includes(d.minor)) return "Needs the blessing of " + MINORS[d.minor].name;
     if (d.age > T.age) return "Needs " + AGES[d.age - 1].name;
     if (!this.canAfford(t, d.cost)) return this.short(t, d.cost);
     if (this.pop(t) + d.pop > this.popCap(t)) return this.popCap(t) < AGES[T.age - 1].pop ? "No room. Build a House." : "No room. Reach the next age for more.";
@@ -2052,6 +2094,81 @@ var World = class {
     }
     this.emit({ type: "revive", team: t, id: c.id });
   }
+  isNight() {
+    return this.time % DAY_LEN / DAY_LEN > 0.62;
+  }
+  sightMul() {
+    return (this.isNight() ? 0.7 : 1) * (this.weather?.k === "fog" ? 0.7 : 1);
+  }
+  stepWorld(dt) {
+    const wasNight = this._night, night = this.isNight();
+    if (wasNight !== night) {
+      this._night = night;
+      if (wasNight !== void 0) this.emit({ type: "daynight", night });
+    }
+    const Wt = this.weather;
+    Wt.t -= dt;
+    if (Wt.t <= 0) {
+      const cold = ["snow", "taiga", "highlands"].includes(this.biome), dry = ["desert", "savanna"].includes(this.biome);
+      const pool = Wt.k !== "clear" ? ["clear"] : dry ? ["clear", "fog"] : cold ? ["snow", "fog", "clear"] : ["rain", "fog", "clear"];
+      Wt.k = pool[Math.floor(this.rand() * pool.length)];
+      Wt.t = Wt.k === "clear" ? 120 + this.rand() * 90 : 50 + this.rand() * 40;
+      this.emit({ type: "weather", k: Wt.k });
+    }
+    for (const r of this.relics) {
+      if (r.home >= 0) continue;
+      const c = r.carrier != null && this.units.find((u) => u.id === r.carrier);
+      if (c && !c.dead) {
+        r.x = c.x;
+        r.z = c.z;
+        const tp = this.teams[c.team]?.temple;
+        if (tp && !tp.dead && Math.hypot(tp.x - c.x, tp.z - c.z) < tp.r + 2.2) {
+          r.home = c.team;
+          r.carrier = null;
+          c.relic = null;
+          this.relicBonus(c.team, r.kind);
+          this.emit({ type: "relic", team: c.team, kind: r.kind, x: tp.x, z: tp.z });
+        }
+        continue;
+      }
+      if (r.carrier != null) {
+        r.carrier = null;
+        this.emit({ type: "relicDrop", x: r.x, z: r.z });
+      }
+      for (const u of this.near(r.x, r.z, 1.6)) if (u.champ && !u.dead && u.relic == null && u.team < 2 && Math.hypot(u.x - r.x, u.z - r.z) < 1.5) {
+        r.carrier = u.id;
+        u.relic = r.id;
+        this.emit({ type: "relicPick", team: u.team, kind: r.kind, x: r.x, z: r.z });
+        break;
+      }
+    }
+    for (const T of this.teams) if (T.relicFavor) T.favor = Math.min(200, T.favor + T.relicFavor * dt);
+    for (const b of this.builds) if (b.kind === "wonder" && !b.dead && b.done) {
+      if (b.wt == null) {
+        b.wt = 0;
+        this.emit({ type: "wonder", team: b.team, id: b.id });
+      }
+      b.wt += dt;
+      if (b.wt >= 180) this.finish(b.team, "wonder");
+    }
+  }
+  relicBonus(t, k) {
+    var _a, _b;
+    const T = this.teams[t], R2 = RELICS[k], M2 = T.mod;
+    T.relicN = (T.relicN || 0) + 1;
+    if (R2.gather) for (const [j, v] of Object.entries(R2.gather)) M2.gather[j] = (M2.gather[j] || 1) * v;
+    if (R2.favor) T.relicFavor = (T.relicFavor || 0) + R2.favor;
+    if (R2.units) for (const k2 of R2.units) {
+      const mm = (_a = M2.unit)[k2] || (_a[k2] = {});
+      for (const [e, v] of Object.entries(R2.eff)) mm[e] = (mm[e] || 1) * v;
+    }
+    if (R2.myth) {
+      for (const [k2, d] of Object.entries(UNITS)) if (d.cls === "myth") {
+        const mm = (_b = M2.unit)[k2] || (_b[k2] = {});
+        mm.hp = (mm.hp || 1) * R2.myth;
+      }
+    }
+  }
   finish(winner, why) {
     if (this.over) return;
     this.over = { winner, why };
@@ -2336,6 +2453,7 @@ var World = class {
   }
   // ---------- per-step ----------
   step(dt) {
+    this.stepWorld(dt);
     if (this.over) return;
     this.time += dt;
     this.buildGrid();
@@ -3147,6 +3265,10 @@ var AI = class {
         if (b && !W.research(t, b.id, id)) break;
       }
     } else if ((!saving || W.rand() < 0.3) && (gath >= wantVill - 3 || T.food >= 150)) for (const b of W.builds) {
+      if (b.team === t && !b.dead && b.done && b.kind === "temple" && b.queue.length < 2 && W.rand() < 0.3) {
+        const my = BUILDS.temple.trains.filter((k) => UNITS[k].minor && (T.minors || []).includes(UNITS[k].minor) && UNITS[k].age <= T.age);
+        if (my.length) W.train(t, my[Math.floor(W.rand() * my.length)]);
+      }
       if (b.team !== t || b.dead || !b.done || b.kind === "temple" || b.kind === "dock" || !BUILDS[b.kind].trains || b.queue.length >= 2) continue;
       const opts = BUILDS[b.kind].trains.filter((k) => UNITS[k].age <= T.age);
       const want = opts[Math.floor(W.rand() * opts.length)];
@@ -29265,6 +29387,8 @@ var BUILD_PARTS = {
   wall: [-0.96, -0.32, 0.32, 0.96].map((x, i) => P("WoodLog", x + 0.38, 1.32 - i % 2 * 0.12, 0, 0, 0.7, Math.PI / 2)),
   // a gate: a stone arch with an iron portcullis that drops into the ground to let your own side through
   gate: [P("Arch", 0, 0, 0, 0, 0.62), P("Arch_bars", 0, 0, 0, 0, 0.6)],
+  // the Wonder: a raised stone platform with stairs, four great columns, an arch, banners and the stag statue on a pedestal
+  wonder: [...[-2.4, 0, 2.4].flatMap((x) => [-2.4, 0, 2.4].map((z) => P("Floor_SquareLarge", x, 0, z, 0, 1.22))), P("Stairs", 0, 0, 3.9, 0, 1.2), ...[[-3, -3], [3, -3], [-3, 3], [3, 3]].map(([x, z]) => P("Column", x, 0.12, z, 0, 1.25)), P("Arch", 0, 0.12, -2.8, 0, 1.3), P("Pedestal", 0, 0.12, 0, 0, 1.1), P("Statue_Stag", 0, 2.5, 0, 0, 1.1), P("Banner_wall", -3, 2.2, -3.6, 0, 0.9), P("Banner_wall", 3, 2.2, -3.6, 0, 0.9), P("FLAG", -3, 5.2, 3, 0, 1), P("FLAG", 3, 5.2, 3, 0, 1)],
   wall2: [P("Wall_Modular", 0, 0, 0, 0, 1.25), P("WallCover_Modular", 0, 2.5, 0, 0, 1.25)],
   wall3: [P("Wall_Modular", 0, 0, 0, 0, 1.25), P("WallCover_Modular", 0, 2.5, 0, 0, 1.25), P("Column", -1.25, 0, 0, 0, 0.78), P("Column", 1.25, 0, 0, 0, 0.78), P("Banner_wall", 0, 1.1, 0.3, 0, 0.9)],
   archer: [P("Tower", 0, 0, 0, 0, 1.35), P("FLAG", 0, 2.2, 0.64, 0, 0.6), P("Barrel", 1.05, 0, 0.55, 0, 0.45)],
@@ -29362,7 +29486,7 @@ var Fog2 = class {
   }
   sight(u) {
     const d = defs[u.kind] || {};
-    return d.sight || (u.champ ? 13 : d.cls === "villager" ? 8 : d.cls === "titan" ? 14 : 10);
+    return (d.sight || (u.champ ? 13 : d.cls === "villager" ? 8 : d.cls === "titan" ? 14 : 10)) * (this.W.sightMul?.() || 1);
   }
   update(dt, force = false) {
     this.t -= dt;
@@ -29439,7 +29563,7 @@ var View = class {
     this.cam = new PerspectiveCamera(45, 1, 0.1, 300);
     this.camT = { x: 12, z: 36, dist: 22, pitch: 0.95, yaw: 0 };
     this.camC = { ...this.camT };
-    this.scene.add(new HemisphereLight(15660287, 4872752, 1.9));
+    this.scene.add(this.hemi = new HemisphereLight(15660287, 4872752, 1.9));
     const sun = this.sun = new DirectionalLight(16773336, 2.4);
     sun.position.set(-30, 50, 20);
     this.scene.add(sun);
@@ -29659,6 +29783,18 @@ var View = class {
       world.add(g);
       return g;
     });
+    this.rmesh = (W.relics || []).map((r) => {
+      const g = new Group();
+      const c = piece("Chest", 0.55);
+      g.add(c);
+      const ring = new Mesh(new RingGeometry(0.7, 0.95, 32).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 12576767, transparent: true, opacity: 0.85, depthWrite: false }));
+      ring.position.y = 0.06;
+      g.add(ring);
+      g.userData.ring = ring;
+      g.userData.chest = c;
+      this.world.add(g);
+      return g;
+    });
     this.smesh = W.shrines.map((s) => {
       const g = new Group();
       const f = piece("Floor_Diamond", 1.6);
@@ -29779,6 +29915,43 @@ var View = class {
     }
   }
   // a see-through copy of a building that follows the pointer while you choose where to put it
+  // rain or snow: thin falling streaks that follow the camera (an effect, like spell sparks)
+  weatherFx(wk) {
+    const want = wk === "rain" || wk === "snow" ? wk : null;
+    if (this.wxK !== want) {
+      if (this.wx) {
+        this.scene.remove(this.wx);
+        this.wx.geometry.dispose();
+        this.wx = null;
+      }
+      this.wxK = want;
+      if (want) {
+        const n = isTouch || perfSlow() ? 500 : 1100;
+        const pos = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) {
+          pos[i * 3] = (Math.random() - 0.5) * 60;
+          pos[i * 3 + 1] = Math.random() * 25;
+          pos[i * 3 + 2] = (Math.random() - 0.5) * 60;
+        }
+        const g = new BufferGeometry();
+        g.setAttribute("position", new BufferAttribute(pos, 3));
+        this.wx = new Points(g, new PointsMaterial({ color: want === "snow" ? 16777215 : 11191520, size: want === "snow" ? 0.16 : 0.07, transparent: true, opacity: want === "snow" ? 0.9 : 0.55, depthWrite: false }));
+        this.wx.frustumCulled = false;
+        this.scene.add(this.wx);
+      }
+    }
+    if (this.wx) {
+      const p = this.wx.geometry.attributes.position, a = p.array, dt = this._dt || 0.016, sp = this.wxK === "snow" ? 2.2 : 16;
+      for (let i = 0; i < a.length; i += 3) {
+        a[i + 1] -= sp * dt;
+        if (this.wxK === "snow") a[i] += Math.sin(a[i + 1] + i) * dt * 0.4;
+        if (a[i + 1] < 0) a[i + 1] += 25;
+      }
+      p.needsUpdate = true;
+      const c = this.camT || { x: 0, z: 0 };
+      this.wx.position.set(c.x, 0, c.z);
+    }
+  }
   ghost(kind2, x, z, ok) {
     if (!kind2) {
       if (this.ghostG) this.ghostG.visible = false;
@@ -30245,6 +30418,45 @@ var View = class {
       }
     }
     this.fx = this.fx.filter((f) => f.t > 0);
+    (W.relics || []).forEach((r, i) => {
+      const g = this.rmesh?.[i];
+      if (!g) return;
+      const car = r.carrier != null ? W.units.find((u) => u.id === r.carrier) : null;
+      let x = r.x, z = r.z, y = W.hAt(x, z);
+      if (r.home >= 0) {
+        const tp = W.teams[r.home]?.temple;
+        if (tp) {
+          const a = i * 1.7;
+          x = tp.x + Math.cos(a) * (tp.r + 1.2);
+          z = tp.z + Math.sin(a) * (tp.r + 1.2);
+          y = W.hAt(x, z);
+        }
+      }
+      if (car) {
+        y = W.hAt(car.x, car.z) + 2.4 + Math.sin(W.time * 3) * 0.12;
+        g.userData.chest.scale.setScalar(0.6);
+        g.userData.ring.visible = false;
+        g.userData.chest.rotation.y += this._dt || 0.016;
+      } else {
+        g.userData.chest.scale.setScalar(1);
+        g.userData.ring.visible = r.home < 0;
+        g.userData.ring.material.opacity = 0.55 + Math.sin(W.time * 2.5 + i) * 0.3;
+      }
+      g.position.set(x, y, z);
+      g.visible = !this.fog || (car ? car.team === this.team || this.fog.isVis(x, z) : this.fog.isExp(x, z));
+    });
+    {
+      const f = W.time % DAY_LEN / DAY_LEN;
+      const nightK = Math.max(0, Math.min(1, (f - 0.6) / 0.06)) * Math.max(0, Math.min(1, (1 - f) / 0.06));
+      const wk = W.weather?.k;
+      const dim = wk === "rain" ? 0.75 : wk === "fog" ? 0.85 : wk === "snow" ? 0.9 : 1;
+      if (this.sun) {
+        this.sun.intensity = (2.4 - 1.8 * nightK) * dim;
+        this.sun.color.setRGB(1 - 0.45 * nightK, 0.94 - 0.3 * nightK, 0.85 + 0.1 * nightK);
+      }
+      if (this.hemi) this.hemi.intensity = (1.9 - 1.1 * nightK) * dim;
+      this.weatherFx(wk);
+    }
     W.shrines.forEach((s, i) => {
       this.smesh[i].visible = !this.fog || this.fog.isExp(s.x, s.z);
       const r = this.smesh[i].userData.ring;
@@ -30327,8 +30539,11 @@ var View = class {
     const camFloor = Math.max(0, W.hAt(cp.x, cp.z), W.hAt((cp.x + c.x) / 2, (cp.z + c.z) / 2)) + 1.6;
     this.cam.position.set(cp.x, Math.max(cp.y + c.gy, camFloor), cp.z);
     this.cam.lookAt(c.x, c.gy, c.z);
-    this.scene.fog.near = c.dist + 40;
-    this.scene.fog.far = c.dist + 120;
+    {
+      const wk = this.W?.weather?.k, k2 = wk === "fog" ? 0.45 : wk === "rain" || wk === "snow" ? 0.75 : 1;
+      this.scene.fog.near = (c.dist + 40) * k2;
+      this.scene.fog.far = (c.dist + 120) * k2;
+    }
     this.sun.target.position.set(c.x, 0, c.z);
     this.sun.position.set(c.x - 30, 50, c.z + 20);
     if (this.flash > 0) {
@@ -35402,7 +35617,8 @@ var $ = (id) => document.getElementById(id);
 var G = { me: 0, net: null, role: null, remoteIn: {}, outEv: [], snapT: 0, inT: 0, W: null, ai: null, team: 0, level: "normal", ranked: false, champ: null, god: null, armed: null, keys: /* @__PURE__ */ new Set(), joy: { x: 0, z: 0 }, btn: {}, prof: load(), stats: null, tame: null, last: 0, acc: 0 };
 G.god = G.prof.gods[0];
 G.champ = GODS[G.god]?.hero || "aric";
-var icon = (f) => ICONS[f] || `assets/icons/${f}.png`;
+var icon = (f) => ICONS[f] || (f.startsWith("u_") && UNITS[f.slice(2)]?.pic ? `assets/icons/${UNITS[f.slice(2)].pic}.png` : `assets/icons/${f}.png`);
+var unlocked = (T, k) => !UNITS[k]?.minor || (T.minors || []).includes(UNITS[k].minor);
 var powerIcon = (k) => `assets/art/power_${k}.${["tide", "whirl", "kraken", "plague", "shadows", "eclipse"].includes(k) ? "png" : "jpg"}`;
 var PLAYABLE = () => Object.keys(GODS).filter((k) => !GODS[k].enemyOnly);
 var canvas = $("c");
@@ -36097,7 +36313,7 @@ function renderBld() {
   const ups = Object.entries(UPGRADES).filter(([, U]) => U.b === b.kind);
   const status = !b.done ? "Being built " + Math.round((b.prog || 0) * 100) + "%" : b.res ? "Researching " + UPGRADES[b.res.id].name + " " + Math.round(b.res.t / UPGRADES[b.res.id].time * 100) + "%" : b.queue.length ? "Training " + b.queue.map((k) => UNITS[k].name).join(", ") : "";
   let h = `<div class="bh"><span>${bname}</span><i style="width:${Math.round(80 * b.hp / b.maxhp)}px"></i><small>${Math.ceil(b.hp)} / ${b.maxhp} ${status ? "\xB7 " + status : ""}</small><button id="bldX">\u2715</button></div>`;
-  if (d.trains) h += `<div class="lbl">Train</div><div class="brow">` + d.trains.map((k) => {
+  if (d.trains) h += `<div class="lbl">Train</div><div class="brow">` + d.trains.filter((k) => unlocked(T, k)).map((k) => {
     const u = UNITS[k], lock = u.age > T.age;
     return `<button class="tb${lock ? " lock" : ""}${W.canAfford(G.me, u.cost) ? "" : " poor"}" data-k="${k}"><img src="${icon("u_" + k)}" alt=""><span>${u.name}</span><small>${cost(u.cost)}</small>${lock ? `<em>${AGES[u.age - 1].name}</em>` : ""}</button>`;
   }).join("") + `</div>`;
@@ -36743,6 +36959,40 @@ function handleEvents() {
           say("The enemy calls on " + POWERS[e.key].name + "!", "narrator");
         }
         break;
+      case "daynight":
+        feed(e.night ? "\u{1F319} Night falls. Everyone sees less far, and Morrak's side hits harder." : "\u2600\uFE0F Dawn breaks.");
+        break;
+      case "weather":
+        if (e.k === "clear") feed("\u2600\uFE0F The skies clear.");
+        else {
+          const w0 = WEATHER[e.k];
+          toast(w0.icon + " " + w0.name + (w0.text ? ": " + w0.text : ""));
+        }
+        break;
+      case "relicPick":
+        if (e.team === G.me) {
+          toast("\u{1F4E6} Your hero picked up the " + RELICS[e.kind].name + ". Carry it to your temple.");
+          sfx("coin");
+        } else feed("The enemy hero has a relic.");
+        break;
+      case "relicDrop":
+        feed("A relic was dropped.");
+        break;
+      case "relic":
+        if (e.team === G.me) {
+          toast("\u{1F4E6} " + RELICS[e.kind].name + " is home: " + RELICS[e.kind].text);
+          sfx("win");
+        } else feed("The enemy brought a relic home.");
+        break;
+      case "wonder":
+        if (e.team === G.me) {
+          toast("\u{1F3DB} Your Wonder stands! Keep it standing for 3 minutes to win.");
+          sfx("win");
+        } else {
+          toast("\u{1F3DB} The enemy finished a Wonder! Destroy it within 3 minutes or you lose.");
+          sfx("horn");
+        }
+        break;
       case "tamed":
         if (e.team === G.me) {
           toast("Tamed! It fights for you now.");
@@ -36847,13 +37097,18 @@ function updateHud() {
   const next = AGES[T.age];
   $("ageBtn").innerHTML = T.ageT > 0 ? `Rising\u2026 ${Math.ceil(T.ageT)}s` : next ? `${AGES[T.age - 1].name}<small>Next: ${next.cost.gold}\u{1FA99} ${next.cost.favor}\u2726</small>` : AGES[T.age - 1].name;
   const left = Math.max(0, MATCH_TIME - W.time);
-  $("timer").textContent = Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0");
+  $("timer").textContent = (W.isNight?.() ? "\u{1F319} " : "\u2600\uFE0F ") + (W.weather && W.weather.k !== "clear" ? WEATHER[W.weather.k].icon + " " : "") + Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0") + (() => {
+    const wb = W.builds.find((b) => b.kind === "wonder" && !b.dead && b.done);
+    if (!wb) return "";
+    const l = Math.max(0, 180 - (wb.wt || 0));
+    return ` \xB7 ${wb.team === G.me ? "Your" : "Enemy"} Wonder ${Math.floor(l / 60)}:${String(Math.floor(l % 60)).padStart(2, "0")}`;
+  })();
   $("score").innerHTML = `<div><b style="color:#7cc4ff">Your temple</b><i style="width:${T.temple.hp / T.temple.maxhp * 100}%;background:#3aa0ff"></i></div><div><b style="color:#ff8a7a">Enemy temple</b><i style="width:${E.temple.hp / E.temple.maxhp * 100}%;background:#ff4a3a"></i></div>`;
   for (const b of $("train").querySelectorAll("[data-k]")) {
     const k = b.dataset.k, d = UNITS[k];
     const where = W.trainerFor(G.me, k);
     b.classList.toggle("lock", d.age > T.age || !where);
-    b.style.display = d.naval && !W.builds.some((x) => x.team === G.me && x.kind === "dock" && !x.dead) ? "none" : "";
+    b.style.display = d.naval && !W.builds.some((x) => x.team === G.me && x.kind === "dock" && !x.dead) || !unlocked(T, k) ? "none" : "";
     b.classList.toggle("poor", !W.canAfford(G.me, d.cost));
     setText(b.querySelector("em"), !where ? "Needs " + (Object.values(BUILDS).find((x) => x.trains?.includes(k))?.name || "") : d.age > T.age ? AGES[d.age - 1].name : "");
   }
@@ -36931,6 +37186,15 @@ function minimap() {
     x.strokeStyle = s.own < 0 ? "#fff" : s.own === G.me ? ME : "#ff4a3a";
     x.stroke();
     x.lineWidth = 1;
+  }
+  for (const r of W.relics || []) {
+    if (r.home >= 0) continue;
+    const car = r.carrier != null && W.units.find((u) => u.id === r.carrier);
+    if (view.fog && !(car ? car.team === G.me || view.fog.isVis(r.x, r.z) : view.fog.isExp(r.x, r.z))) continue;
+    x.fillStyle = "#bfe7ff";
+    x.fillRect(r.x * sx - 3, r.z * sz - 3, 6, 6);
+    x.strokeStyle = "#123";
+    x.strokeRect(r.x * sx - 3, r.z * sz - 3, 6, 6);
   }
   for (const b of W.builds) if (!b.dead && (b.team === G.me || exp(b))) {
     x.fillStyle = b.team !== G.me ? "#ff4a3a" : ME;
@@ -37039,7 +37303,8 @@ function endMatch(won) {
   const mgems = won && mi != null ? missionWon(G.prof, mi) : 0;
   show("result");
   sfx(won ? "level" : "hit");
-  $("result").innerHTML = `<h1>${won ? "Victory!" : "Defeat"}</h1><div class="stats"><span>\u2694 ${T.kills} defeated</span><span>\u{1F43E} ${T.tamed} tamed</span><span>\u26A1 ${T.powersCast} powers</span><span>\u26E9 ${G.stats.shrines} shrines</span><span>\u{1F3DB} ${AGES[T.age - 1].name}</span></div>
+  const why = W.over?.why;
+  $("result").innerHTML = `<h1>${won ? "Victory!" : "Defeat"}</h1>${why === "wonder" ? `<p class="tag">${won ? "Your Wonder stood for 3 minutes." : "The enemy Wonder stood for 3 minutes."}</p>` : ""}<div class="stats"><span>\u2694 ${T.kills} defeated</span><span>\u{1F43E} ${T.tamed} tamed</span><span>\u26A1 ${T.powersCast} powers</span><span>\u26E9 ${G.stats.shrines} shrines</span><span>\u{1F3DB} ${AGES[T.age - 1].name}</span></div>
   <div class="rew">${G.ranked ? `<b>${out.trophies >= 0 ? "+" : ""}${out.trophies} trophies</b>` : ""}<b>+${out.gems} \u{1F48E}</b><b>+${out.xp} XP</b>${out.levelUp ? `<b>Level ${out.levelUp}!</b>` : ""}</div>${out.quests.length ? `<p>Quests done: ${out.quests.join(", ")}</p>` : ""}${out.league ? `<p>\u{1F3C6} You reached the ${out.league.name} league: +${out.league.gems} \u{1F48E} and the ${out.league.look} team look.</p>` : ""}${out.challenge ? "<p>\u2B50 Daily challenge won: +100 \u{1F48E}</p>" : ""}
   ${mi != null ? `<p>${won ? "Mission complete: " + MISSIONS[mi].name + (mgems ? " \xB7 +" + mgems + " \u{1F48E}" : "") : "Mission failed. Try again!"}</p>` : ""}
   <div class="row">${mi != null && won && mi + 1 < MISSIONS.length ? '<button class="btn gold" id="next">Next mission</button>' : ""}<button class="btn ${mi != null && won ? "" : "gold"}" id="again">${mi != null ? "Play again" : "Battle again"}</button><button class="btn" id="toMenu">Menu</button></div>`;

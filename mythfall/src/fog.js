@@ -38,7 +38,7 @@ export class Fog {
       const dx = i - M + 0.5 - x, dz = j - M + 0.5 - z; if (dx * dx + dz * dz > r2) continue; const k = i + j * this.gw; this.exp[k] = 1; if (!expOnly) this.vis[k] = 1;
     }
   }
-  sight(u) { const d = defs[u.kind] || {}; return d.sight || (u.champ ? 13 : d.cls === 'villager' ? 8 : d.cls === 'titan' ? 14 : 10); }
+  sight(u) { const d = defs[u.kind] || {}; return (d.sight || (u.champ ? 13 : d.cls === 'villager' ? 8 : d.cls === 'titan' ? 14 : 10)) * (this.W.sightMul?.() || 1); }
   update(dt, force = false) {
     this.t -= dt; if (this.t > 0 && !force) return; this.t = 0.2; const W = this.W, me = this.team;
     this.vis.fill(0);

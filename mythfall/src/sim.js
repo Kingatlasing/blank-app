@@ -1,7 +1,7 @@
 const r0 = (a, b) => Math.hypot(a, b);
 // Mythfall simulation: plain data, no graphics, fixed 30 Hz steps. Can be ported to Unity as-is.
 import { makeMap } from './mapgen.js';
-import { MINORS } from './data.js';
+import { MINORS, RELICS, DAY_LEN } from './data.js';
 import { MAP, UNITS, BEASTS, CHAMPS, GODS, POWERS, AGES, MATCH_TIME, BUILDS, JOBS, COUNTER, UPGRADES } from './data.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -35,7 +35,7 @@ export class World {
     for (const b of M.berries) this.berries.push({ x: b.x, z: b.z, food: b.food, max: b.food });
     for (const q of this.quarries) q.max = q.stone;
     for (const m of this.mines) m.max = m.gold;
-    this.shrines = M.shrines.map(s => ({ ...s }));
+    this.shrines = M.shrines.map(s => ({ ...s })); this.relics = (M.relics || []).map((r, i) => ({ id: i, x: r.x, z: r.z, kind: i % RELICS.length, carrier: null, home: -1 })); this.weather = { k: 'clear', t: 90 + this.rand() * 60 }; this.biome = M.biome;
     for (const c of M.camps) for (let i = 0; i < c.n; i++) { const u = this.spawn(2, c.kind, c.x + i * 1.5, c.z + i); u.camp = { x: c.x, z: c.z }; }
     for (const h of M.herds) for (let k = 0; k < h.n; k++) { const u = this.spawn(2, k === 0 ? 'stag' : 'deer', h.x + (k % 2) * 1.5, h.z + Math.floor(k / 2) * 1.5); u.home = { x: u.x, z: u.z }; }
     this.deco = M.deco; this.areas();
@@ -174,7 +174,7 @@ export class World {
     if (U.bhp) { for (const [k, v] of Object.entries(U.bhp)) M.bhp[k] = (M.bhp[k] || 1) * v; for (const b of this.builds) if (b.team === t && !b.dead && (U.bhp.all || U.bhp[b.kind])) { const v = (U.bhp.all || 1) * (U.bhp[b.kind] || 1); b.maxhp = Math.round(b.maxhp * v); b.hp = Math.round(b.hp * v); } }
     this.emit({ type: 'researched', team: t, id });
   }
-  stat(u, k) { const d = this.statsOf(u.kind); let v = d[k]; if (k === 'atk' || k === 'speed') v *= this.um(u, k); if (k === 'range') v = (v || 1) + this.um(u, 'range', 0); if (k === 'atk') v *= (u.atkMul || 1) * (this.teams[u.team]?.warcry > 0 ? 1.3 : 1) * (u.vet || 1); if (k === 'speed') { v *= u.slow > 0 ? 0.5 : 1; if (this.teams[u.team]?.warcry > 0) v *= 1.25; } return v; }
+  stat(u, k) { const d = this.statsOf(u.kind); let v = d[k]; if (k === 'speed') { const wk = this.weather?.k; if (wk === 'rain' && d.naval) v *= 0.75; else if (wk === 'snow' && !d.naval && !d.flying) v *= 0.9; } if (k === 'atk' && this._night && (d.night || this.teams[u.team]?.god === 'hollow')) v *= 1.2; if (k === 'atk' || k === 'speed') v *= this.um(u, k); if (k === 'range') v = (v || 1) + this.um(u, 'range', 0); if (k === 'atk') v *= (u.atkMul || 1) * (this.teams[u.team]?.warcry > 0 ? 1.3 : 1) * (u.vet || 1); if (k === 'speed') { v *= u.slow > 0 ? 0.5 : 1; if (this.teams[u.team]?.warcry > 0) v *= 1.25; } return v; }
   pop(t) { let n = 0; for (const u of this.units) if (u.team === t && !u.dead && !u.champ && u.summon == null && !u.tamed) n += UNITS[u.kind]?.pop || 1; for (const b of this.builds) if (b.team === t && !b.dead) for (const k of b.queue) n += UNITS[k].pop; return n; }
   popCap(t) { let houses = 0; for (const b of this.builds) if (b.team === t && !b.dead && b.done && b.kind === 'house') houses++; return Math.min(AGES[this.teams[t].age - 1].pop, 10 + houses * BUILDS.house.pop); }
   canAfford(t, c) { const T = this.teams[t]; return (c.gold || 0) <= T.gold && (c.favor || 0) <= T.favor && (c.wood || 0) <= T.wood && (c.food || 0) <= T.food && (c.stone || 0) <= (T.stone || 0); }
@@ -184,7 +184,7 @@ export class World {
   train(t, kind) {
     const T = this.teams[t], d = UNITS[kind]; if (!d) return 'no such unit';
     const tm = this.trainerFor(t, kind); if (!tm) { const need = Object.entries(BUILDS).find(([, b]) => b.trains?.includes(kind)); return 'Build a ' + (need ? need[1].name : 'building') + ' first'; }
-    if (d.age > T.age) return 'Needs ' + AGES[d.age - 1].name; if (!this.canAfford(t, d.cost)) return this.short(t, d.cost);
+    if (d.minor && !(T.minors || []).includes(d.minor)) return 'Needs the blessing of ' + MINORS[d.minor].name; if (d.age > T.age) return 'Needs ' + AGES[d.age - 1].name; if (!this.canAfford(t, d.cost)) return this.short(t, d.cost);
     if (this.pop(t) + d.pop > this.popCap(t)) return this.popCap(t) < AGES[T.age - 1].pop ? 'No room. Build a House.' : 'No room. Reach the next age for more.';
     if (d.max && this.units.filter(u => u.team === t && u.kind === kind && !u.dead).length + this.builds.reduce((n, b) => n + (b.team === t ? b.queue.filter(k => k === kind).length : 0), 0) >= d.max) return 'Only one at a time';
     if (tm.queue.length >= 6) return 'Queue full';
@@ -252,6 +252,19 @@ export class World {
   }
   gainXp(c, n) { c.xp += n; const need = 100 + c.lvl * 60; if (c.xp >= need && c.lvl < 10) { c.xp -= need; c.lvl++; this.levelStats(c); c.hp = Math.min(c.maxhp, c.hp + c.maxhp * 0.3); this.emit({ type: 'level', id: c.id, lvl: c.lvl, team: c.team }); } }
   reviveChamp(t, x, z) { const T = this.teams[t]; const old = T.champ; if (old) this.units = this.units.filter(u => u !== old); const c = this.spawnChamp(t); if (x != null) { c.x = x; c.z = z; } this.emit({ type: 'revive', team: t, id: c.id }); }
+  isNight() { return (this.time % DAY_LEN) / DAY_LEN > 0.62; }
+  sightMul() { return (this.isNight() ? 0.7 : 1) * (this.weather?.k === 'fog' ? 0.7 : 1); }
+  stepWorld(dt) {
+    const wasNight = this._night, night = this.isNight(); if (wasNight !== night) { this._night = night; if (wasNight !== undefined) this.emit({ type: 'daynight', night }); }
+    const Wt = this.weather; Wt.t -= dt; if (Wt.t <= 0) { const cold = ['snow', 'taiga', 'highlands'].includes(this.biome), dry = ['desert', 'savanna'].includes(this.biome); const pool = Wt.k !== 'clear' ? ['clear'] : dry ? ['clear', 'fog'] : cold ? ['snow', 'fog', 'clear'] : ['rain', 'fog', 'clear']; Wt.k = pool[Math.floor(this.rand() * pool.length)]; Wt.t = Wt.k === 'clear' ? 120 + this.rand() * 90 : 50 + this.rand() * 40; this.emit({ type: 'weather', k: Wt.k }); }
+    // relics
+    for (const r of this.relics) { if (r.home >= 0) continue; const c = r.carrier != null && this.units.find(u => u.id === r.carrier); if (c && !c.dead) { r.x = c.x; r.z = c.z; const tp = this.teams[c.team]?.temple; if (tp && !tp.dead && Math.hypot(tp.x - c.x, tp.z - c.z) < tp.r + 2.2) { r.home = c.team; r.carrier = null; c.relic = null; this.relicBonus(c.team, r.kind); this.emit({ type: 'relic', team: c.team, kind: r.kind, x: tp.x, z: tp.z }); } continue; } if (r.carrier != null) { r.carrier = null; this.emit({ type: 'relicDrop', x: r.x, z: r.z }); }
+      for (const u of this.near(r.x, r.z, 1.6)) if (u.champ && !u.dead && u.relic == null && u.team < 2 && Math.hypot(u.x - r.x, u.z - r.z) < 1.5) { r.carrier = u.id; u.relic = r.id; this.emit({ type: 'relicPick', team: u.team, kind: r.kind, x: r.x, z: r.z }); break; } }
+    for (const T of this.teams) if (T.relicFavor) T.favor = Math.min(200, T.favor + T.relicFavor * dt);
+    // wonders
+    for (const b of this.builds) if (b.kind === 'wonder' && !b.dead && b.done) { if (b.wt == null) { b.wt = 0; this.emit({ type: 'wonder', team: b.team, id: b.id }); } b.wt += dt; if (b.wt >= 180) this.finish(b.team, 'wonder'); }
+  }
+  relicBonus(t, k) { const T = this.teams[t], R = RELICS[k], M = T.mod; T.relicN = (T.relicN || 0) + 1; if (R.gather) for (const [j, v] of Object.entries(R.gather)) M.gather[j] = (M.gather[j] || 1) * v; if (R.favor) T.relicFavor = (T.relicFavor || 0) + R.favor; if (R.units) for (const k2 of R.units) { const mm = M.unit[k2] ||= {}; for (const [e, v] of Object.entries(R.eff)) mm[e] = (mm[e] || 1) * v; } if (R.myth) for (const [k2, d] of Object.entries(UNITS)) if (d.cls === 'myth') { const mm = M.unit[k2] ||= {}; mm.hp = (mm.hp || 1) * R.myth; } }
   finish(winner, why) { if (this.over) return; this.over = { winner, why }; this.emit({ type: 'over', winner, why }); }
   // a coarse grid of units so nearby lookups don't scan the whole map (big armies stay smooth on phones)
   buildGrid() { const C = 4, cols = Math.ceil(this.W / C) + 1; this.gC = C; this.gCols = cols; const g = this.grid = new Map(); for (const u of this.units) { if (u.dead || u.inside) continue; const k = Math.floor(u.z / C) * cols + Math.floor(u.x / C); let a = g.get(k); if (!a) g.set(k, a = []); a.push(u); } }
@@ -316,6 +329,7 @@ export class World {
   }
   // ---------- per-step ----------
   step(dt) {
+    this.stepWorld(dt);
     if (this.over) return; this.time += dt;
     this.buildGrid();
     this.ecoT = (this.ecoT || 0) - dt; if (this.ecoT <= 0) { this.ecoT = 0.5; for (const T of this.teams) this.rebalance(T.id); }

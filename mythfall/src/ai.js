@@ -41,6 +41,7 @@ export class AI {
     // upgrades: when there is spare, research one at a building that is free
     if (!saving && W.rand() < 0.3) { const opts = Object.entries(UPGRADES).filter(([id, U]) => !T.ups[id] && U.age <= T.age && (!U.need || T.ups[U.need]) && Object.entries(U.cost).every(([r, v]) => T[r] >= v * 2)); for (const [id, U] of opts.sort(() => W.rand() - 0.5)) { const b = W.builds.find(x => x.team === t && x.kind === U.b && x.done && !x.dead && !x.res); if (b && !W.research(t, b.id, id)) break; } }
     else if ((!saving || W.rand() < 0.3) && (gath >= wantVill - 3 || T.food >= 150)) for (const b of W.builds) {
+      if (b.team === t && !b.dead && b.done && b.kind === 'temple' && b.queue.length < 2 && W.rand() < 0.3) { const my = BUILDS.temple.trains.filter(k => UNITS[k].minor && (T.minors || []).includes(UNITS[k].minor) && UNITS[k].age <= T.age); if (my.length) W.train(t, my[Math.floor(W.rand() * my.length)]); }
       if (b.team !== t || b.dead || !b.done || b.kind === 'temple' || b.kind === 'dock' || !BUILDS[b.kind].trains || b.queue.length >= 2) continue;
       const opts = BUILDS[b.kind].trains.filter(k => UNITS[k].age <= T.age); const want = opts[Math.floor(W.rand() * opts.length)]; if (want) W.train(t, want);
     }

@@ -51,7 +51,7 @@ function attempt(W, H, opts) {
   // ---- placing things: never in water, never on top of each other ----
   const taken = []; const free = (x, z, rad) => inMap(x, z) && x > 2 && z > 2 && x < W - 2 && z < H - 2 && !wetNear(x, z, rad + 0.5) && !taken.some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] + rad);
   const wetNear = (x, z, rad) => { for (let dz = -Math.ceil(rad); dz <= rad; dz++) for (let dx = -Math.ceil(rad); dx <= rad; dx++) { const px = x + dx, pz = z + dz; if (inMap(px, pz) && wet[at(px, pz)] >= 2) return true; } return false; };
-  const out = { biome, water, wet, ht, W, H, mines: [], groves: [], quarries: [], berries: [], fish: [], herds: [], camps: [], shrines: [], deco: [], homes };
+  const out = { biome, water, wet, ht, W, H, mines: [], groves: [], quarries: [], berries: [], fish: [], herds: [], camps: [], shrines: [], relics: [], deco: [], homes };
   const pair = (fn) => { const a = fn(0); if (!a) return; };
   const put = (list, x, z, rad, obj, mirror = true) => { if (!free(x, z, rad)) return false; const [mx, mz] = mir(x, z); if (mirror && !free(mx, mz, rad)) return false; taken.push([x, z, rad]); list.push({ x, z, ...obj }); if (mirror) { taken.push([mx, mz, rad]); list.push({ x: mx, z: mz, ...JSON.parse(JSON.stringify(obj)) }); } return true; };
   const tryPut = (list, gen, rad, obj, n = 40) => { for (let k = 0; k < n; k++) { const [x, z] = gen(); if (put(list, x, z, rad, obj)) return true; } return false; };
@@ -85,6 +85,7 @@ function attempt(W, H, opts) {
   // ---- checks: both towns connected on foot, resources reachable, and enough wood ----
   const seen = new Uint8Array(N); const q = [at(hx, hz)]; seen[q[0]] = 1; while (q.length) { const i = q.pop(), x = i % W, z = (i / W) | 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, nz = z + dz; if (!inMap(nx, nz)) continue; const j = at(nx, nz); if (!seen[j] && wet[j] <= 1) { seen[j] = 1; q.push(j); } } }
   const reach = (o) => { for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const px = o.x + dx, pz = o.z + dz; if (inMap(px, pz) && seen[at(px, pz)]) return true; } return false; };
+  for (let i = 0, got = 0; i < 80 && got < 2; i++) { const x = W * (0.3 + r() * 0.2), z = H * (0.15 + r() * 0.7); const a = at(Math.floor(x), Math.floor(z)), b = at(Math.floor(W - x), Math.floor(H - z)); if (wet[a] || wet[b] || !reach({ x, z }) || !reach({ x: W - x, z: H - z }) || out.shrines.some(s => Math.hypot(s.x - x, s.z - z) < 8 || Math.hypot(s.x - (W - x), s.z - (H - z)) < 8)) continue; out.relics.push({ x, z }, { x: W - x, z: H - z }); got++; }
   out.ok = !need && seen[at(homes[1].x, homes[1].z)] && [...out.mines, ...out.quarries, ...out.berries, ...out.shrines].every(reach) && homeTrees * 150 >= 1200 && out.mines.length >= 4;
   const dry = (o) => !wet[at(Math.floor(o.x), Math.floor(o.z))]; out.groves = out.groves.filter(dry); out.deco = out.deco.filter(dry); out.berries = out.berries.filter(dry); // nothing that grows on land is left standing in water
   out.groves = out.groves.filter(reach); out.camps = out.camps.filter(reach); out.herds = out.herds.filter(reach);

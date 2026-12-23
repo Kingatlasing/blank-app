@@ -35,11 +35,12 @@ export const BUILDS = {
   hall: { name: 'Mage Hall', hp: 1200, r: 2.3, cost: { wood: 150, gold: 60 }, time: 28, age: 1, trains: ['sorcerer', 'sprite'], blurb: 'Calls Hex Sorcerers and Spore Sprites.' },
   den: { name: 'Beast Den', hp: 1600, r: 2.6, cost: { wood: 200, gold: 120 }, time: 35, age: 2, trains: ['minotaur', 'giant', 'whelp', 'dragon'], blurb: 'Calls Minotaurs, Frost Giants, dragons and the Titan.' },
   dock: { name: 'Dock', hp: 1500, r: 2.4, cost: { wood: 150 }, time: 25, age: 1, dock: true, drop: true, trains: ['fishboat', 'transport', 'galley', 'siegeship', 'shark', 'leviathan'], blurb: 'Build it on a shore. Makes boats and warships, and calls sea monsters.' },
+  wonder: { name: 'Wonder', hp: 6000, r: 3.6, cost: { wood: 1000, food: 1000, gold: 1000, favor: 100 }, time: 120, age: 3, max: 1, blurb: 'A mighty monument to your god. If it stands for 3 minutes once finished, you win.' },
   wall: { name: 'Wall', hp: 500, r: 1.3, cost: { wood: 15 }, time: 5, age: 1, wall: true, blurb: 'A wall piece. Place several in a row to block the way. Tap a wall to make all your walls stronger.' },
   archer: { name: 'Archer Tower', hp: 1000, r: 1.2, cost: { wood: 90, stone: 60 }, time: 22, age: 1, shoots: 16, rate: 0.8, range: 11, arrows: true, garrison: 3, blurb: 'Shoots arrows fast and far at enemies.' },
   tower: { name: 'Watch Tower', hp: 1200, r: 1.2, cost: { wood: 60, stone: 120 }, time: 25, age: 1, shoots: 24, garrison: 5, blurb: 'Shoots enemies that come near.' },
 };
-export const BUILD_ORDER = ['house', 'farm', 'store', 'barracks', 'hall', 'den', 'dock', 'tower', 'archer', 'wall'];
+export const BUILD_ORDER = ['house', 'farm', 'store', 'barracks', 'hall', 'den', 'dock', 'tower', 'archer', 'wall', 'wonder'];
 export const RES = ['gold', 'wood', 'stone', 'food', 'favor'];
 export const RES_ICON = { gold: '🪙', wood: '🪵', stone: '🪨', food: '🌾', favor: '✦' };
 export const JOBS = ['food', 'hunt', 'wood', 'gold', 'stone', 'favor'];
@@ -154,3 +155,29 @@ export const UPGRADES = {
   deeps: { b: 'dock', name: 'Call of the Deep', icon: 'i_Bone', cost: { food: 150, gold: 150, favor: 20 }, time: 30, age: 2, units: ['shark', 'leviathan'], eff: { atk: 1.15, hp: 1.15 }, blurb: 'Sea monsters hit 15% harder with 15% more health.' },
   lookout: { b: 'tower', name: 'Lookouts', icon: 'i_Arrow', cost: { wood: 80, gold: 60 }, time: 20, age: 1, shoot: { tower: 1.25 }, blurb: 'Watch Towers shoot 25% harder.' },
 };
+
+// one myth unit for each lesser god, trained at the temple once you pick that god at an age up (Age of Mythology style); same downloaded models, scaled to fit
+export const GOD_MYTHS = {
+  stormwasp: { name: 'Storm Wasp', minor: 'aeolos', pic: 'u_bee', model: 'armored_bee', h: 1.0, hp: 170, atk: 14, rate: 0.8, range: 1.2, speed: 5.2, armor: 1, flying: true, cost: { food: 60, gold: 40, favor: 10 }, age: 2, pop: 2, cls: 'myth', blurb: 'Fast flying stinger from Aeolos. Great for raiding villagers.' },
+  cinder: { name: 'Cinder Raptor', minor: 'pyros', pic: 'u_dino', model: 'dino', h: 1.4, hp: 300, atk: 24, rate: 0.9, range: 1.2, speed: 4.4, armor: 2, cost: { food: 90, gold: 60, favor: 15 }, age: 2, pop: 2, cls: 'myth', blurb: 'Pyros\' fire-lizard. Quick and fierce against soldiers.' },
+  rootback: { name: 'Rootback', minor: 'ardan', pic: 'u_crab', model: 'crab', h: 1.3, hp: 620, atk: 18, rate: 1.2, range: 1.3, speed: 2.4, armor: 7, cost: { food: 110, gold: 50, favor: 15 }, age: 2, pop: 3, cls: 'myth', siege: 1.5, blurb: 'Ardan\'s armoured crab. Soaks up arrows and cracks walls.' },
+  dawnstag: { name: 'Dawn Stag', minor: 'lumia', pic: 'u_stag', model: 'stag', h: 1.5, hp: 260, atk: 12, rate: 1.4, range: 5, speed: 4, armor: 2, heals: true, cost: { food: 80, gold: 70, favor: 15 }, age: 2, pop: 2, cls: 'myth', blurb: 'Lumia\'s white stag. Heals the most hurt ally nearby.' },
+  brineooze: { name: 'Brine Ooze', minor: 'charybd', pic: 'u_spiky', model: 'slime_spiky', h: 1.1, hp: 360, atk: 16, rate: 1.0, range: 1.2, speed: 3, armor: 3, cost: { food: 70, gold: 60, favor: 12 }, age: 2, pop: 2, cls: 'myth', blurb: 'Charybd\'s spiked slime. Tough and cheap.' },
+  thundergiant: { name: 'Storm Colossus', minor: 'tarran', pic: 'u_giant', model: 'yeti', h: 2.4, hp: 1100, atk: 42, rate: 1.5, range: 1.6, speed: 2.4, armor: 6, siege: 2.5, cost: { food: 200, gold: 150, favor: 35 }, age: 3, pop: 4, cls: 'myth', blurb: 'Tarran\'s giant. Smashes buildings and walls.' },
+  sunhind: { name: 'Sun Hind', minor: 'helion', pic: 'u_deer', model: 'deer', h: 1.3, hp: 240, atk: 16, rate: 1.1, range: 6, speed: 4.6, armor: 1, ranged: 'fire', cost: { food: 70, gold: 90, favor: 18 }, age: 3, pop: 2, cls: 'myth', blurb: 'Helion\'s golden deer. Throws sunfire from range.' },
+  thunderlizard: { name: 'Thunder Lizard', minor: 'ossra', pic: 'u_dino', model: 'dino', h: 2.1, hp: 900, atk: 36, rate: 1.4, range: 1.6, speed: 3, armor: 5, cost: { food: 180, gold: 120, favor: 30 }, age: 3, pop: 4, cls: 'myth', blurb: 'Ossra\'s great beast. Tramples through a battle line.' },
+  abyssal: { name: 'Abyss Crab', minor: 'leviath', pic: 'u_crab', model: 'crab', h: 1.9, hp: 980, atk: 30, rate: 1.3, range: 1.5, speed: 2.6, armor: 7, siege: 2, cost: { food: 170, gold: 130, favor: 30 }, age: 3, pop: 4, cls: 'myth', blurb: 'Leviath\'s crab from the deep. Very hard to kill.' },
+  shade: { name: 'Shade', minor: 'umbra', pic: 'u_minotaur', model: 'orc_brute', h: 1.9, hp: 520, atk: 34, rate: 1.1, range: 1.4, speed: 3.6, armor: 3, cost: { food: 120, gold: 80, favor: 20 }, age: 2, pop: 3, cls: 'myth', blurb: 'Umbra\'s shadow brute. Hits hard and moves fast.' },
+  nightwraith: { name: 'Night Wraith', minor: 'nyx', pic: 'u_sorcerer', model: 'blob_wizard', h: 1.5, hp: 300, atk: 26, rate: 1.3, range: 7, speed: 3, armor: 1, ranged: 'hex', cost: { food: 80, gold: 110, favor: 22 }, age: 3, pop: 2, cls: 'myth', blurb: 'Nyx\'s night caster. Long-range hexes.' },
+};
+Object.assign(UNITS, GOD_MYTHS); BUILDS.temple.trains.push(...Object.keys(GOD_MYTHS)); TRAIN_ORDER.push(...Object.keys(GOD_MYTHS));
+
+// relics: carried by your hero to your temple; each one held gives a lasting bonus
+export const RELICS = [
+  { name: 'Relic of Plenty', text: 'All gathering 10% faster.', gather: { food: 1.1, hunt: 1.1, wood: 1.1, gold: 1.1, stone: 1.1, fish: 1.1 } },
+  { name: 'Relic of the Faithful', text: '+0.5 favor every second.', favor: 0.5 },
+  { name: 'Relic of Bronze', text: 'Soldiers hit 10% harder.', units: ['hoplite', 'slinger', 'axeman', 'hero'], eff: { atk: 1.1 } },
+  { name: 'Relic of Beasts', text: 'Myth units get 15% more health.', myth: 1.15 },
+];
+export const DAY_LEN = 300; // seconds for one day and night
+export const WEATHER = { clear: { name: 'Clear skies', icon: '☀️' }, rain: { name: 'Storm', icon: '🌧️', text: 'Ships move slower.' }, fog: { name: 'Fog', icon: '🌫️', text: 'Everyone sees less far.' }, snow: { name: 'Snowfall', icon: '🌨️', text: 'Everyone walks a little slower.' } };
