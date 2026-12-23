@@ -76,14 +76,14 @@ function newHomeWorld(P) {
 }
 function serialize(W) {
   const tiles = W.tiles.map(t => [t.t, t.own, t.room || 0, Math.round(t.gold), Math.round(t.pile), t.mark[0], t.trap ? [t.trap.type, t.trap.built ? 1 : 0] : 0, t.seen[0], t.feature || 0]);
-  const units = W.units.filter(u => u.team === 0 && !u.dead && !u.prisoner).map(u => [u.kind, +u.x.toFixed(2), +u.z.toFixed(2), u.lvl, Math.round(u.xp), Math.round(u.hp), Math.round(u.happy)]);
+  const units = W.units.filter(u => u.team === 0 && !u.dead && !u.prisoner).map(u => [u.kind, +u.x.toFixed(2), +u.z.toFixed(2), u.lvl, Math.round(u.xp), Math.round(u.hp), Math.round(u.happy), u.post || 0]);
   return { tiles, units, heartGold: Math.round(W.teams[0].heartGold), mana: Math.round(W.teams[0].mana), time: Date.now() };
 }
 function deserialize(P, S) {
   const W = newHomeWorld(P); W.units = W.units.filter(u => false);
   S.tiles.forEach((a, i) => { const t = W.tiles[i]; [t.t, t.own] = a; t.room = a[2] || null; t.gold = a[3]; t.pile = a[4]; t.mark = [a[5], 0]; t.trap = a[6] ? { type: a[6][0], team: 0, built: a[6][1], armed: !!a[6][1], cd: 0, hp: TRAPS[a[6][0]].hp || 120, maxhp: TRAPS[a[6][0]].hp || 120, dir: [1, 0], corridor: false } : null; t.seen = [a[7], 0]; t.feature = a[8] || null; if (t.t === TILE.ROOM) { t.hp = 260; t.maxhp = 260; } });
   for (let i = 0; i < W.tiles.length; i++) { const t = W.tiles[i]; if (t.trap) { const x = i % W.W, z = (i / W.W) | 0; t.trap.dir = W.bestDir(x, z); t.trap.corridor = W.isCorridor(x, z); } }
-  for (const [kind, x, z, lvl, xp, hp, happy] of S.units) { const u = kind === 'imp' ? W.makeUnit(0, 'imp', x, z) : W.spawnCreature(0, kind, x, z, lvl); u.xp = xp; u.hp = Math.min(u.maxhp, hp); if (happy !== undefined) u.happy = happy; }
+  for (const [kind, x, z, lvl, xp, hp, happy, post] of S.units) { if (kind !== 'imp' && !CREATURES[kind]) continue; const u = kind === 'imp' ? W.makeUnit(0, 'imp', x, z) : W.spawnCreature(0, kind, x, z, lvl); u.xp = xp; u.hp = Math.min(u.maxhp, hp); if (happy !== undefined) u.happy = happy; if (post) u.post = post; }
   W.teams[0].heartGold = S.heartGold; W.teams[0].mana = S.mana || 100;
   W.mapDirty = true; W.fieldDirty = true; W.recount(); return W;
 }

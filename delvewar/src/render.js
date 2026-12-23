@@ -139,6 +139,7 @@ export class View {
         else if (rt === 'pit') { if (odd) put(n % 2 ? 'dummy' : 'target', cx, 0.04, cz, 1, null, rot); else if (n % 3 === 0) put('rack', cx, 0.04, cz, 1, null, rot); }
         else if (rt === 'workshop') { if (odd) put('table', cx, 0.04, cz, 1, null, rot); else if (n % 2) put('crate', cx, 0.04, cz, 0.8, null, rot); }
         else if (rt === 'library') { if (odd) put('pedestal', cx, 0.04, cz); else if (n % 3 === 0) put('vase', cx, 0.04, cz, 1, null, rot); }
+        else if (rt === 'altar') { if (odd && n % 2) put('column', cx, 0.04, cz, 0.45, null, rot); else if (odd) put('fire', cx, 0.04, cz, 1, null, rot); else if (n % 3 === 0) put('skull', cx, 0.04, cz, 1, null, rot); }
         else if (rt === 'prison') { if (z % 2 === 0) put('bars', cx, 0.04, cz, 1, null, 0); else if (n % 4 === 0) put('skull', cx, 0.04, cz, 1, null, rot); }
         if (dmg < 0.99) put('rubble', cx, 0.04, cz, 0.4 + 0.8 * (1 - dmg), null, rot);
       }

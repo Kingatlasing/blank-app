@@ -179,7 +179,7 @@ export class World {
     u.slapped = 8; u.hp = Math.max(1, u.hp - u.maxhp * 0.06); if (u.happy !== undefined) u.happy = Math.max(0, u.happy - 2);
     this.emit({ type: 'slap', team, id: u.id, x: u.x, z: u.z }); if (this.rand() < 0.25) this.say(team, 'slap'); return true;
   }
-  setMode(team, uid, mode) { const u = this.unitById(uid); if (!u || u.team !== team || u.kind === 'imp') return false; u.mode = mode; u.path = null; return true; }
+  setMode(team, uid, mode) { const u = this.unitById(uid); if (!u || u.team !== team || u.kind === 'imp') return false; if (mode === 'heart') { u.mode = 'guard'; u.post = 'heart'; } else { u.mode = mode; u.post = null; } u.path = null; u.wdest = null; return true; }
   castSpell(team, sp, x, z, uid) {
     const T = this.teams[team], d = SPELLS[sp]; if (!d) return false;
     if (T.heartDead && sp !== 'possess') return false;
@@ -595,7 +595,8 @@ export class World {
       u.wt = 2 + this.rand() * 3; const cx = Math.floor(u.x), cz = Math.floor(u.z);
       let pick = null;
       // creatures like their rooms: lair, hatchery, pit
-      if (u.kind !== 'imp') { const want = ['lair', 'pit', 'hatchery', 'library'][Math.floor(this.rand() * 4)]; for (let r = 1; r < 9 && !pick; r++) for (let k = 0; k < 6; k++) { const x = cx + Math.round((this.rand() - 0.5) * 2 * r), z = cz + Math.round((this.rand() - 0.5) * 2 * r); const t = this.tile(x, z); if (t && t.t === TILE.ROOM && t.own === u.team && t.room === want) { pick = { x, z }; break; } } }
+      if (u.post === 'heart' && this.teams[u.team].heart && !this.teams[u.team].heartDead) { const H = this.teams[u.team].heart; for (let k = 0; k < 10 && !pick; k++) { const x = Math.floor(H.x) + Math.round((this.rand() - 0.5) * 6), z = Math.floor(H.z) + Math.round((this.rand() - 0.5) * 6); if (this.passableFor(u, x, z)) pick = { x, z }; } }
+      if (!pick && u.kind !== 'imp' && u.post !== 'heart') { const want = ['lair', 'pit', 'hatchery', 'library', 'altar'][Math.floor(this.rand() * 5)]; for (let r = 1; r < 9 && !pick; r++) for (let k = 0; k < 6; k++) { const x = cx + Math.round((this.rand() - 0.5) * 2 * r), z = cz + Math.round((this.rand() - 0.5) * 2 * r); const t = this.tile(x, z); if (t && t.t === TILE.ROOM && t.own === u.team && t.room === want) { pick = { x, z }; break; } } }
       if (!pick) for (let k = 0; k < 8; k++) { const x = cx + Math.round((this.rand() - 0.5) * 6), z = cz + Math.round((this.rand() - 0.5) * 6); const t = this.tile(x, z); if (t && this.ownTerritory(t, u.team) && this.passableFor(u, x, z)) { pick = { x, z }; break; } }
       u.wdest = pick ? { x: pick.x + 0.2 + this.rand() * 0.6, z: pick.z + 0.2 + this.rand() * 0.6 } : null;
     }
@@ -659,7 +660,8 @@ export class World {
     if (u.revealT > 0) u.revealT -= dt;
     // regen at home
     const here = this.tile(Math.floor(u.x), Math.floor(u.z));
-    if (here && this.ownTerritory(here, u.team)) { let r = 0.01; if (here.room === 'lair') r = 0.04; if (here.room === 'hatchery' && u.kind === 'mawling') r = 0.12; if (here.room === 'pit' && this.roomsTouch(u.team, 'pit', 'hatchery')) r = 0.06; u.hp = Math.min(u.maxhp, u.hp + u.maxhp * r * dt); if (here.room === 'pit' && u.mode === 'guard') u.xp += dt * 1.2; if (here.room === 'library' && (u.kind === 'hexcaster' || u.kind === 'mirewitch')) u.xp += dt * (this.roomsTouch(u.team, 'library', 'lair') ? 2 : 1); }
+    if (here && this.ownTerritory(here, u.team)) { let r = 0.01; if (here.room === 'lair') r = 0.04; if (here.room === 'hatchery' && u.kind === 'mawling') r = 0.12; if (here.room === 'pit' && this.roomsTouch(u.team, 'pit', 'hatchery')) r = 0.06; u.hp = Math.min(u.maxhp, u.hp + u.maxhp * r * dt); if (here.room === 'pit' && u.mode === 'guard') u.xp += dt * 1.2; if (here.room === 'library') u.xp += dt * (CREATURES[u.kind].role === 'caster' || u.kind === 'hexcaster' || u.kind === 'mirewitch' ? (this.roomsTouch(u.team, 'library', 'lair') ? 2 : 1) : 0.35); }
+    if (u.post === 'heart' && !u.dead) { const H = this.teams[u.team].heart; if (H) u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.02 * dt * (Math.hypot(u.x - H.x, u.z - H.z) < 4 ? 1 : 0)); }
     // levels
     const th = [0, 30, 80, 160, 280]; if (u.lvl < 5 && u.xp >= th[u.lvl] && this.mode !== 'raidLocked') { this.setLevel(u, u.lvl + 1); u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.2); this.emit({ type: 'level', id: u.id, lvl: u.lvl, team: u.team }); }
     // wail passive
@@ -739,6 +741,8 @@ export class World {
     const cr = this.creatures(team); const lair = T.roomCount.lair || 0;
     const cap = Math.min(24, 3 + lair);
     if (cr.length >= cap) return;
+    const hasBoss = cr.some(c => CREATURES[c.kind].boss); const bosses = hasBoss ? [] : Object.keys(CREATURES).filter(k => CREATURES[k].boss && CREATURES[k].needs.every(([r, n]) => (T.roomCount[r] || 0) >= n));
+    if (bosses.length && this.rand() < 0.5) { const k = bosses[Math.floor(this.rand() * bosses.length)]; const P = T.portal || T.heart; if (P) { const u = this.spawnCreature(team, k, P.x, P.z, 2); this.emit({ type: 'note', team, text: `A boss answered your Dark Altar: the ${CREATURES[k].name}!` }); this.emit({ type: 'boss', team, kind: k, id: u?.id }); return; } }
     const elig = T.draft.filter(k => CREATURES[k].needs.every(([r, n]) => (T.roomCount[r] || 0) >= n) && !(CREATURES[k].rare && cr.some(c => c.kind === k)));
     if (!elig.length) return;
     // prefer the fanciest creature you qualify for, but keep some variety
@@ -748,6 +752,7 @@ export class World {
     const u = this.spawnCreature(team, pick); u.mode = 'guard';
     this.emit({ type: 'note', team, text: `A ${CREATURES[pick].name} came through your portal.` });
   }
+  wagesOf(team) { return Math.round(this.creatures(team).reduce((s, c) => s + CREATURES[c.kind].wage, 0) * (this.mode === 'match' ? 0.7 : 1)); }
   payday(team) {
     const T = this.teams[team]; const cr = this.creatures(team); if (!cr.length) return;
     const wages = Math.round(cr.reduce((s, c) => s + CREATURES[c.kind].wage, 0) * (this.mode === 'match' ? 0.7 : 1));

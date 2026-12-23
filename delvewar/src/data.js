@@ -95,3 +95,11 @@ export const QUIPS = {
   win: ['Evil prevails. Yours, specifically.'],
   lose: ['Even keepers have off days.'],
 };
+
+// the Dark Altar lures one boss monster per dungeon, once the altar and its partner room are big enough
+ROOMS.altar = { name: 'Dark Altar', cost: 150, color: 0x5a1830, blurb: 'Lures a boss monster: the Lich (with a Library) or the Wyrm (with a Treasury). One boss per dungeon.' };
+Object.assign(CREATURES, {
+  lich: { name: 'Bone Lich', role: 'caster', hp: 820, atk: 52, rate: 1.6, range: 5.5, speed: 2.0, armor: 3, carry: 80, wage: 70, color: 0x9ad0c0, size: 1.3, needs: [['altar', 9], ['library', 12]], rare: true, boss: true, ranged: true, blurb: 'A boss. Hurls bolts of cold that slow raiders. One per dungeon.' },
+  wyrm: { name: 'Hoard Wyrm', role: 'brute', hp: 1300, atk: 64, rate: 1.8, range: 1.8, speed: 1.9, armor: 5, carry: 260, wage: 85, color: 0xc06030, size: 1.6, needs: [['altar', 12], ['treasury', 16]], rare: true, boss: true, blurb: 'A boss. Guards gold jealously and hits like a landslide. One per dungeon.' },
+});
+ROOM_ORDER.splice(ROOM_ORDER.indexOf('prison'), 0, 'altar');

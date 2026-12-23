@@ -735,6 +735,12 @@ var QUIPS = {
   win: ["Evil prevails. Yours, specifically."],
   lose: ["Even keepers have off days."]
 };
+ROOMS.altar = { name: "Dark Altar", cost: 150, color: 5904432, blurb: "Lures a boss monster: the Lich (with a Library) or the Wyrm (with a Treasury). One boss per dungeon." };
+Object.assign(CREATURES, {
+  lich: { name: "Bone Lich", role: "caster", hp: 820, atk: 52, rate: 1.6, range: 5.5, speed: 2, armor: 3, carry: 80, wage: 70, color: 10145984, size: 1.3, needs: [["altar", 9], ["library", 12]], rare: true, boss: true, ranged: true, blurb: "A boss. Hurls bolts of cold that slow raiders. One per dungeon." },
+  wyrm: { name: "Hoard Wyrm", role: "brute", hp: 1300, atk: 64, rate: 1.8, range: 1.8, speed: 1.9, armor: 5, carry: 260, wage: 85, color: 12607536, size: 1.6, needs: [["altar", 12], ["treasury", 16]], rare: true, boss: true, blurb: "A boss. Guards gold jealously and hits like a landslide. One per dungeon." }
+});
+ROOM_ORDER.splice(ROOM_ORDER.indexOf("prison"), 0, "altar");
 
 // src/sim.js
 function rng(seed) {
@@ -1170,8 +1176,15 @@ var World = class {
   setMode(team, uid, mode) {
     const u = this.unitById(uid);
     if (!u || u.team !== team || u.kind === "imp") return false;
-    u.mode = mode;
+    if (mode === "heart") {
+      u.mode = "guard";
+      u.post = "heart";
+    } else {
+      u.mode = mode;
+      u.post = null;
+    }
     u.path = null;
+    u.wdest = null;
     return true;
   }
   castSpell(team, sp, x, z, uid) {
@@ -2226,8 +2239,15 @@ var World = class {
       u.wt = 2 + this.rand() * 3;
       const cx = Math.floor(u.x), cz = Math.floor(u.z);
       let pick = null;
-      if (u.kind !== "imp") {
-        const want = ["lair", "pit", "hatchery", "library"][Math.floor(this.rand() * 4)];
+      if (u.post === "heart" && this.teams[u.team].heart && !this.teams[u.team].heartDead) {
+        const H = this.teams[u.team].heart;
+        for (let k = 0; k < 10 && !pick; k++) {
+          const x = Math.floor(H.x) + Math.round((this.rand() - 0.5) * 6), z = Math.floor(H.z) + Math.round((this.rand() - 0.5) * 6);
+          if (this.passableFor(u, x, z)) pick = { x, z };
+        }
+      }
+      if (!pick && u.kind !== "imp" && u.post !== "heart") {
+        const want = ["lair", "pit", "hatchery", "library", "altar"][Math.floor(this.rand() * 5)];
         for (let r = 1; r < 9 && !pick; r++) for (let k = 0; k < 6; k++) {
           const x = cx + Math.round((this.rand() - 0.5) * 2 * r), z = cz + Math.round((this.rand() - 0.5) * 2 * r);
           const t = this.tile(x, z);
@@ -2401,7 +2421,11 @@ var World = class {
       if (here.room === "pit" && this.roomsTouch(u.team, "pit", "hatchery")) r = 0.06;
       u.hp = Math.min(u.maxhp, u.hp + u.maxhp * r * dt);
       if (here.room === "pit" && u.mode === "guard") u.xp += dt * 1.2;
-      if (here.room === "library" && (u.kind === "hexcaster" || u.kind === "mirewitch")) u.xp += dt * (this.roomsTouch(u.team, "library", "lair") ? 2 : 1);
+      if (here.room === "library") u.xp += dt * (CREATURES[u.kind].role === "caster" || u.kind === "hexcaster" || u.kind === "mirewitch" ? this.roomsTouch(u.team, "library", "lair") ? 2 : 1 : 0.35);
+    }
+    if (u.post === "heart" && !u.dead) {
+      const H = this.teams[u.team].heart;
+      if (H) u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.02 * dt * (Math.hypot(u.x - H.x, u.z - H.z) < 4 ? 1 : 0));
     }
     const th = [0, 30, 80, 160, 280];
     if (u.lvl < 5 && u.xp >= th[u.lvl] && this.mode !== "raidLocked") {
@@ -2607,6 +2631,18 @@ var World = class {
     const lair = T.roomCount.lair || 0;
     const cap = Math.min(24, 3 + lair);
     if (cr.length >= cap) return;
+    const hasBoss = cr.some((c) => CREATURES[c.kind].boss);
+    const bosses = hasBoss ? [] : Object.keys(CREATURES).filter((k) => CREATURES[k].boss && CREATURES[k].needs.every(([r2, n]) => (T.roomCount[r2] || 0) >= n));
+    if (bosses.length && this.rand() < 0.5) {
+      const k = bosses[Math.floor(this.rand() * bosses.length)];
+      const P = T.portal || T.heart;
+      if (P) {
+        const u2 = this.spawnCreature(team, k, P.x, P.z, 2);
+        this.emit({ type: "note", team, text: `A boss answered your Dark Altar: the ${CREATURES[k].name}!` });
+        this.emit({ type: "boss", team, kind: k, id: u2?.id });
+        return;
+      }
+    }
     const elig = T.draft.filter((k) => CREATURES[k].needs.every(([r2, n]) => (T.roomCount[r2] || 0) >= n) && !(CREATURES[k].rare && cr.some((c) => c.kind === k)));
     if (!elig.length) return;
     const w = elig.map((k) => {
@@ -2624,6 +2660,9 @@ var World = class {
     const u = this.spawnCreature(team, pick);
     u.mode = "guard";
     this.emit({ type: "note", team, text: `A ${CREATURES[pick].name} came through your portal.` });
+  }
+  wagesOf(team) {
+    return Math.round(this.creatures(team).reduce((s, c) => s + CREATURES[c.kind].wage, 0) * (this.mode === "match" ? 0.7 : 1));
   }
   payday(team) {
     const T = this.teams[team];
@@ -29165,7 +29204,9 @@ var MODEL = {
   mawling: ["skull_hopper", 1],
   sporeling: ["mushroom_imp", 0.75],
   shardknight: ["alien_big", 1.15],
-  colossus: ["dragon", 1.9]
+  colossus: ["dragon", 1.9],
+  lich: ["ghost_skull", 1.55],
+  wyrm: ["dino", 1.85]
 };
 var KIT_URL = "assets/models/dungeon_kit.glb";
 var base = (n) => `assets/models/${n}.glb`;
@@ -29722,6 +29763,10 @@ var View = class {
         } else if (rt === "library") {
           if (odd) put("pedestal", cx, 0.04, cz);
           else if (n % 3 === 0) put("vase", cx, 0.04, cz, 1, null, rot);
+        } else if (rt === "altar") {
+          if (odd && n % 2) put("column", cx, 0.04, cz, 0.45, null, rot);
+          else if (odd) put("fire", cx, 0.04, cz, 1, null, rot);
+          else if (n % 3 === 0) put("skull", cx, 0.04, cz, 1, null, rot);
         } else if (rt === "prison") {
           if (z % 2 === 0) put("bars", cx, 0.04, cz, 1, null, 0);
           else if (n % 4 === 0) put("skull", cx, 0.04, cz, 1, null, rot);
@@ -30636,7 +30681,7 @@ function newHomeWorld(P) {
 }
 function serialize(W) {
   const tiles = W.tiles.map((t) => [t.t, t.own, t.room || 0, Math.round(t.gold), Math.round(t.pile), t.mark[0], t.trap ? [t.trap.type, t.trap.built ? 1 : 0] : 0, t.seen[0], t.feature || 0]);
-  const units = W.units.filter((u) => u.team === 0 && !u.dead && !u.prisoner).map((u) => [u.kind, +u.x.toFixed(2), +u.z.toFixed(2), u.lvl, Math.round(u.xp), Math.round(u.hp), Math.round(u.happy)]);
+  const units = W.units.filter((u) => u.team === 0 && !u.dead && !u.prisoner).map((u) => [u.kind, +u.x.toFixed(2), +u.z.toFixed(2), u.lvl, Math.round(u.xp), Math.round(u.hp), Math.round(u.happy), u.post || 0]);
   return { tiles, units, heartGold: Math.round(W.teams[0].heartGold), mana: Math.round(W.teams[0].mana), time: Date.now() };
 }
 function deserialize(P, S) {
@@ -30665,11 +30710,13 @@ function deserialize(P, S) {
       t.trap.corridor = W.isCorridor(x, z);
     }
   }
-  for (const [kind, x, z, lvl, xp, hp, happy] of S.units) {
+  for (const [kind, x, z, lvl, xp, hp, happy, post] of S.units) {
+    if (kind !== "imp" && !CREATURES[kind]) continue;
     const u = kind === "imp" ? W.makeUnit(0, "imp", x, z) : W.spawnCreature(0, kind, x, z, lvl);
     u.xp = xp;
     u.hp = Math.min(u.maxhp, hp);
     if (happy !== void 0) u.happy = happy;
+    if (post) u.post = post;
   }
   W.teams[0].heartGold = S.heartGold;
   W.teams[0].mana = S.mana || 100;
@@ -36277,7 +36324,7 @@ function renderArmy() {
     <div class="list">${cr.map((u) => {
     const d = CREATURES[u.kind];
     const mood = u.happy < 30 ? "\u{1F620}" : u.happy < 60 ? "\u{1F610}" : "\u{1F642}";
-    return `<div class="ar"><img class="dot" src="assets/icons/c_${u.kind}.png" alt=""><div class="nm">${d.name} <small>Lv ${u.lvl} \xB7 ${mood}${u.held ? " \xB7 in hand" : ""}${u.carry ? " \xB7 carrying " + Math.round(u.carry) : ""}</small><div class="hp"><div style="width:${Math.round(u.hp / u.maxhp * 100)}%"></div></div></div><button data-id="${u.id}" data-a="look">\u{1F441}</button><button data-id="${u.id}" data-a="mode" class="${u.mode === "raid" ? "raid" : ""}">${u.mode === "raid" ? "Raider" : "Guard"}</button></div>`;
+    return `<div class="ar"><img class="dot" src="assets/icons/c_${u.kind}.png" alt=""><div class="nm">${d.name} <small>Lv ${u.lvl} \xB7 ${mood}${u.held ? " \xB7 in hand" : ""}${u.carry ? " \xB7 carrying " + Math.round(u.carry) : ""}</small><div class="hp"><div style="width:${Math.round(u.hp / u.maxhp * 100)}%"></div></div></div><button data-id="${u.id}" data-a="look">\u{1F441}</button><button data-id="${u.id}" data-a="mode" class="${u.mode === "raid" ? "raid" : u.post === "heart" ? "heart" : ""}">${u.mode === "raid" ? "Raider" : u.post === "heart" ? "\u2764 Heart" : "Guard"}</button></div>`;
   }).join("")}
     ${pris.length ? "<b>Prisoners</b>" + pris.map((u) => `<div class="ar"><img class="dot" src="assets/icons/c_${u.kind}.png" alt=""><div class="nm">${CREATURES[u.kind].name}<small>${u.turning > 0 ? "turning\u2026 " + Math.ceil(u.turning) + "s" : "Lv " + u.lvl}</small></div><button data-id="${u.id}" data-a="turn">Turn</button><button data-id="${u.id}" data-a="ransom">Ransom</button></div>`).join("") : ""}</div>`;
   $("aClose").onclick = () => el.classList.add("hidden");
@@ -36299,7 +36346,7 @@ function renderArmy() {
     if (!b) return;
     const id = +b.dataset.id;
     const u = W.unitById(id);
-    if (b.dataset.a === "mode" && u) W.setMode(tm, id, u.mode === "raid" ? "guard" : "raid");
+    if (b.dataset.a === "mode" && u) W.setMode(tm, id, u.mode === "raid" ? "heart" : u.post === "heart" ? "guard" : "raid");
     if (b.dataset.a === "look" && u) {
       G.view.camT.x = u.x;
       G.view.camT.z = u.z;
@@ -36828,7 +36875,7 @@ function updateHud(dt) {
   $("impBtn").innerHTML = ip ? `\uFF0B Imp<small>\u{1F4B0}${ip}</small>` : "Imps full";
   $("impBtn").classList.toggle("poor", !ip || W.goldOf(tm) < ip);
   $("impBtn").classList.toggle("hidden", G.mode === "raid");
-  $("resP").innerHTML = `<div class="pill">\u{1F4B0} ${W.goldOf(tm)} <span style="color:var(--dim);font-size:11px">/ ${W.goldCap(tm)}</span></div><div class="pill">\u{1F52E} ${Math.floor(T.mana)}</div><div class="pill">\u{1F479} ${cr} \xB7 imps ${imps2}</div>`;
+  $("resP").innerHTML = `<div class="pill">\u{1F4B0} ${W.goldOf(tm)} <span style="color:var(--dim);font-size:11px">/ ${W.goldCap(tm)}</span></div><div class="pill">\u{1F52E} ${Math.floor(T.mana)}</div><div class="pill">\u{1F479} ${cr} \xB7 imps ${imps2}</div>${cr && T.payTimer != null && !T.noSpawn ? `<div class="pill" title="Pay day: wages for your creatures">\u{1FA99} Pay in ${Math.ceil(T.payTimer)}s \xB7 ${W.wagesOf ? W.wagesOf(tm) : ""}</div>` : ""}`;
   if (G.mode === "match") {
     $("phase").innerHTML = G.les && !LESSONS[G.les.i].match ? `Lesson ${G.les.i + 1}<small>${LESSONS[G.les.i].name}</small>` : `${PHASE_NAMES[W.phase] || W.phase} ${fmt(W.phaseLeft)}<small>${G.ranked ? `Ranked game ${G.series.game} \xB7 ${G.series.wins[0]}-${G.series.wins[1]}` : "Round " + (W.phaseIdx + 1) + " of 4"}</small>`;
     $("ready").classList.toggle("hidden", !(W.phase === "build" || W.phase === "rebuild") || !!(G.les && !LESSONS[G.les.i].match));

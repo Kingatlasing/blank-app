@@ -10,7 +10,7 @@ export const MODEL = {
   imp: ['imp', 0.8], grubling: ['slime_green', 0.7], stonehide: ['yeti', 1.25], skulker: ['ninja_brute', 0.95], burrower: ['crab', 0.8],
   duskwing: ['fluffy_flyer', 0.8], hexcaster: ['blob_wizard', 0.9], mirewitch: ['mushroom_king', 1.05], gloomfang: ['dino', 1.05],
   bonelash: ['ghost_skull', 1.0], ogrok: ['orc_brute', 1.35], cinderfiend: ['demon', 1.05], wailwraith: ['ghost', 1.05], mawling: ['skull_hopper', 1.0],
-  sporeling: ['mushroom_imp', 0.75], shardknight: ['alien_big', 1.15], colossus: ['dragon', 1.9],
+  sporeling: ['mushroom_imp', 0.75], shardknight: ['alien_big', 1.15], colossus: ['dragon', 1.9], lich: ['ghost_skull', 1.55], wyrm: ['dino', 1.85],
 };
 export const KIT_URL = 'assets/models/dungeon_kit.glb';
 const base = (n) => `assets/models/${n}.glb`;
