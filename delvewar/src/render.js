@@ -235,6 +235,7 @@ export class View {
   beam(x1, z1, x2, z2, col, y = 0.8, life = 0.2) { const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1, y, z1), new THREE.Vector3((x1 + x2) / 2 + (Math.random() - 0.5) * 0.4, y + 0.3, (z1 + z2) / 2), new THREE.Vector3(x2, y, z2)]); const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col })); this.scene.add(l); this.fxObjs.push({ o: l, life }); }
   shot(x1, z1, x2, z2, col) { const m = piece('Vase', 1.0); this.scene.add(m); this.fxObjs.push({ o: m, life: 0.25, max: 0.25, from: [x1, z1], to: [x2, z2] }); }
   ringFx(x, z, col, r = 2, life = 0.5) { const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, side: THREE.DoubleSide })); m.position.set(x, 0.15, z); this.scene.add(m); this.fxObjs.push({ o: m, life, max: life, grow: r }); }
+  shake(s) { this.shakeK = Math.max(this.shakeK || 0, s); }
   onEvent(e) {
     const W = this.W; const team = this.team; const seen = (x, z) => W.vis[team][W.idx(Math.floor(x), Math.floor(z))];
     switch (e.type) {
@@ -251,6 +252,7 @@ export class View {
       case 'spell': if (e.sp === 'lightning') { for (let k = 0; k < 3; k++) this.beam(e.x + (Math.random() - 0.5), e.z + (Math.random() - 0.5), e.x, e.z, 0xc0a0ff, 6, 0.3); this.ringFx(e.x, e.z, 0xc0a0ff, 1.8, 0.4); } else if (e.sp === 'heal') this.ringFx(e.x, e.z, 0x60ff80, 2.5, 0.6); else if (e.sp === 'cavein') this.part(e.x, 1.5, e.z, 0x6a5a4a, 30, 2, 1, 0.15, 0.5); else this.ringFx(e.x, e.z, 0xffff60, 1, 0.5); break;
       case 'zap': this.beam(e.x1, e.z1, e.x2, e.z2, 0xc0a0ff, 0.8, 0.25); break;
       case 'flame': for (let k = 0; k < 24; k++) this.part(e.x + e.dx * Math.random() * 3.5, 0.5, e.z + e.dz * Math.random() * 3.5, Math.random() < 0.5 ? 0xff7a20 : 0xffd040, 1, 1, 0.6, 0.15, 2); break;
+      case 'finale': this.shake(0.45); this.ringFx(e.x, e.z, 0xff4060, 2.8, 0.45); this.part(e.x + 0.5, 1.2, e.z + 0.5, 0xffd060, 22, 3, 0.7, 0.09); break;
       case 'freeze': this.ringFx(e.x, e.z, 0x80e0ff, 2.3, 0.6); this.part(e.x, 0.5, e.z, 0xc0f0ff, 16, 3, 0.6, 0.08); break;
       case 'boom': this.part(e.x, 0.6, e.z, 0x6a5a4a, 16, 3, 0.8, 0.14); break;
       case 'pound': this.ringFx(e.x, e.z, 0xffa040, 2.2, 0.4); this.part(e.x, 0.2, e.z, 0x8a7a6a, 14, 4, 0.5, 0.1, 1); break;
@@ -300,7 +302,7 @@ export class View {
     } else {
       this.ptarget = null;
       for (const key of ['x', 'z', 'dist', 'pitch']) c[key] += (t[key] - c[key]) * k; c.yaw = lerpYaw(c.yaw || 0, t.yaw || 0, k);
-      const cp = camPos(c); this.cam.position.set(cp.x, cp.y, cp.z); this.cam.lookAt(c.x, 0, c.z);
+      const cp = camPos(c); this.cam.position.set(cp.x, cp.y, cp.z); this.cam.lookAt(c.x, 0, c.z); if (this.shakeK > 0.01) { const k = this.shakeK; this.cam.position.x += (Math.random() - 0.5) * k; this.cam.position.y += (Math.random() - 0.5) * k * 0.6; this.cam.position.z += (Math.random() - 0.5) * k; this.shakeK *= Math.pow(0.02, dt); }
       this.scene.fog.near = c.dist + 4; this.scene.fog.far = c.dist + 34;
     }
     this.light.position.set(c.x, 3, c.z);

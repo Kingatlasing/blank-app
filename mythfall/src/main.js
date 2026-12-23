@@ -19,7 +19,7 @@ import { SKINS, ACHIEVEMENTS } from './data.js';
 const SKIN_MODELS = new Set(Object.values(SKINS).flat().map(s => s.model));
 const mySkin = (champ) => { const id = G.prof.skinOn?.[champ]; const s = (SKINS[champ] || []).find(x => x.id === id); return s ? s.model : null; };
 const SEASON_REWARD = (t) => t === 10 ? { text: 'Ember team colour', give: (p) => { if (!p.looks.includes('ember')) p.looks.push('ember'); } } : t === 20 ? { text: 'Frost team colour and 150 💎', give: (p) => { if (!p.looks.includes('frost')) p.looks.push('frost'); p.gems += 150; } } : { text: (20 + t * 4) + ' 💎', give: (p) => { p.gems += 20 + t * 4; } };
-import { sfx, unlockAudio, voice, say, audioSettings, saveAudio } from './audio.js';
+import { sfx, unlockAudio, voice, say, audioSettings, saveAudio, musicMood } from './audio.js';
 import { cameraBar, perfTick, perfSlow, rotMove, setView, turn, zoom } from './camera.js';
 const $ = (id) => document.getElementById(id);
 const G = { me: 0, net: null, role: null, remoteIn: {}, outEv: [], snapT: 0, inT: 0, W: null, ai: null, team: 0, level: 'normal', ranked: false, champ: null, god: null, armed: null, keys: new Set(), joy: { x: 0, z: 0 }, btn: {}, prof: P.load(), stats: null, tame: null, last: 0, acc: 0 };
@@ -320,7 +320,7 @@ function handleEvents() {
   for (const e of W.events) {
     view.onEvent(e);
     switch (e.type) {
-      case 'hit': { const v = nearVol(e.x, e.z); if (v > 0.05) sfx(e.b ? 'crash' : 'hit', v * (e.b ? 0.5 : 1)); break; }
+      case 'hit': { const v = nearVol(e.x, e.z); if (v > 0.05) { sfx(e.b ? 'crash' : 'hit', v * (e.b ? 0.5 : 1)); G.fightT = 5; } break; }
       case 'shot': { const v = nearVol(e.x1, e.z1); if (v > 0.05) sfx(e.k === 'arrow' ? 'arrow' : 'shoot', v); break; }
       case 'strike': sfx('zap', nearVol(e.x, e.z) * 0.7 + 0.3); break;
       case 'ability': sfx('slam', nearVol(e.x, e.z)); break;
@@ -343,6 +343,7 @@ function handleEvents() {
       case 'relic': if (e.team === G.me) { toast('📦 ' + RELICS[e.kind].name + ' is home: ' + RELICS[e.kind].text); sfx('win'); } else feed('The enemy brought a relic home.'); break;
       case 'wonder': if (e.team === G.me) { toast('🏛 Your Wonder stands! Keep it standing for 3 minutes to win.'); sfx('win'); } else { toast('🏛 The enemy finished a Wonder! Destroy it within 3 minutes or you lose.'); sfx('horn'); } break;
       case 'duel': toast('⚡ The gods clash! The two avatars are fighting.'); sfx('horn'); break;
+      case 'counter': if (e.team !== G.me) { toast('⚔ The enemy is striking back!'); sfx('horn'); } break;
       case 'shoreRaid': if (e.team !== G.me) { toast('⚓ Enemy troops are landing on your shore!'); sfx('horn'); G.alertAt = { x: e.x, z: e.z, t: W.time }; } break;
       case 'tamed': if (e.team === G.me) { toast('Tamed! It fights for you now.'); sfx('win'); } else feed('The enemy tamed a wild beast.'); break;
       case 'tameFail': if (e.team === G.me) { toast('It broke free and it is angry!'); sfx('hit'); } break;
@@ -428,7 +429,7 @@ setCamFree(false);
 if (/[?&]debug\b/.test(location.search)) window.__mf = { G, view, menu }; // for testing effects in a browser
 const STEP = 1 / 30;
 function loop(now) {
-  requestAnimationFrame(loop); const dt = Math.min(0.1, (now - (G.last || now)) / 1000); G.last = now; if (G.screen === 'hud' && G.W) { const ch = perfTick(dt), sl = perfSlow(); if (ch || sl !== G.wasSlow) { G.wasSlow = sl; view.applyQuality(); } } const W = G.W;
+  requestAnimationFrame(loop); const dt = Math.min(0.1, (now - (G.last || now)) / 1000); G.last = now; G.fightT = Math.max(0, (G.fightT || 0) - dt); musicMood(G.W && G.screen === 'hud' && G.fightT > 0 ? 1 : 0); if (G.screen === 'hud' && G.W) { const ch = perfTick(dt), sl = perfSlow(); if (ch || sl !== G.wasSlow) { G.wasSlow = sl; view.applyQuality(); } } const W = G.W;
   if (W && G.screen === 'hud') {
     if (!G.armed && view.aim?.visible) view.hideAim();
     let mx = G.joy.x, mz = G.joy.z; if (G.keys.has('w') || G.keys.has('arrowup')) mz -= 1; if (G.keys.has('s') || G.keys.has('arrowdown')) mz += 1; if (G.keys.has('a') || G.keys.has('arrowleft')) mx -= 1; if (G.keys.has('d') || G.keys.has('arrowright')) mx += 1;

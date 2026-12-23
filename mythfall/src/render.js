@@ -115,6 +115,7 @@ export class View {
   // rain or snow: thin falling streaks that follow the camera (an effect, like spell sparks)
   weatherFx(wk) { const want = wk === 'rain' || wk === 'snow' ? wk : null; if (this.wxK !== want) { if (this.wx) { this.scene.remove(this.wx); this.wx.geometry.dispose(); this.wx = null; } this.wxK = want; if (want) { const n = isTouch || perfSlow() ? 500 : 1100; const pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 60; pos[i * 3 + 1] = Math.random() * 25; pos[i * 3 + 2] = (Math.random() - 0.5) * 60; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); this.wx = new THREE.Points(g, new THREE.PointsMaterial({ color: want === 'snow' ? 0xffffff : 0xaac4e0, size: want === 'snow' ? 0.16 : 0.07, transparent: true, opacity: want === 'snow' ? 0.9 : 0.55, depthWrite: false })); this.wx.frustumCulled = false; this.scene.add(this.wx); } }
     if (this.wx) { const p = this.wx.geometry.attributes.position, a = p.array, dt = this._dt || 0.016, sp = this.wxK === 'snow' ? 2.2 : 16; for (let i = 0; i < a.length; i += 3) { a[i + 1] -= sp * dt; if (this.wxK === 'snow') a[i] += Math.sin(a[i + 1] + i) * dt * 0.4; if (a[i + 1] < 0) a[i + 1] += 25; } p.needsUpdate = true; const c = this.camT || { x: 0, z: 0 }; this.wx.position.set(c.x, 0, c.z); } }
+  shake(s) { this.shakeK = Math.max(this.shakeK || 0, s); }
   ghost(kind, x, z, ok) {
     if (!kind) { if (this.ghostG) this.ghostG.visible = false; return; }
     if (!this.ghostG || this.ghostK !== kind) {
@@ -193,6 +194,7 @@ export class View {
   onEvent(e) {
     switch (e.type) {
       case 'shot': this.shot(e); break;
+      case 'finale': this.shake(0.55); this.sparks(e.x, 2.2, e.z, 0xffd060, 26, { r: 2.5, spread: 3, up: 3.5, life: 0.9 }); this.ring(e.x, e.z, 0xffffff, 4.2, 0.4); break;
       case 'burn': this.sparks(e.x, 0.6, e.z, 0xff7a20, 18, { r: 2.2, spread: 1.4, up: 2.4, life: 0.8 }); this.ring(e.x, e.z, 0xff5a10, 2.6, 0.45); break;
       case 'power': { const c = { bolt: 0xbfe0ff, gale: 0xe0f4ff, tempest: 0x8fb0ff, pack: 0x7adf6a, vines: 0x5aa040, stampede: 0xa08060, mend: 0x80ff90, flare: 0xffa040, rebirth: 0xffe080, tide: 0x7ad8ff, whirl: 0x3ac0d0, kraken: 0x2a90c0, plague: 0x7ab030, shadows: 0x6a30a0, eclipse: 0x9a40d0 }[e.key]; this.ring(e.x, e.z, c, { bolt: 2.5, gale: 5, tempest: 6, vines: 4.5, mend: 4.5, flare: 4, rebirth: 6, tide: 4, whirl: 4.5, kraken: 3 }[e.key] || 2, 0.8);
         if (e.key === 'plague') { this.sparks(e.x, 0.3, e.z, 0x8ac040, 34, { r: R, spread: 0.5, up: 0.8, grav: -0.2, life: 2, s: 0.14 }); }
@@ -254,7 +256,7 @@ export class View {
     for (const b of W.builds) { const g = this.bmesh.get(b.id); if (g && !b.dead) g.position.y = (g.userData.y0 || 0) + (b.hitT > 0 ? Math.sin(W.time * 60) * 0.03 : 0); if (b.hitT > 0) b.hitT -= dt; }
     if (follow) { const lead = 2 * Math.cos(this.camT.pitch); this.camT.x = follow.x + Math.sin(this.camT.yaw) * lead; this.camT.z = follow.z + Math.cos(this.camT.yaw) * lead; }
     const c = this.camC, t = this.camT, k = Math.min(1, dt * 6); for (const key of ['x', 'z', 'dist', 'pitch']) c[key] += (t[key] - c[key]) * k; c.yaw = lerpYaw(c.yaw || 0, t.yaw || 0, k);
-    const gyT = Math.max(0, W.hAt(c.x, c.z)); c.gy = c.gy == null ? gyT : c.gy + (gyT - c.gy) * Math.min(1, dt * 3); const cp = camPos(c); const camFloor = Math.max(0, W.hAt(cp.x, cp.z), W.hAt((cp.x + c.x) / 2, (cp.z + c.z) / 2)) + 1.6; this.cam.position.set(cp.x, Math.max(cp.y + c.gy, camFloor), cp.z); /* the camera never dips into a hill or mountain behind it */ this.cam.lookAt(c.x, c.gy, c.z);
+    const gyT = Math.max(0, W.hAt(c.x, c.z)); c.gy = c.gy == null ? gyT : c.gy + (gyT - c.gy) * Math.min(1, dt * 3); const cp = camPos(c); const camFloor = Math.max(0, W.hAt(cp.x, cp.z), W.hAt((cp.x + c.x) / 2, (cp.z + c.z) / 2)) + 1.6; this.cam.position.set(cp.x, Math.max(cp.y + c.gy, camFloor), cp.z); /* the camera never dips into a hill or mountain behind it */ this.cam.lookAt(c.x, c.gy, c.z); if (this.shakeK > 0.01) { const k = this.shakeK; this.cam.position.x += (Math.random() - 0.5) * k; this.cam.position.y += (Math.random() - 0.5) * k * 0.6; this.cam.position.z += (Math.random() - 0.5) * k; this.shakeK *= Math.pow(0.02, dt); }
     { const wk = this.W?.weather?.k, k = wk === 'fog' ? 0.45 : wk === 'rain' || wk === 'snow' ? 0.75 : 1; this.scene.fog.near = (c.dist + 40) * k; this.scene.fog.far = (c.dist + 120) * k; } // only the far distance fades, so the battle stays crisp
     this.sun.target.position.set(c.x, 0, c.z); this.sun.position.set(c.x - 30, 50, c.z + 20);
     if (this.flash > 0) { this.flash -= dt; this.scene.background.set(0xffffff); } else this.scene.background.set(this.bio?.sky ?? 0x9ccbe8);

@@ -1,6 +1,6 @@
 // Sound for Mythfall: recorded CC0 sound effects and battle music (see CREDITS.md), plus spoken lines from the device's own voice.
 // Falls back to small synthesized beeps until the recordings have loaded.
-let ctx = null, master = null, sfxBus = null, musicBus = null, music = null; const last = {}, buf = {};
+let moodGain = null, moodLP = null, moodNow = 0; let ctx = null, master = null, sfxBus = null, musicBus = null, music = null; const last = {}, buf = {};
 const SET = (() => { try { return Object.assign({ sound: true, music: true, voice: true }, JSON.parse(localStorage.getItem('mf_audio') || '{}')); } catch { return { sound: true, music: true, voice: true }; } })();
 export const audioSettings = SET;
 export function saveAudio() { try { localStorage.setItem('mf_audio', JSON.stringify(SET)); } catch {} if (sfxBus) sfxBus.gain.value = SET.sound ? 1 : 0; if (musicBus) musicBus.gain.value = SET.music ? 0.22 : 0; if (!SET.voice) window.speechSynthesis?.cancel?.(); }
@@ -9,7 +9,7 @@ const FILES = ['hit', 'impact', 'die', 'coin', 'level', 'click', 'confirm', 'sho
 const MAP = { click: ['click', 0.5], hit: ['hit', 0.45, 0.15], die: ['die', 0.5, 0.1], coin: ['coin', 0.35, 0.1], level: ['level', 0.7], win: ['cheer', 0.8], lose: ['lose', 0.8], boom: ['boom', 0.8, 0.1], spell: ['spell', 0.6, 0.1], zap: ['thunder', 0.8], holy: ['holy', 0.6], arrow: ['arrow', 0.35, 0.2], shoot: ['shoot', 0.4, 0.2], swing: ['swing', 0.35, 0.2], chop: ['chop', 0.4, 0.2], mine: ['mine', 0.35, 0.2], build: ['build', 0.5, 0.1], built: ['confirm', 0.6], crash: ['crash', 0.7, 0.1], horn: ['horn', 0.8], bell: ['bell', 0.7], spawn: ['confirm', 0.45, 0.1], revive: ['revive', 0.6], roar: ['boss', 0.6, 0.15], slam: ['slam', 0.8], dash: ['dash', 0.5], hurt: ['hurt', 0.5, 0.15], coins: ['coins', 0.5], bigkill: ['bigkill', 0.6], drop: ['land', 0.5], grab: ['click', 0.4], trap: ['impact', 0.6], slap: ['hit', 0.6] };
 export function unlockAudio() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
-  try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination); sfxBus = ctx.createGain(); sfxBus.connect(master); musicBus = ctx.createGain(); musicBus.connect(master); saveAudio(); } catch { return; }
+  try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination); sfxBus = ctx.createGain(); sfxBus.connect(master); musicBus = ctx.createGain(); moodGain = ctx.createGain(); moodGain.gain.value = 0.45; moodLP = ctx.createBiquadFilter(); moodLP.type = 'lowpass'; moodLP.frequency.value = 1100; musicBus.connect(moodGain); moodGain.connect(moodLP); moodLP.connect(master); saveAudio(); } catch { return; }
   const base = new URL('assets/sfx/', document.baseURI).href;
   for (const f of FILES) fetch(base + f + '.mp3').then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => { buf[f] = b; }).catch(() => {});
   fetch(base + 'music.mp3').then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => { music = ctx.createBufferSource(); music.buffer = b; music.loop = true; music.connect(musicBus); music.start(); }).catch(() => {});
@@ -39,3 +39,6 @@ export function voice(kind, unit) {
   if (kind === 'select' && cls === 'm') return sfx('roar', 0.6);
   const list = LINES[kind === 'select' ? 'select_' + cls : kind]; if (!list?.length) return; say(list[Math.floor(Math.random() * list.length)], cls === 'v' ? 'villager' : 'soldier');
 }
+
+// music that reacts: soft and muffled while you build, full and bright while a fight is on (0 = calm, 1 = battle)
+export function musicMood(k) { if (!ctx || !moodGain) return; k = Math.max(0, Math.min(1, k)); moodNow += (k - moodNow) * 0.04; const t = ctx.currentTime; moodGain.gain.setTargetAtTime(0.4 + 0.55 * moodNow, t, 0.3); moodLP.frequency.setTargetAtTime(900 + 17000 * moodNow * moodNow, t, 0.3); }

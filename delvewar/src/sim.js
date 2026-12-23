@@ -380,7 +380,7 @@ export class World {
     const a = amt * (mul || 1);
     if (t.t === TILE.HEART) {
       const T = this.teams[team]; if (T.heartDead) return;
-      T.heartHp -= a; if (this.rand() < 0.05) this.say(team, 'heartHit');
+      T.heartHp -= a; if (this.rand() < 0.05) this.say(team, 'heartHit'); if (T.heartHp > 0 && T.heartHp < T.heartMax * 0.2 && T.heart) this.emit({ type: 'finale', x: T.heart.x, z: T.heart.z, team, left: T.heartHp / T.heartMax });
       this.emit({ type: 'shit', x: x + 0.5, z: z + 0.5, team });
       if (T.heartGold > 0 && attacker && attacker.carry < CREATURES[attacker.kind].carry) { const k = Math.min(T.heartGold, a * 1.5, CREATURES[attacker.kind].carry - attacker.carry); T.heartGold -= k; attacker.carry += k; this.mapDirtyGold = true; }
       if (T.heartHp <= 0) {

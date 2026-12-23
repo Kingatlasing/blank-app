@@ -23,7 +23,7 @@ export const ACHIEVEMENTS = [
 ];
 
 const SEASON_REWARD = (t) => t % 5 === 0 ? { text: (60 + t * 6) + ' 💎 and ' + (300 + t * 40) + ' gold for your home dungeon', give: (p) => { p.gems += 60 + t * 6; p.pendingGold = (p.pendingGold || 0) + 300 + t * 40; } } : { text: (15 + t * 3) + ' 💎', give: (p) => { p.gems += 15 + t * 3; } };
-import { sfx, unlockAudio, say, voice, audioSettings, saveAudio } from './audio.js';
+import { sfx, unlockAudio, say, voice, audioSettings, saveAudio , musicMood } from './audio.js';
 import { LESSONS } from './lessons.js';
 import { loadAll } from './assets.js';
 import { Net, newCode } from './net.js';
@@ -456,7 +456,7 @@ function handleEvents() {
       case 'phase': note(`${PHASE_NAMES[e.phase] || e.phase}: ${PHASE_TIPS[e.phase] || ''}`); sfx(e.phase === 'clash' || e.phase === 'final' ? 'horn' : 'bell'); buildSub(); renderArmy(); break;
       case 'dug': if (e.team === tm && G.les) G.les.s.dug = (G.les.s.dug || 0) + 1; break;
       case 'over': if (W.endQueued) break; W.endQueued = true; if (G.les) { const l0 = G.les; setTimeout(() => { if (G.les === l0 && !l0.done) lessonOver(false, 'The match ended before the lesson goal.'); }, 400); } else if (G.mode === 'match') setTimeout(() => { if (G.W === W) finishMatch(false, e.result); }, 1200); else Home.onOver(G, api, e.result); break;
-      case 'hit': if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))] && Math.random() < 0.3) sfx('hit'); if (e.team === tm && G.mode !== 'raid' && W.unitById(e.id)?.kind !== undefined) { const src = W.tile(Math.floor(e.x), Math.floor(e.z)); const now = performance.now(); if (src && src.own === tm && (!G.attackAt || now - G.attackAt > 15000)) { G.attackAt = now; sfx('horn'); note('⚠ Your dungeon is under attack! Tap the alert to look.'); } if (src && src.own === tm) G.alert = { x: e.x, z: e.z, t: now, kind: 'attack', text: '⚠ Under attack' }; } break;
+      case 'hit': if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))]) { G.fightT = 5; if (Math.random() < 0.3) sfx('hit'); } if (e.team === tm && G.mode !== 'raid' && W.unitById(e.id)?.kind !== undefined) { const src = W.tile(Math.floor(e.x), Math.floor(e.z)); const now = performance.now(); if (src && src.own === tm && (!G.attackAt || now - G.attackAt > 15000)) { G.attackAt = now; sfx('horn'); note('⚠ Your dungeon is under attack! Tap the alert to look.'); } if (src && src.own === tm) G.alert = { x: e.x, z: e.z, t: now, kind: 'attack', text: '⚠ Under attack' }; } break;
       case 'death': if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))]) sfx('die'); break;
       case 'stolen': if (e.team === tm) { sfx('coin'); note(`Your raiders brought home ${Math.round(e.amt)} gold!`); } else note(`The rival stole ${Math.round(e.amt)} of your gold.`); break;
       case 'heartDead': note(e.team === tm ? 'Your Heart was destroyed!' : 'You destroyed the rival Heart! ★'); sfx('boom'); break;
@@ -504,7 +504,7 @@ function finishMatch(quit, given) {
 const STEP = 1 / 30;
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.1, (now - (G.last || now)) / 1000); G.last = now; updateAlert(); if (G.screen === 'hud' && G.W) { const ch = perfTick(dt), sl = perfSlow(); if (ch || sl !== G.wasSlow) { G.wasSlow = sl; G.view.applyQuality(); } }
+  const dt = Math.min(0.1, (now - (G.last || now)) / 1000); G.last = now; updateAlert(); G.fightT = Math.max(0, (G.fightT || 0) - dt); musicMood(G.W && G.screen === 'hud' && G.fightT > 0 ? 1 : 0); if (G.screen === 'hud' && G.W) { const ch = perfTick(dt), sl = perfSlow(); if (ch || sl !== G.wasSlow) { G.wasSlow = sl; G.view.applyQuality(); } }
   const W = G.W;
   if (W && G.screen === 'hud') {
     // keyboard pan

@@ -241,7 +241,7 @@ export class World {
     if (v.dead || v.hp <= 0) return; let a = amt; if (!v.isBuild) { const arm = (this.statsOf(v.kind).armor || 0) + this.um(v, 'armor', 0); a = Math.max(amt * 0.25, amt - arm * 2); } else if (src && UNITS[src.kind]?.siege) a *= UNITS[src.kind].siege;
     if (src && !v.isBuild) { const m = COUNTER[this.statsOf(src.kind).cls]?.[this.statsOf(v.kind).cls]; if (m) a *= m; if (v.prey && src.kind === 'gatherer') a *= 3; }
     v.hp -= a; v.hitT = 0.25; if (src && !v.isBuild && v.team === 2) { v.target = src; v.enraged = 5; }
-    this.emit({ type: 'hit', x: v.x, z: v.z, b: !!v.isBuild });
+    this.emit({ type: 'hit', x: v.x, z: v.z, b: !!v.isBuild }); if (v.isBuild && v.kind === 'temple' && v.hp > 0 && v.hp < v.maxhp * 0.2) this.emit({ type: 'finale', x: v.x, z: v.z, team: v.team, left: v.hp / v.maxhp });
     if (v.hp <= 0) {
       v.hp = 0; const kt = src ? src.team : team;
       if (v.isBuild) { v.dead = true; for (const g of this.units) if (g.inside === v.id) this.leave(g); this.emit({ type: 'wreck', id: v.id, x: v.x, z: v.z, kind: v.kind }); if (v.kind === 'temple') this.finish(1 - v.team, 'temple'); if (kt === 0 || kt === 1) this.teams[kt].favor += v.kind === 'temple' ? 0 : 25; return; }
@@ -306,6 +306,8 @@ export class World {
     const spots = []; for (let r = 1; r <= 5 && spots.length < cargo.length; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const px = Math.floor(ship.x) + dx + 0.5, pz = Math.floor(ship.z) + dz + 0.5; if (this.wetAt(px, pz) === 0 && px > 1 && pz > 1 && px < this.W - 1 && pz < this.H - 1) spots.push([px, pz]); }
     if (!spots.length) return 'Sail right next to land first'; cargo.forEach((v, i) => { const [px, pz] = spots[i % spots.length]; v.inside = null; v.x = px + (i / spots.length | 0) * 0.3; v.z = pz; v.hold = { x: v.x, z: v.z }; }); this.emit({ type: 'unload', id: ship.id, n: cargo.length }); this.teams[t].unloads = (this.teams[t].unloads || 0) + 1; return null; }
   moveTo(u, x, z, dt, stop = 0.2) { if (u.root > 0 || u.stun > 0) return true; const l = Math.hypot(x - u.x, z - u.z); if (l < stop) return true;
+    // stuck on a corner or in a crowd: find a new way round and step aside
+    const pg = u.prog ||= { x: u.x, z: u.z, t: 0 }; pg.t += dt; if (pg.t > 1.4) { if (Math.hypot(u.x - pg.x, u.z - pg.z) < 0.3 && l > stop + 0.6) { u.path = null; u.pathT = 0; u.losT = 0; const sx = -(z - u.z) / (l || 1), sz = (x - u.x) / (l || 1), k = this.rand() < 0.5 ? 0.45 : -0.45; const nx = u.x + sx * k, nz = u.z + sz * k; if (this.passable(nx, nz, !!u.naval)) { u.x = nx; u.z = nz; } } pg.x = u.x; pg.z = u.z; pg.t = 0; }
     let tx = x, tz = z; const nav = !!u.naval, water = !u.flying, tm = u.team === 2 ? null : u.team;
     if (water) {
       const gk = this.cellOf(x, z); if (u.losGoal !== gk || (u.losT = (u.losT || 0) - dt) <= 0) { u.losGoal = gk; u.losT = 0.4; u.losOK = this.lineOK(u.x, u.z, x, z, nav, tm); }
@@ -373,7 +375,7 @@ export class World {
     }
     // keep units from stacking: light separation
     const alive = this.units.filter(u => !u.dead); if (this.hasWater) for (const u of alive) { u.ox = u.x; u.oz = u.z; }
-    for (const a of alive) for (const b of this.near(a.x, a.z, 0.9)) { if (b.id <= a.id || b.dead || a.flying !== b.flying) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = 0.9; if (d > 0 && d < m) { const p = (m - d) / 2; a.x -= dx / d * p; a.z -= dz / d * p; b.x += dx / d * p; b.z += dz / d * p; } }
+    for (const a of alive) for (const b of this.near(a.x, a.z, 0.9)) { if (b.id <= a.id || b.dead || a.flying !== b.flying) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = 0.9; if (d > 0 && d < m) { const p = (m - d) / 2 * (a.team === b.team ? 0.45 : 1); /* friends slide past each other; enemies hold their ground */ a.x -= dx / d * p; a.z -= dz / d * p; b.x += dx / d * p; b.z += dz / d * p; } }
     for (const b of this.builds) { if (b.dead || b.kind === 'farm') continue; for (const u of this.near(b.x, b.z, b.r + 0.5)) { if (b.gate && u.team === b.team) continue; const dx = u.x - b.x, dz = u.z - b.z, d = Math.hypot(dx, dz), m = b.r + 0.4; if (!u.dead && !u.flying && !u.naval && d < m && d > 0) { u.x = b.x + dx / d * m; u.z = b.z + dz / d * m; } } }
     if (this.hasWater) for (const u of alive) if (!u.flying && !u.inside && u.ox != null && !this.passable(u.x, u.z, u.naval)) { if (this.passable(u.ox, u.oz, u.naval)) { u.x = u.ox; u.z = u.oz; } else if (!u.naval) this.unstick(u); }
     this.units = this.units.filter(u => !(u.dead && u.deadT > 6 && !u.champ && !(u.prey && u.meat > 0)));

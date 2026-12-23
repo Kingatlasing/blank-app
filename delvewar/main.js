@@ -1666,6 +1666,7 @@ var World = class {
       if (T.heartDead) return;
       T.heartHp -= a;
       if (this.rand() < 0.05) this.say(team, "heartHit");
+      if (T.heartHp > 0 && T.heartHp < T.heartMax * 0.2 && T.heart) this.emit({ type: "finale", x: T.heart.x, z: T.heart.z, team, left: T.heartHp / T.heartMax });
       this.emit({ type: "shit", x: x + 0.5, z: z + 0.5, team });
       if (T.heartGold > 0 && attacker && attacker.carry < CREATURES[attacker.kind].carry) {
         const k = Math.min(T.heartGold, a * 1.5, CREATURES[attacker.kind].carry - attacker.carry);
@@ -30023,6 +30024,9 @@ var View = class {
     this.scene.add(m);
     this.fxObjs.push({ o: m, life, max: life, grow: r });
   }
+  shake(s) {
+    this.shakeK = Math.max(this.shakeK || 0, s);
+  }
   onEvent(e) {
     const W = this.W;
     const team = this.team;
@@ -30073,6 +30077,11 @@ var View = class {
         break;
       case "flame":
         for (let k = 0; k < 24; k++) this.part(e.x + e.dx * Math.random() * 3.5, 0.5, e.z + e.dz * Math.random() * 3.5, Math.random() < 0.5 ? 16742944 : 16764992, 1, 1, 0.6, 0.15, 2);
+        break;
+      case "finale":
+        this.shake(0.45);
+        this.ringFx(e.x, e.z, 16728160, 2.8, 0.45);
+        this.part(e.x + 0.5, 1.2, e.z + 0.5, 16765024, 22, 3, 0.7, 0.09);
         break;
       case "freeze":
         this.ringFx(e.x, e.z, 8446207, 2.3, 0.6);
@@ -30216,6 +30225,13 @@ var View = class {
       const cp = camPos(c);
       this.cam.position.set(cp.x, cp.y, cp.z);
       this.cam.lookAt(c.x, 0, c.z);
+      if (this.shakeK > 0.01) {
+        const k2 = this.shakeK;
+        this.cam.position.x += (Math.random() - 0.5) * k2;
+        this.cam.position.y += (Math.random() - 0.5) * k2 * 0.6;
+        this.cam.position.z += (Math.random() - 0.5) * k2;
+        this.shakeK *= Math.pow(0.02, dt);
+      }
       this.scene.fog.near = c.dist + 4;
       this.scene.fog.far = c.dist + 34;
     }
@@ -30255,6 +30271,9 @@ function lerpAng(a, b, t) {
 }
 
 // src/audio.js
+var moodGain = null;
+var moodLP = null;
+var moodNow = 0;
 var ctx = null;
 var master = null;
 var sfxBus = null;
@@ -30293,7 +30312,14 @@ function unlockAudio() {
     sfxBus = ctx.createGain();
     sfxBus.connect(master);
     musicBus = ctx.createGain();
-    musicBus.connect(master);
+    moodGain = ctx.createGain();
+    moodGain.gain.value = 0.45;
+    moodLP = ctx.createBiquadFilter();
+    moodLP.type = "lowpass";
+    moodLP.frequency.value = 1100;
+    musicBus.connect(moodGain);
+    moodGain.connect(moodLP);
+    moodLP.connect(master);
     saveAudio();
   } catch {
     return;
@@ -30369,6 +30395,14 @@ function say(text, who = "narrator", force = false) {
   u.pitch = who === "narrator" ? 0.85 : who === "villager" ? 1.1 : who === "enemy" ? 0.6 : 0.95;
   u.volume = 0.9;
   speechSynthesis.speak(u);
+}
+function musicMood(k) {
+  if (!ctx || !moodGain) return;
+  k = Math.max(0, Math.min(1, k));
+  moodNow += (k - moodNow) * 0.04;
+  const t = ctx.currentTime;
+  moodGain.gain.setTargetAtTime(0.4 + 0.55 * moodNow, t, 0.3);
+  moodLP.frequency.setTargetAtTime(900 + 17e3 * moodNow * moodNow, t, 0.3);
 }
 
 // src/replay.js
@@ -37328,7 +37362,10 @@ function handleEvents() {
         else onOver(G, api, e.result);
         break;
       case "hit":
-        if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))] && Math.random() < 0.3) sfx("hit");
+        if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))]) {
+          G.fightT = 5;
+          if (Math.random() < 0.3) sfx("hit");
+        }
         if (e.team === tm && G.mode !== "raid" && W.unitById(e.id)?.kind !== void 0) {
           const src = W.tile(Math.floor(e.x), Math.floor(e.z));
           const now = performance.now();
@@ -37456,6 +37493,8 @@ function loop(now) {
   const dt = Math.min(0.1, (now - (G.last || now)) / 1e3);
   G.last = now;
   updateAlert();
+  G.fightT = Math.max(0, (G.fightT || 0) - dt);
+  musicMood(G.W && G.screen === "hud" && G.fightT > 0 ? 1 : 0);
   if (G.screen === "hud" && G.W) {
     const ch = perfTick(dt), sl = perfSlow();
     if (ch || sl !== G.wasSlow) {

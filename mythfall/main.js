@@ -2146,6 +2146,7 @@ var World = class {
       v.enraged = 5;
     }
     this.emit({ type: "hit", x: v.x, z: v.z, b: !!v.isBuild });
+    if (v.isBuild && v.kind === "temple" && v.hp > 0 && v.hp < v.maxhp * 0.2) this.emit({ type: "finale", x: v.x, z: v.z, team: v.team, left: v.hp / v.maxhp });
     if (v.hp <= 0) {
       v.hp = 0;
       const kt = src ? src.team : team;
@@ -2498,6 +2499,24 @@ var World = class {
     if (u.root > 0 || u.stun > 0) return true;
     const l = Math.hypot(x - u.x, z - u.z);
     if (l < stop) return true;
+    const pg = u.prog || (u.prog = { x: u.x, z: u.z, t: 0 });
+    pg.t += dt;
+    if (pg.t > 1.4) {
+      if (Math.hypot(u.x - pg.x, u.z - pg.z) < 0.3 && l > stop + 0.6) {
+        u.path = null;
+        u.pathT = 0;
+        u.losT = 0;
+        const sx = -(z - u.z) / (l || 1), sz = (x - u.x) / (l || 1), k = this.rand() < 0.5 ? 0.45 : -0.45;
+        const nx2 = u.x + sx * k, nz2 = u.z + sz * k;
+        if (this.passable(nx2, nz2, !!u.naval)) {
+          u.x = nx2;
+          u.z = nz2;
+        }
+      }
+      pg.x = u.x;
+      pg.z = u.z;
+      pg.t = 0;
+    }
     let tx = x, tz = z;
     const nav = !!u.naval, water = !u.flying, tm = u.team === 2 ? null : u.team;
     if (water) {
@@ -2755,7 +2774,7 @@ var World = class {
       if (b.id <= a.id || b.dead || a.flying !== b.flying) continue;
       const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = 0.9;
       if (d > 0 && d < m) {
-        const p = (m - d) / 2;
+        const p = (m - d) / 2 * (a.team === b.team ? 0.45 : 1);
         a.x -= dx / d * p;
         a.z -= dz / d * p;
         b.x += dx / d * p;
@@ -3316,7 +3335,7 @@ var World = class {
 };
 
 // src/ai.js
-var LV = { easy: { think: 1.2, army: 12, power: 0.5, tame: 0.3 }, normal: { think: 0.7, army: 9, power: 0.8, tame: 0.55 }, hard: { think: 0.4, army: 7, power: 1, tame: 0.8 } };
+var LV = { easy: { think: 1.2, army: 12, power: 0.5, tame: 0.3 }, normal: { think: 0.7, army: 9, power: 0.8, tame: 0.55 }, hard: { think: 0.4, army: 7, power: 1, tame: 0.8, wonder: true } };
 var AI = class {
   constructor(W, team, level = "normal", opts = {}) {
     this.W = W;
@@ -3356,6 +3375,16 @@ var AI = class {
     if (W.time > 300 && has("tower") < 3) plan.push("tower");
     if (W.time > 240 && has("archer") < 2) plan.push("archer");
     if (W.hasWater && W.time > 150 && !has("dock") && gath >= 10) plan.push("dock");
+    {
+      const near = W.mines.filter((m) => m.gold > 0 && Math.hypot(m.x - home.x, m.z - home.z) < 30).length;
+      if (W.time > 200 && near <= 1 && !this.expandAt) {
+        const far = W.mines.filter((m) => m.gold > 400 && !W.builds.some((b) => b.team === 1 - t && !b.dead && Math.hypot(b.x - m.x, b.z - m.z) < 16)).sort((p, q) => Math.hypot(p.x - home.x, p.z - home.z) - Math.hypot(q.x - home.x, q.z - home.z))[0];
+        if (far) this.expandAt = { x: far.x, z: far.z };
+      }
+      if (this.expandAt && !W.builds.some((b) => b.team === t && !b.dead && b.kind === "store" && Math.hypot(b.x - this.expandAt.x, b.z - this.expandAt.z) < 10)) plan.push("store");
+      else if (this.expandAt && W.time > 300 && !W.builds.some((b) => b.team === t && !b.dead && b.kind === "tower" && Math.hypot(b.x - this.expandAt.x, b.z - this.expandAt.z) < 12)) plan.push("tower");
+    }
+    if (this.L.wonder && T.age >= 3 && !has("wonder") && W.canAfford(t, BUILDS.wonder.cost)) plan.push("wonder");
     const dock = W.builds.find((b) => b.team === t && b.kind === "dock" && b.done && !b.dead);
     if (dock && dock.queue.length < 2) {
       const n = (k) => W.units.filter((u) => u.team === t && u.kind === k && !u.dead).length + dock.queue.filter((q) => q === k).length;
@@ -3413,7 +3442,15 @@ var AI = class {
       if (want) W.train(t, want);
     }
     const threat = W.units.filter((u) => !u.dead && u.team === 1 - t && Math.hypot(u.x - home.x, u.z - home.z) < 18);
-    if (threat.length >= 2) this.mode = "defend";
+    if (threat.length >= 2) {
+      this.mode = "defend";
+      this.wasDefending = true;
+    } else if (this.wasDefending && army.length >= Math.max(5, this.L.army * 0.6) && !this.passive) {
+      this.wasDefending = false;
+      this.mode = "attack";
+      this.counterUntil = W.time + 60;
+      W.emit({ type: "counter", team: t });
+    } else if (this.counterUntil > W.time) this.mode = "attack";
     else if (army.length >= this.L.army + T.age * 2 && !this.passive) this.mode = "attack";
     else if (army.length < 3) this.mode = "grow";
     else if (this.mode === "defend") this.mode = "grow";
@@ -3430,6 +3467,15 @@ var AI = class {
         W.setOrder(t, "follow");
         c.aiOrder = "attack";
         c.aiMove = null;
+      } else if (c.relic != null) {
+        W.setOrder(t, "follow");
+        c.aiOrder = "follow";
+        c.aiMove = { x: T.temple.x, z: T.temple.z };
+      } else if (W.relics?.some((r) => r.home < 0 && r.carrier == null) && W.rand() < 0.5) {
+        const r = W.relics.filter((r2) => r2.home < 0 && r2.carrier == null).sort((a, b2) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b2.x - c.x, b2.z - c.z))[0];
+        W.setOrder(t, "follow");
+        c.aiOrder = "follow";
+        c.aiMove = { x: r.x, z: r.z };
       } else {
         const s = W.shrines.filter((s2) => s2.own !== t).sort((a, b2) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b2.x - c.x, b2.z - c.z))[0];
         W.setOrder(t, "follow");
@@ -3542,6 +3588,11 @@ var AI = class {
     if (kind2 === "dock") return this.dockSpot();
     const W = this.W, t = this.t, h = W.teams[t].home;
     const inward = t ? -1 : 1;
+    if ((kind2 === "store" || kind2 === "tower") && this.expandAt) for (let i = 0; i < 60; i++) {
+      const a = W.rand() * 6.28, r = 4 + W.rand() * 6;
+      const x = this.expandAt.x + Math.cos(a) * r, z = this.expandAt.z + Math.sin(a) * r;
+      if (!W.spotOk(t, kind2, x, z)) return { x, z };
+    }
     for (let i = 0; i < 40; i++) {
       const r = 7 + W.rand() * 18, a = (W.rand() - 0.5) * Math.PI * 1.4;
       let x = h.x + Math.cos(a) * r * inward, z = h.z + Math.sin(a) * r;
@@ -30163,6 +30214,9 @@ var View = class {
       this.wx.position.set(c.x, 0, c.z);
     }
   }
+  shake(s) {
+    this.shakeK = Math.max(this.shakeK || 0, s);
+  }
   ghost(kind2, x, z, ok) {
     if (!kind2) {
       if (this.ghostG) this.ghostG.visible = false;
@@ -30467,6 +30521,11 @@ var View = class {
       case "shot":
         this.shot(e);
         break;
+      case "finale":
+        this.shake(0.55);
+        this.sparks(e.x, 2.2, e.z, 16765024, 26, { r: 2.5, spread: 3, up: 3.5, life: 0.9 });
+        this.ring(e.x, e.z, 16777215, 4.2, 0.4);
+        break;
       case "burn":
         this.sparks(e.x, 0.6, e.z, 16742944, 18, { r: 2.2, spread: 1.4, up: 2.4, life: 0.8 });
         this.ring(e.x, e.z, 16734736, 2.6, 0.45);
@@ -30754,6 +30813,13 @@ var View = class {
     const camFloor = Math.max(0, W.hAt(cp.x, cp.z), W.hAt((cp.x + c.x) / 2, (cp.z + c.z) / 2)) + 1.6;
     this.cam.position.set(cp.x, Math.max(cp.y + c.gy, camFloor), cp.z);
     this.cam.lookAt(c.x, c.gy, c.z);
+    if (this.shakeK > 0.01) {
+      const k2 = this.shakeK;
+      this.cam.position.x += (Math.random() - 0.5) * k2;
+      this.cam.position.y += (Math.random() - 0.5) * k2 * 0.6;
+      this.cam.position.z += (Math.random() - 0.5) * k2;
+      this.shakeK *= Math.pow(0.02, dt);
+    }
     {
       const wk = this.W?.weather?.k, k2 = wk === "fog" ? 0.45 : wk === "rain" || wk === "snow" ? 0.75 : 1;
       this.scene.fog.near = (c.dist + 40) * k2;
@@ -36175,6 +36241,9 @@ function achScreen(root, p, list, { onBack }) {
 }
 
 // src/audio.js
+var moodGain = null;
+var moodLP = null;
+var moodNow = 0;
 var ctx = null;
 var master = null;
 var sfxBus = null;
@@ -36214,7 +36283,14 @@ function unlockAudio() {
     sfxBus = ctx.createGain();
     sfxBus.connect(master);
     musicBus = ctx.createGain();
-    musicBus.connect(master);
+    moodGain = ctx.createGain();
+    moodGain.gain.value = 0.45;
+    moodLP = ctx.createBiquadFilter();
+    moodLP.type = "lowpass";
+    moodLP.frequency.value = 1100;
+    musicBus.connect(moodGain);
+    moodGain.connect(moodLP);
+    moodLP.connect(master);
     saveAudio();
   } catch {
     return;
@@ -36313,6 +36389,14 @@ function voice(kind2, unit) {
   const list = LINES[kind2 === "select" ? "select_" + cls : kind2];
   if (!list?.length) return;
   say(list[Math.floor(Math.random() * list.length)], cls === "v" ? "villager" : "soldier");
+}
+function musicMood(k) {
+  if (!ctx || !moodGain) return;
+  k = Math.max(0, Math.min(1, k));
+  moodNow += (k - moodNow) * 0.04;
+  const t = ctx.currentTime;
+  moodGain.gain.setTargetAtTime(0.4 + 0.55 * moodNow, t, 0.3);
+  moodLP.frequency.setTargetAtTime(900 + 17e3 * moodNow * moodNow, t, 0.3);
 }
 
 // src/main.js
@@ -37645,7 +37729,10 @@ function handleEvents() {
     switch (e.type) {
       case "hit": {
         const v = nearVol(e.x, e.z);
-        if (v > 0.05) sfx(e.b ? "crash" : "hit", v * (e.b ? 0.5 : 1));
+        if (v > 0.05) {
+          sfx(e.b ? "crash" : "hit", v * (e.b ? 0.5 : 1));
+          G.fightT = 5;
+        }
         break;
       }
       case "shot": {
@@ -37775,6 +37862,12 @@ function handleEvents() {
       case "duel":
         toast("\u26A1 The gods clash! The two avatars are fighting.");
         sfx("horn");
+        break;
+      case "counter":
+        if (e.team !== G.me) {
+          toast("\u2694 The enemy is striking back!");
+          sfx("horn");
+        }
         break;
       case "shoreRaid":
         if (e.team !== G.me) {
@@ -38127,6 +38220,8 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - (G.last || now)) / 1e3);
   G.last = now;
+  G.fightT = Math.max(0, (G.fightT || 0) - dt);
+  musicMood(G.W && G.screen === "hud" && G.fightT > 0 ? 1 : 0);
   if (G.screen === "hud" && G.W) {
     const ch = perfTick(dt), sl = perfSlow();
     if (ch || sl !== G.wasSlow) {
