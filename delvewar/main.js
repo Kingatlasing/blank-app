@@ -35618,6 +35618,7 @@ function beginWorld(W) {
   W.events.length = 0;
 }
 var api = { beginWorld, showMenu, note, show, G };
+if (/[?&]debug/.test(location.search)) window.__dw = { G, TILE };
 var TOOLS = [["hand", "\u270B", "Hand"], ["dig", "img:c_imp", "Dig"], ["rooms", "img:r_treasury", "Rooms"], ["traps", "img:t_spike", "Traps"], ["spells", "img:s_possess", "Spells"], ["army", "img:c_ogrok", "Army"]];
 function buildBar() {
   const tools = G.mode === "raid" ? TOOLS.filter((t) => ["hand", "spells", "army"].includes(t[0])) : TOOLS;
@@ -35631,6 +35632,14 @@ function buildBar() {
 function setTool(t) {
   sfx("click");
   if (t === "menu") {
+    if (G.les) {
+      if (confirm("Leave this lesson? You can start it again from the Campaign.")) {
+        G.les = null;
+        G.W = null;
+        showMenu();
+      }
+      return;
+    }
     if (confirm("Leave this match? It counts as a loss.")) {
       finishMatch(true);
     }
@@ -35653,6 +35662,10 @@ function setTool(t) {
 function buildSub() {
   const W = G.W, tm = G.team;
   const el = $("sub");
+  if (!W) {
+    el.classList.add("hidden");
+    return;
+  }
   if (G.tool === "dig") {
     el.classList.remove("hidden");
     el.innerHTML = `<button class="chip" data-k="imp"><img src="assets/icons/c_imp.png" alt="">Make an imp<small>${W.impPrice(tm) ? "\u{1F4B0}" + W.impPrice(tm) : "max"}</small></button>`;
@@ -36137,7 +36150,7 @@ function updatePossess() {
   const u = possessed();
   $("poss").classList.toggle("hidden", !u);
   $("bar").classList.toggle("hidden", !!u);
-  $("sub").classList.toggle("hidden", !!u || !["rooms", "traps", "spells"].includes(G.tool));
+  $("sub").classList.toggle("hidden", !!u || !["dig", "rooms", "traps", "spells"].includes(G.tool));
   if (!u) return;
   const c = u.ctrl;
   const cam = G.view.cam;
