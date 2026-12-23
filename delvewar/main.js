@@ -35717,7 +35717,7 @@ function buildSub() {
       sfx("click");
       buildSub();
     };
-    tip(G.sub === "unmark" ? (TOUCH ? "Drag one finger over blue marked blocks to unmark them. " : "Drag over blue marked blocks to unmark them. ") + "Pick Mark to go back to marking." : (TOUCH ? "Drag one finger over brown earth to mark it for digging. Move the map with two fingers. " : "Drag over brown earth to mark it for digging. ") + "Marked blocks turn blue. Bright gold blocks hold gold. Dark slate is bedrock. Pick \u2716 Unmark to take marks off.");
+    tip(G.sub === "unmark" ? (TOUCH ? "Drag one finger over blue marked blocks to unmark them. " : "Drag over blue marked blocks to unmark them. ") + "Pick Mark to go back to marking." : (TOUCH ? "Drag one finger over brown earth to mark it for digging. Move the map with two fingers. " : "Drag over brown earth to mark it for digging. ") + "Marked blocks turn blue. Drag over blue blocks to take the marks off. Bright gold blocks hold gold. Dark slate is bedrock.");
     return;
   }
   if (!["rooms", "traps", "spells"].includes(G.tool)) {
@@ -35843,7 +35843,11 @@ canvas.addEventListener("pointerdown", (e) => {
   if (!G.W) return;
   canvas.setPointerCapture(e.pointerId);
   unlockAudio();
-  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), btn: e.button });
+  if (e.isPrimary || e.pointerType === "touch" && ptrs.size && [...ptrs.values()].every((q) => performance.now() - q.seen > 1500)) {
+    ptrs.clear();
+    drag = null;
+  }
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), seen: performance.now(), btn: e.button, type: e.pointerType });
   if (ptrs.size >= 2) {
     if (G.view.rect) G.view.rect.visible = false;
     if (drag && drag.kind === "paint") G.view.showSel(G.pend ? selCells(G.pend.a, G.pend.b) : []);
@@ -35853,6 +35857,13 @@ canvas.addEventListener("pointerdown", (e) => {
   const paint = (G.tool === "dig" || G.tool === "rooms") && e.button === 0 && !possessed();
   const p = G.view.pick(e.clientX, e.clientY);
   drag = { kind: paint && p ? "paint" : e.pointerType === "mouse" && (e.button === 2 || e.button === 1) ? "turn" : "pan", start: p, cur: p, moved: false, cam: { x: G.view.camT.x, z: G.view.camT.z }, btn: e.button };
+  if (drag.kind === "paint" && G.tool === "dig") {
+    const t0 = G.W.tile(p.tx, p.tz);
+    drag.off = G.sub === "unmark" || !!(t0 && t0.mark[G.team]);
+    G.digOff = drag.off;
+    G.view.showSel(selCells(p, p));
+  }
+  if (drag.kind === "paint" && G.tool === "rooms") G.view.showSel(selCells(p, p));
 });
 canvas.addEventListener("pointermove", (e) => {
   if (!G.W) return;
@@ -35868,13 +35879,16 @@ canvas.addEventListener("pointermove", (e) => {
   const dx = e.clientX - pt.x, dy = e.clientY - pt.y;
   pt.x = e.clientX;
   pt.y = e.clientY;
+  pt.seen = performance.now();
   if (Math.hypot(pt.x - pt.sx, pt.y - pt.sy) > 8 && drag) drag.moved = true;
   if (!drag) return;
   if (drag.kind === "pinch" && ptrs.size === 2) {
     const [a, b] = [...ptrs.values()];
-    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    const d = Math.max(20, Math.hypot(a.x - b.x, a.y - b.y));
     if (drag.d) {
-      G.view.camT.dist = clamp2(G.view.camT.dist * drag.d / d, 8, 40);
+      const r = drag.d / d;
+      if (drag.zm) G.view.camT.dist = clamp2(G.view.camT.dist * r, 8, 40);
+      else if (Math.abs(Math.log(drag.zr = (drag.zr || 1) * r)) > 0.06) drag.zm = true;
     }
     drag.d = d;
     const ang = Math.atan2(b.y - a.y, b.x - a.x);
@@ -35922,7 +35936,9 @@ var endPtr = (e) => {
     return;
   }
   if (drag.kind === "pinch") {
-    if (ptrs.size === 0) drag = null;
+    if (ptrs.size === 1) {
+      drag = { kind: "pan", moved: true, btn: -1 };
+    } else if (ptrs.size === 0) drag = null;
     return;
   }
   const p = G.view.pick(e.clientX, e.clientY);
@@ -35945,6 +35961,13 @@ var endPtr = (e) => {
 };
 canvas.addEventListener("pointerup", endPtr);
 canvas.addEventListener("pointercancel", endPtr);
+canvas.addEventListener("lostpointercapture", (e) => {
+  if (ptrs.has(e.pointerId)) endPtr(e);
+});
+window.addEventListener("blur", () => {
+  ptrs.clear();
+  drag = null;
+});
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("wheel", (e) => {
   e.preventDefault();
@@ -36007,7 +36030,7 @@ function selCells(a, b) {
     if (!t) continue;
     if (G.tool === "dig") {
       if (!DIGGABLE.has(t.t) || !(t.seen[tm] || W.mode === "home")) continue;
-      if (G.sub === "unmark") {
+      if (G.digOff) {
         if (t.mark[tm]) out.push([x, z, 1.53, 16730698]);
       } else out.push([x, z, 1.53, 5228799]);
       continue;
@@ -36086,7 +36109,7 @@ function applyRect(a, b) {
   }
   let n = 0, fail = 0;
   if (G.tool === "dig") {
-    const on2 = G.sub !== "unmark";
+    const on2 = !G.digOff;
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
       const t = W.tile(x, z);
       if (!t || !DIGGABLE.has(t.t) || !(t.seen[tm] || W.mode === "home")) continue;

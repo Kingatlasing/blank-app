@@ -36076,6 +36076,10 @@ var tps = /* @__PURE__ */ new Map();
 var pinch = null;
 canvas.addEventListener("pointerdown", (e) => {
   if (e.pointerType !== "touch") return;
+  if (e.isPrimary) {
+    tps.clear();
+    pinch = null;
+  }
   tps.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (tps.size === 2) {
     panDrag = null;
@@ -36090,7 +36094,9 @@ canvas.addEventListener("pointermove", (e) => {
   const d = Math.hypot(a.x - b.x, a.y - b.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
   if (pinch.d) {
     const [lo, hi] = CAM.zoom;
-    view.camT.dist = Math.max(lo, Math.min(hi, view.camT.dist * pinch.d / Math.max(10, d)));
+    const r = pinch.d / Math.max(10, d);
+    if (pinch.zm) view.camT.dist = Math.max(lo, Math.min(hi, view.camT.dist * r));
+    else if (Math.abs(Math.log(pinch.zr = (pinch.zr || 1) * r)) > 0.06) pinch.zm = true;
   }
   if (pinch.ang != null) {
     let da = ang - pinch.ang;
@@ -36108,6 +36114,11 @@ var endTouch = (e) => {
 };
 canvas.addEventListener("pointerup", endTouch, true);
 canvas.addEventListener("pointercancel", endTouch, true);
+canvas.addEventListener("lostpointercapture", endTouch, true);
+window.addEventListener("blur", () => {
+  tps.clear();
+  pinch = null;
+});
 var stick = $("stick");
 var knob = $("knob");
 var sid = null;
