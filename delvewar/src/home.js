@@ -4,6 +4,7 @@ import { KeeperAI, instantBuild } from './ai.js';
 import { TILE, CREATURES, DRAFTABLE, TRAPS, TRAP_ORDER, ROOMS } from './data.js';
 import { sfx } from './audio.js';
 import { Recorder, saveReplay, loadReplay, hasReplay, applyFrame } from './replay.js';
+import { addSeasonXp } from './season.js';
 
 const KEY = 'delvewar.v1';
 const LEAGUES = [[0, 'Dirt'], [200, 'Copper'], [500, 'Iron'], [900, 'Obsidian'], [1400, 'Brimstone'], [2000, 'Hellfire']];
@@ -323,7 +324,7 @@ function endRaid(G, api, r, retreat) {
   P.home = serialize(R.home); saveProfile(P);
   const st = '★'.repeat(stars) + '☆'.repeat(3 - stars);
   G.mode = 'home'; G.raid = null;
-  api.show('result');
+  api.show('result'); G.lastSeason = r && !retreat ? 70 : 30; addSeasonXp(G.prof, G.lastSeason, 'delvewar'); saveProfile(G.prof);
   const el = document.getElementById('result');
   el.innerHTML = `<div class="big" style="color:${stars ? 'var(--gold)' : 'var(--red)'}">${stars ? 'Raid won' : retreat ? 'Retreated' : 'Raid failed'}</div><div class="stars3">${st}</div><div class="card" style="text-align:center">${Math.round(W.destruction(1) * 100)}% wrecked · ${stolen} gold stolen · ${kills} kills<br>${lines.join('<br>')}</div><div class="row"><button class="btn gold" id="rHome2">Back to my dungeon</button></div>`;
   document.getElementById('rHome2').onclick = () => enterHome(G, api);

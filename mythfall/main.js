@@ -1170,6 +1170,7 @@ for (const [g, G2] of Object.entries(GODS)) {
 COUNTER.avatar = { avatar: 1.4, titan: 1.5, myth: 1.5, inf: 1.3, ranged: 1.3, raider: 1.3 };
 COUNTER.hero.avatar = 1.5;
 var AVATAR_TIME = 600;
+Object.assign(LOOKS, { ember: { name: "Ember (season)", color: 16738858 }, frost: { name: "Frost (season)", color: 11068671 } });
 
 // src/sim.js
 var dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -35439,6 +35440,8 @@ var Net = class {
     };
     this.onclose = () => {
     };
+    this.onwatch = null;
+    this.watchers = [];
     this.role = null;
     this.closed = false;
   }
@@ -35486,20 +35489,62 @@ var Net = class {
     this.role = "host";
     this.peer = await this.open(this.id(code));
     this.peer.on("connection", (c) => {
+      if (c.metadata?.watch) {
+        c.on("open", () => {
+          if (this.watchers.length >= 6) {
+            c.close();
+            return;
+          }
+          this.watchers.push(c);
+          const drop = () => {
+            this.watchers = this.watchers.filter((w) => w !== c);
+          };
+          c.on("close", drop);
+          c.on("error", drop);
+          this.onwatch?.(c);
+        });
+        return;
+      }
       if (this.conn) {
         c.close();
         return;
       }
       c.on("open", () => {
         this.wire(c);
-        try {
-          this.peer.disconnect();
-        } catch {
-        }
         onjoin();
       });
     });
     return code;
+  }
+  // watch someone's match: a view-only link to the host; friends can watch with the same room code
+  async watch(code) {
+    this.role = "watch";
+    this.peer = await this.open(void 0);
+    return new Promise((res, rej) => {
+      const c = this.peer.connect(this.id(code), { reliable: true, metadata: { watch: true } });
+      const t = setTimeout(() => rej(new Error("No match with that code answered.")), 1e4);
+      c.on("open", () => {
+        clearTimeout(t);
+        this.wire(c);
+        res();
+      });
+      c.on("error", () => {
+        clearTimeout(t);
+        rej(new Error("Could not watch that match."));
+      });
+    });
+  }
+  broadcast(m) {
+    for (const w of this.watchers) if (w.open) try {
+      w.send(m);
+    } catch {
+    }
+  }
+  sendTo(c, m) {
+    if (c && c.open) try {
+      c.send(m);
+    } catch {
+    }
   }
   async join(code) {
     this.role = "guest";
@@ -35548,6 +35593,11 @@ var Net = class {
   }
   close() {
     this.closed = true;
+    for (const w of this.watchers) try {
+      w.close();
+    } catch {
+    }
+    this.watchers = [];
     try {
       this.conn?.close();
     } catch {
@@ -35709,11 +35759,22 @@ async function signIn() {
   session = await call("/auth/v1/signup", { method: "POST", body: JSON.stringify({ data: {} }) }, false);
   localStorage.setItem(TOK, JSON.stringify(session));
 }
+var myId = () => session?.user?.id || null;
+async function ensurePlayer(name) {
+  await signIn();
+  await call("/rest/v1/players", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ id: myId(), name: (name || "Player").slice(0, 24) }) });
+}
 var listMaps = (game, order = "likes") => call(`/rest/v1/maps?game=eq.${game}&select=id,name,plays,likes,created_at,author,players(name)&order=${order}.desc&limit=40`);
 var getMap = async (id) => (await call(`/rest/v1/maps?id=eq.${+id}&select=*`))[0] || null;
 var shareMap = (game, name, data) => call("/rest/v1/maps", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ game, name, data }) });
 var playedMap = (id) => call("/rest/v1/rpc/map_played", { method: "POST", body: JSON.stringify({ map_id: +id }) }).catch(() => {
 });
+var listClans = (game) => call(`/rest/v1/clans?game=eq.${game}&select=id,name,tag,trophies,clan_members(count)&order=trophies.desc&limit=50`);
+var makeClan = (game, name, tag) => call("/rest/v1/clans", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ game, name, tag }) });
+var joinClan = (id, trophies) => call("/rest/v1/clan_members", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ clan_id: +id, trophies }) });
+var leaveClan = (id) => call(`/rest/v1/clan_members?clan_id=eq.${+id}&player_id=eq.${myId()}`, { method: "DELETE" });
+var clanMembers = (id) => call(`/rest/v1/clan_members?clan_id=eq.${+id}&select=trophies,players(name)&order=trophies.desc`);
+var saveSeason = (game, season2, xp, claimed) => call("/rest/v1/season", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ game, season: season2, xp, claimed, updated_at: (/* @__PURE__ */ new Date()).toISOString() }) });
 
 // src/editor.js
 var KEY2 = "mythfall.mymaps";
@@ -35918,6 +35979,128 @@ function listScreen(root, rows, title, open, back, empty) {
   root.querySelectorAll("[data-id]").forEach((b) => b.onclick = () => open(b.dataset.id));
 }
 
+// src/season.js
+var TIERS = 20;
+var PER = 150;
+var seasonId = () => {
+  const d = /* @__PURE__ */ new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+};
+var monthName = (id) => (/* @__PURE__ */ new Date(id + "-15")).toLocaleString(void 0, { month: "long" });
+function season(p) {
+  const id = seasonId();
+  if (!p.pass || p.pass.id !== id) p.pass = { id, xp: 0, claimed: [] };
+  return p.pass;
+}
+function addSeasonXp(p, n, game) {
+  const S = season(p);
+  const before = Math.floor(S.xp / PER);
+  S.xp = Math.min(TIERS * PER, S.xp + Math.max(0, Math.round(n)));
+  const after = Math.floor(S.xp / PER);
+  if (onlineReady()) saveSeason(game, S.id, S.xp, S.claimed).catch(() => {
+  });
+  return after - before;
+}
+var daysLeft = () => {
+  const d = /* @__PURE__ */ new Date();
+  const end = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+  return Math.max(1, Math.ceil((end - d) / 864e5));
+};
+function seasonScreen(root, p, { rewards, onBack, save: save2, toast: toast2, game }) {
+  const S = season(p);
+  const tier = Math.floor(S.xp / PER);
+  root.innerHTML = `<div class="mm"><div class="row"><button class="btn small" id="sBack">\u2190 Back</button><h3 style="margin:0">\u{1F39F} ${monthName(S.id)} season</h3></div>
+    <p class="tag">Win or lose, every match earns season points. A new season starts on the 1st, ${daysLeft()} days from now. Tier ${tier} of ${TIERS}: ${S.xp % PER} / ${PER} to the next.</p>
+    <div class="wlbar" style="height:10px;border-radius:5px;background:#26304a;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(S.xp / (TIERS * PER) * 100)}%;background:#e3b54a"></i></div>
+    <div class="list">${Array.from({ length: TIERS }, (_, i) => i + 1).map((t) => {
+    const R2 = rewards(t), got = S.claimed.includes(t), open = tier >= t;
+    return `<div class="ar"><b style="width:56px">Tier ${t}</b><div class="nm">${R2.text}</div>${got ? "<span>\u2713 Claimed</span>" : open ? `<button class="btn small gold" data-t="${t}">Claim</button>` : `<span style="opacity:.6">${t * PER - S.xp} to go</span>`}</div>`;
+  }).join("")}</div>
+    ${onlineReady() ? "" : '<p class="tag" style="font-size:12px">Your season is saved on this device. It will follow you to other devices once online saving is set up.</p>'}</div>`;
+  root.querySelector("#sBack").onclick = onBack;
+  root.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => {
+    const t = +b.dataset.t;
+    if (S.claimed.includes(t) || tier < t) return;
+    rewards(t).give(p);
+    S.claimed.push(t);
+    save2(p);
+    if (onlineReady()) saveSeason(game, S.id, S.xp, S.claimed).catch(() => {
+    });
+    toast2("Claimed: " + rewards(t).text);
+    seasonScreen(root, p, { rewards, onBack, save: save2, toast: toast2, game });
+  });
+}
+
+// src/clans.js
+var esc = (s) => String(s ?? "").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
+async function clanScreen(root, p, { game, onBack, save: save2, toast: toast2 }) {
+  await onlineLoaded;
+  const head = (t) => `<div class="row"><button class="btn small" id="cBack">\u2190 Back</button><h3 style="margin:0">${t}</h3></div>`;
+  const wire = () => {
+    const b = root.querySelector("#cBack");
+    if (b) b.onclick = onBack;
+  };
+  if (!onlineReady()) {
+    root.innerHTML = `<div class="mm">${head("\u{1F6E1} Clans")}<p class="tag">Clans turn on once online saving is set up. Everything else in the game works without it.</p></div>`;
+    wire();
+    return;
+  }
+  root.innerHTML = `<div class="mm">${head("\u{1F6E1} Clans")}<p class="tag">Loading clans\u2026</p></div>`;
+  wire();
+  try {
+    await ensurePlayer(p.name || "Player");
+    if (p.clan) {
+      const m = await clanMembers(p.clan.id);
+      root.innerHTML = `<div class="mm">${head("\u{1F6E1} " + esc(p.clan.name) + " [" + esc(p.clan.tag) + "]")}<div class="list">${m.map((x) => `<div class="ar"><div class="nm">${esc(x.players?.name || "Player")}</div><span>\u{1F3C6} ${x.trophies}</span></div>`).join("") || '<p class="tag">No members yet.</p>'}</div><div class="row"><button class="btn small" id="cLeave">Leave clan</button></div></div>`;
+      wire();
+      root.querySelector("#cLeave").onclick = async () => {
+        try {
+          await leaveClan(p.clan.id);
+          p.clan = null;
+          save2(p);
+          toast2("You left the clan.");
+          clanScreen(root, p, { game, onBack, save: save2, toast: toast2 });
+        } catch (e) {
+          toast2("Could not leave: " + e.message);
+        }
+      };
+      return;
+    }
+    const list = await listClans(game);
+    root.innerHTML = `<div class="mm">${head("\u{1F6E1} Clans")}<div class="row"><input id="cName" maxlength="24" placeholder="Clan name"><input id="cTag" maxlength="5" placeholder="TAG" style="max-width:90px"><button class="btn small gold" id="cMake">Make a clan</button></div>
+      <div class="list">${list.map((c) => `<div class="ar"><div class="nm">${esc(c.name)} [${esc(c.tag)}] <small>${c.clan_members?.[0]?.count ?? 0} members \xB7 \u{1F3C6} ${c.trophies}</small></div><button class="btn small" data-j="${c.id}" data-n="${esc(c.name)}" data-t="${esc(c.tag)}">Join</button></div>`).join("") || '<p class="tag">No clans yet. Make the first one.</p>'}</div></div>`;
+    wire();
+    root.querySelector("#cMake").onclick = async () => {
+      const n = root.querySelector("#cName").value.trim(), t = root.querySelector("#cTag").value.trim().toUpperCase();
+      if (n.length < 2 || t.length < 2) return toast2("Give the clan a name and a 2 to 5 letter tag.");
+      try {
+        const [c] = await makeClan(game, n, t);
+        await joinClan(c.id, p.trophies || 0);
+        p.clan = { id: c.id, name: c.name, tag: c.tag };
+        save2(p);
+        toast2("Clan made!");
+        clanScreen(root, p, { game, onBack, save: save2, toast: toast2 });
+      } catch (e) {
+        toast2("Could not make the clan: " + e.message);
+      }
+    };
+    root.querySelectorAll("[data-j]").forEach((b) => b.onclick = async () => {
+      try {
+        await joinClan(b.dataset.j, p.trophies || 0);
+        p.clan = { id: +b.dataset.j, name: b.dataset.n, tag: b.dataset.t };
+        save2(p);
+        toast2("You joined " + b.dataset.n + ".");
+        clanScreen(root, p, { game, onBack, save: save2, toast: toast2 });
+      } catch (e) {
+        toast2("Could not join: " + e.message);
+      }
+    });
+  } catch (e) {
+    root.innerHTML = `<div class="mm">${head("\u{1F6E1} Clans")}<p class="tag">Could not reach the clans right now: ${esc(e.message)}</p></div>`;
+    wire();
+  }
+}
+
 // src/audio.js
 var ctx = null;
 var master = null;
@@ -36060,6 +36243,14 @@ function voice(kind2, unit) {
 }
 
 // src/main.js
+var SEASON_REWARD = (t) => t === 10 ? { text: "Ember team colour", give: (p) => {
+  if (!p.looks.includes("ember")) p.looks.push("ember");
+} } : t === 20 ? { text: "Frost team colour and 150 \u{1F48E}", give: (p) => {
+  if (!p.looks.includes("frost")) p.looks.push("frost");
+  p.gems += 150;
+} } : { text: 20 + t * 4 + " \u{1F48E}", give: (p) => {
+  p.gems += 20 + t * 4;
+} };
 var $ = (id) => document.getElementById(id);
 var G = { me: 0, net: null, role: null, remoteIn: {}, outEv: [], snapT: 0, inT: 0, W: null, ai: null, team: 0, level: "normal", ranked: false, champ: null, god: null, armed: null, keys: /* @__PURE__ */ new Set(), joy: { x: 0, z: 0 }, btn: {}, prof: load(), stats: null, tame: null, last: 0, acc: 0 };
 G.god = G.prof.gods[0];
@@ -36182,7 +36373,7 @@ function menu() {
   <h3>Map</h3><div class="seg maps">${["random", ...Object.keys(BIOMES)].map((k) => `<button data-map="${k}" class="${(G.mapPick?.biome || "random") === k ? "on" : ""}">${k === "random" ? "\u{1F3B2} Random" : BIOMES[k].name}</button>`).join("")}</div>
   <div class="modes"><button class="btn gold" id="campaign">\u{1F4DC} Campaign<small>${Math.min(p.campaign, MISSIONS.length)}/${MISSIONS.length} missions</small></button><button class="btn" id="ranked">\u2694 Battle<small>Ranked vs the computer</small></button><button class="btn" id="quick">\u{1F3AF} Practice<small>Pick the difficulty, no trophies</small></button><button class="btn" id="online">\u{1F310} Online<small>Play a real person</small></button></div>
   <div class="row"><button class="btn ${todaysChallenge(p).won ? "" : "gold"}" id="challenge">\u2B50 Daily challenge<small>${todaysChallenge(p).won ? "Won today" : "+100 \u{1F48E} for a win"}</small></button><button class="btn" id="ladder">\u{1F3C6} Ladder<small>${lg.name} league</small></button><button class="btn" id="maker">\u{1F5FA} Map maker<small>${G.mapPick?.edits ? "Playing: " + (G.mapPick.name || "your map") : "Make your own map"}</small></button></div>
-  <div class="row"><button class="btn" id="daily">${p.daily.chest ? "Daily quests" : "\u{1F381} Daily chest"}</button><button class="btn" id="help">How to play</button></div>
+  <div class="row"><button class="btn" id="season">\u{1F39F} Season</button><button class="btn" id="clans">\u{1F6E1} Clans</button><button class="btn" id="daily">${p.daily.chest ? "Daily quests" : "\u{1F381} Daily chest"}</button><button class="btn" id="help">How to play</button></div>
   `;
   $("menu").onclick = (e) => {
     const c = e.target.closest("[data-c]"), g = e.target.closest("[data-g]"), l = e.target.closest("[data-l]"), mp = e.target.closest("[data-map]");
@@ -36226,6 +36417,14 @@ function menu() {
     }
     if (id === "online") online();
     if (id === "campaign") campaign();
+    if (id === "season") {
+      seasonScreen($("menu"), G.prof, { game: "mythfall", rewards: SEASON_REWARD, onBack: () => menu(), save, toast });
+      return;
+    }
+    if (id === "clans") {
+      clanScreen($("menu"), G.prof, { game: "mythfall", onBack: () => menu(), save, toast });
+      return;
+    }
     if (id === "maker") {
       mapMaker($("menu"), { toast, onBack: () => menu(), start: G.mapPick?.edits ? { ...G.mapPick, id: null } : null, onPlay: (m) => {
         G.mapPick = m;
@@ -36378,7 +36577,7 @@ function begin(cfg, me) {
   G.hudMode = "train";
   G.hudT = 0;
   G.mmT = 0;
-  view.setWorld(W, me);
+  view.setWorld(W, me, G.role !== "watch");
   setView(CAM, VIEWS, CAM.view);
   if (W.teams[me].god !== G.god && !M2) setTimeout(() => toast("Your rival chose " + GODS[G.god].name + " first, so you pray to " + GODS[W.teams[me].god].name + " this match."), 1200);
   show("hud");
@@ -36393,6 +36592,10 @@ function begin(cfg, me) {
   feed("\u{1F5FA} " + (BIOMES[W.biome]?.name || "Map") + (W.hasWater ? " with " + ({ river: "a river", lakes: "lakes", both: "a river and lakes" }[W.waterKind] || "water") : ""));
 }
 function act(name, ...args) {
+  if (G.role === "watch") {
+    toast("You are watching this match.");
+    return null;
+  }
   if (G.role === "guest") {
     G.net.send({ t: "cmd", c: name, a: args });
     return null;
@@ -36404,6 +36607,7 @@ function onNet(m) {
   if (m.t === "hello" && G.role === "host" && !G.W) {
     const cfg = { seed: Date.now() % 1e5 + 1, map: G.mapPick || null, champs: [G.champ, CHAMPS[m.champ] ? m.champ : "aric"], gods: [G.god, GODS[m.god] && !GODS[m.god].enemyOnly && m.god !== G.god ? m.god : PLAYABLE().find((k) => k !== G.god)] };
     G.net.send({ t: "start", cfg });
+    G.net.broadcast?.({ t: "start", cfg: G.cfg || cfg });
     $("modal").classList.add("hidden");
     G.ranked = true;
     begin(cfg, 0);
@@ -36411,12 +36615,17 @@ function onNet(m) {
     $("modal").classList.add("hidden");
     G.ranked = true;
     begin(m.cfg, 1);
+  } else if (m.t === "start" && G.role === "watch" && !G.W) {
+    $("modal").classList.add("hidden");
+    G.ranked = false;
+    begin(m.cfg, 0);
+    toast("\u{1F441} Watching. You see the whole map; nothing you tap changes the match.");
   } else if (m.t === "in" && G.role === "host") G.remoteIn = m;
   else if (m.t === "cmd" && G.role === "host" && G.W && GUEST_CMDS.has(m.c)) {
     const err = G.W[m.c](1, ...Array.isArray(m.a) ? m.a : []);
     if (err && typeof err === "string") G.net.send({ t: "err", msg: err });
   } else if (m.t === "err") toast(String(m.msg).slice(0, 80));
-  else if (m.t === "snap" && G.role === "guest" && G.W) applySnap(G.W, m);
+  else if (m.t === "snap" && (G.role === "guest" || G.role === "watch") && G.W) applySnap(G.W, m);
 }
 function onNetClose() {
   const n = G.net;
@@ -36438,7 +36647,7 @@ function online() {
   modal(`<h2>Play online</h2><p class="small">Battle a real player. Your champion and god go with you.</p>
   <button class="btn gold" id="oQuick">Quick match</button><p class="small">Finds anyone else who is looking right now.</p>
   <button class="btn" id="oMake">Make a room for a friend</button>
-  <div class="row"><input id="oCode" maxlength="5" placeholder="CODE" autocapitalize="characters"><button class="btn" id="oJoin">Join</button></div><p id="oMsg" class="small"></p>`);
+  <div class="row"><input id="oCode" maxlength="5" placeholder="CODE" autocapitalize="characters"><button class="btn" id="oJoin">Join</button><button class="btn" id="oWatch">\u{1F441} Watch</button></div><p class="small">Friends can watch your match live: give them your room code and they tap Watch.</p><p id="oMsg" class="small"></p>`);
   const msg = (t) => {
     const el = $("oMsg");
     if (el) el.textContent = t;
@@ -36448,6 +36657,10 @@ function online() {
     G.net = new Net("mythfall");
     G.net.onmsg = onNet;
     G.net.onclose = onNetClose;
+    G.net.onwatch = (c) => {
+      if (G.W && G.cfg) G.net.sendTo(c, { t: "start", cfg: G.cfg });
+      toast("\u{1F441} Someone is watching your match.");
+    };
     return G.net;
   };
   const joined = () => {
@@ -36482,6 +36695,19 @@ function online() {
       msg("Room code: " + code + ". Send it to your friend and keep this open.");
     } catch (e) {
       msg(e.message || "Could not make a room.");
+    }
+  };
+  $("oWatch").onclick = async () => {
+    unlockAudio();
+    const code = ($("oCode").value || "").trim().toUpperCase();
+    if (code.length < 5) return msg("Codes have 5 letters.");
+    msg("Connecting to " + code + "\u2026");
+    try {
+      await fresh().watch(code);
+      G.role = "watch";
+      msg("Connected. The match shows once it starts.");
+    } catch (e) {
+      msg(e.message || "Could not watch.");
     }
   };
   $("oJoin").onclick = async () => {
@@ -37756,6 +37982,17 @@ function missionTick(dt) {
   }
 }
 function endMatch(won) {
+  if (G.role === "watch") {
+    const W0 = G.W;
+    G.W = null;
+    G.net?.close();
+    G.net = null;
+    G.role = null;
+    show("result");
+    $("result").innerHTML = `<h1>Match over</h1><p class="tag">${W0?.over ? (W0.over.winner === 0 ? "The host won" : "The guest won") + (W0.over.why === "wonder" ? " with a Wonder" : "") + "." : ""}</p><div class="row"><button class="btn gold" id="rMenu">Menu</button></div>`;
+    $("rMenu").onclick = () => menu();
+    return;
+  }
   const W = G.W;
   if (!W) return;
   const T = W.teams[G.me];
@@ -37768,12 +38005,15 @@ function endMatch(won) {
     }, 500);
   }
   const out = finishMatch(G.prof, { won, ranked: G.ranked, challenge: !!G.chal, champ: G.champ, stats: { kills: T.kills, tamed: T.tamed, powersCast: T.powersCast, shrines: G.stats.shrines, age: T.age } });
+  const seasonPts = won ? 100 : 40;
+  const seasonUp = addSeasonXp(G.prof, seasonPts, "mythfall");
+  save(G.prof);
   const mi = G.mission;
   const mgems = won && mi != null ? missionWon(G.prof, mi) : 0;
   show("result");
   sfx(won ? "level" : "hit");
   const why = W.over?.why;
-  $("result").innerHTML = `<h1>${won ? "Victory!" : "Defeat"}</h1>${why === "wonder" ? `<p class="tag">${won ? "Your Wonder stood for 3 minutes." : "The enemy Wonder stood for 3 minutes."}</p>` : ""}<div class="stats"><span>\u2694 ${T.kills} defeated</span><span>\u{1F43E} ${T.tamed} tamed</span><span>\u26A1 ${T.powersCast} powers</span><span>\u26E9 ${G.stats.shrines} shrines</span><span>\u{1F3DB} ${AGES[T.age - 1].name}</span></div>
+  $("result").innerHTML = `<h1>${won ? "Victory!" : "Defeat"}</h1><p class="tag">\u{1F39F} +${seasonPts} season points${seasonUp ? " \xB7 new season tier!" : ""}</p>${why === "wonder" ? `<p class="tag">${won ? "Your Wonder stood for 3 minutes." : "The enemy Wonder stood for 3 minutes."}</p>` : ""}<div class="stats"><span>\u2694 ${T.kills} defeated</span><span>\u{1F43E} ${T.tamed} tamed</span><span>\u26A1 ${T.powersCast} powers</span><span>\u26E9 ${G.stats.shrines} shrines</span><span>\u{1F3DB} ${AGES[T.age - 1].name}</span></div>
   <div class="rew">${G.ranked ? `<b>${out.trophies >= 0 ? "+" : ""}${out.trophies} trophies</b>` : ""}<b>+${out.gems} \u{1F48E}</b><b>+${out.xp} XP</b>${out.levelUp ? `<b>Level ${out.levelUp}!</b>` : ""}</div>${out.quests.length ? `<p>Quests done: ${out.quests.join(", ")}</p>` : ""}${out.league ? `<p>\u{1F3C6} You reached the ${out.league.name} league: +${out.league.gems} \u{1F48E} and the ${out.league.look} team look.</p>` : ""}${out.challenge ? "<p>\u2B50 Daily challenge won: +100 \u{1F48E}</p>" : ""}
   ${mi != null ? `<p>${won ? "Mission complete: " + MISSIONS[mi].name + (mgems ? " \xB7 +" + mgems + " \u{1F48E}" : "") : "Mission failed. Try again!"}</p>` : ""}
   <div class="row">${mi != null && won && mi + 1 < MISSIONS.length ? '<button class="btn gold" id="next">Next mission</button>' : ""}<button class="btn ${mi != null && won ? "" : "gold"}" id="again">${mi != null ? "Play again" : "Battle again"}</button><button class="btn" id="toMenu">Menu</button></div>`;
@@ -37822,7 +38062,8 @@ function loop(now) {
       mz = 0;
     }
     const atk = G.keys.has(" ") || G.keys.has("j") || G.btn.attack > 0, dash = G.keys.has("shift") || G.btn.dash > 0, ab = G.keys.has("e") || G.btn.ability > 0;
-    if (G.role === "guest") {
+    if (G.role === "watch") smooth(W, dt);
+    else if (G.role === "guest") {
       G.inT -= dt;
       if (G.inT <= 0) {
         G.inT = 0.05;
@@ -37852,7 +38093,9 @@ function loop(now) {
         G.snapT -= dt;
         if (G.snapT <= 0 || W.over) {
           G.snapT = 1 / 12;
-          G.net.send(snapshot(W, G.outEv));
+          const sn = snapshot(W, G.outEv);
+          G.net.send(sn);
+          if (G.net.watchers?.length) G.net.broadcast(sn);
           G.outEv = [];
         }
       }

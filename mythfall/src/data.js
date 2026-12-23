@@ -194,3 +194,4 @@ COUNTER.ram = { ship: 2.2, ram: 1.3, fire: 1.6 }; COUNTER.fire = { ship: 1.6, ra
 for (const [g, G] of Object.entries(GODS)) { const H = CHAMPS[G.hero]; if (!H) continue; UNITS['avatar_' + g] = { name: 'Avatar of ' + G.name, model: H.model, weapon: H.weapon, h: 4.2, hp: 4200, atk: 85, rate: 1.5, range: 2.6, speed: 3.3, armor: 7, cost: { gold: 400, favor: 150 }, age: 3, pop: 0, cls: 'avatar', god: g, max: 1, siege: 2, pic: 'ch_' + G.hero, blurb: G.name + ' walks the earth. Seeks out the other god\'s avatar to duel it.' }; BUILDS.temple.trains.push('avatar_' + g); TRAIN_ORDER.push('avatar_' + g); }
 COUNTER.avatar = { avatar: 1.4, titan: 1.5, myth: 1.5, inf: 1.3, ranged: 1.3, raider: 1.3 }; COUNTER.hero.avatar = 1.5;
 export const AVATAR_TIME = 600;
+Object.assign(LOOKS, { ember: { name: 'Ember (season)', color: 0xff6a2a }, frost: { name: 'Frost (season)', color: 0xa8e4ff } });

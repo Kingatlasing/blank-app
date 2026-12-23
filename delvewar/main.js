@@ -18986,7 +18986,7 @@ var WebXRManager = class extends EventDispatcher {
   constructor(renderer, gl) {
     super();
     const scope = this;
-    let session = null;
+    let session2 = null;
     let framebufferScaleFactor = 1;
     let referenceSpace = null;
     let referenceSpaceType = "local-floor";
@@ -19052,14 +19052,14 @@ var WebXRManager = class extends EventDispatcher {
       }
     }
     function onSessionEnd() {
-      session.removeEventListener("select", onSessionEvent);
-      session.removeEventListener("selectstart", onSessionEvent);
-      session.removeEventListener("selectend", onSessionEvent);
-      session.removeEventListener("squeeze", onSessionEvent);
-      session.removeEventListener("squeezestart", onSessionEvent);
-      session.removeEventListener("squeezeend", onSessionEvent);
-      session.removeEventListener("end", onSessionEnd);
-      session.removeEventListener("inputsourceschange", onInputSourcesChange);
+      session2.removeEventListener("select", onSessionEvent);
+      session2.removeEventListener("selectstart", onSessionEvent);
+      session2.removeEventListener("selectend", onSessionEvent);
+      session2.removeEventListener("squeeze", onSessionEvent);
+      session2.removeEventListener("squeezestart", onSessionEvent);
+      session2.removeEventListener("squeezeend", onSessionEvent);
+      session2.removeEventListener("end", onSessionEnd);
+      session2.removeEventListener("inputsourceschange", onInputSourcesChange);
       for (let i = 0; i < controllers.length; i++) {
         const inputSource = controllerInputSources[i];
         if (inputSource === null) continue;
@@ -19073,7 +19073,7 @@ var WebXRManager = class extends EventDispatcher {
       glBaseLayer = null;
       glProjLayer = null;
       glBinding = null;
-      session = null;
+      session2 = null;
       newRenderTarget = null;
       animation.stop();
       scope.isPresenting = false;
@@ -19109,26 +19109,26 @@ var WebXRManager = class extends EventDispatcher {
       return xrFrame;
     };
     this.getSession = function() {
-      return session;
+      return session2;
     };
     this.setSession = async function(value) {
-      session = value;
-      if (session !== null) {
+      session2 = value;
+      if (session2 !== null) {
         initialRenderTarget = renderer.getRenderTarget();
-        session.addEventListener("select", onSessionEvent);
-        session.addEventListener("selectstart", onSessionEvent);
-        session.addEventListener("selectend", onSessionEvent);
-        session.addEventListener("squeeze", onSessionEvent);
-        session.addEventListener("squeezestart", onSessionEvent);
-        session.addEventListener("squeezeend", onSessionEvent);
-        session.addEventListener("end", onSessionEnd);
-        session.addEventListener("inputsourceschange", onInputSourcesChange);
+        session2.addEventListener("select", onSessionEvent);
+        session2.addEventListener("selectstart", onSessionEvent);
+        session2.addEventListener("selectend", onSessionEvent);
+        session2.addEventListener("squeeze", onSessionEvent);
+        session2.addEventListener("squeezestart", onSessionEvent);
+        session2.addEventListener("squeezeend", onSessionEvent);
+        session2.addEventListener("end", onSessionEnd);
+        session2.addEventListener("inputsourceschange", onInputSourcesChange);
         if (attributes.xrCompatible !== true) {
           await gl.makeXRCompatible();
         }
         currentPixelRatio = renderer.getPixelRatio();
         renderer.getSize(currentSize);
-        if (session.renderState.layers === void 0) {
+        if (session2.renderState.layers === void 0) {
           const layerInit = {
             antialias: attributes.antialias,
             alpha: true,
@@ -19136,8 +19136,8 @@ var WebXRManager = class extends EventDispatcher {
             stencil: attributes.stencil,
             framebufferScaleFactor
           };
-          glBaseLayer = new XRWebGLLayer(session, gl, layerInit);
-          session.updateRenderState({ baseLayer: glBaseLayer });
+          glBaseLayer = new XRWebGLLayer(session2, gl, layerInit);
+          session2.updateRenderState({ baseLayer: glBaseLayer });
           renderer.setPixelRatio(1);
           renderer.setSize(glBaseLayer.framebufferWidth, glBaseLayer.framebufferHeight, false);
           newRenderTarget = new WebGLRenderTarget(
@@ -19164,9 +19164,9 @@ var WebXRManager = class extends EventDispatcher {
             depthFormat: glDepthFormat,
             scaleFactor: framebufferScaleFactor
           };
-          glBinding = new XRWebGLBinding(session, gl);
+          glBinding = new XRWebGLBinding(session2, gl);
           glProjLayer = glBinding.createProjectionLayer(projectionlayerInit);
-          session.updateRenderState({ layers: [glProjLayer] });
+          session2.updateRenderState({ layers: [glProjLayer] });
           renderer.setPixelRatio(1);
           renderer.setSize(glProjLayer.textureWidth, glProjLayer.textureHeight, false);
           newRenderTarget = new WebGLRenderTarget(
@@ -19186,16 +19186,16 @@ var WebXRManager = class extends EventDispatcher {
         newRenderTarget.isXRRenderTarget = true;
         this.setFoveation(foveation);
         customReferenceSpace = null;
-        referenceSpace = await session.requestReferenceSpace(referenceSpaceType);
-        animation.setContext(session);
+        referenceSpace = await session2.requestReferenceSpace(referenceSpaceType);
+        animation.setContext(session2);
         animation.start();
         scope.isPresenting = true;
         scope.dispatchEvent({ type: "sessionstart" });
       }
     };
     this.getEnvironmentBlendMode = function() {
-      if (session !== null) {
-        return session.environmentBlendMode;
+      if (session2 !== null) {
+        return session2.environmentBlendMode;
       }
     };
     this.getDepthTexture = function() {
@@ -19279,7 +19279,7 @@ var WebXRManager = class extends EventDispatcher {
       camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     }
     this.updateCamera = function(camera) {
-      if (session === null) return;
+      if (session2 === null) return;
       let depthNear = camera.near;
       let depthFar = camera.far;
       if (depthSensing.texture !== null) {
@@ -19289,7 +19289,7 @@ var WebXRManager = class extends EventDispatcher {
       cameraXR.near = cameraR.near = cameraL.near = depthNear;
       cameraXR.far = cameraR.far = cameraL.far = depthFar;
       if (_currentDepthNear !== cameraXR.near || _currentDepthFar !== cameraXR.far) {
-        session.updateRenderState({
+        session2.updateRenderState({
           depthNear: cameraXR.near,
           depthFar: cameraXR.far
         });
@@ -19405,11 +19405,11 @@ var WebXRManager = class extends EventDispatcher {
             cameraXR.cameras.push(camera);
           }
         }
-        const enabledFeatures = session.enabledFeatures;
+        const enabledFeatures = session2.enabledFeatures;
         if (enabledFeatures && enabledFeatures.includes("depth-sensing")) {
           const depthData = glBinding.getDepthInformation(views[0]);
           if (depthData && depthData.isValid && depthData.texture) {
-            depthSensing.init(renderer, depthData, session.renderState);
+            depthSensing.init(renderer, depthData, session2.renderState);
           }
         }
       }
@@ -30480,6 +30480,121 @@ function applyFrame(W, rep, t, units) {
   }
 }
 
+// src/onlinedata.js
+var ONLINE = { url: "", key: "" };
+var onlineLoaded = import(
+  /* @vite-ignore */
+  new URL("../online/config.js", document.baseURI).href
+).then((m) => {
+  ONLINE = m.ONLINE || ONLINE;
+}).catch(() => {
+});
+var TOK = "kgarcade-online-session";
+var onlineReady = () => !!(ONLINE.url && ONLINE.key);
+var session = null;
+try {
+  session = JSON.parse(localStorage.getItem(TOK));
+} catch {
+  session = null;
+}
+async function call(path, opt = {}, auth = true) {
+  await onlineLoaded;
+  if (!onlineReady()) throw new Error("Online saving is not set up yet.");
+  const h = { apikey: ONLINE.key, "Content-Type": "application/json", ...opt.headers || {} };
+  if (auth) {
+    await signIn();
+    h.Authorization = "Bearer " + session.access_token;
+  }
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 1e4);
+  try {
+    const r = await fetch(ONLINE.url.replace(/\/$/, "") + path, { ...opt, headers: h, signal: ctl.signal });
+    const txt = await r.text();
+    const body = txt ? JSON.parse(txt) : null;
+    if (!r.ok) throw new Error(body && (body.message || body.msg || body.error_description) || "Online error " + r.status);
+    return body;
+  } finally {
+    clearTimeout(t);
+  }
+}
+async function signIn() {
+  if (session && session.expires_at * 1e3 > Date.now() + 6e4) return;
+  if (session?.refresh_token) {
+    try {
+      session = await call("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: JSON.stringify({ refresh_token: session.refresh_token }) }, false);
+      localStorage.setItem(TOK, JSON.stringify(session));
+      return;
+    } catch {
+      session = null;
+    }
+  }
+  session = await call("/auth/v1/signup", { method: "POST", body: JSON.stringify({ data: {} }) }, false);
+  localStorage.setItem(TOK, JSON.stringify(session));
+}
+var myId = () => session?.user?.id || null;
+async function ensurePlayer(name) {
+  await signIn();
+  await call("/rest/v1/players", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ id: myId(), name: (name || "Player").slice(0, 24) }) });
+}
+var listClans = (game) => call(`/rest/v1/clans?game=eq.${game}&select=id,name,tag,trophies,clan_members(count)&order=trophies.desc&limit=50`);
+var makeClan = (game, name, tag) => call("/rest/v1/clans", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ game, name, tag }) });
+var joinClan = (id, trophies) => call("/rest/v1/clan_members", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ clan_id: +id, trophies }) });
+var leaveClan = (id) => call(`/rest/v1/clan_members?clan_id=eq.${+id}&player_id=eq.${myId()}`, { method: "DELETE" });
+var clanMembers = (id) => call(`/rest/v1/clan_members?clan_id=eq.${+id}&select=trophies,players(name)&order=trophies.desc`);
+var saveSeason = (game, season2, xp, claimed) => call("/rest/v1/season", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ game, season: season2, xp, claimed, updated_at: (/* @__PURE__ */ new Date()).toISOString() }) });
+
+// src/season.js
+var TIERS = 20;
+var PER = 150;
+var seasonId = () => {
+  const d = /* @__PURE__ */ new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+};
+var monthName = (id) => (/* @__PURE__ */ new Date(id + "-15")).toLocaleString(void 0, { month: "long" });
+function season(p) {
+  const id = seasonId();
+  if (!p.pass || p.pass.id !== id) p.pass = { id, xp: 0, claimed: [] };
+  return p.pass;
+}
+function addSeasonXp(p, n, game) {
+  const S = season(p);
+  const before = Math.floor(S.xp / PER);
+  S.xp = Math.min(TIERS * PER, S.xp + Math.max(0, Math.round(n)));
+  const after = Math.floor(S.xp / PER);
+  if (onlineReady()) saveSeason(game, S.id, S.xp, S.claimed).catch(() => {
+  });
+  return after - before;
+}
+var daysLeft = () => {
+  const d = /* @__PURE__ */ new Date();
+  const end = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+  return Math.max(1, Math.ceil((end - d) / 864e5));
+};
+function seasonScreen(root, p, { rewards, onBack, save, toast, game }) {
+  const S = season(p);
+  const tier = Math.floor(S.xp / PER);
+  root.innerHTML = `<div class="mm"><div class="row"><button class="btn small" id="sBack">\u2190 Back</button><h3 style="margin:0">\u{1F39F} ${monthName(S.id)} season</h3></div>
+    <p class="tag">Win or lose, every match earns season points. A new season starts on the 1st, ${daysLeft()} days from now. Tier ${tier} of ${TIERS}: ${S.xp % PER} / ${PER} to the next.</p>
+    <div class="wlbar" style="height:10px;border-radius:5px;background:#26304a;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(S.xp / (TIERS * PER) * 100)}%;background:#e3b54a"></i></div>
+    <div class="list">${Array.from({ length: TIERS }, (_, i) => i + 1).map((t) => {
+    const R2 = rewards(t), got = S.claimed.includes(t), open = tier >= t;
+    return `<div class="ar"><b style="width:56px">Tier ${t}</b><div class="nm">${R2.text}</div>${got ? "<span>\u2713 Claimed</span>" : open ? `<button class="btn small gold" data-t="${t}">Claim</button>` : `<span style="opacity:.6">${t * PER - S.xp} to go</span>`}</div>`;
+  }).join("")}</div>
+    ${onlineReady() ? "" : '<p class="tag" style="font-size:12px">Your season is saved on this device. It will follow you to other devices once online saving is set up.</p>'}</div>`;
+  root.querySelector("#sBack").onclick = onBack;
+  root.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => {
+    const t = +b.dataset.t;
+    if (S.claimed.includes(t) || tier < t) return;
+    rewards(t).give(p);
+    S.claimed.push(t);
+    save(p);
+    if (onlineReady()) saveSeason(game, S.id, S.xp, S.claimed).catch(() => {
+    });
+    toast("Claimed: " + rewards(t).text);
+    seasonScreen(root, p, { rewards, onBack, save, toast, game });
+  });
+}
+
 // src/home.js
 var KEY2 = "delvewar.v1";
 var LEAGUES = [[0, "Dirt"], [200, "Copper"], [500, "Iron"], [900, "Obsidian"], [1400, "Brimstone"], [2e3, "Hellfire"]];
@@ -31242,6 +31357,9 @@ function endRaid(G2, api2, r, retreat) {
   G2.mode = "home";
   G2.raid = null;
   api2.show("result");
+  G2.lastSeason = r && !retreat ? 70 : 30;
+  addSeasonXp(G2.prof, G2.lastSeason, "delvewar");
+  saveProfile(G2.prof);
   const el = document.getElementById("result");
   el.innerHTML = `<div class="big" style="color:${stars ? "var(--gold)" : "var(--red)"}">${stars ? "Raid won" : retreat ? "Retreated" : "Raid failed"}</div><div class="stars3">${st}</div><div class="card" style="text-align:center">${Math.round(W.destruction(1) * 100)}% wrecked \xB7 ${stolen} gold stolen \xB7 ${kills} kills<br>${lines.join("<br>")}</div><div class="row"><button class="btn gold" id="rHome2">Back to my dungeon</button></div>`;
   document.getElementById("rHome2").onclick = () => enterHome(G2, api2);
@@ -31379,6 +31497,76 @@ function replayHud(G2, api2) {
       enterHome(G2, api2);
       setTimeout(() => raidPicker(G2, api2, { name: R2.rep.meta.who, trophies: G2.prof.trophies + 20, seed: Math.random() * 1e9 | 0 }), 200);
     };
+  }
+}
+
+// src/clans.js
+var esc = (s) => String(s ?? "").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
+async function clanScreen(root, p, { game, onBack, save, toast }) {
+  await onlineLoaded;
+  const head = (t) => `<div class="row"><button class="btn small" id="cBack">\u2190 Back</button><h3 style="margin:0">${t}</h3></div>`;
+  const wire = () => {
+    const b = root.querySelector("#cBack");
+    if (b) b.onclick = onBack;
+  };
+  if (!onlineReady()) {
+    root.innerHTML = `<div class="mm">${head("\u{1F6E1} Clans")}<p class="tag">Clans turn on once online saving is set up. Everything else in the game works without it.</p></div>`;
+    wire();
+    return;
+  }
+  root.innerHTML = `<div class="mm">${head("\u{1F6E1} Clans")}<p class="tag">Loading clans\u2026</p></div>`;
+  wire();
+  try {
+    await ensurePlayer(p.name || "Player");
+    if (p.clan) {
+      const m = await clanMembers(p.clan.id);
+      root.innerHTML = `<div class="mm">${head("\u{1F6E1} " + esc(p.clan.name) + " [" + esc(p.clan.tag) + "]")}<div class="list">${m.map((x) => `<div class="ar"><div class="nm">${esc(x.players?.name || "Player")}</div><span>\u{1F3C6} ${x.trophies}</span></div>`).join("") || '<p class="tag">No members yet.</p>'}</div><div class="row"><button class="btn small" id="cLeave">Leave clan</button></div></div>`;
+      wire();
+      root.querySelector("#cLeave").onclick = async () => {
+        try {
+          await leaveClan(p.clan.id);
+          p.clan = null;
+          save(p);
+          toast("You left the clan.");
+          clanScreen(root, p, { game, onBack, save, toast });
+        } catch (e) {
+          toast("Could not leave: " + e.message);
+        }
+      };
+      return;
+    }
+    const list = await listClans(game);
+    root.innerHTML = `<div class="mm">${head("\u{1F6E1} Clans")}<div class="row"><input id="cName" maxlength="24" placeholder="Clan name"><input id="cTag" maxlength="5" placeholder="TAG" style="max-width:90px"><button class="btn small gold" id="cMake">Make a clan</button></div>
+      <div class="list">${list.map((c) => `<div class="ar"><div class="nm">${esc(c.name)} [${esc(c.tag)}] <small>${c.clan_members?.[0]?.count ?? 0} members \xB7 \u{1F3C6} ${c.trophies}</small></div><button class="btn small" data-j="${c.id}" data-n="${esc(c.name)}" data-t="${esc(c.tag)}">Join</button></div>`).join("") || '<p class="tag">No clans yet. Make the first one.</p>'}</div></div>`;
+    wire();
+    root.querySelector("#cMake").onclick = async () => {
+      const n = root.querySelector("#cName").value.trim(), t = root.querySelector("#cTag").value.trim().toUpperCase();
+      if (n.length < 2 || t.length < 2) return toast("Give the clan a name and a 2 to 5 letter tag.");
+      try {
+        const [c] = await makeClan(game, n, t);
+        await joinClan(c.id, p.trophies || 0);
+        p.clan = { id: c.id, name: c.name, tag: c.tag };
+        save(p);
+        toast("Clan made!");
+        clanScreen(root, p, { game, onBack, save, toast });
+      } catch (e) {
+        toast("Could not make the clan: " + e.message);
+      }
+    };
+    root.querySelectorAll("[data-j]").forEach((b) => b.onclick = async () => {
+      try {
+        await joinClan(b.dataset.j, p.trophies || 0);
+        p.clan = { id: +b.dataset.j, name: b.dataset.n, tag: b.dataset.t };
+        save(p);
+        toast("You joined " + b.dataset.n + ".");
+        clanScreen(root, p, { game, onBack, save, toast });
+      } catch (e) {
+        toast("Could not join: " + e.message);
+      }
+    });
+  } catch (e) {
+    root.innerHTML = `<div class="mm">${head("\u{1F6E1} Clans")}<p class="tag">Could not reach the clans right now: ${esc(e.message)}</p></div>`;
+    wire();
   }
 }
 
@@ -35560,6 +35748,8 @@ var Net = class {
     };
     this.onclose = () => {
     };
+    this.onwatch = null;
+    this.watchers = [];
     this.role = null;
     this.closed = false;
   }
@@ -35607,20 +35797,62 @@ var Net = class {
     this.role = "host";
     this.peer = await this.open(this.id(code));
     this.peer.on("connection", (c) => {
+      if (c.metadata?.watch) {
+        c.on("open", () => {
+          if (this.watchers.length >= 6) {
+            c.close();
+            return;
+          }
+          this.watchers.push(c);
+          const drop = () => {
+            this.watchers = this.watchers.filter((w) => w !== c);
+          };
+          c.on("close", drop);
+          c.on("error", drop);
+          this.onwatch?.(c);
+        });
+        return;
+      }
       if (this.conn) {
         c.close();
         return;
       }
       c.on("open", () => {
         this.wire(c);
-        try {
-          this.peer.disconnect();
-        } catch {
-        }
         onjoin();
       });
     });
     return code;
+  }
+  // watch someone's match: a view-only link to the host; friends can watch with the same room code
+  async watch(code) {
+    this.role = "watch";
+    this.peer = await this.open(void 0);
+    return new Promise((res, rej) => {
+      const c = this.peer.connect(this.id(code), { reliable: true, metadata: { watch: true } });
+      const t = setTimeout(() => rej(new Error("No match with that code answered.")), 1e4);
+      c.on("open", () => {
+        clearTimeout(t);
+        this.wire(c);
+        res();
+      });
+      c.on("error", () => {
+        clearTimeout(t);
+        rej(new Error("Could not watch that match."));
+      });
+    });
+  }
+  broadcast(m) {
+    for (const w of this.watchers) if (w.open) try {
+      w.send(m);
+    } catch {
+    }
+  }
+  sendTo(c, m) {
+    if (c && c.open) try {
+      c.send(m);
+    } catch {
+    }
   }
   async join(code) {
     this.role = "guest";
@@ -35669,6 +35901,11 @@ var Net = class {
   }
   close() {
     this.closed = true;
+    for (const w of this.watchers) try {
+      w.close();
+    } catch {
+    }
+    this.watchers = [];
     try {
       this.conn?.close();
     } catch {
@@ -35772,6 +36009,12 @@ function smooth(W, dt) {
 var GUEST_ACTIONS = ["markDig", "placeRoom", "sellRoom", "placeTrap", "sellTrap", "buyImp", "grab", "drop", "slap", "castSpell", "unpossess", "triggerTrap", "ransom", "turnPrisoner", "setMode"];
 
 // src/main.js
+var SEASON_REWARD = (t) => t % 5 === 0 ? { text: 60 + t * 6 + " \u{1F48E} and " + (300 + t * 40) + " gold for your home dungeon", give: (p) => {
+  p.gems += 60 + t * 6;
+  p.pendingGold = (p.pendingGold || 0) + 300 + t * 40;
+} } : { text: 15 + t * 3 + " \u{1F48E}", give: (p) => {
+  p.gems += 15 + t * 3;
+} };
 var $ = (id) => document.getElementById(id);
 var fmt = (s) => {
   s = Math.max(0, Math.ceil(s));
@@ -35894,7 +36137,7 @@ function showMenu() {
     <button class="btn" id="mQuick">Quick Match vs AI</button>
     <button class="btn" id="mRanked">Ranked: best of 3</button>
     <button class="btn" id="mHome">My Dungeon (home base and raids)</button>
-    <button class="btn" id="mHelp">How to play</button>
+    <button class="btn" id="mHelp">How to play</button><button class="btn small" id="mSeason">\u{1F39F} Season</button><button class="btn small" id="mClans">\u{1F6E1} Clans</button>
     <div class="tag" style="font-size:13px">Online: battle a real keeper with a quick match or a room code for a friend.</div>`;
   $("mOnline").onclick = () => {
     unlockAudio();
@@ -35918,6 +36161,8 @@ function showMenu() {
     G.series = { wins: [0, 0], game: 1 };
     startDraft();
   };
+  $("mSeason").onclick = () => seasonScreen($("menu"), G.prof, { game: "delvewar", rewards: SEASON_REWARD, onBack: showMenu, save: saveProfile, toast: note });
+  $("mClans").onclick = () => clanScreen($("menu"), G.prof, { game: "delvewar", onBack: showMenu, save: saveProfile, toast: note });
   $("mHome").onclick = () => {
     unlockAudio();
     whenLoaded(() => enterHome(G, api), "monsters and dungeon pieces");
@@ -36159,6 +36404,10 @@ function startMatch(picks, online) {
   G.sender = new Sender();
   G.remoteCtrl = {};
   if (G.role === "guest") wrapGuest(W);
+  if (G.role === "watch") {
+    for (const k of GUEST_ACTIONS) W[k] = () => false;
+    $("ready").classList.add("hidden");
+  }
   beginWorld(W);
   if (!online) W.say(0, "start");
   note("Dig toward the middle lane. Build a Treasury, a Lair, and the rooms your picks need.");
@@ -36182,7 +36431,7 @@ var api = { beginWorld, showMenu, note, show, G };
 if (/[?&]debug/.test(location.search)) window.__dw = { G, TILE };
 var TOOLS = [["hand", "\u270B", "Hand"], ["dig", "img:m_dig", "Dig"], ["rooms", "img:m_rooms", "Rooms"], ["traps", "img:t_spike", "Traps"], ["spells", "img:s_possess", "Spells"], ["army", "img:c_ogrok", "Army"]];
 function buildBar() {
-  const tools = G.mode === "replay" ? TOOLS.filter((t) => t[0] === "hand") : G.mode === "raid" ? TOOLS.filter((t) => ["hand", "spells", "army"].includes(t[0])) : TOOLS;
+  const tools = G.role === "watch" ? TOOLS.filter((t) => t[0] === "hand" || t[0] === "menu") : G.mode === "replay" ? TOOLS.filter((t) => t[0] === "hand") : G.mode === "raid" ? TOOLS.filter((t) => ["hand", "spells", "army"].includes(t[0])) : TOOLS;
   $("bar").innerHTML = tools.map(([k, i, n]) => `<button class="tool ${G.tool === k ? "on" : ""}" data-t="${k}">${i.startsWith("img:") ? `<img src="assets/icons/${i.slice(4)}.png" alt="">` : `<span>${i}</span>`}${n}</button>`).join("") + (G.mode !== "match" ? `<button class="tool" data-t="leave"><span>\u23CF</span>${G.mode === "raid" ? "Retreat" : "Menu"}</button>` : `<button class="tool" data-t="menu"><span>\u2630</span>Menu</button>`);
   $("bar").onclick = (e) => {
     const b = e.target.closest(".tool");
@@ -36192,6 +36441,14 @@ function buildBar() {
 }
 function setTool(t) {
   sfx("click");
+  if (t === "menu" && G.role === "watch") {
+    G.net?.close();
+    G.net = null;
+    G.role = null;
+    G.W = null;
+    showMenu();
+    return;
+  }
   if (t === "menu") {
     if (G.les) {
       modal('<h3 style="margin-top:0">Leave this lesson?</h3><p>You can start it again from the Campaign.</p>', [["Stay", null], ["Leave", () => {
@@ -37046,6 +37303,17 @@ function handleEvents() {
   W.events.length = 0;
 }
 function finishMatch(quit, given) {
+  if (G.role === "watch" && G.W) {
+    const r2 = given || G.W.result();
+    G.W = null;
+    G.net?.close();
+    G.net = null;
+    G.role = null;
+    show("result");
+    $("result").innerHTML = `<div class="logo" style="font-size:34px">Match over</div><p class="tag">${r2?.winner === 0 ? "The host won" : "The guest won"}${r2?.why ? " (" + r2.why + ")" : ""}.</p><div class="row"><button class="btn" id="rMenu">Menu</button></div>`;
+    $("rMenu").onclick = showMenu;
+    return;
+  }
   const W = G.W;
   if (!W || G.screen !== "hud" || G.mode !== "match") return;
   const me = G.team;
@@ -37075,8 +37343,11 @@ function finishMatch(quit, given) {
   const seriesDone = G.ranked && G.series && (G.series.wins[0] >= 2 || G.series.wins[1] >= 2);
   show("result");
   sfx(won ? "win" : "lose");
+  const seasonPts = won ? 100 : 40;
+  addSeasonXp(G.prof, seasonPts, "delvewar");
+  saveProfile(G.prof);
   const st = (n) => "\u2605".repeat(n) + "\u2606".repeat(3 - n);
-  $("result").innerHTML = `<div class="big" style="color:${won ? "var(--gold)" : r.winner < 0 ? "#ddd" : "var(--red)"}">${won ? "Victory" : r.winner < 0 ? "Draw" : "Defeat"}</div>
+  $("result").innerHTML = `<div class="big" style="color:${won ? "var(--gold)" : r.winner < 0 ? "#ddd" : "var(--red)"}">${won ? "Victory" : r.winner < 0 ? "Draw" : "Defeat"}</div><div class="tag">\u{1F39F} +${seasonPts} season points</div>
     <div class="tag">${r.winner < 0 ? "Dead even." : (won ? "You won on " : "Rival won on ") + r.why + "."} ${won ? QUIPS.win[0] : QUIPS.lose[0]}</div>
     <div class="card"><table><tr><th></th><th>You</th><th>Rival</th></tr>
     <tr><td>Stars</td><td class="stars3">${st(r.stars[0])}</td><td class="stars3">${st(r.stars[1])}</td></tr>
@@ -37130,7 +37401,8 @@ function loop(now) {
     updatePossess();
     G.acc += dt;
     let n = 0;
-    if (G.role === "guest") {
+    if (G.role === "watch") smooth(W, dt);
+    else if (G.role === "guest") {
       G.inT -= dt;
       if (G.inT <= 0) {
         G.inT = 0.05;
@@ -37159,6 +37431,13 @@ function loop(now) {
         if (G.snapT <= 0 || W.phase === "over") {
           G.snapT = 1 / 12;
           G.net.send(G.sender.snap(W, G.outEv));
+          if (G.net.watchers?.length) {
+            G.wSend || (G.wSend = /* @__PURE__ */ new Map());
+            for (const c of G.net.watchers) {
+              if (!G.wSend.has(c)) G.wSend.set(c, new Sender());
+              G.net.sendTo(c, G.wSend.get(c).snap(W, G.outEv));
+            }
+          }
           G.outEv = [];
         }
       }
@@ -37223,6 +37502,9 @@ function tryStartOnline() {
   const p0 = fill(G.myDraft.picks, [G.oppDraft.ban]), p1 = fill(G.oppDraft.picks || [], [G.myDraft.ban]);
   const seed = Math.random() * 1e9 | 0;
   G.net.send({ t: "start", seed, picks: [p0, p1] });
+  G.onlineStart = { t: "start", seed, picks: [p0, p1] };
+  G.wSend = /* @__PURE__ */ new Map();
+  G.net.broadcast(G.onlineStart);
   G.myDraft = G.oppDraft = null;
   startMatch([p0, p1], { seed, me: 0 });
   note("Online battle! Dig toward the middle lane.");
@@ -37241,6 +37523,10 @@ function onNet(m) {
   } else if (m.t === "draft" && G.role === "host") {
     G.oppDraft = { ban: String(m.ban), picks: Array.isArray(m.picks) ? m.picks.map(String) : [] };
     tryStartOnline();
+  } else if (m.t === "start" && G.role === "watch" && !G.W) {
+    $("modal").classList.add("hidden");
+    startMatch(m.picks, { seed: m.seed, me: 0 });
+    note("\u{1F441} Watching. Nothing you tap changes the match.");
   } else if (m.t === "start" && G.role === "guest") {
     G.myDraft = null;
     startMatch(m.picks, { seed: m.seed, me: 1 });
@@ -37260,7 +37546,7 @@ function onNet(m) {
       const r = G.W.result();
       finishMatch(false, { ...r, winner: G.team, why: "your rival left" });
     }
-  } else if (m.t === "snap" && G.role === "guest" && W) applySnap(W, m);
+  } else if (m.t === "snap" && (G.role === "guest" || G.role === "watch") && W) applySnap(W, m);
 }
 function onNetClose() {
   const was = G.role;
@@ -37281,7 +37567,7 @@ function onlineMenu() {
   m.innerHTML = `<div class="card"><div class="logo" style="font-size:30px">Play online</div><div class="tag">Battle a real keeper. You both draft, then dig, trap and raid at the same time.</div>
   <button class="btn gold" id="oQuick">Quick match</button><div class="tag" style="font-size:12px">Finds anyone else who is looking right now.</div>
   <button class="btn" id="oMake">Make a room for a friend</button>
-  <div class="row"><input id="oCode" maxlength="5" placeholder="CODE" autocapitalize="characters" style="width:110px;font-size:18px;text-align:center;border-radius:10px;border:2px solid #5a3a7a;background:#1a1026;color:#fff;padding:8px"><button class="btn small" id="oJoin">Join</button></div>
+  <div class="row"><input id="oCode" maxlength="5" placeholder="CODE" autocapitalize="characters" style="width:110px;font-size:18px;text-align:center;border-radius:10px;border:2px solid #5a3a7a;background:#1a1026;color:#fff;padding:8px"><button class="btn small" id="oJoin">Join</button><button class="btn small" id="oWatch">\u{1F441} Watch</button></div>
   <div class="tag" id="oMsg"></div><button class="btn small" id="oClose">Close</button></div>`;
   m.onclick = null;
   const msg = (t) => {
@@ -37293,6 +37579,10 @@ function onlineMenu() {
     G.net = new Net("delvewar");
     G.net.onmsg = onNet;
     G.net.onclose = onNetClose;
+    G.net.onwatch = (c) => {
+      if (G.W && G.onlineStart) G.net.sendTo(c, G.onlineStart);
+      note("\u{1F441} Someone is watching your match.");
+    };
     return G.net;
   };
   const joined = () => {
@@ -37331,6 +37621,18 @@ function onlineMenu() {
       msg("Room code: " + code + ". Send it to your friend and keep this open.");
     } catch (e) {
       msg(e.message || "Could not make a room.");
+    }
+  };
+  $("oWatch").onclick = async () => {
+    const code = ($("oCode").value || "").trim().toUpperCase();
+    if (code.length < 5) return msg("Codes have 5 letters.");
+    msg("Connecting to " + code + "\u2026");
+    try {
+      await fresh().watch(code);
+      G.role = "watch";
+      msg("Connected. The match shows once it starts.");
+    } catch (e) {
+      msg(e.message || "Could not watch.");
     }
   };
   $("oJoin").onclick = async () => {
