@@ -107,7 +107,7 @@ export function enterHome(G, api) {
   saveHome(G);
 }
 export function leave(G, api) {
-  if (G.mode === 'raid') { if (confirm('Retreat now? You keep the stars and gold you already have.')) endRaid(G, api, G.W.result(), true); return; }
+  if (G.mode === 'raid') { modal('<h3 style="margin-top:0">Retreat now?</h3><p>You keep the stars and gold you already have.</p>', [['Keep raiding', null], ['Retreat', () => endRaid(G, api, G.W.result(), true)]]); return; }
   saveHome(G); api.showMenu();
 }
 function saveHome(G) { if (G.mode !== 'home' || !G.W) return; G.prof.home = serialize(G.W); G.prof.lastSeen = Date.now(); saveProfile(G.prof); }
@@ -237,7 +237,7 @@ export function hud(G, api) {
 }
 
 // ---------- modals ----------
-function modal(html, buttons) {
+export function modal(html, buttons) {
   const m = document.getElementById('modal'); m.classList.remove('hidden');
   m.innerHTML = `<div class="card">${html}<div class="row" style="margin-top:10px">${buttons.map((b, i) => `<button class="btn small ${i === 0 ? '' : 'gold'}" data-i="${i}">${b[0]}</button>`).join('')}</div></div>`;
   m.onclick = (e) => { const b = e.target.closest('button[data-i]'); if (!b) { if (e.target === m) m.classList.add('hidden'); return; } m.classList.add('hidden'); const f = buttons[+b.dataset.i][1]; if (f) f(); };

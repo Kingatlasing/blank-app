@@ -30743,7 +30743,7 @@ function waveTick(W, t, dt, state, M2) {
 
 // src/icons.js
 var ICONS = {};
-function makeIcons(view2) {
+function makeIcons(view2, done) {
   let r;
   try {
     r = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -30779,26 +30779,39 @@ function makeIcons(view2) {
     ICONS[name] = r.domElement.toDataURL("image/png");
     scene.remove(obj);
   };
-  for (const [prefix, list] of [["u_", UNITS], ["u_", BEASTS], ["ch_", CHAMPS]]) for (const k of Object.keys(list)) {
-    try {
-      const p = new Puppet(k);
-      p.update(0.4, "idle", 1);
-      shoot(prefix + k, p.root);
-      p.dispose();
-    } catch (e) {
-    }
-  }
-  const team = view2.team;
-  view2.team = 0;
-  for (const k of Object.keys(BUILD_PARTS)) {
+  const jobs = [];
+  for (const [prefix, list] of [["u_", UNITS], ["u_", BEASTS], ["ch_", CHAMPS]]) for (const k of Object.keys(list)) jobs.push(() => {
+    const p = new Puppet(k);
+    p.update(0.4, "idle", 1);
+    shoot(prefix + k, p.root);
+    p.dispose();
+  });
+  for (const k of Object.keys(BUILD_PARTS)) jobs.push(() => {
+    const team = view2.team;
+    view2.team = 0;
     try {
       shoot("b_" + k, view2.assemble(BUILD_PARTS[k], 0), [0.8, 0.75, 1.4]);
-    } catch (e) {
+    } finally {
+      view2.team = team;
     }
-  }
-  view2.team = team;
-  r.dispose();
-  r.forceContextLoss?.();
+  });
+  const next = () => {
+    const t0 = performance.now();
+    while (jobs.length && performance.now() - t0 < 8) {
+      const j = jobs.shift();
+      try {
+        j();
+      } catch (e) {
+      }
+    }
+    if (jobs.length) setTimeout(next, 16);
+    else {
+      r.dispose();
+      r.forceContextLoss?.();
+      done?.();
+    }
+  };
+  next();
 }
 
 // src/profile.js
@@ -35429,13 +35442,17 @@ G.loadPct = 0;
 G.ready = loadAll((f) => {
   G.loadPct = f;
 }).then(() => {
+  G.loaded = true;
   try {
-    makeIcons(view);
+    makeIcons(view, () => {
+      for (const im of document.querySelectorAll("img")) {
+        const m = /assets\/icons\/([\w]+)\.png$/.exec(im.getAttribute("src") || "");
+        if (m && ICONS[m[1]]) im.src = ICONS[m[1]];
+      }
+    });
   } catch (e) {
     console.warn("icons", e);
   }
-  G.loaded = true;
-  if (!G.W && !$("menu").classList.contains("hidden")) menu();
 });
 G.ready.catch((e) => {
   try {
@@ -36766,9 +36783,16 @@ function handleEvents() {
       case "coin":
         if (e.team === G.me && Math.random() < 0.2) sfx("coin");
         break;
-      case "over":
-        setTimeout(() => endMatch(e.winner === G.me), 1800);
+      case "over": {
+        const w0 = G.W;
+        if (w0 && !w0.endQueued) {
+          w0.endQueued = true;
+          setTimeout(() => {
+            if (G.W === w0) endMatch(e.winner === G.me);
+          }, 1800);
+        }
         break;
+      }
     }
   }
   W.events.length = 0;

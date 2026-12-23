@@ -30714,7 +30714,7 @@ function enterHome(G2, api2) {
 }
 function leave(G2, api2) {
   if (G2.mode === "raid") {
-    if (confirm("Retreat now? You keep the stars and gold you already have.")) endRaid(G2, api2, G2.W.result(), true);
+    modal('<h3 style="margin-top:0">Retreat now?</h3><p>You keep the stars and gold you already have.</p>', [["Keep raiding", null], ["Retreat", () => endRaid(G2, api2, G2.W.result(), true)]]);
     return;
   }
   saveHome(G2);
@@ -36002,8 +36002,18 @@ function showHelp() {
 }
 function startDraft() {
   show("draft");
+  const id = G.draftId = (G.draftId || 0) + 1;
+  const live = () => G.draftId === id && G.screen === "draft";
   const pool = DRAFTABLE.slice();
-  const st = { bans: [null, null], picks: [[], []], step: 0 };
+  const st = { bans: [null, null], picks: [[], []], step: 0, started: false };
+  const finish = (delay) => {
+    if (st.started) return;
+    st.started = true;
+    setTimeout(() => {
+      if (!live()) return;
+      G.net ? draftDone(st) : startMatch(st.picks);
+    }, delay);
+  };
   const order = G.net ? ["b0", "p0", "p0", "p0", "p0", "p0", "p0"] : ["b0", "b1", "p0", "p1", "p1", "p0", "p0", "p1", "p1", "p0", "p0", "p1", "p1", "p0"];
   const taken = () => /* @__PURE__ */ new Set([...st.bans.filter(Boolean), ...st.picks[0], ...st.picks[1]]);
   const aiChoose = (ban) => {
@@ -36033,7 +36043,7 @@ function startDraft() {
       if (!b) return;
       const k = b.dataset.k;
       const c = order[st.step];
-      if (taken().has(k)) return;
+      if (taken().has(k) || st.started || !live()) return;
       if (c === "b0") {
         st.bans[0] = k;
         st.step++;
@@ -36045,6 +36055,7 @@ function startDraft() {
       advance();
     };
     $("dAuto").onclick = () => {
+      if (st.started || !live()) return;
       while (order[st.step]) {
         const c = order[st.step];
         const k = aiChoose(c[0] === "b");
@@ -36053,9 +36064,10 @@ function startDraft() {
         st.step++;
       }
       render();
-      setTimeout(() => G.net ? draftDone(st) : startMatch(st.picks), 400);
+      finish(400);
     };
     $("dBack").onclick = () => {
+      G.draftId++;
       if (G.net) {
         G.net.close();
         G.net = null;
@@ -36065,13 +36077,15 @@ function startDraft() {
     };
   };
   const advance = () => {
+    if (!live()) return;
     render();
     const c = order[st.step];
     if (!c) {
-      setTimeout(() => G.net ? draftDone(st) : startMatch(st.picks), 600);
+      finish(600);
       return;
     }
     if (c.endsWith("1")) setTimeout(() => {
+      if (!live() || order[st.step] !== c) return;
       const k = aiChoose(c[0] === "b");
       if (c[0] === "b") st.bans[1] = k;
       else st.picks[1].push(k);
@@ -36133,16 +36147,19 @@ function setTool(t) {
   sfx("click");
   if (t === "menu") {
     if (G.les) {
-      if (confirm("Leave this lesson? You can start it again from the Campaign.")) {
+      modal('<h3 style="margin-top:0">Leave this lesson?</h3><p>You can start it again from the Campaign.</p>', [["Stay", null], ["Leave", () => {
         G.les = null;
         G.W = null;
         showMenu();
-      }
+      }]]);
       return;
     }
-    if (confirm("Leave this match? It counts as a loss.")) {
-      finishMatch(true);
+    if (G.mode === "replay") {
+      G.rp = null;
+      enterHome(G, api);
+      return;
     }
+    modal('<h3 style="margin-top:0">Leave this match?</h3><p>It counts as a loss.</p>', [["Stay", null], ["Leave", () => finishMatch(true)]]);
     return;
   }
   if (t === "leave") {
@@ -36915,11 +36932,16 @@ function handleEvents() {
         if (e.team === tm && G.les) G.les.s.dug = (G.les.s.dug || 0) + 1;
         break;
       case "over":
+        if (W.endQueued) break;
+        W.endQueued = true;
         if (G.les) {
+          const l0 = G.les;
           setTimeout(() => {
-            if (G.les && !G.les.done) lessonOver(false, "The match ended before the lesson goal.");
+            if (G.les === l0 && !l0.done) lessonOver(false, "The match ended before the lesson goal.");
           }, 400);
-        } else if (G.mode === "match") setTimeout(() => finishMatch(false, e.result), 1200);
+        } else if (G.mode === "match") setTimeout(() => {
+          if (G.W === W) finishMatch(false, e.result);
+        }, 1200);
         else onOver(G, api, e.result);
         break;
       case "hit":

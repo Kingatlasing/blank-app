@@ -117,7 +117,10 @@ function showHelp() {
 // ---------- draft ----------
 function startDraft() {
   show('draft');
-  const pool = DRAFTABLE.slice(); const st = { bans: [null, null], picks: [[], []], step: 0 };
+  // each draft has its own id: timers left over from a draft you backed out of, or a double tap, can never move this one along or start two matches
+  const id = G.draftId = (G.draftId || 0) + 1; const live = () => G.draftId === id && G.screen === 'draft';
+  const pool = DRAFTABLE.slice(); const st = { bans: [null, null], picks: [[], []], step: 0, started: false };
+  const finish = (delay) => { if (st.started) return; st.started = true; setTimeout(() => { if (!live()) return; G.net ? draftDone(st) : startMatch(st.picks); }, delay); };
   const order = G.net ? ['b0', 'p0', 'p0', 'p0', 'p0', 'p0', 'p0'] : ['b0', 'b1', 'p0', 'p1', 'p1', 'p0', 'p0', 'p1', 'p1', 'p0', 'p0', 'p1', 'p1', 'p0'];
   const taken = () => new Set([...st.bans.filter(Boolean), ...st.picks[0], ...st.picks[1]]);
   const aiChoose = (ban) => {
@@ -133,12 +136,12 @@ function startDraft() {
       <div class="grid">${pool.map(k => { const d = CREATURES[k]; const cls = st.bans.includes(k) ? 'ban' : st.picks[0].includes(k) ? 'mine' : st.picks[1].includes(k) ? 'theirs' : '';
         return `<button class="cr ${cls}" data-k="${k}"><img class="ic" src="assets/icons/c_${k}.png" alt=""><b>${d.name}</b><i>${d.role} · ${d.hp} hp · ${d.atk} dmg</i><i>${d.blurb}</i><div class="need">Needs: ${d.needs.map(([r, n]) => `${ROOMS[r].name} ${n}`).join(', ')}</div></button>`; }).join('')}</div>
       <div class="row"><button class="btn small" id="dAuto">Auto-pick for me</button><button class="btn small" id="dBack">Back</button></div>`;
-    $('draft').querySelector('.grid').onclick = (e) => { const b = e.target.closest('.cr'); if (!b) return; const k = b.dataset.k; const c = order[st.step]; if (taken().has(k)) return;
+    $('draft').querySelector('.grid').onclick = (e) => { const b = e.target.closest('.cr'); if (!b) return; const k = b.dataset.k; const c = order[st.step]; if (taken().has(k) || st.started || !live()) return;
       if (c === 'b0') { st.bans[0] = k; st.step++; } else if (c === 'p0') { st.picks[0].push(k); st.step++; } else return; sfx('click'); advance(); };
-    $('dAuto').onclick = () => { while (order[st.step]) { const c = order[st.step]; const k = aiChoose(c[0] === 'b'); if (c[0] === 'b') st.bans[+c[1]] = k; else st.picks[+c[1]].push(k); st.step++; } render(); setTimeout(() => G.net ? draftDone(st) : startMatch(st.picks), 400); };
-    $('dBack').onclick = () => { if (G.net) { G.net.close(); G.net = null; G.role = null; } showMenu(); };
+    $('dAuto').onclick = () => { if (st.started || !live()) return; while (order[st.step]) { const c = order[st.step]; const k = aiChoose(c[0] === 'b'); if (c[0] === 'b') st.bans[+c[1]] = k; else st.picks[+c[1]].push(k); st.step++; } render(); finish(400); };
+    $('dBack').onclick = () => { G.draftId++; if (G.net) { G.net.close(); G.net = null; G.role = null; } showMenu(); };
   };
-  const advance = () => { render(); const c = order[st.step]; if (!c) { setTimeout(() => G.net ? draftDone(st) : startMatch(st.picks), 600); return; } if (c.endsWith('1')) setTimeout(() => { const k = aiChoose(c[0] === 'b'); if (c[0] === 'b') st.bans[1] = k; else st.picks[1].push(k); st.step++; advance(); }, 450); };
+  const advance = () => { if (!live()) return; render(); const c = order[st.step]; if (!c) { finish(600); return; } if (c.endsWith('1')) setTimeout(() => { if (!live() || order[st.step] !== c) return; const k = aiChoose(c[0] === 'b'); if (c[0] === 'b') st.bans[1] = k; else st.picks[1].push(k); st.step++; advance(); }, 450); };
   advance();
 }
 
@@ -172,7 +175,7 @@ function buildBar() {
 }
 function setTool(t) {
   sfx('click');
-  if (t === 'menu') { if (G.les) { if (confirm('Leave this lesson? You can start it again from the Campaign.')) { G.les = null; G.W = null; showMenu(); } return; } if (confirm('Leave this match? It counts as a loss.')) { finishMatch(true); } return; }
+  if (t === 'menu') { if (G.les) { Home.modal('<h3 style="margin-top:0">Leave this lesson?</h3><p>You can start it again from the Campaign.</p>', [['Stay', null], ['Leave', () => { G.les = null; G.W = null; showMenu(); }]]); return; } if (G.mode === 'replay') { G.rp = null; Home.enterHome(G, api); return; } Home.modal('<h3 style="margin-top:0">Leave this match?</h3><p>It counts as a loss.</p>', [['Stay', null], ['Leave', () => finishMatch(true)]]); return; }
   if (t === 'leave') { Home.leave(G, api); return; }
   if (t === 'army') { $('army').classList.toggle('hidden'); renderArmy(); return; }
   cancelPend(); G.tool = t; G.sub = t === 'dig' ? 'mark' : t === 'rooms' ? (G.sub && ROOMS[G.sub] ? G.sub : 'treasury') : t === 'traps' ? (G.sub && TRAPS[G.sub] ? G.sub : 'spike') : t === 'spells' ? (G.sub && SPELLS[G.sub] ? G.sub : 'possess') : null;
@@ -426,7 +429,7 @@ function handleEvents() {
       case 'say': if (e.team === tm || e.team === undefined) note(e.text, true); break;
       case 'phase': note(`${PHASE_NAMES[e.phase] || e.phase}: ${PHASE_TIPS[e.phase] || ''}`); sfx(e.phase === 'clash' || e.phase === 'final' ? 'horn' : 'bell'); buildSub(); renderArmy(); break;
       case 'dug': if (e.team === tm && G.les) G.les.s.dug = (G.les.s.dug || 0) + 1; break;
-      case 'over': if (G.les) { setTimeout(() => { if (G.les && !G.les.done) lessonOver(false, 'The match ended before the lesson goal.'); }, 400); } else if (G.mode === 'match') setTimeout(() => finishMatch(false, e.result), 1200); else Home.onOver(G, api, e.result); break;
+      case 'over': if (W.endQueued) break; W.endQueued = true; if (G.les) { const l0 = G.les; setTimeout(() => { if (G.les === l0 && !l0.done) lessonOver(false, 'The match ended before the lesson goal.'); }, 400); } else if (G.mode === 'match') setTimeout(() => { if (G.W === W) finishMatch(false, e.result); }, 1200); else Home.onOver(G, api, e.result); break;
       case 'hit': if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))] && Math.random() < 0.3) sfx('hit'); if (e.team === tm && G.mode !== 'raid' && W.unitById(e.id)?.kind !== undefined) { const src = W.tile(Math.floor(e.x), Math.floor(e.z)); const now = performance.now(); if (src && src.own === tm && (!G.attackAt || now - G.attackAt > 15000)) { G.attackAt = now; sfx('horn'); note('⚠ Your dungeon is under attack! Tap the alert to look.'); } if (src && src.own === tm) G.alert = { x: e.x, z: e.z, t: now, kind: 'attack', text: '⚠ Under attack' }; } break;
       case 'death': if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))]) sfx('die'); break;
       case 'stolen': if (e.team === tm) { sfx('coin'); note(`Your raiders brought home ${Math.round(e.amt)} gold!`); } else note(`The rival stole ${Math.round(e.amt)} of your gold.`); break;

@@ -31,7 +31,7 @@ function toggleCam() { setCamFree(!G.camFree); toast(G.camFree ? 'Free camera: m
 lockB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); toggleCam(); });
 const onResize = () => view.resize(); window.addEventListener('resize', onResize); onResize();
 $('menu').innerHTML = `<img class="title" src="assets/art/mythfall_title.jpg?v=2" alt="Mythfall"><p class="tag" id="ld">Loading champions, monsters and temples… 0%</p>`;
-G.loadPct = 0; G.ready = loadAll(f => { G.loadPct = f; }).then(() => { try { makeIcons(view); } catch (e) { console.warn('icons', e); } G.loaded = true; if (!G.W && !$('menu').classList.contains('hidden')) menu(); }); G.ready.catch(e => { try { toast('Could not load the game models: ' + e.message); } catch {} console.error(e); });
+G.loadPct = 0; G.ready = loadAll(f => { G.loadPct = f; }).then(() => { G.loaded = true; try { makeIcons(view, () => { for (const im of document.querySelectorAll('img')) { const m = /assets\/icons\/([\w]+)\.png$/.exec(im.getAttribute('src') || ''); if (m && ICONS[m[1]]) im.src = ICONS[m[1]]; } }); } catch (e) { console.warn('icons', e); } }); G.ready.catch(e => { try { toast('Could not load the game models: ' + e.message); } catch {} console.error(e); });
 menu(); requestAnimationFrame(loop);
 // the menu shows straight away and the models keep loading behind it; starting a match before they're ready waits on a small screen with a way back
 function whenLoaded(fn, what) {
@@ -325,7 +325,7 @@ function handleEvents() {
       case 'built': if (e.team === G.me) { feed('Your ' + BUILDS[e.kind].name + ' is built.'); sfx('built'); if (e.kind !== 'wall') voice('built'); if (G.hudMode === 'train') buildHud(); } break;
       case 'swing': { const u = W.units.find(x => x.id === e.id); const v = u ? nearVol(u.x, u.z) : 0; if (v > 0.1) sfx('swing', v * 0.7); } break;
       case 'coin': if (e.team === G.me && Math.random() < 0.2) sfx('coin'); break;
-      case 'over': setTimeout(() => endMatch(e.winner === G.me), 1800); break;
+      case 'over': { const w0 = G.W; if (w0 && !w0.endQueued) { w0.endQueued = true; setTimeout(() => { if (G.W === w0) endMatch(e.winner === G.me); }, 1800); } break; }
     }
   }
   W.events.length = 0;
