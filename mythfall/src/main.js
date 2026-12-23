@@ -31,7 +31,18 @@ function toggleCam() { setCamFree(!G.camFree); toast(G.camFree ? 'Free camera: m
 lockB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); toggleCam(); });
 const onResize = () => view.resize(); window.addEventListener('resize', onResize); onResize();
 $('menu').innerHTML = `<img class="title" src="assets/art/mythfall_title.jpg?v=2" alt="Mythfall"><p class="tag" id="ld">Loading champions, monsters and temples… 0%</p>`;
-loadAll(f => { const el = $('ld'); if (el) el.textContent = 'Loading heroes, villagers, myth units and temples… ' + Math.round(f * 100) + '%'; }).then(() => { try { makeIcons(view); } catch (e) { console.warn('icons', e); } menu(); requestAnimationFrame(loop); }).catch(e => { $('menu').innerHTML = '<p class="tag">Could not load the game models: ' + e.message + '</p>'; });
+G.loadPct = 0; G.ready = loadAll(f => { G.loadPct = f; }).then(() => { try { makeIcons(view); } catch (e) { console.warn('icons', e); } G.loaded = true; if (!G.W && !$('menu').classList.contains('hidden')) menu(); }); G.ready.catch(e => { try { toast('Could not load the game models: ' + e.message); } catch {} console.error(e); });
+menu(); requestAnimationFrame(loop);
+// the menu shows straight away and the models keep loading behind it; starting a match before they're ready waits on a small screen with a way back
+function whenLoaded(fn, what) {
+  if (G.loaded) return fn(); let el = document.getElementById('waitLoad'); if (!el) { el = document.createElement('div'); el.id = 'waitLoad'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="wl"><b>Getting the ${what} ready…</b><div class="wlbar"><i></i></div><small id="wlPct"></small><button class="btn small" id="wlBack">Back</button></div>`; el.classList.remove('hidden');
+  let off = false; const upd = setInterval(() => { const p = document.getElementById('wlPct'); if (p) p.textContent = Math.round(G.loadPct * 100) + '%'; const i = el.querySelector('i'); if (i) i.style.width = Math.round(G.loadPct * 100) + '%'; }, 150);
+  const close = () => { clearInterval(upd); el.classList.add('hidden'); };
+  document.getElementById('wlBack').onclick = () => { off = true; close(); };
+  G.ready.then(() => { close(); if (!off) fn(); }, () => { close(); });
+}
+
 
 function show(id) { for (const s of ['menu', 'result']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); G.screen = id; }
 function menu() {
@@ -89,6 +100,7 @@ function start() {
   begin({ seed, map: Mi ? Mi.map : G.mapPick || null, champs: [G.champ, foeChamps[Math.floor((G.mission ?? Math.random() * 9) % foeChamps.length)]], gods: [myGod, story ? 'hollow' : foeGods[Math.floor((G.mission ?? Math.random() * 9) % foeGods.length)]] }, 0);
 }
 function begin(cfg, me) {
+  if (!G.loaded) return whenLoaded(() => begin(cfg, me), 'heroes, villagers and temples');
   const W = new World(cfg); G.W = W; G.me = me; G.cfg = cfg;
   const M = G.net ? null : MISSIONS[G.mission]; G.mstate = {}; G.mdone = false;
   for (const T of W.teams) T.auto = !(T.id === me || (G.net && G.role === 'host')); // people pick their own villagers' jobs; the computer balances its own

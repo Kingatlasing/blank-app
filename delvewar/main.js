@@ -35775,17 +35775,50 @@ var onResize = () => G.view.resize();
 window.addEventListener("resize", onResize);
 onResize();
 $("menu").innerHTML = '<img class="title" src="assets/art/delvewar_title.jpg?v=2" alt="Delvewar"><div class="tag" id="loadTxt">Loading monsters and dungeon pieces\u2026 0%</div>';
-loadAll((f) => {
-  const el = $("loadTxt");
-  if (el) el.textContent = "Loading monsters and dungeon pieces\u2026 " + Math.round(f * 100) + "%";
+G.loadPct = 0;
+G.ready = loadAll((f) => {
+  G.loadPct = f;
 }).then(() => {
   G.loaded = true;
-  showMenu();
-  requestAnimationFrame(loop);
-}).catch((e) => {
-  $("menu").innerHTML = '<div class="tag">Could not load the game models: ' + e.message + "</div>";
+});
+G.ready.catch((e) => {
+  note("Could not load the game models: " + e.message);
   console.error(e);
 });
+showMenu();
+requestAnimationFrame(loop);
+function whenLoaded(fn, what) {
+  if (G.loaded) return fn();
+  let el = document.getElementById("waitLoad");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "waitLoad";
+    document.body.appendChild(el);
+  }
+  el.innerHTML = `<div class="wl"><b>Getting the ${what} ready\u2026</b><div class="wlbar"><i></i></div><small id="wlPct"></small><button class="btn small" id="wlBack">Back</button></div>`;
+  el.classList.remove("hidden");
+  let off = false;
+  const upd = setInterval(() => {
+    const p = document.getElementById("wlPct");
+    if (p) p.textContent = Math.round(G.loadPct * 100) + "%";
+    const i = el.querySelector("i");
+    if (i) i.style.width = Math.round(G.loadPct * 100) + "%";
+  }, 150);
+  const close = () => {
+    clearInterval(upd);
+    el.classList.add("hidden");
+  };
+  document.getElementById("wlBack").onclick = () => {
+    off = true;
+    close();
+  };
+  G.ready.then(() => {
+    close();
+    if (!off) fn();
+  }, () => {
+    close();
+  });
+}
 function show(id) {
   const was = G.screen;
   for (const s of ["menu", "draft", "result", "help"]) $(s).classList.toggle("hidden", s !== id);
@@ -35839,7 +35872,7 @@ function showMenu() {
   };
   $("mHome").onclick = () => {
     unlockAudio();
-    enterHome(G, api);
+    whenLoaded(() => enterHome(G, api), "monsters and dungeon pieces");
   };
   $("mHelp").onclick = showHelp;
   $("mCamp").onclick = () => {
@@ -35859,6 +35892,7 @@ function lessonMenu() {
   });
 }
 function startLesson(i) {
+  if (!G.loaded) return whenLoaded(() => startLesson(i), "monsters and dungeon pieces");
   const L = LESSONS[i];
   const W = new World({ seed: 500 + i * 31 });
   W.buildMatchMap();
@@ -36047,6 +36081,7 @@ function startDraft() {
   advance();
 }
 function startMatch(picks, online) {
+  if (!G.loaded) return whenLoaded(() => startMatch(picks, online), "monsters and dungeon pieces");
   G.les = null;
   const W = new World({ seed: online ? online.seed : Math.random() * 1e9 | 0 });
   W.buildMatchMap();

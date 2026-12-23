@@ -31,9 +31,19 @@ const VIEWS = [{ name: 'Normal', pitch: 0.95, dist: 22 }, { name: 'Close', pitch
 const CAM = { t: G.view.camT, view: 0, zoom: [8, 40] }; const camUI = cameraBar($('hud'), VIEWS, CAM, () => G.view.applyQuality());
 const onResize = () => G.view.resize(); window.addEventListener('resize', onResize); onResize();
 $('menu').innerHTML = '<img class="title" src="assets/art/delvewar_title.jpg?v=2" alt="Delvewar"><div class="tag" id="loadTxt">Loading monsters and dungeon pieces… 0%</div>';
-loadAll(f => { const el = $('loadTxt'); if (el) el.textContent = 'Loading monsters and dungeon pieces… ' + Math.round(f * 100) + '%'; })
-  .then(() => { G.loaded = true; showMenu(); requestAnimationFrame(loop); })
-  .catch(e => { $('menu').innerHTML = '<div class="tag">Could not load the game models: ' + e.message + '</div>'; console.error(e); });
+G.loadPct = 0; G.ready = loadAll(f => { G.loadPct = f; }).then(() => { G.loaded = true; });
+G.ready.catch(e => { note('Could not load the game models: ' + e.message); console.error(e); });
+showMenu(); requestAnimationFrame(loop);
+// the menu shows straight away and the models keep loading behind it; starting a match before they're ready waits on a small screen with a way back
+function whenLoaded(fn, what) {
+  if (G.loaded) return fn(); let el = document.getElementById('waitLoad'); if (!el) { el = document.createElement('div'); el.id = 'waitLoad'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="wl"><b>Getting the ${what} ready…</b><div class="wlbar"><i></i></div><small id="wlPct"></small><button class="btn small" id="wlBack">Back</button></div>`; el.classList.remove('hidden');
+  let off = false; const upd = setInterval(() => { const p = document.getElementById('wlPct'); if (p) p.textContent = Math.round(G.loadPct * 100) + '%'; const i = el.querySelector('i'); if (i) i.style.width = Math.round(G.loadPct * 100) + '%'; }, 150);
+  const close = () => { clearInterval(upd); el.classList.add('hidden'); };
+  document.getElementById('wlBack').onclick = () => { off = true; close(); };
+  G.ready.then(() => { close(); if (!off) fn(); }, () => { close(); });
+}
+
 
 function show(id) { const was = G.screen; for (const s of ['menu', 'draft', 'result', 'help']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); G.screen = id; if (was === 'hud' && id !== 'hud') { for (const s of ['modal', 'army', 'confirm', 'poss']) $(s)?.classList.add('hidden'); G.pend = null; } } // leaving the match screen closes every overlay, so none can be left on top
 
@@ -57,7 +67,7 @@ export function showMenu() {
   $('lvl').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; G.level = b.dataset.l; showMenu(); };
   $('mQuick').onclick = () => { unlockAudio(); G.ranked = false; G.series = null; startDraft(); };
   $('mRanked').onclick = () => { unlockAudio(); G.ranked = true; G.series = { wins: [0, 0], game: 1 }; startDraft(); };
-  $('mHome').onclick = () => { unlockAudio(); Home.enterHome(G, api); };
+  $('mHome').onclick = () => { unlockAudio(); whenLoaded(() => Home.enterHome(G, api), 'monsters and dungeon pieces'); };
   $('mHelp').onclick = showHelp;
   $('mCamp').onclick = () => { unlockAudio(); lessonMenu(); };
 }
@@ -69,6 +79,7 @@ function lessonMenu() {
   $('help').querySelectorAll('[data-les]').forEach(b => b.onclick = () => { const i = +b.dataset.les; if (i > done) return note('Finish the lesson before it first.'); startLesson(i); });
 }
 function startLesson(i) {
+  if (!G.loaded) return whenLoaded(() => startLesson(i), 'monsters and dungeon pieces');
   const L = LESSONS[i]; const W = new World({ seed: 500 + i * 31 }); W.buildMatchMap();
   if (L.match) { W.phases = [['build', 150], ['clash', 150], ['rebuild', 45], ['final', 120]]; W.setPhase('build', 150); } else { W.phases = [['build', 5400]]; W.setPhase('build', 5400); }
   W.teams[0].draft.push(...(L.draft || ['gloomfang', 'sporeling', 'skulker', 'stonehide', 'hexcaster', 'mawling'])); W.teams[1].draft.push('gloomfang', 'sporeling', 'skulker', 'stonehide', 'hexcaster', 'mawling');
@@ -133,6 +144,7 @@ function startDraft() {
 
 // ---------- match ----------
 function startMatch(picks, online) {
+  if (!G.loaded) return whenLoaded(() => startMatch(picks, online), 'monsters and dungeon pieces');
   G.les = null;
   const W = new World({ seed: online ? online.seed : (Math.random() * 1e9) | 0 });
   W.buildMatchMap();
