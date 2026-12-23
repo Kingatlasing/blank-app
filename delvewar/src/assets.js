@@ -18,7 +18,7 @@ const base = (n) => `assets/models/${n}.glb`;
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map(); let kit = null;
 // every texture is sampled with full anisotropic filtering so surfaces stay sharp at an angle
-const sharpen = (g) => { g.scene.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'emissiveMap', 'roughnessMap', 'metalnessMap']) if (m[k]) { m[k].anisotropy = 16; m[k].needsUpdate = true; } }); return g; };
+const sharpen = (g) => { if (!g || !g.scene) throw new Error('model came back empty'); g.scene.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'emissiveMap', 'roughnessMap', 'metalnessMap']) if (m[k]) { m[k].anisotropy = 16; m[k].needsUpdate = true; } }); return g; };
 // a model that fails to download is tried again (phones on a weak signal), so the loading screen never hangs on one hiccup
 const loadOne = (url, tries = 3) => new Promise((res, rej) => loader.load(url, g => res(sharpen(g)), undefined, (e) => tries > 1 ? setTimeout(() => loadOne(url, tries - 1).then(res, rej), 800) : rej(e)));
 
@@ -26,10 +26,10 @@ export async function loadAll(onProgress) {
   const files = [...new Set(Object.values(MODEL).map(m => m[0]))];
   let done = 0; const total = files.length + 3; kit = {}; const tick = () => onProgress && onProgress(++done / total);
   await Promise.all([
-    ...files.map(f => loadOne(base(f)).then(g => { prepModel(g); cache.set(f, g); tick(); })),
+    ...files.map(f => loadOne(base(f)).then(g => { if (!g || !g.scene) { console.warn('model missing'); if (typeof tick === 'function') tick(); return; } prepModel(g); cache.set(f, g); tick(); })),
     // gold ore: a rock with crystals, shapes baked in and standing on the ground (CC0 low-poly library)
-    loadOne('assets/models/crystal_rock.glb').then(g => { g.scene.updateMatrixWorld(true); const w = new THREE.Group(); const ms = []; g.scene.traverse(o => { if (o.isMesh) ms.push(new THREE.Mesh(o.geometry.clone().applyMatrix4(o.matrixWorld), o.material)); }); const b = new THREE.Box3(); for (const m of ms) { m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox); } const c = b.getCenter(new THREE.Vector3()); for (const m of ms) { m.geometry.translate(-c.x, -b.min.y, -c.z); w.add(m); } ms[0].material = new THREE.MeshStandardMaterial({ color: 0x8b8680, roughness: 0.92, flatShading: true }); w.name = 'OreRock'; kit.OreRock = w; tick(); }),
-    ...[KIT_URL, 'assets/models/medieval_kit.glb'].map(u => loadOne(u).then(g => { const root = g.scene.getObjectByName('DungeonKit') || g.scene.getObjectByName('MedievalKit') || g.scene; for (const c of root.children) { c.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } }); kit[c.name] = c; } tick(); })),
+    loadOne('assets/models/crystal_rock.glb').then(g => { if (!g || !g.scene) { console.warn('model missing'); if (typeof tick === 'function') tick(); return; } g.scene.updateMatrixWorld(true); const w = new THREE.Group(); const ms = []; g.scene.traverse(o => { if (o.isMesh) ms.push(new THREE.Mesh(o.geometry.clone().applyMatrix4(o.matrixWorld), o.material)); }); const b = new THREE.Box3(); for (const m of ms) { m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox); } const c = b.getCenter(new THREE.Vector3()); for (const m of ms) { m.geometry.translate(-c.x, -b.min.y, -c.z); w.add(m); } ms[0].material = new THREE.MeshStandardMaterial({ color: 0x8b8680, roughness: 0.92, flatShading: true }); w.name = 'OreRock'; kit.OreRock = w; tick(); }),
+    ...[KIT_URL, 'assets/models/medieval_kit.glb'].map(u => loadOne(u).then(g => { if (!g || !g.scene) { console.warn('model missing'); if (typeof tick === 'function') tick(); return; } const root = g.scene.getObjectByName('DungeonKit') || g.scene.getObjectByName('MedievalKit') || g.scene; for (const c of root.children) { c.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } }); kit[c.name] = c; } tick(); })),
   ]);
 }
 function prepModel(g) {
@@ -51,7 +51,7 @@ const WEAPON = new Set(['ninja_brute', 'orc_brute', 'demon', 'mushroom_king', 'd
 
 export class Puppet {
   constructor(kind) {
-    const [file, height] = MODEL[kind] || MODEL.grubling; const g = cache.get(file);
+    const [file, height] = MODEL[kind] || MODEL.grubling; const g = cache.get(file) || cache.get(MODEL.grubling[0]) || cache.values().next().value; if (!g) throw new Error('no models loaded yet');
     this.root = new THREE.Group(); this.model = SkeletonUtils.clone(g.scene); this.root.add(this.model);
     const s = height / (g.userData.h || 1); this.model.scale.setScalar(s); this.model.position.y = -Math.min(0, g.userData.minY) * s;
     this.height = height; this.mixer = new THREE.AnimationMixer(this.model); this.actions = {};

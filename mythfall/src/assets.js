@@ -10,7 +10,7 @@ import { pickClips } from './anim.js';
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map(); const kit = {};
 // every texture is sampled with full anisotropic filtering so surfaces stay sharp at an angle
-const sharpen = (g) => { g.scene.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'emissiveMap', 'roughnessMap', 'metalnessMap']) if (m[k]) { m[k].anisotropy = 16; m[k].needsUpdate = true; } }); return g; };
+const sharpen = (g) => { if (!g || !g.scene) throw new Error('model came back empty'); g.scene.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'emissiveMap', 'roughnessMap', 'metalnessMap']) if (m[k]) { m[k].anisotropy = 16; m[k].needsUpdate = true; } }); return g; };
 // a model that fails to download is tried again (phones on a weak signal), so the loading screen never hangs on one hiccup
 const loadOne = (url, tries = 3) => new Promise((res, rej) => loader.load(url, g => res(sharpen(g)), undefined, (e) => tries > 1 ? setTimeout(() => loadOne(url, tries - 1).then(res, rej), 800) : rej(e)));
 const texLoad = (url) => new Promise((res, rej) => new THREE.TextureLoader().load(url, t => { t.anisotropy = 16; res(t); }, undefined, rej));
@@ -23,26 +23,26 @@ export async function loadAll(onProgress) {
   desertPal.colorSpace = THREE.SRGBColorSpace; desertPal.magFilter = THREE.NearestFilter; desertPal.minFilter = THREE.NearestFilter; desertPal.generateMipmaps = false;
   for (const t of [leaf, bark]) { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; }
   await Promise.all([
-    ...files.map(f => loadOne(`assets/models/${f}.glb`).then(g => { prep(g); cache.set(f, g); tick(); })),
-    ...weapons.map(f => loadOne(`assets/models/${f}.glb`).then(g => { const b = new THREE.Box3().setFromObject(g.scene); const sz = b.getSize(new THREE.Vector3()); g.userData.len = Math.max(sz.x, sz.y, sz.z); cache.set('w:' + f, g); tick(); })),
+    ...files.map(f => loadOne(`assets/models/${f}.glb`).then(g => { if (!g || !g.scene) { console.warn('model missing', f); tick(); return; } prep(g); cache.set(f, g); tick(); })),
+    ...weapons.map(f => loadOne(`assets/models/${f}.glb`).then(g => { if (!g || !g.scene) { console.warn('model missing'); if (typeof tick === 'function') tick(); return; } const b = new THREE.Box3().setFromObject(g.scene); const sz = b.getSize(new THREE.Vector3()); g.userData.len = Math.max(sz.x, sz.y, sz.z); cache.set('w:' + f, g); tick(); })),
     // spell and missile pieces: a crystal (magic), a small rock (sling stones and tower shots) and a meteor (fire)
-    ...[['crystal', 'Crystal'], ['rock_small', 'Rock'], ['meteor', 'Meteor']].map(([f, n]) => loadOne(`assets/models/${f}.glb`).then(g => { const b = new THREE.Box3().setFromObject(g.scene); const c = b.getCenter(new THREE.Vector3()); g.scene.position.sub(c); const w = new THREE.Group(); w.add(g.scene); w.name = n; kit[n] = w; tick(); })),
+    ...[['crystal', 'Crystal'], ['rock_small', 'Rock'], ['meteor', 'Meteor']].map(([f, n]) => loadOne(`assets/models/${f}.glb`).then(g => { if (!g || !g.scene) { console.warn('model missing'); if (typeof tick === 'function') tick(); return; } const b = new THREE.Box3().setFromObject(g.scene); const c = b.getCenter(new THREE.Vector3()); g.scene.position.sub(c); const w = new THREE.Group(); w.add(g.scene); w.name = n; kit[n] = w; tick(); })),
     // ground props (rocks, gold ore, stumps): shapes baked in, standing on the ground, centred
-    ...[['rock_large', 'RockLarge'], ['rock_tall', 'RockTall'], ['crystal_rock', 'CrystalRock'], ['stump', 'Stump']].map(([f, n]) => loadOne(`assets/models/${f}.glb`).then(g => { g.scene.updateMatrixWorld(true); const w = new THREE.Group(); const meshes = []; g.scene.traverse(o => { if (o.isMesh) { const m = new THREE.Mesh(o.geometry.clone().applyMatrix4(o.matrixWorld), o.material); m.name = o.name; meshes.push(m); } }); const b = new THREE.Box3(); for (const m of meshes) { m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox); } const c = b.getCenter(new THREE.Vector3()); for (const m of meshes) { m.geometry.translate(-c.x, -b.min.y, -c.z); w.add(m); } recolor(n, meshes); w.name = n; kit[n] = w; tick(); })),
-    ...['ruins_kit', 'dungeon_kit', 'medieval_kit', 'items_kit'].map(k => loadOne(`assets/models/${k}.glb`).then(g => {
+    ...[['rock_large', 'RockLarge'], ['rock_tall', 'RockTall'], ['crystal_rock', 'CrystalRock'], ['stump', 'Stump']].map(([f, n]) => loadOne(`assets/models/${f}.glb`).then(g => { if (!g || !g.scene) { console.warn('model missing'); if (typeof tick === 'function') tick(); return; } g.scene.updateMatrixWorld(true); const w = new THREE.Group(); const meshes = []; g.scene.traverse(o => { if (o.isMesh) { const m = new THREE.Mesh(o.geometry.clone().applyMatrix4(o.matrixWorld), o.material); m.name = o.name; meshes.push(m); } }); const b = new THREE.Box3(); for (const m of meshes) { m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox); } const c = b.getCenter(new THREE.Vector3()); for (const m of meshes) { m.geometry.translate(-c.x, -b.min.y, -c.z); w.add(m); } recolor(n, meshes); w.name = n; kit[n] = w; tick(); })),
+    ...['ruins_kit', 'dungeon_kit', 'medieval_kit', 'items_kit'].map(k => loadOne(`assets/models/${k}.glb`).then(g => { if (!g || !g.scene) { console.warn('model missing'); if (typeof tick === 'function') tick(); return; }
       const root = g.scene.children.length === 1 ? g.scene.children[0] : g.scene;
       for (const c of root.children) { c.traverse(o => { if (!o.isMesh) return; const n = o.material.name; if ((n === 'Texture_Leaves' || n === 'Bark') && !o.geometry.attributes.uv) { o.material = /Bark/i.test(o.name) ? BARK : LEAVES; } else if (n === 'Texture_Leaves') { o.material = o.material.clone(); o.material.map = leaf; o.material.alphaTest = 0.5; o.material.side = THREE.DoubleSide; o.material.color.set(0xffffff); } else if (n === 'Bark') { o.material = o.material.clone(); o.material.map = bark; o.material.color.set(0xffffff); } }); kit[c.name] = c; }
       tick();
     })),
     // desert plants (Quaternius Desert pack, coloured by the pack's own palette picture)
-    loadOne('assets/models/desert_kit.glb').then(g => { const root = g.scene.children.length === 1 ? g.scene.children[0] : g.scene; const mat = new THREE.MeshStandardMaterial({ map: desertPal, roughness: 0.9, flatShading: true }); for (const c of root.children) { c.traverse(o => { if (o.isMesh) o.material = mat; }); kit[c.name] = c; } tick(); }),
+    loadOne('assets/models/desert_kit.glb').then(g => { if (!g || !g.scene) { console.warn('model missing'); if (typeof tick === 'function') tick(); return; } const root = g.scene.children.length === 1 ? g.scene.children[0] : g.scene; const mat = new THREE.MeshStandardMaterial({ map: desertPal, roughness: 0.9, flatShading: true }); for (const c of root.children) { c.traverse(o => { if (o.isMesh) o.material = mat; }); kit[c.name] = c; } tick(); }),
     // trees, bushes and rocks for green and frozen maps (Quaternius Nature pack): the pack sets colours by part, so leaves are green, trunks brown, rocks grey
-    loadOne('assets/models/nature_kit.glb').then(g => { const root = g.scene.children.length === 1 ? g.scene.children[0] : g.scene; for (const c of root.children) { const meshes = []; c.traverse(o => { if (o.isMesh) meshes.push(o); }); for (const o of meshes) o.geometry.computeBoundingBox();
+    loadOne('assets/models/nature_kit.glb').then(g => { if (!g || !g.scene) { console.warn('model missing'); if (typeof tick === 'function') tick(); return; } const root = g.scene.children.length === 1 ? g.scene.children[0] : g.scene; for (const c of root.children) { const meshes = []; c.traverse(o => { if (o.isMesh) meshes.push(o); }); for (const o of meshes) o.geometry.computeBoundingBox();
       const low = meshes.length > 1 ? meshes.reduce((a, b) => a.geometry.boundingBox.min.y <= b.geometry.boundingBox.min.y ? a : b) : null;
       for (const o of meshes) { const n = o.material.name; const trunk = /^Tree/.test(n) || o === low && /^Tree\d/.test(c.name); const isRock = /^Rock/.test(c.name), isGrass = /^Grass/.test(c.name); o.material = trunk ? NBARK : isRock ? NROCK : isGrass ? NGRASS : NLEAF; }
       kit[c.name] = c; if (/^(Tree|Bush|Grass)/.test(c.name)) for (const [tint, mat] of Object.entries(TINTS)) { const sc = c.clone(true); sc.traverse(o => { if (o.isMesh && (o.material === NLEAF || o.material === NGRASS)) o.material = mat; }); sc.name = c.name + '_' + tint; kit[sc.name] = sc; } } tick(); }),
     // a school of fish swimming in the water (Quaternius Animated Fish pack)
-    loadOne('assets/models/fish1.glb').then(g => { cache.set('fish1', g); tick(); }),
+    loadOne('assets/models/fish1.glb').then(g => { if (!g || !g.scene) { console.warn('model missing'); if (typeof tick === 'function') tick(); return; } cache.set('fish1', g); tick(); }),
   ]);
 }
 function prep(g) {
@@ -53,7 +53,7 @@ function prep(g) {
 }
 export class Puppet {
   constructor(kind, model) {
-    const d = defs[kind]; const g = cache.get(model && cache.get(model) ? model : d.model);
+    const d = defs[kind] || defs.gatherer; const g = cache.get(model && cache.get(model) ? model : d.model) || cache.get(defs.gatherer?.model) || cache.values().next().value; if (!g) throw new Error('no models loaded yet');
     this.root = new THREE.Group(); this.model = SkeletonUtils.clone(g.scene); this.root.add(this.model);
     const s = d.h / (g.userData.h || 1); this.model.scale.setScalar(s); this.model.position.y = -Math.min(0, g.userData.minY) * s; this.height = d.h;
     this.mixer = new THREE.AnimationMixer(this.model); this.actions = {};

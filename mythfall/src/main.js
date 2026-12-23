@@ -450,8 +450,8 @@ function loop(now) {
     if (G.mission != null && !G.net && !W.over) missionTick(dt);
     handleEvents(); if (G.W) updateHud();
     const c = W.teams[G.me].champ; view.render(dt, G.camFree ? null : !c || c.dead ? W.teams[G.me].home : c);
-  } else if (view.W) { view.camT.x += dt * 1.5; if (view.camT.x > view.W.W - 10) view.camT.x = 10; view.render(dt, null); }
-  else if (G.screen === 'menu') { const demo = new World({ seed: 5 }); view.setWorld(demo, 0, false); view.camT.dist = 30; view.camT.z = demo.H / 2; }
+  } else if (view.W && G.loaded) { view.camT.x += dt * 1.5; if (view.camT.x > view.W.W - 10) view.camT.x = 10; view.render(dt, null); }
+  else if (G.screen === 'menu' && G.loaded) { const demo = new World({ seed: 5 }); view.setWorld(demo, 0, false); view.camT.dist = 30; view.camT.z = demo.H / 2; }
 }
 
 function skinsScreen() {

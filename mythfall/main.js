@@ -29140,6 +29140,7 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 var cache = /* @__PURE__ */ new Map();
 var kit = {};
 var sharpen = (g) => {
+  if (!g || !g.scene) throw new Error("model came back empty");
   g.scene.traverse((o) => {
     if (!o.isMesh) return;
     for (const m of [].concat(o.material)) for (const k of ["map", "normalMap", "emissiveMap", "roughnessMap", "metalnessMap"]) if (m[k]) {
@@ -29173,11 +29174,21 @@ async function loadAll(onProgress) {
   }
   await Promise.all([
     ...files.map((f) => loadOne(`assets/models/${f}.glb`).then((g) => {
+      if (!g || !g.scene) {
+        console.warn("model missing", f);
+        tick2();
+        return;
+      }
       prep(g);
       cache.set(f, g);
       tick2();
     })),
     ...weapons.map((f) => loadOne(`assets/models/${f}.glb`).then((g) => {
+      if (!g || !g.scene) {
+        console.warn("model missing");
+        if (typeof tick2 === "function") tick2();
+        return;
+      }
       const b = new Box3().setFromObject(g.scene);
       const sz = b.getSize(new Vector3());
       g.userData.len = Math.max(sz.x, sz.y, sz.z);
@@ -29186,6 +29197,11 @@ async function loadAll(onProgress) {
     })),
     // spell and missile pieces: a crystal (magic), a small rock (sling stones and tower shots) and a meteor (fire)
     ...[["crystal", "Crystal"], ["rock_small", "Rock"], ["meteor", "Meteor"]].map(([f, n]) => loadOne(`assets/models/${f}.glb`).then((g) => {
+      if (!g || !g.scene) {
+        console.warn("model missing");
+        if (typeof tick2 === "function") tick2();
+        return;
+      }
       const b = new Box3().setFromObject(g.scene);
       const c = b.getCenter(new Vector3());
       g.scene.position.sub(c);
@@ -29197,6 +29213,11 @@ async function loadAll(onProgress) {
     })),
     // ground props (rocks, gold ore, stumps): shapes baked in, standing on the ground, centred
     ...[["rock_large", "RockLarge"], ["rock_tall", "RockTall"], ["crystal_rock", "CrystalRock"], ["stump", "Stump"]].map(([f, n]) => loadOne(`assets/models/${f}.glb`).then((g) => {
+      if (!g || !g.scene) {
+        console.warn("model missing");
+        if (typeof tick2 === "function") tick2();
+        return;
+      }
       g.scene.updateMatrixWorld(true);
       const w = new Group();
       const meshes = [];
@@ -29223,6 +29244,11 @@ async function loadAll(onProgress) {
       tick2();
     })),
     ...["ruins_kit", "dungeon_kit", "medieval_kit", "items_kit"].map((k) => loadOne(`assets/models/${k}.glb`).then((g) => {
+      if (!g || !g.scene) {
+        console.warn("model missing");
+        if (typeof tick2 === "function") tick2();
+        return;
+      }
       const root = g.scene.children.length === 1 ? g.scene.children[0] : g.scene;
       for (const c of root.children) {
         c.traverse((o) => {
@@ -29248,6 +29274,11 @@ async function loadAll(onProgress) {
     })),
     // desert plants (Quaternius Desert pack, coloured by the pack's own palette picture)
     loadOne("assets/models/desert_kit.glb").then((g) => {
+      if (!g || !g.scene) {
+        console.warn("model missing");
+        if (typeof tick2 === "function") tick2();
+        return;
+      }
       const root = g.scene.children.length === 1 ? g.scene.children[0] : g.scene;
       const mat = new MeshStandardMaterial({ map: desertPal, roughness: 0.9, flatShading: true });
       for (const c of root.children) {
@@ -29260,6 +29291,11 @@ async function loadAll(onProgress) {
     }),
     // trees, bushes and rocks for green and frozen maps (Quaternius Nature pack): the pack sets colours by part, so leaves are green, trunks brown, rocks grey
     loadOne("assets/models/nature_kit.glb").then((g) => {
+      if (!g || !g.scene) {
+        console.warn("model missing");
+        if (typeof tick2 === "function") tick2();
+        return;
+      }
       const root = g.scene.children.length === 1 ? g.scene.children[0] : g.scene;
       for (const c of root.children) {
         const meshes = [];
@@ -29288,6 +29324,11 @@ async function loadAll(onProgress) {
     }),
     // a school of fish swimming in the water (Quaternius Animated Fish pack)
     loadOne("assets/models/fish1.glb").then((g) => {
+      if (!g || !g.scene) {
+        console.warn("model missing");
+        if (typeof tick2 === "function") tick2();
+        return;
+      }
       cache.set("fish1", g);
       tick2();
     })
@@ -29312,8 +29353,9 @@ function prep(g) {
 }
 var Puppet = class {
   constructor(kind2, model) {
-    const d = defs[kind2];
-    const g = cache.get(model && cache.get(model) ? model : d.model);
+    const d = defs[kind2] || defs.gatherer;
+    const g = cache.get(model && cache.get(model) ? model : d.model) || cache.get(defs.gatherer?.model) || cache.values().next().value;
+    if (!g) throw new Error("no models loaded yet");
     this.root = new Group();
     this.model = clone(g.scene);
     this.root.add(this.model);
@@ -38447,11 +38489,11 @@ function loop(now) {
     if (G.W) updateHud();
     const c = W.teams[G.me].champ;
     view.render(dt, G.camFree ? null : !c || c.dead ? W.teams[G.me].home : c);
-  } else if (view.W) {
+  } else if (view.W && G.loaded) {
     view.camT.x += dt * 1.5;
     if (view.camT.x > view.W.W - 10) view.camT.x = 10;
     view.render(dt, null);
-  } else if (G.screen === "menu") {
+  } else if (G.screen === "menu" && G.loaded) {
     const demo = new World({ seed: 5 });
     view.setWorld(demo, 0, false);
     view.camT.dist = 30;

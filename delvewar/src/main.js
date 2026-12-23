@@ -528,10 +528,10 @@ function loop(now) {
     G.view.hand.visible = !possessed(); G.view.hand.position.y = 1.6 + Math.sin(now / 300) * 0.08 + (W.teams[G.team].hand.length ? 0.3 : 0);
     G.view.hover.visible = !possessed();
     G.view.render(dt, possessed());
-  } else if (G.view.W && G.screen !== 'hud') {
+  } else if (G.view.W && G.screen !== 'hud' && G.loaded) {
     // slow fly-over behind menus
     G.view.camT.x += dt * 0.6; if (G.view.camT.x > G.view.W.W - 6) G.view.camT.x = 6; G.view.render(dt, null);
-  } else if (!G.view.W) { const demo = new World({ seed: 7 }); demo.buildMatchMap(); demo.computeVis(); for (const t of demo.tiles) t.seen[0] = 1; G.view.setWorld(demo, 0); G.view.camT.dist = 30; }
+  } else if (!G.view.W && G.loaded) { const demo = new World({ seed: 7 }); demo.buildMatchMap(); demo.computeVis(); for (const t of demo.tiles) t.seen[0] = 1; G.view.setWorld(demo, 0); G.view.camT.dist = 30; }
 }
 
 // ---------- online ----------

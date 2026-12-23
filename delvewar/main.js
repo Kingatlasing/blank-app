@@ -29242,6 +29242,7 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 var cache = /* @__PURE__ */ new Map();
 var kit = null;
 var sharpen = (g) => {
+  if (!g || !g.scene) throw new Error("model came back empty");
   g.scene.traverse((o) => {
     if (!o.isMesh) return;
     for (const m of [].concat(o.material)) for (const k of ["map", "normalMap", "emissiveMap", "roughnessMap", "metalnessMap"]) if (m[k]) {
@@ -29260,12 +29261,22 @@ async function loadAll(onProgress) {
   const tick2 = () => onProgress && onProgress(++done / total);
   await Promise.all([
     ...files.map((f) => loadOne(base(f)).then((g) => {
+      if (!g || !g.scene) {
+        console.warn("model missing");
+        if (typeof tick2 === "function") tick2();
+        return;
+      }
       prepModel(g);
       cache.set(f, g);
       tick2();
     })),
     // gold ore: a rock with crystals, shapes baked in and standing on the ground (CC0 low-poly library)
     loadOne("assets/models/crystal_rock.glb").then((g) => {
+      if (!g || !g.scene) {
+        console.warn("model missing");
+        if (typeof tick2 === "function") tick2();
+        return;
+      }
       g.scene.updateMatrixWorld(true);
       const w = new Group();
       const ms = [];
@@ -29288,6 +29299,11 @@ async function loadAll(onProgress) {
       tick2();
     }),
     ...[KIT_URL, "assets/models/medieval_kit.glb"].map((u) => loadOne(u).then((g) => {
+      if (!g || !g.scene) {
+        console.warn("model missing");
+        if (typeof tick2 === "function") tick2();
+        return;
+      }
       const root = g.scene.getObjectByName("DungeonKit") || g.scene.getObjectByName("MedievalKit") || g.scene;
       for (const c of root.children) {
         c.traverse((o) => {
@@ -29338,7 +29354,8 @@ var WEAPON = /* @__PURE__ */ new Set(["ninja_brute", "orc_brute", "demon", "mush
 var Puppet = class {
   constructor(kind) {
     const [file, height] = MODEL[kind] || MODEL.grubling;
-    const g = cache.get(file);
+    const g = cache.get(file) || cache.get(MODEL.grubling[0]) || cache.values().next().value;
+    if (!g) throw new Error("no models loaded yet");
     this.root = new Group();
     this.model = clone(g.scene);
     this.root.add(this.model);
@@ -37733,11 +37750,11 @@ function loop(now) {
     G.view.hand.position.y = 1.6 + Math.sin(now / 300) * 0.08 + (W.teams[G.team].hand.length ? 0.3 : 0);
     G.view.hover.visible = !possessed();
     G.view.render(dt, possessed());
-  } else if (G.view.W && G.screen !== "hud") {
+  } else if (G.view.W && G.screen !== "hud" && G.loaded) {
     G.view.camT.x += dt * 0.6;
     if (G.view.camT.x > G.view.W.W - 6) G.view.camT.x = 6;
     G.view.render(dt, null);
-  } else if (!G.view.W) {
+  } else if (!G.view.W && G.loaded) {
     const demo = new World({ seed: 7 });
     demo.buildMatchMap();
     demo.computeVis();
