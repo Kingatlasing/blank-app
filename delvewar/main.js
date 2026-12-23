@@ -29449,6 +29449,9 @@ var View = class {
     const P = Math.ceil(N / 3);
     this.inst = {
       rock: inst("Wall_Modular", N, 0.5, ROCK_H / 2, 2.27),
+      // gold blocks: the same wall model with a shiny, softly glowing gold finish, and glowing gold ore on top
+      goldrock: inst("Wall_Modular", N, 0.5, ROCK_H / 2, 2.27, 0, 0, { color: new Color(16764730), metalness: 0.7, roughness: 0.25, emissive: new Color(11565056), emissiveIntensity: 0.8, map: null }),
+      goldore: inst("OreRock", N, 1.1, 0.9, 1.1, 0, 0, { color: new Color(16769126), metalness: 0.5, roughness: 0.3, emissive: new Color(16756736), emissiveIntensity: 1 }),
       floor: inst("Floor_Modular", N, 0.5, 0.4, 0.5, -0.05),
       seal: inst("Arch_bars", W.H * 2, 0.4, 0.4, 0.4),
       vein: inst("OreRock", N, 1.1, 0.9, 1.1),
@@ -29588,8 +29591,9 @@ var View = class {
       }
       if (t.t === TILE.ROCK || t.t === TILE.HARD || t.t === TILE.GOLD || t.t === TILE.GEM) {
         const col = (t.t === TILE.HARD ? c3(3420734) : t.t === TILE.GOLD ? c3(16761390).multiplyScalar(1.3) : t.t === TILE.GEM ? c3(14196991) : c3(14858636)).multiplyScalar(j * (now ? 1 : 0.5));
-        put("rock", cx, 0, cz, 1, col, (n & 1) * Math.PI, (t.t === TILE.HARD ? 1.3 : 1) + n % 5 * 0.02);
-        if (t.t === TILE.GOLD && t.gold > 0) put("vein", cx, ROCK_H - 0.02, cz, 0.6 + 0.45 * Math.cbrt(Math.min(1, t.gold / 420)), GOLDC, rot);
+        if (t.t === TILE.GOLD) put("goldrock", cx, 0, cz, 1, c3(16777215).multiplyScalar(now ? 1 : 0.55), (n & 1) * Math.PI, 1 + n % 5 * 0.02);
+        else put("rock", cx, 0, cz, 1, col, (n & 1) * Math.PI, (t.t === TILE.HARD ? 1.3 : 1) + n % 5 * 0.02);
+        if (t.t === TILE.GOLD && t.gold > 0) put("goldore", cx, ROCK_H - 0.02, cz, 0.75 + 0.4 * Math.cbrt(Math.min(1, t.gold / 420)), null, rot);
         if (t.t === TILE.GEM) put("vein", cx, ROCK_H - 0.02, cz, 0.9, GEMC, rot);
         if (t.mark[team]) put("mark", cx, 1.5, cz);
         continue;
@@ -29956,6 +29960,10 @@ var View = class {
   }
   // ---------- frame ----------
   render(dt, possessed2) {
+    this.shine = (this.shine || 0) + dt;
+    const gm = [this.inst?.goldrock?.material, this.inst?.goldore?.material].flat().filter(Boolean);
+    const glow = 0.75 + 0.35 * Math.sin(this.shine * 2.6);
+    for (const m of gm) if (m.emissive) m.emissiveIntensity = glow;
     const W = this.W;
     if (!W) return;
     this.visAge = Math.floor(W.time / 0.3);
