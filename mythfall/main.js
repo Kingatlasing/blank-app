@@ -28616,7 +28616,7 @@ var sharpen = (g) => {
   });
   return g;
 };
-var loadOne = (url) => new Promise((res, rej) => loader.load(url, (g) => res(sharpen(g)), void 0, rej));
+var loadOne = (url, tries = 3) => new Promise((res, rej) => loader.load(url, (g) => res(sharpen(g)), void 0, (e) => tries > 1 ? setTimeout(() => loadOne(url, tries - 1).then(res, rej), 800) : rej(e)));
 var texLoad = (url) => new Promise((res, rej) => new TextureLoader().load(url, (t) => {
   t.anisotropy = 16;
   res(t);
@@ -28916,25 +28916,53 @@ function pieceParts(name) {
 }
 
 // src/camera.js
-var GFX_KEY = "kgarcade-gfx";
-var GFX_LEVELS = [["ultra", "Ultra (4K)"], ["high", "High"], ["low", "Low (fast)"]];
+var GFX_KEY = "kgarcade-gfx2";
+var GFX_LEVELS = [["auto", "Auto"], ["ultra", "Ultra (4K)"], ["high", "High"], ["low", "Fast"]];
 var touch = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
+var isTouch = touch;
 function gfxLevel() {
   const v = typeof localStorage !== "undefined" && localStorage.getItem(GFX_KEY) || "";
-  return GFX_LEVELS.some((l) => l[0] === v) ? v : touch ? "high" : "ultra";
+  return GFX_LEVELS.some((l) => l[0] === v) ? v : "auto";
 }
 function setGfxLevel(v) {
   try {
     localStorage.setItem(GFX_KEY, v);
   } catch (e) {
   }
+  auto.pr = auto.max();
+  auto.slow = 0;
 }
+var DPR = () => typeof window !== "undefined" && window.devicePixelRatio || 1;
+var auto = { max: () => Math.min(DPR(), touch ? 2.5 : 2.25), min: () => Math.min(DPR(), touch ? 1.75 : 1), pr: 0, n: 0, t: 0, calm: 0, slow: 0 };
+auto.pr = auto.max();
 function pixelRatio(level, cssWidth) {
-  const dpr = typeof window !== "undefined" && window.devicePixelRatio || 1;
-  if (level === "low") return Math.min(dpr, 1);
-  if (level === "high") return Math.min(dpr, 3);
+  const dpr = DPR();
+  if (level === "low") return Math.min(dpr, 1.5);
+  if (level === "high") return Math.min(dpr, 2.25);
+  if (level === "auto") return auto.pr || auto.max();
   return Math.min(3, Math.max(dpr, 3840 / Math.max(320, cssWidth)));
 }
+function perfTick(dt) {
+  if (gfxLevel() !== "auto" || !(dt > 0) || dt > 0.5) return false;
+  auto.n++;
+  auto.t += dt;
+  auto.calm += dt;
+  if (auto.t < 2) return false;
+  const fps = auto.n / auto.t;
+  auto.n = 0;
+  auto.t = 0;
+  const was = auto.pr;
+  if (fps < 48 && auto.pr > auto.min()) {
+    auto.pr = Math.max(auto.min(), auto.pr - 0.25);
+    auto.calm = 0;
+  } else if (fps < 40) auto.slow = Math.min(3, auto.slow + 1);
+  else if (fps > 57 && auto.calm > 10 && auto.pr < auto.max()) {
+    auto.pr = Math.min(auto.max(), auto.pr + 0.25);
+    auto.calm = 0;
+  } else if (fps > 57) auto.slow = Math.max(0, auto.slow - 1);
+  return auto.pr !== was;
+}
+var perfSlow = () => gfxLevel() === "low" || gfxLevel() === "auto" && auto.slow >= 2;
 function camPos(c) {
   const flat = Math.cos(c.pitch) * c.dist;
   return { x: c.x + Math.sin(c.yaw || 0) * flat, y: Math.sin(c.pitch) * c.dist, z: c.z + Math.cos(c.yaw || 0) * flat };
@@ -29249,7 +29277,9 @@ var View = class {
     this.r.toneMapping = ACESFilmicToneMapping;
     this.r.toneMappingExposure = 1.15;
     this.r.shadowMap.enabled = true;
-    this.r.shadowMap.type = PCFSoftShadowMap;
+    this.r.shadowMap.type = isTouch ? PCFShadowMap : PCFSoftShadowMap;
+    this.r.shadowMap.autoUpdate = !isTouch;
+    this.shFrame = 0;
     this.scene = new Scene();
     this.scene.background = new Color(10275816);
     this.scene.fog = new Fog(10275816, 40, 90);
@@ -29281,9 +29311,10 @@ var View = class {
   applyQuality() {
     const q = gfxLevel();
     this.r.setPixelRatio(pixelRatio(q, this.canvas.clientWidth || innerWidth));
-    const size = q === "ultra" ? 4096 : 2048;
+    const size = q === "ultra" ? isTouch ? 2048 : 4096 : isTouch ? 1024 : 2048;
     const touch2 = matchMedia("(pointer:coarse)").matches;
-    this.sun.castShadow = q !== "low";
+    this.sun.castShadow = q !== "low" && !perfSlow();
+    this.r.shadowMap.needsUpdate = true;
     if (this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.set(size, size);
       this.sun.shadow.map?.dispose();
@@ -30107,6 +30138,7 @@ var View = class {
         if (near) f.mixer.update(dt);
       }
     }
+    if (isTouch) this.r.shadowMap.needsUpdate = (this.shFrame++ & 1) === 0;
     this.r.render(this.scene, this.cam);
   }
   pick(cx, cy) {
@@ -35273,6 +35305,7 @@ function modal(html, noClose) {
   $("modal").classList.remove("hidden");
   const close = () => {
     $("modal").classList.add("hidden");
+    window.speechSynthesis?.cancel?.();
   };
   $("mBack").onclick = close;
   if ($("mClose")) $("mClose").onclick = close;
@@ -36584,6 +36617,13 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - (G.last || now)) / 1e3);
   G.last = now;
+  if (G.screen === "hud" && G.W) {
+    const ch = perfTick(dt), sl = perfSlow();
+    if (ch || sl !== G.wasSlow) {
+      G.wasSlow = sl;
+      view.applyQuality();
+    }
+  }
   const W = G.W;
   if (W && G.screen === "hud") {
     let mx = G.joy.x, mz = G.joy.z;

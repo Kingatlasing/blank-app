@@ -26119,25 +26119,52 @@ if (typeof window !== "undefined") {
 }
 
 // src/camera.js
-var GFX_KEY = "kgarcade-gfx";
-var GFX_LEVELS = [["ultra", "Ultra (4K)"], ["high", "High"], ["low", "Low (fast)"]];
+var GFX_KEY = "kgarcade-gfx2";
+var GFX_LEVELS = [["auto", "Auto"], ["ultra", "Ultra (4K)"], ["high", "High"], ["low", "Fast"]];
 var touch = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
 function gfxLevel() {
   const v = typeof localStorage !== "undefined" && localStorage.getItem(GFX_KEY) || "";
-  return GFX_LEVELS.some((l) => l[0] === v) ? v : touch ? "high" : "ultra";
+  return GFX_LEVELS.some((l) => l[0] === v) ? v : "auto";
 }
 function setGfxLevel(v) {
   try {
     localStorage.setItem(GFX_KEY, v);
   } catch (e) {
   }
+  auto.pr = auto.max();
+  auto.slow = 0;
 }
+var DPR = () => typeof window !== "undefined" && window.devicePixelRatio || 1;
+var auto = { max: () => Math.min(DPR(), touch ? 2.5 : 2.25), min: () => Math.min(DPR(), touch ? 1.75 : 1), pr: 0, n: 0, t: 0, calm: 0, slow: 0 };
+auto.pr = auto.max();
 function pixelRatio(level, cssWidth) {
-  const dpr = typeof window !== "undefined" && window.devicePixelRatio || 1;
-  if (level === "low") return Math.min(dpr, 1);
-  if (level === "high") return Math.min(dpr, 2);
+  const dpr = DPR();
+  if (level === "low") return Math.min(dpr, 1.5);
+  if (level === "high") return Math.min(dpr, 2.25);
+  if (level === "auto") return auto.pr || auto.max();
   return Math.min(3, Math.max(dpr, 3840 / Math.max(320, cssWidth)));
 }
+function perfTick(dt) {
+  if (gfxLevel() !== "auto" || !(dt > 0) || dt > 0.5) return false;
+  auto.n++;
+  auto.t += dt;
+  auto.calm += dt;
+  if (auto.t < 2) return false;
+  const fps = auto.n / auto.t;
+  auto.n = 0;
+  auto.t = 0;
+  const was = auto.pr;
+  if (fps < 48 && auto.pr > auto.min()) {
+    auto.pr = Math.max(auto.min(), auto.pr - 0.25);
+    auto.calm = 0;
+  } else if (fps < 40) auto.slow = Math.min(3, auto.slow + 1);
+  else if (fps > 57 && auto.calm > 10 && auto.pr < auto.max()) {
+    auto.pr = Math.min(auto.max(), auto.pr + 0.25);
+    auto.calm = 0;
+  } else if (fps > 57) auto.slow = Math.max(0, auto.slow - 1);
+  return auto.pr !== was;
+}
+var perfSlow = () => gfxLevel() === "low" || gfxLevel() === "auto" && auto.slow >= 2;
 function camPos(c) {
   const flat = Math.cos(c.pitch) * c.dist;
   return { x: c.x + Math.sin(c.yaw || 0) * flat, y: Math.sin(c.pitch) * c.dist, z: c.z + Math.cos(c.yaw || 0) * flat };
@@ -29094,7 +29121,7 @@ var sharpen = (g) => {
   });
   return g;
 };
-var loadOne = (url) => new Promise((res, rej) => loader.load(url, (g) => res(sharpen(g)), void 0, rej));
+var loadOne = (url, tries = 3) => new Promise((res, rej) => loader.load(url, (g) => res(sharpen(g)), void 0, (e) => tries > 1 ? setTimeout(() => loadOne(url, tries - 1).then(res, rej), 800) : rej(e)));
 async function loadAll(onProgress) {
   const files = [...new Set(Object.values(MODEL).map((m) => m[0]))];
   let done = 0;
@@ -29545,6 +29572,9 @@ var View = class {
     const W = this.W;
     if (!W) return;
     if (!force && !W.mapDirty && !W.mapDirtyGold && this.visStamp === this.visAge) return;
+    const now = performance.now();
+    if (!force && now - (this.mapAt || 0) < 300) return;
+    this.mapAt = now;
     W.mapDirty = false;
     W.mapDirtyGold = false;
     this.visStamp = this.visAge;
@@ -29574,7 +29604,7 @@ var View = class {
     for (let z = 0; z < W.H; z++) for (let x = 0; x < W.W; x++) {
       const t = W.tiles[z * W.W + x];
       const seen = t.seen[team] || W.mode === "sandbox";
-      const now = vis[z * W.W + x] || t.own === team;
+      const now2 = vis[z * W.W + x] || t.own === team;
       const n = (x * 73856093 ^ z * 19349663) & 255;
       const j = 0.85 + n / 255 * 0.25;
       const rot = (n & 3) * Math.PI / 2;
@@ -29590,15 +29620,15 @@ var View = class {
         continue;
       }
       if (t.t === TILE.ROCK || t.t === TILE.HARD || t.t === TILE.GOLD || t.t === TILE.GEM) {
-        const col = (t.t === TILE.HARD ? c3(3420734) : t.t === TILE.GOLD ? c3(16761390).multiplyScalar(1.3) : t.t === TILE.GEM ? c3(14196991) : c3(14858636)).multiplyScalar(j * (now ? 1 : 0.5));
-        if (t.t === TILE.GOLD) put("goldrock", cx, 0, cz, 1, c3(16777215).multiplyScalar(now ? 1 : 0.55), (n & 1) * Math.PI, 1 + n % 5 * 0.02);
+        const col = (t.t === TILE.HARD ? c3(3420734) : t.t === TILE.GOLD ? c3(16761390).multiplyScalar(1.3) : t.t === TILE.GEM ? c3(14196991) : c3(14858636)).multiplyScalar(j * (now2 ? 1 : 0.5));
+        if (t.t === TILE.GOLD) put("goldrock", cx, 0, cz, 1, c3(16777215).multiplyScalar(now2 ? 1 : 0.55), (n & 1) * Math.PI, 1 + n % 5 * 0.02);
         else put("rock", cx, 0, cz, 1, col, (n & 1) * Math.PI, (t.t === TILE.HARD ? 1.3 : 1) + n % 5 * 0.02);
         if (t.t === TILE.GOLD && t.gold > 0) put("goldore", cx, ROCK_H - 0.02, cz, 0.75 + 0.4 * Math.cbrt(Math.min(1, t.gold / 420)), null, rot);
         if (t.t === TILE.GEM) put("vein", cx, ROCK_H - 0.02, cz, 0.9, GEMC, rot);
         if (t.mark[team]) put("mark", cx, 1.5, cz);
         continue;
       }
-      put("floor", cx, 0, cz, 1, this.tileColor(t, x, z, now), rot);
+      put("floor", cx, 0, cz, 1, this.tileColor(t, x, z, now2), rot);
       if (t.pile > 0) put("vein", cx, 0.04, cz, 0.25 + 0.3 * Math.cbrt(Math.min(1, t.pile / 600)), GOLDC, rot);
       if (t.t === TILE.ROOM) {
         const enemyDecoy = t.room === "decoy" && t.own !== team;
@@ -35364,9 +35394,14 @@ loadAll((f) => {
   console.error(e);
 });
 function show(id) {
+  const was = G.screen;
   for (const s of ["menu", "draft", "result", "help"]) $(s).classList.toggle("hidden", s !== id);
   $("hud").classList.toggle("hidden", id !== "hud");
   G.screen = id;
+  if (was === "hud" && id !== "hud") {
+    for (const s of ["modal", "army", "confirm", "poss"]) $(s)?.classList.add("hidden");
+    G.pend = null;
+  }
 }
 function showMenu() {
   show("menu");
@@ -36064,7 +36099,7 @@ function clearMarks() {
   const W = G.W, tm = G.team;
   let n = 0;
   for (let z = 0; z < W.H; z++) for (let x = 0; x < W.W; x++) if (W.tile(x, z)?.mark[tm] && W.markDig(tm, x, z, false)) n++;
-  W.mapDirty = true;
+  G.view.refreshMap(true);
   if (n) {
     sfx("click");
     note(`Took the marks off ${n} blocks.`);
@@ -36126,7 +36161,7 @@ function applyRect(a, b) {
     }
     if (n) sfx("click");
     if (!n && fail) note("You cannot dig past the seal.");
-    W.mapDirty = true;
+    G.view.refreshMap(true);
     return;
   }
   if (G.tool === "rooms") {
@@ -36541,6 +36576,13 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - (G.last || now)) / 1e3);
   G.last = now;
+  if (G.screen === "hud" && G.W) {
+    const ch = perfTick(dt), sl = perfSlow();
+    if (ch || sl !== G.wasSlow) {
+      G.wasSlow = sl;
+      G.view.applyQuality();
+    }
+  }
   const W = G.W;
   if (W && G.screen === "hud") {
     if (!possessed()) {
