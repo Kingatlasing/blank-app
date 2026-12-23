@@ -17,7 +17,7 @@ const mk = (seed) => { let s = (Math.abs(Math.floor(seed)) * 2654435761) % 21474
 
 // opts: { seed, biome, water: 'none' | 'river' | 'lakes' | 'both' | 'sea', hills: 0..1, layout } (missions pass fixed values)
 export function makeMap(W, H, opts = {}) {
-  for (let tries = 0; tries < 30; tries++) { const m = attempt(W, H, { ...opts, seed: (opts.seed || 1) + tries * 7919 }); if (m.ok) return m; }
+  for (let tries = 0; tries < 30; tries++) { const m = attempt(W, H, { ...opts, seed: (opts.seed || 1) + tries * 7919 }); if (m.ok) return opts.edits ? applyEdits(m, opts.edits) : m; }
   return attempt(W, H, { ...opts, water: 'none', seed: (opts.seed || 1) + 99991 }); // a dry map always works
 }
 function attempt(W, H, opts) {
@@ -90,4 +90,24 @@ function attempt(W, H, opts) {
   const dry = (o) => !wet[at(Math.floor(o.x), Math.floor(o.z))]; out.groves = out.groves.filter(dry); out.deco = out.deco.filter(dry); out.berries = out.berries.filter(dry); // nothing that grows on land is left standing in water
   out.groves = out.groves.filter(reach); out.camps = out.camps.filter(reach); out.herds = out.herds.filter(reach);
   return out;
+}
+
+// the map maker's changes, laid over the generated map: water you paint, and things you add or erase (mirrored for the other player when asked)
+export function applyEdits(m, edits) {
+  const W = m.W, H = m.H, wet = m.wet, at = (x, z) => z * W + x; const homes = m.homes || [];
+  const nearHome = (x, z, r) => homes.some(h => Math.hypot(h.x - x, h.z - z) < r);
+  const all = []; for (const e of edits.slice(0, 2000)) { all.push(e); if (e.mirror) all.push({ ...e, x: W - e.x, z: H - e.z }); }
+  for (const e of all) { const x = +e.x, z = +e.z; if (!isFinite(x) || !isFinite(z) || x < 2 || z < 2 || x > W - 2 || z > H - 2) continue;
+    if (e.t === 'deep' || e.t === 'shallow' || e.t === 'land') { const v = e.t === 'deep' ? 2 : e.t === 'shallow' ? 1 : 0, r = Math.min(4, +e.r || 2); for (let dz = -Math.ceil(r); dz <= r; dz++) for (let dx = -Math.ceil(r); dx <= r; dx++) { const px = Math.floor(x + dx), pz = Math.floor(z + dz); if (px < 1 || pz < 1 || px >= W - 1 || pz >= H - 1 || Math.hypot(dx, dz) > r) continue; if (v && nearHome(px, pz, 12)) continue; wet[at(px, pz)] = v; } continue; }
+    if (e.t === 'erase') { const r = 2.6, far = (o) => Math.hypot(o.x - x, o.z - z) > r; for (const k of ['groves', 'mines', 'quarries', 'berries', 'shrines', 'relics', 'deco', 'herds', 'camps']) if (m[k]) m[k] = m[k].filter(far); continue; }
+    if (nearHome(x, z, 9) || wet[at(Math.floor(x), Math.floor(z))] === 2) continue;
+    const dry = (r) => { for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const px = Math.floor(x + dx), pz = Math.floor(z + dz); if (px >= 0 && pz >= 0 && px < W && pz < H && Math.hypot(dx, dz) <= r) wet[at(px, pz)] = 0; } };
+    if (e.t === 'forest') { let s = Math.floor(x * 31 + z * 17); const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 9; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 3; const tx = x + Math.cos(a) * d, tz = z + Math.sin(a) * d; if (wet[at(Math.floor(tx), Math.floor(tz))]) continue; if (m.groves.some(g => Math.hypot(g.x - tx, g.z - tz) < 0.9)) continue; m.groves.push({ x: tx, z: tz, wood: 150, max: 150, tree: true, v: r(), kind: (m.groves[0] || {}).kind }); } }
+    else if (e.t === 'gold') { dry(2); m.mines.push({ x, z, gold: 3000 }); }
+    else if (e.t === 'stone') { dry(2); m.quarries.push({ x, z, stone: 1200 }); }
+    else if (e.t === 'berries') { m.berries.push({ x, z, food: 700 }); }
+    else if (e.t === 'shrine') { dry(4); m.shrines.push({ x, z, own: -1, cap: 0 }); }
+    else if (e.t === 'relic') { dry(1); (m.relics ||= []).push({ x, z }); }
+  }
+  m.edited = true; return m;
 }

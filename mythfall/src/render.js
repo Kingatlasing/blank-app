@@ -193,6 +193,7 @@ export class View {
   onEvent(e) {
     switch (e.type) {
       case 'shot': this.shot(e); break;
+      case 'burn': this.sparks(e.x, 0.6, e.z, 0xff7a20, 18, { r: 2.2, spread: 1.4, up: 2.4, life: 0.8 }); this.ring(e.x, e.z, 0xff5a10, 2.6, 0.45); break;
       case 'power': { const c = { bolt: 0xbfe0ff, gale: 0xe0f4ff, tempest: 0x8fb0ff, pack: 0x7adf6a, vines: 0x5aa040, stampede: 0xa08060, mend: 0x80ff90, flare: 0xffa040, rebirth: 0xffe080, tide: 0x7ad8ff, whirl: 0x3ac0d0, kraken: 0x2a90c0, plague: 0x7ab030, shadows: 0x6a30a0, eclipse: 0x9a40d0 }[e.key]; this.ring(e.x, e.z, c, { bolt: 2.5, gale: 5, tempest: 6, vines: 4.5, mend: 4.5, flare: 4, rebirth: 6, tide: 4, whirl: 4.5, kraken: 3 }[e.key] || 2, 0.8);
         if (e.key === 'plague') { this.sparks(e.x, 0.3, e.z, 0x8ac040, 34, { r: R, spread: 0.5, up: 0.8, grav: -0.2, life: 2, s: 0.14 }); }
         if (e.key === 'shadows') { this.sparks(e.x, 0.1, e.z, 0x6a30a0, 30, { r: 1.5, spread: 1, up: 3, grav: 0, life: 1.4 }); }

@@ -1,7 +1,7 @@
 const r0 = (a, b) => Math.hypot(a, b);
 // Mythfall simulation: plain data, no graphics, fixed 30 Hz steps. Can be ported to Unity as-is.
 import { makeMap } from './mapgen.js';
-import { MINORS, RELICS, DAY_LEN } from './data.js';
+import { MINORS, RELICS, DAY_LEN, AVATAR_TIME } from './data.js';
 import { MAP, UNITS, BEASTS, CHAMPS, GODS, POWERS, AGES, MATCH_TIME, BUILDS, JOBS, COUNTER, UPGRADES } from './data.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -184,11 +184,11 @@ export class World {
   train(t, kind) {
     const T = this.teams[t], d = UNITS[kind]; if (!d) return 'no such unit';
     const tm = this.trainerFor(t, kind); if (!tm) { const need = Object.entries(BUILDS).find(([, b]) => b.trains?.includes(kind)); return 'Build a ' + (need ? need[1].name : 'building') + ' first'; }
-    if (d.minor && !(T.minors || []).includes(d.minor)) return 'Needs the blessing of ' + MINORS[d.minor].name; if (d.age > T.age) return 'Needs ' + AGES[d.age - 1].name; if (!this.canAfford(t, d.cost)) return this.short(t, d.cost);
+    if (d.minor && !(T.minors || []).includes(d.minor)) return 'Needs the blessing of ' + MINORS[d.minor].name; if (d.god && d.god !== T.god) return 'Only ' + GODS[d.god].name + '\'s side can call this avatar'; if (d.cls === 'avatar' && this.time < AVATAR_TIME) return 'The gods walk the earth after ' + (AVATAR_TIME / 60) + ' minutes'; if (d.cls === 'avatar' && T.avatarUsed) return 'Your god has already walked the earth this match'; if (d.age > T.age) return 'Needs ' + AGES[d.age - 1].name; if (!this.canAfford(t, d.cost)) return this.short(t, d.cost);
     if (this.pop(t) + d.pop > this.popCap(t)) return this.popCap(t) < AGES[T.age - 1].pop ? 'No room. Build a House.' : 'No room. Reach the next age for more.';
     if (d.max && this.units.filter(u => u.team === t && u.kind === kind && !u.dead).length + this.builds.reduce((n, b) => n + (b.team === t ? b.queue.filter(k => k === kind).length : 0), 0) >= d.max) return 'Only one at a time';
     if (tm.queue.length >= 6) return 'Queue full';
-    this.pay(t, d.cost); tm.queue.push(kind); return null;
+    this.pay(t, d.cost); tm.queue.push(kind); if (d.cls === 'avatar') T.avatarUsed = true; return null;
   }
   // the next age: pick one of the two lesser gods your god offers for it
   ageUp(t, minor) { const T = this.teams[t]; const A = AGES[T.age]; if (!A || T.ageT > 0) return 'Already at the top age'; const opts = GODS[T.god].minors?.[T.age - 1] || []; if (!minor || !opts.includes(minor)) minor = opts[0]; if (!this.canAfford(t, A.cost)) return this.short(t, A.cost); this.pay(t, A.cost); T.ageT = A.time; T.nextMinor = minor; return null; }
@@ -323,6 +323,7 @@ export class World {
     const dd = dist(u, v); if (dd > reach) { this.moveTo(u, v.x, v.z, dt, reach * 0.9); return; }
     u.fx = (v.x - u.x) / (dd || 1); u.fz = (v.z - u.z) / (dd || 1); if (u.cd > 0 || u.stun > 0) return;
     u.cd = d.rate / (this.teams[u.team]?.warcry > 0 ? 1.3 : 1); u.atkAnim = 0.3;
+    if (d.burns) { const a = this.stat(u, 'atk'); for (const w of this.near(u.x, u.z, d.burns + 1)) if (!w.dead && w.team !== u.team && this.statsOf(w.kind)?.naval && dist(w, u) < d.burns) this.damage(w, a, u, u.team); for (const b of this.builds) if (!b.dead && b.team !== u.team && dist(b, u) < d.burns + b.r) this.damage(b, a * 0.6, u, u.team); this.emit({ type: 'burn', x: u.x, z: u.z }); this.damage(u, 10, null, u.team); return; }
     if (d.heals) { const hurt = this.units.filter(a => !a.dead && a.team === u.team && a !== u && a.hp < a.maxhp && dist(a, u) < d.range).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; if (hurt) { hurt.hp = Math.min(hurt.maxhp, hurt.hp + 30 * this.um(u, 'heal')); this.emit({ type: 'heal', x: hurt.x, z: hurt.z }); return; } }
     if (d.ranged) { this.emit({ type: 'shot', from: u.id, x1: u.x, z1: u.z, x2: v.x, z2: v.z, k: d.ranged, fly: u.flying }); }
     this.damage(v, this.stat(u, 'atk'), u, u.team);
@@ -404,6 +405,7 @@ export class World {
   armyStep(u, dt, isChampAI = false) {
     const T = this.teams[u.team]; const d = this.statsOf(u.kind);
     if (d.cls === 'scout' && !isChampAI) return this.scoutStep(u, T, dt);
+    if (d.cls === 'avatar') { const foe = this.units.find(v => !v.dead && v.team !== u.team && v.team < 2 && this.statsOf(v.kind)?.cls === 'avatar'); if (foe) { if (!u.dueling && dist(u, foe) < 25) { u.dueling = foe.id; this.emit({ type: 'duel', a: u.id, b: foe.id, x: (u.x + foe.x) / 2, z: (u.z + foe.z) / 2 }); } return this.attack(u, foe, dt); } }
     if (u.charge) { const e = this.enemiesNear(u, 3); if (e) return this.attack(u, e, dt); if (this.moveTo(u, u.charge.x, u.charge.z, dt, 3)) u.charge = null; return; }
     if (!isChampAI && u.cmd) { const c = u.cmd; if (c.tid) { const v = this.units.find(w => w.id === c.tid) || this.builds.find(b => b.id === c.tid); if (v && !v.dead) return this.attack(u, v, dt); u.cmd = null; u.hold = { x: u.x, z: u.z }; } else { if (this.moveTo(u, c.x, c.z, dt, 0.4)) { u.hold = { x: c.x, z: c.z }; u.cmd = null; } return; } }
     if (!isChampAI && u.hold) { const tgt = this.enemiesNear(u, d.ranged ? Math.max(8, d.range + 1) : 8); if (tgt && Math.hypot(tgt.x - u.hold.x, tgt.z - u.hold.z) < 14) return this.attack(u, tgt, dt); this.moveTo(u, u.hold.x, u.hold.z, dt, 0.5); return; }

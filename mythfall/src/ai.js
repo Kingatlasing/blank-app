@@ -28,7 +28,8 @@ export class AI {
     if (W.hasWater && W.time > 150 && !has('dock') && gath >= 10) plan.push('dock');
     // the fleet: fishing boats while there are fish, then warships
     const dock = W.builds.find(b => b.team === t && b.kind === 'dock' && b.done && !b.dead); if (dock && dock.queue.length < 2) { const n = (k) => W.units.filter(u => u.team === t && u.kind === k && !u.dead).length + dock.queue.filter(q => q === k).length; const fishLeft = W.fish.some(f => f.food > 0 && W.seaArea[W.cellOf(f.x, f.z)] === W.seaArea[W.cellOf(dock.water.x, dock.water.z)]);
-      if (fishLeft && n('fishboat') < 3) W.train(t, 'fishboat'); else if (W.time > 300 && W.seaSize(dock.water) > 400 && n('galley') < 2 + T.age) W.train(t, 'galley'); else if (T.age >= 2 && W.seaSize(dock.water) > 400 && n('siegeship') < 1) W.train(t, 'siegeship'); else if (T.age >= 2 && W.seaSize(dock.water) > 400 && n('shark') < 2 && T.favor > 60) W.train(t, 'shark'); }
+      if (fishLeft && n('fishboat') < 3) W.train(t, 'fishboat'); else if (W.time > 300 && W.seaSize(dock.water) > 400 && n('galley') < 2 + T.age) W.train(t, 'galley'); else if (T.age >= 2 && W.seaSize(dock.water) > 400 && n('siegeship') < 1) W.train(t, 'siegeship'); else if (T.age >= 2 && W.seaSize(dock.water) > 80 && n('ramship') < 1 && W.units.some(u => u.team === 1 - t && u.naval && !u.dead)) W.train(t, 'ramship'); else if (T.age >= 2 && W.seaSize(dock.water) > 400 && n('fireship') < 1 && T.favor > 30) W.train(t, 'fireship'); else if (T.age >= 2 && W.seaSize(dock.water) > 400 && n('shark') < 2 && T.favor > 60) W.train(t, 'shark'); else if (this.mode === 'attack' && this.raidSea(dock) && n('transport') < 1 && W.rand() < 0.3) W.train(t, 'transport'); }
+    this.shoreRaid(army);
     T.navyHunt = this.mode === 'attack' || W.units.filter(u => u.team === t && u.naval && !u.dead && !UNITS[u.kind].fisher && !UNITS[u.kind].carry).length >= 4;
     if (T.wood > 400 && has('farm') < 8 && gath >= 6) plan.push('farm');
     for (const k of plan) { if (W.canAfford(t, BUILDS[k].cost)) { const p = this.spot(k); if (p) { W.placeBuild(t, k, p.x, p.z); break; } } else if (k === 'house' || k === 'barracks') break; }
@@ -41,6 +42,7 @@ export class AI {
     // upgrades: when there is spare, research one at a building that is free
     if (!saving && W.rand() < 0.3) { const opts = Object.entries(UPGRADES).filter(([id, U]) => !T.ups[id] && U.age <= T.age && (!U.need || T.ups[U.need]) && Object.entries(U.cost).every(([r, v]) => T[r] >= v * 2)); for (const [id, U] of opts.sort(() => W.rand() - 0.5)) { const b = W.builds.find(x => x.team === t && x.kind === U.b && x.done && !x.dead && !x.res); if (b && !W.research(t, b.id, id)) break; } }
     else if ((!saving || W.rand() < 0.3) && (gath >= wantVill - 3 || T.food >= 150)) for (const b of W.builds) {
+      if (b.team === t && !b.dead && b.done && b.kind === 'temple' && !T.avatarUsed && T.age >= 3 && W.time >= 600 && T.favor >= 160 && T.gold >= 420) W.train(t, 'avatar_' + T.god);
       if (b.team === t && !b.dead && b.done && b.kind === 'temple' && b.queue.length < 2 && W.rand() < 0.3) { const my = BUILDS.temple.trains.filter(k => UNITS[k].minor && (T.minors || []).includes(UNITS[k].minor) && UNITS[k].age <= T.age); if (my.length) W.train(t, my[Math.floor(W.rand() * my.length)]); }
       if (b.team !== t || b.dead || !b.done || b.kind === 'temple' || b.kind === 'dock' || !BUILDS[b.kind].trains || b.queue.length >= 2) continue;
       const opts = BUILDS[b.kind].trains.filter(k => UNITS[k].age <= T.age); const want = opts[Math.floor(W.rand() * opts.length)]; if (want) W.train(t, want);
@@ -66,6 +68,18 @@ export class AI {
   }
   // find a free spot for a building near home, toward the middle of the map
   // a shore spot for a Dock, near the town or any of the side's buildings
+  // a shore raid: load a few soldiers on a transport, sail to the coast nearest the enemy temple, land them there and send them in
+  // is there water near the enemy temple that a boat from our dock can reach?
+  raidSea(dock) { const W = this.W, foe = W.teams[1 - this.t]?.temple; if (!foe || !dock?.water) return null; const p = W.nearestOpen(foe.x, foe.z, true, 26); if (!p) return null; const A = W.seaArea; return A[W.cellOf(p[0], p[1])] === A[W.cellOf(dock.water.x, dock.water.z)] && Math.hypot(p[0] - dock.water.x, p[1] - dock.water.z) > 25 ? p : null; }
+  shoreRaid(army) { const W = this.W, t = this.t; const foe = W.teams[1 - t]?.temple; if (!foe || foe.dead) return; let R = this.raid;
+    if (R) { const ship = W.units.find(u => u.id === R.ship && !u.dead); if (!ship) { this.raid = null; return; } const aboard = W.units.filter(u => u.inside === ship.id && !u.dead);
+      if (R.phase === 'load') { if (aboard.length >= R.n || W.time > R.until) { if (!aboard.length) { this.raid = null; return; } const p = this.raidSea({ water: ship }); if (!p) { if (aboard.length) W.unload(t, ship.id); this.raid = null; return; } R.phase = 'sail'; R.to = p; R.until = W.time + 90; } }
+      if (R.phase === 'sail') { W.command(t, [ship.id], R.to[0], R.to[1]); if (Math.hypot(ship.x - R.to[0], ship.z - R.to[1]) < 4 || W.time > R.until) { if (!W.unload(t, ship.id)) { const ids = aboard.map(u => u.id); W.command(t, ids, foe.x, foe.z, foe.id); W.emit({ type: 'shoreRaid', team: t, x: ship.x, z: ship.z }); this.raid = null; } else if (W.time > R.until) { R.phase = 'home'; R.until = W.time + 60; } } }
+      if (R.phase === 'home') { const d = W.builds.find(b => b.team === t && b.kind === 'dock' && !b.dead && b.water); if (!d) { this.raid = null; return; } W.command(t, [ship.id], d.water.x, d.water.z); if (!W.unload(t, ship.id) || W.time > R.until) this.raid = null; }
+      return; }
+    if (this.mode !== 'attack' || this.nextRaid > W.time) return; const ship = W.units.find(u => u.team === t && u.kind === 'transport' && !u.dead && !W.units.some(v => v.inside === u.id)); if (!ship) return;
+    const troops = army.filter(u => !u.inside && !UNITS[u.kind]?.flying && Math.hypot(u.x - ship.x, u.z - ship.z) < 40).slice(0, 6); if (troops.length < 4) return;
+    if (W.load(t, ship.id, troops.map(u => u.id))) return; this.raid = { ship: ship.id, phase: 'load', n: troops.length, until: W.time + 40 }; this.nextRaid = W.time + 150; }
   dockSpot() { const W = this.W, t = this.t; if (this.noDock > W.time) return null; const mine = W.builds.filter(b => b.team === t && !b.dead && b.done); let best = null, bd = 1e9;
     for (let i = 0; i < 260; i++) { const b = mine[Math.floor(W.rand() * mine.length)]; const r = 3 + W.rand() * (b.kind === 'temple' ? 46 : 20), a = W.rand() * 6.28; const x = b.x + Math.cos(a) * r, z = b.z + Math.sin(a) * r; if (W.spotOk(t, 'dock', x, z)) continue; const d = Math.hypot(x - W.teams[t].home.x, z - W.teams[t].home.z); if (d < bd) { bd = d; best = { x, z }; } }
     if (!best) this.noDock = W.time + 60; return best; }

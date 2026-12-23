@@ -181,3 +181,16 @@ export const RELICS = [
 ];
 export const DAY_LEN = 300; // seconds for one day and night
 export const WEATHER = { clear: { name: 'Clear skies', icon: '☀️' }, rain: { name: 'Storm', icon: '🌧️', text: 'Ships move slower.' }, fog: { name: 'Fog', icon: '🌫️', text: 'Everyone sees less far.' }, snow: { name: 'Snowfall', icon: '🌨️', text: 'Everyone walks a little slower.' } };
+
+// more warships: a ram that breaks hulls up close, and a fire ship that sets every enemy ship around it alight
+Object.assign(UNITS, {
+  ramship: { name: 'Ram Ship', model: 'ship_Vikingboat', h: 1.8, hp: 620, atk: 30, rate: 1.4, range: 1.6, speed: 4.4, armor: 4, cost: { wood: 160, gold: 30 }, age: 2, pop: 2, cls: 'ram', naval: true, blurb: 'Rams enemy ships for heavy damage. Weak against anything on land.' },
+  fireship: { name: 'Fire Ship', model: 'ship_Boat', h: 1.25, hp: 300, atk: 14, rate: 1, range: 2.6, speed: 4.8, armor: 0, cost: { wood: 120, gold: 60, favor: 6 }, age: 2, pop: 2, cls: 'fire', naval: true, burns: 2.8, blurb: 'Sets every enemy ship close by on fire. It burns away slowly too.' },
+});
+BUILDS.dock.trains.splice(4, 0, 'ramship', 'fireship'); TRAIN_ORDER.splice(TRAIN_ORDER.indexOf('siegeship') + 1, 0, 'ramship', 'fireship');
+COUNTER.ram = { ship: 2.2, ram: 1.3, fire: 1.6 }; COUNTER.fire = { ship: 1.6, ram: 1.6, fire: 1 }; COUNTER.ship.ram = 1; COUNTER.ship.fire = 1.3;
+
+// god avatars: after 10 minutes, in the Age of Myth, your god can walk the battlefield once as a giant form of its hero; two avatars seek each other out and duel
+for (const [g, G] of Object.entries(GODS)) { const H = CHAMPS[G.hero]; if (!H) continue; UNITS['avatar_' + g] = { name: 'Avatar of ' + G.name, model: H.model, weapon: H.weapon, h: 4.2, hp: 4200, atk: 85, rate: 1.5, range: 2.6, speed: 3.3, armor: 7, cost: { gold: 400, favor: 150 }, age: 3, pop: 0, cls: 'avatar', god: g, max: 1, siege: 2, pic: 'ch_' + G.hero, blurb: G.name + ' walks the earth. Seeks out the other god\'s avatar to duel it.' }; BUILDS.temple.trains.push('avatar_' + g); TRAIN_ORDER.push('avatar_' + g); }
+COUNTER.avatar = { avatar: 1.4, titan: 1.5, myth: 1.5, inf: 1.3, ranged: 1.3, raider: 1.3 }; COUNTER.hero.avatar = 1.5;
+export const AVATAR_TIME = 600;

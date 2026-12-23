@@ -1,0 +1,5 @@
+import { World } from '../src/sim.js'; import { AI } from '../src/ai.js';
+for (const seed of [21, 22, 23]) { const W = new World({ seed, map: { water: process.argv[2] || 'both' }, champs: ['aric', 'brenna'], gods: ['storm', 'sea'] }); const ais = [new AI(W, 0, 3), new AI(W, 1, 3)]; const ev = {}; const kinds = {};
+  for (let i = 0; i < 30 * 900 && !W.over; i++) { for (const a of ais) a.update(1 / 30); W.step(1 / 30); for (const e of W.events) if (['shoreRaid', 'burn', 'board', 'unload'].includes(e.type)) ev[e.type] = (ev[e.type] || 0) + 1; W.events.length = 0; }
+  for (const u of W.units) if (u.naval || u.kind === 'dock') kinds[u.kind] = (kinds[u.kind] || 0) + 1;
+  const docks = W.builds.filter(b => b.kind === 'dock').length; const seas = W.builds.filter(b => b.kind === 'dock').map(b => W.seaSize(b.water)); console.log('seed', seed, 'docks', docks, 'sea', JSON.stringify(seas), 'water', W.hasWater, 'events', JSON.stringify(ev), 'ships alive', JSON.stringify(kinds), 'over', JSON.stringify(W.over)); }

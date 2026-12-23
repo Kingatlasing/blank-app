@@ -668,7 +668,7 @@ var mk = (seed) => {
 function makeMap(W, H, opts = {}) {
   for (let tries = 0; tries < 30; tries++) {
     const m = attempt(W, H, { ...opts, seed: (opts.seed || 1) + tries * 7919 });
-    if (m.ok) return m;
+    if (m.ok) return opts.edits ? applyEdits(m, opts.edits) : m;
   }
   return attempt(W, H, { ...opts, water: "none", seed: (opts.seed || 1) + 99991 });
 }
@@ -915,6 +915,69 @@ function attempt(W, H, opts) {
   out.herds = out.herds.filter(reach);
   return out;
 }
+function applyEdits(m, edits) {
+  const W = m.W, H = m.H, wet = m.wet, at = (x, z) => z * W + x;
+  const homes = m.homes || [];
+  const nearHome = (x, z, r) => homes.some((h) => Math.hypot(h.x - x, h.z - z) < r);
+  const all = [];
+  for (const e of edits.slice(0, 2e3)) {
+    all.push(e);
+    if (e.mirror) all.push({ ...e, x: W - e.x, z: H - e.z });
+  }
+  for (const e of all) {
+    const x = +e.x, z = +e.z;
+    if (!isFinite(x) || !isFinite(z) || x < 2 || z < 2 || x > W - 2 || z > H - 2) continue;
+    if (e.t === "deep" || e.t === "shallow" || e.t === "land") {
+      const v = e.t === "deep" ? 2 : e.t === "shallow" ? 1 : 0, r = Math.min(4, +e.r || 2);
+      for (let dz = -Math.ceil(r); dz <= r; dz++) for (let dx = -Math.ceil(r); dx <= r; dx++) {
+        const px = Math.floor(x + dx), pz = Math.floor(z + dz);
+        if (px < 1 || pz < 1 || px >= W - 1 || pz >= H - 1 || Math.hypot(dx, dz) > r) continue;
+        if (v && nearHome(px, pz, 12)) continue;
+        wet[at(px, pz)] = v;
+      }
+      continue;
+    }
+    if (e.t === "erase") {
+      const r = 2.6, far = (o) => Math.hypot(o.x - x, o.z - z) > r;
+      for (const k of ["groves", "mines", "quarries", "berries", "shrines", "relics", "deco", "herds", "camps"]) if (m[k]) m[k] = m[k].filter(far);
+      continue;
+    }
+    if (nearHome(x, z, 9) || wet[at(Math.floor(x), Math.floor(z))] === 2) continue;
+    const dry = (r) => {
+      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+        const px = Math.floor(x + dx), pz = Math.floor(z + dz);
+        if (px >= 0 && pz >= 0 && px < W && pz < H && Math.hypot(dx, dz) <= r) wet[at(px, pz)] = 0;
+      }
+    };
+    if (e.t === "forest") {
+      let s = Math.floor(x * 31 + z * 17);
+      const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+      for (let i = 0; i < 9; i++) {
+        const a = r() * 6.28, d = Math.sqrt(r()) * 3;
+        const tx = x + Math.cos(a) * d, tz = z + Math.sin(a) * d;
+        if (wet[at(Math.floor(tx), Math.floor(tz))]) continue;
+        if (m.groves.some((g) => Math.hypot(g.x - tx, g.z - tz) < 0.9)) continue;
+        m.groves.push({ x: tx, z: tz, wood: 150, max: 150, tree: true, v: r(), kind: (m.groves[0] || {}).kind });
+      }
+    } else if (e.t === "gold") {
+      dry(2);
+      m.mines.push({ x, z, gold: 3e3 });
+    } else if (e.t === "stone") {
+      dry(2);
+      m.quarries.push({ x, z, stone: 1200 });
+    } else if (e.t === "berries") {
+      m.berries.push({ x, z, food: 700 });
+    } else if (e.t === "shrine") {
+      dry(4);
+      m.shrines.push({ x, z, own: -1, cap: 0 });
+    } else if (e.t === "relic") {
+      dry(1);
+      (m.relics || (m.relics = [])).push({ x, z });
+    }
+  }
+  m.edited = true;
+  return m;
+}
 
 // src/data.js
 var MAP = { W: 180, H: 108 };
@@ -1087,6 +1150,26 @@ var RELICS = [
 ];
 var DAY_LEN = 300;
 var WEATHER = { clear: { name: "Clear skies", icon: "\u2600\uFE0F" }, rain: { name: "Storm", icon: "\u{1F327}\uFE0F", text: "Ships move slower." }, fog: { name: "Fog", icon: "\u{1F32B}\uFE0F", text: "Everyone sees less far." }, snow: { name: "Snowfall", icon: "\u{1F328}\uFE0F", text: "Everyone walks a little slower." } };
+Object.assign(UNITS, {
+  ramship: { name: "Ram Ship", model: "ship_Vikingboat", h: 1.8, hp: 620, atk: 30, rate: 1.4, range: 1.6, speed: 4.4, armor: 4, cost: { wood: 160, gold: 30 }, age: 2, pop: 2, cls: "ram", naval: true, blurb: "Rams enemy ships for heavy damage. Weak against anything on land." },
+  fireship: { name: "Fire Ship", model: "ship_Boat", h: 1.25, hp: 300, atk: 14, rate: 1, range: 2.6, speed: 4.8, armor: 0, cost: { wood: 120, gold: 60, favor: 6 }, age: 2, pop: 2, cls: "fire", naval: true, burns: 2.8, blurb: "Sets every enemy ship close by on fire. It burns away slowly too." }
+});
+BUILDS.dock.trains.splice(4, 0, "ramship", "fireship");
+TRAIN_ORDER.splice(TRAIN_ORDER.indexOf("siegeship") + 1, 0, "ramship", "fireship");
+COUNTER.ram = { ship: 2.2, ram: 1.3, fire: 1.6 };
+COUNTER.fire = { ship: 1.6, ram: 1.6, fire: 1 };
+COUNTER.ship.ram = 1;
+COUNTER.ship.fire = 1.3;
+for (const [g, G2] of Object.entries(GODS)) {
+  const H = CHAMPS[G2.hero];
+  if (!H) continue;
+  UNITS["avatar_" + g] = { name: "Avatar of " + G2.name, model: H.model, weapon: H.weapon, h: 4.2, hp: 4200, atk: 85, rate: 1.5, range: 2.6, speed: 3.3, armor: 7, cost: { gold: 400, favor: 150 }, age: 3, pop: 0, cls: "avatar", god: g, max: 1, siege: 2, pic: "ch_" + G2.hero, blurb: G2.name + " walks the earth. Seeks out the other god's avatar to duel it." };
+  BUILDS.temple.trains.push("avatar_" + g);
+  TRAIN_ORDER.push("avatar_" + g);
+}
+COUNTER.avatar = { avatar: 1.4, titan: 1.5, myth: 1.5, inf: 1.3, ranged: 1.3, raider: 1.3 };
+COUNTER.hero.avatar = 1.5;
+var AVATAR_TIME = 600;
 
 // src/sim.js
 var dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -1798,6 +1881,9 @@ var World = class {
       return "Build a " + (need ? need[1].name : "building") + " first";
     }
     if (d.minor && !(T.minors || []).includes(d.minor)) return "Needs the blessing of " + MINORS[d.minor].name;
+    if (d.god && d.god !== T.god) return "Only " + GODS[d.god].name + "'s side can call this avatar";
+    if (d.cls === "avatar" && this.time < AVATAR_TIME) return "The gods walk the earth after " + AVATAR_TIME / 60 + " minutes";
+    if (d.cls === "avatar" && T.avatarUsed) return "Your god has already walked the earth this match";
     if (d.age > T.age) return "Needs " + AGES[d.age - 1].name;
     if (!this.canAfford(t, d.cost)) return this.short(t, d.cost);
     if (this.pop(t) + d.pop > this.popCap(t)) return this.popCap(t) < AGES[T.age - 1].pop ? "No room. Build a House." : "No room. Reach the next age for more.";
@@ -1805,6 +1891,7 @@ var World = class {
     if (tm.queue.length >= 6) return "Queue full";
     this.pay(t, d.cost);
     tm.queue.push(kind2);
+    if (d.cls === "avatar") T.avatarUsed = true;
     return null;
   }
   // the next age: pick one of the two lesser gods your god offers for it
@@ -2438,6 +2525,14 @@ var World = class {
     if (u.cd > 0 || u.stun > 0) return;
     u.cd = d.rate / (this.teams[u.team]?.warcry > 0 ? 1.3 : 1);
     u.atkAnim = 0.3;
+    if (d.burns) {
+      const a = this.stat(u, "atk");
+      for (const w of this.near(u.x, u.z, d.burns + 1)) if (!w.dead && w.team !== u.team && this.statsOf(w.kind)?.naval && dist(w, u) < d.burns) this.damage(w, a, u, u.team);
+      for (const b of this.builds) if (!b.dead && b.team !== u.team && dist(b, u) < d.burns + b.r) this.damage(b, a * 0.6, u, u.team);
+      this.emit({ type: "burn", x: u.x, z: u.z });
+      this.damage(u, 10, null, u.team);
+      return;
+    }
     if (d.heals) {
       const hurt = this.units.filter((a) => !a.dead && a.team === u.team && a !== u && a.hp < a.maxhp && dist(a, u) < d.range).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0];
       if (hurt) {
@@ -2777,6 +2872,16 @@ var World = class {
     const T = this.teams[u.team];
     const d = this.statsOf(u.kind);
     if (d.cls === "scout" && !isChampAI) return this.scoutStep(u, T, dt);
+    if (d.cls === "avatar") {
+      const foe = this.units.find((v) => !v.dead && v.team !== u.team && v.team < 2 && this.statsOf(v.kind)?.cls === "avatar");
+      if (foe) {
+        if (!u.dueling && dist(u, foe) < 25) {
+          u.dueling = foe.id;
+          this.emit({ type: "duel", a: u.id, b: foe.id, x: (u.x + foe.x) / 2, z: (u.z + foe.z) / 2 });
+        }
+        return this.attack(u, foe, dt);
+      }
+    }
     if (u.charge) {
       const e = this.enemiesNear(u, 3);
       if (e) return this.attack(u, e, dt);
@@ -3230,8 +3335,12 @@ var AI = class {
       if (fishLeft && n("fishboat") < 3) W.train(t, "fishboat");
       else if (W.time > 300 && W.seaSize(dock.water) > 400 && n("galley") < 2 + T.age) W.train(t, "galley");
       else if (T.age >= 2 && W.seaSize(dock.water) > 400 && n("siegeship") < 1) W.train(t, "siegeship");
+      else if (T.age >= 2 && W.seaSize(dock.water) > 80 && n("ramship") < 1 && W.units.some((u) => u.team === 1 - t && u.naval && !u.dead)) W.train(t, "ramship");
+      else if (T.age >= 2 && W.seaSize(dock.water) > 400 && n("fireship") < 1 && T.favor > 30) W.train(t, "fireship");
       else if (T.age >= 2 && W.seaSize(dock.water) > 400 && n("shark") < 2 && T.favor > 60) W.train(t, "shark");
+      else if (this.mode === "attack" && this.raidSea(dock) && n("transport") < 1 && W.rand() < 0.3) W.train(t, "transport");
     }
+    this.shoreRaid(army);
     T.navyHunt = this.mode === "attack" || W.units.filter((u) => u.team === t && u.naval && !u.dead && !UNITS[u.kind].fisher && !UNITS[u.kind].carry).length >= 4;
     if (T.wood > 400 && has("farm") < 8 && gath >= 6) plan.push("farm");
     for (const k of plan) {
@@ -3265,6 +3374,7 @@ var AI = class {
         if (b && !W.research(t, b.id, id)) break;
       }
     } else if ((!saving || W.rand() < 0.3) && (gath >= wantVill - 3 || T.food >= 150)) for (const b of W.builds) {
+      if (b.team === t && !b.dead && b.done && b.kind === "temple" && !T.avatarUsed && T.age >= 3 && W.time >= 600 && T.favor >= 160 && T.gold >= 420) W.train(t, "avatar_" + T.god);
       if (b.team === t && !b.dead && b.done && b.kind === "temple" && b.queue.length < 2 && W.rand() < 0.3) {
         const my = BUILDS.temple.trains.filter((k) => UNITS[k].minor && (T.minors || []).includes(UNITS[k].minor) && UNITS[k].age <= T.age);
         if (my.length) W.train(t, my[Math.floor(W.rand() * my.length)]);
@@ -3308,6 +3418,79 @@ var AI = class {
   }
   // find a free spot for a building near home, toward the middle of the map
   // a shore spot for a Dock, near the town or any of the side's buildings
+  // a shore raid: load a few soldiers on a transport, sail to the coast nearest the enemy temple, land them there and send them in
+  // is there water near the enemy temple that a boat from our dock can reach?
+  raidSea(dock) {
+    const W = this.W, foe = W.teams[1 - this.t]?.temple;
+    if (!foe || !dock?.water) return null;
+    const p = W.nearestOpen(foe.x, foe.z, true, 26);
+    if (!p) return null;
+    const A = W.seaArea;
+    return A[W.cellOf(p[0], p[1])] === A[W.cellOf(dock.water.x, dock.water.z)] && Math.hypot(p[0] - dock.water.x, p[1] - dock.water.z) > 25 ? p : null;
+  }
+  shoreRaid(army) {
+    const W = this.W, t = this.t;
+    const foe = W.teams[1 - t]?.temple;
+    if (!foe || foe.dead) return;
+    let R2 = this.raid;
+    if (R2) {
+      const ship2 = W.units.find((u) => u.id === R2.ship && !u.dead);
+      if (!ship2) {
+        this.raid = null;
+        return;
+      }
+      const aboard = W.units.filter((u) => u.inside === ship2.id && !u.dead);
+      if (R2.phase === "load") {
+        if (aboard.length >= R2.n || W.time > R2.until) {
+          if (!aboard.length) {
+            this.raid = null;
+            return;
+          }
+          const p = this.raidSea({ water: ship2 });
+          if (!p) {
+            if (aboard.length) W.unload(t, ship2.id);
+            this.raid = null;
+            return;
+          }
+          R2.phase = "sail";
+          R2.to = p;
+          R2.until = W.time + 90;
+        }
+      }
+      if (R2.phase === "sail") {
+        W.command(t, [ship2.id], R2.to[0], R2.to[1]);
+        if (Math.hypot(ship2.x - R2.to[0], ship2.z - R2.to[1]) < 4 || W.time > R2.until) {
+          if (!W.unload(t, ship2.id)) {
+            const ids = aboard.map((u) => u.id);
+            W.command(t, ids, foe.x, foe.z, foe.id);
+            W.emit({ type: "shoreRaid", team: t, x: ship2.x, z: ship2.z });
+            this.raid = null;
+          } else if (W.time > R2.until) {
+            R2.phase = "home";
+            R2.until = W.time + 60;
+          }
+        }
+      }
+      if (R2.phase === "home") {
+        const d = W.builds.find((b) => b.team === t && b.kind === "dock" && !b.dead && b.water);
+        if (!d) {
+          this.raid = null;
+          return;
+        }
+        W.command(t, [ship2.id], d.water.x, d.water.z);
+        if (!W.unload(t, ship2.id) || W.time > R2.until) this.raid = null;
+      }
+      return;
+    }
+    if (this.mode !== "attack" || this.nextRaid > W.time) return;
+    const ship = W.units.find((u) => u.team === t && u.kind === "transport" && !u.dead && !W.units.some((v) => v.inside === u.id));
+    if (!ship) return;
+    const troops = army.filter((u) => !u.inside && !UNITS[u.kind]?.flying && Math.hypot(u.x - ship.x, u.z - ship.z) < 40).slice(0, 6);
+    if (troops.length < 4) return;
+    if (W.load(t, ship.id, troops.map((u) => u.id))) return;
+    this.raid = { ship: ship.id, phase: "load", n: troops.length, until: W.time + 40 };
+    this.nextRaid = W.time + 150;
+  }
   dockSpot() {
     const W = this.W, t = this.t;
     if (this.noDock > W.time) return null;
@@ -19254,7 +19437,7 @@ var WebXRManager = class extends EventDispatcher {
   constructor(renderer, gl) {
     super();
     const scope = this;
-    let session = null;
+    let session2 = null;
     let framebufferScaleFactor = 1;
     let referenceSpace = null;
     let referenceSpaceType = "local-floor";
@@ -19320,14 +19503,14 @@ var WebXRManager = class extends EventDispatcher {
       }
     }
     function onSessionEnd() {
-      session.removeEventListener("select", onSessionEvent);
-      session.removeEventListener("selectstart", onSessionEvent);
-      session.removeEventListener("selectend", onSessionEvent);
-      session.removeEventListener("squeeze", onSessionEvent);
-      session.removeEventListener("squeezestart", onSessionEvent);
-      session.removeEventListener("squeezeend", onSessionEvent);
-      session.removeEventListener("end", onSessionEnd);
-      session.removeEventListener("inputsourceschange", onInputSourcesChange);
+      session2.removeEventListener("select", onSessionEvent);
+      session2.removeEventListener("selectstart", onSessionEvent);
+      session2.removeEventListener("selectend", onSessionEvent);
+      session2.removeEventListener("squeeze", onSessionEvent);
+      session2.removeEventListener("squeezestart", onSessionEvent);
+      session2.removeEventListener("squeezeend", onSessionEvent);
+      session2.removeEventListener("end", onSessionEnd);
+      session2.removeEventListener("inputsourceschange", onInputSourcesChange);
       for (let i = 0; i < controllers.length; i++) {
         const inputSource = controllerInputSources[i];
         if (inputSource === null) continue;
@@ -19341,7 +19524,7 @@ var WebXRManager = class extends EventDispatcher {
       glBaseLayer = null;
       glProjLayer = null;
       glBinding = null;
-      session = null;
+      session2 = null;
       newRenderTarget = null;
       animation.stop();
       scope.isPresenting = false;
@@ -19377,26 +19560,26 @@ var WebXRManager = class extends EventDispatcher {
       return xrFrame;
     };
     this.getSession = function() {
-      return session;
+      return session2;
     };
     this.setSession = async function(value) {
-      session = value;
-      if (session !== null) {
+      session2 = value;
+      if (session2 !== null) {
         initialRenderTarget = renderer.getRenderTarget();
-        session.addEventListener("select", onSessionEvent);
-        session.addEventListener("selectstart", onSessionEvent);
-        session.addEventListener("selectend", onSessionEvent);
-        session.addEventListener("squeeze", onSessionEvent);
-        session.addEventListener("squeezestart", onSessionEvent);
-        session.addEventListener("squeezeend", onSessionEvent);
-        session.addEventListener("end", onSessionEnd);
-        session.addEventListener("inputsourceschange", onInputSourcesChange);
+        session2.addEventListener("select", onSessionEvent);
+        session2.addEventListener("selectstart", onSessionEvent);
+        session2.addEventListener("selectend", onSessionEvent);
+        session2.addEventListener("squeeze", onSessionEvent);
+        session2.addEventListener("squeezestart", onSessionEvent);
+        session2.addEventListener("squeezeend", onSessionEvent);
+        session2.addEventListener("end", onSessionEnd);
+        session2.addEventListener("inputsourceschange", onInputSourcesChange);
         if (attributes.xrCompatible !== true) {
           await gl.makeXRCompatible();
         }
         currentPixelRatio = renderer.getPixelRatio();
         renderer.getSize(currentSize);
-        if (session.renderState.layers === void 0) {
+        if (session2.renderState.layers === void 0) {
           const layerInit = {
             antialias: attributes.antialias,
             alpha: true,
@@ -19404,8 +19587,8 @@ var WebXRManager = class extends EventDispatcher {
             stencil: attributes.stencil,
             framebufferScaleFactor
           };
-          glBaseLayer = new XRWebGLLayer(session, gl, layerInit);
-          session.updateRenderState({ baseLayer: glBaseLayer });
+          glBaseLayer = new XRWebGLLayer(session2, gl, layerInit);
+          session2.updateRenderState({ baseLayer: glBaseLayer });
           renderer.setPixelRatio(1);
           renderer.setSize(glBaseLayer.framebufferWidth, glBaseLayer.framebufferHeight, false);
           newRenderTarget = new WebGLRenderTarget(
@@ -19432,9 +19615,9 @@ var WebXRManager = class extends EventDispatcher {
             depthFormat: glDepthFormat,
             scaleFactor: framebufferScaleFactor
           };
-          glBinding = new XRWebGLBinding(session, gl);
+          glBinding = new XRWebGLBinding(session2, gl);
           glProjLayer = glBinding.createProjectionLayer(projectionlayerInit);
-          session.updateRenderState({ layers: [glProjLayer] });
+          session2.updateRenderState({ layers: [glProjLayer] });
           renderer.setPixelRatio(1);
           renderer.setSize(glProjLayer.textureWidth, glProjLayer.textureHeight, false);
           newRenderTarget = new WebGLRenderTarget(
@@ -19454,16 +19637,16 @@ var WebXRManager = class extends EventDispatcher {
         newRenderTarget.isXRRenderTarget = true;
         this.setFoveation(foveation);
         customReferenceSpace = null;
-        referenceSpace = await session.requestReferenceSpace(referenceSpaceType);
-        animation.setContext(session);
+        referenceSpace = await session2.requestReferenceSpace(referenceSpaceType);
+        animation.setContext(session2);
         animation.start();
         scope.isPresenting = true;
         scope.dispatchEvent({ type: "sessionstart" });
       }
     };
     this.getEnvironmentBlendMode = function() {
-      if (session !== null) {
-        return session.environmentBlendMode;
+      if (session2 !== null) {
+        return session2.environmentBlendMode;
       }
     };
     this.getDepthTexture = function() {
@@ -19547,7 +19730,7 @@ var WebXRManager = class extends EventDispatcher {
       camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     }
     this.updateCamera = function(camera) {
-      if (session === null) return;
+      if (session2 === null) return;
       let depthNear = camera.near;
       let depthFar = camera.far;
       if (depthSensing.texture !== null) {
@@ -19557,7 +19740,7 @@ var WebXRManager = class extends EventDispatcher {
       cameraXR.near = cameraR.near = cameraL.near = depthNear;
       cameraXR.far = cameraR.far = cameraL.far = depthFar;
       if (_currentDepthNear !== cameraXR.near || _currentDepthFar !== cameraXR.far) {
-        session.updateRenderState({
+        session2.updateRenderState({
           depthNear: cameraXR.near,
           depthFar: cameraXR.far
         });
@@ -19673,11 +19856,11 @@ var WebXRManager = class extends EventDispatcher {
             cameraXR.cameras.push(camera);
           }
         }
-        const enabledFeatures = session.enabledFeatures;
+        const enabledFeatures = session2.enabledFeatures;
         if (enabledFeatures && enabledFeatures.includes("depth-sensing")) {
           const depthData = glBinding.getDepthInformation(views[0]);
           if (depthData && depthData.isValid && depthData.texture) {
-            depthSensing.init(renderer, depthData, session.renderState);
+            depthSensing.init(renderer, depthData, session2.renderState);
           }
         }
       }
@@ -30256,6 +30439,10 @@ var View = class {
       case "shot":
         this.shot(e);
         break;
+      case "burn":
+        this.sparks(e.x, 0.6, e.z, 16742944, 18, { r: 2.2, spread: 1.4, up: 2.4, life: 0.8 });
+        this.ring(e.x, e.z, 16734736, 2.6, 0.45);
+        break;
       case "power": {
         const c = { bolt: 12574975, gale: 14742783, tempest: 9416959, pack: 8052586, vines: 5939264, stampede: 10518624, mend: 8454032, flare: 16752704, rebirth: 16769152, tide: 8050943, whirl: 3850448, kraken: 2789568, plague: 8040496, shadows: 6959264, eclipse: 10109136 }[e.key];
         this.ring(e.x, e.z, c, { bolt: 2.5, gale: 5, tempest: 6, vines: 4.5, mend: 4.5, flare: 4, rebirth: 6, tide: 4, whirl: 4.5, kraken: 3 }[e.key] || 2, 0.8);
@@ -35471,6 +35658,266 @@ function smooth(W, dt) {
   }
 }
 
+// src/onlinedata.js
+var ONLINE = { url: "", key: "" };
+var onlineLoaded = import(
+  /* @vite-ignore */
+  new URL("../online/config.js", document.baseURI).href
+).then((m) => {
+  ONLINE = m.ONLINE || ONLINE;
+}).catch(() => {
+});
+var TOK = "kgarcade-online-session";
+var onlineReady = () => !!(ONLINE.url && ONLINE.key);
+var session = null;
+try {
+  session = JSON.parse(localStorage.getItem(TOK));
+} catch {
+  session = null;
+}
+async function call(path, opt = {}, auth = true) {
+  await onlineLoaded;
+  if (!onlineReady()) throw new Error("Online saving is not set up yet.");
+  const h = { apikey: ONLINE.key, "Content-Type": "application/json", ...opt.headers || {} };
+  if (auth) {
+    await signIn();
+    h.Authorization = "Bearer " + session.access_token;
+  }
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 1e4);
+  try {
+    const r = await fetch(ONLINE.url.replace(/\/$/, "") + path, { ...opt, headers: h, signal: ctl.signal });
+    const txt = await r.text();
+    const body = txt ? JSON.parse(txt) : null;
+    if (!r.ok) throw new Error(body && (body.message || body.msg || body.error_description) || "Online error " + r.status);
+    return body;
+  } finally {
+    clearTimeout(t);
+  }
+}
+async function signIn() {
+  if (session && session.expires_at * 1e3 > Date.now() + 6e4) return;
+  if (session?.refresh_token) {
+    try {
+      session = await call("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: JSON.stringify({ refresh_token: session.refresh_token }) }, false);
+      localStorage.setItem(TOK, JSON.stringify(session));
+      return;
+    } catch {
+      session = null;
+    }
+  }
+  session = await call("/auth/v1/signup", { method: "POST", body: JSON.stringify({ data: {} }) }, false);
+  localStorage.setItem(TOK, JSON.stringify(session));
+}
+var listMaps = (game, order = "likes") => call(`/rest/v1/maps?game=eq.${game}&select=id,name,plays,likes,created_at,author,players(name)&order=${order}.desc&limit=40`);
+var getMap = async (id) => (await call(`/rest/v1/maps?id=eq.${+id}&select=*`))[0] || null;
+var shareMap = (game, name, data) => call("/rest/v1/maps", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ game, name, data }) });
+var playedMap = (id) => call("/rest/v1/rpc/map_played", { method: "POST", body: JSON.stringify({ map_id: +id }) }).catch(() => {
+});
+
+// src/editor.js
+var KEY2 = "mythfall.mymaps";
+var TOOLS = [["deep", "\u{1F30A}", "Deep water"], ["shallow", "\u{1F4A7}", "Shallow water"], ["land", "\u{1F7EB}", "Land"], ["forest", "\u{1F332}", "Forest"], ["gold", "\u{1FA99}", "Gold mine"], ["stone", "\u{1FAA8}", "Stone"], ["berries", "\u{1FAD0}", "Berries"], ["shrine", "\u26E9", "Shrine"], ["relic", "\u{1F4E6}", "Relic"], ["erase", "\u{1F9FD}", "Erase"]];
+var BRUSH = /* @__PURE__ */ new Set(["deep", "shallow", "land", "forest", "erase"]);
+var myMaps = () => {
+  try {
+    return JSON.parse(localStorage.getItem(KEY2)) || [];
+  } catch {
+    return [];
+  }
+};
+var saveMaps = (l) => {
+  try {
+    localStorage.setItem(KEY2, JSON.stringify(l.slice(0, 30)));
+    return true;
+  } catch {
+    return false;
+  }
+};
+function mapMaker(root, { onPlay, onBack, toast: toast2, start: start2 }) {
+  const S = start2 ? JSON.parse(JSON.stringify(start2)) : { id: null, name: "My map", biome: "meadow", water: "lakes", seed: Date.now() % 9e4 + 1, edits: [], mirror: true };
+  S.mirror ?? (S.mirror = true);
+  let tool = "forest", groups = [], M2 = null;
+  const rebuild = () => {
+    M2 = makeMap(MAP.W, MAP.H, { seed: S.seed, biome: S.biome, water: S.water, edits: S.edits });
+    draw();
+  };
+  root.innerHTML = `<div class="mm"><div class="row mmTop"><button class="btn small" id="mmBack">\u2190 Back</button><input id="mmName" maxlength="40" value="${S.name.replace(/"/g, "")}"><button class="btn small" id="mmMine">\u{1F4C2} My maps</button><button class="btn small" id="mmShared">\u{1F310} Shared</button></div>
+    <div class="seg mmLand">${Object.entries(BIOMES).map(([k, b]) => `<button data-b="${k}" class="${S.biome === k ? "on" : ""}">${b.name}</button>`).join("")}</div>
+    <div class="seg mmWater">${["none", "river", "lakes", "both"].map((k) => `<button data-w="${k}" class="${S.water === k ? "on" : ""}">${{ none: "No water", river: "River", lakes: "Lakes", both: "River and lakes" }[k]}</button>`).join("")}<button id="mmNew">\u{1F3B2} New layout</button></div>
+    <canvas id="mmC" width="900" height="540"></canvas>
+    <div class="seg mmTools">${TOOLS.map(([k, i, n]) => `<button data-t="${k}" class="${tool === k ? "on" : ""}">${i} ${n}</button>`).join("")}</div>
+    <div class="row"><button class="btn small ${S.mirror ? "gold" : ""}" id="mmMirror">\u21C4 Mirror for fairness: ${S.mirror ? "on" : "off"}</button><button class="btn small" id="mmUndo">\u21B6 Undo</button><button class="btn small" id="mmClear">Clear changes</button></div>
+    <div class="row"><button class="btn small" id="mmSave">\u{1F4BE} Save</button><button class="btn small" id="mmShare">\u{1F310} Share</button><button class="btn gold" id="mmPlay">\u25B6 Play this map</button></div>
+    <p class="tag" id="mmTip">Pick a tool, then tap or drag on the map. Your town sits on the left, the rival's on the right. With Mirror on, every change is copied to the other side so the map stays fair.</p></div>`;
+  const cv = root.querySelector("#mmC"), cx = cv.getContext("2d");
+  function draw() {
+    if (!M2 || !cx.fillRect) return;
+    const sx = cv.width / M2.W, sz = cv.height / M2.H;
+    for (let z = 0; z < M2.H; z++) for (let x = 0; x < M2.W; x++) {
+      const w = M2.wet[z * M2.W + x];
+      cx.fillStyle = w === 2 ? "#2b5878" : w === 1 ? "#5b95b8" : w === 3 ? "#7a6e60" : (M2.ht?.[z * M2.W + x] || 0) > 1.2 ? "#7f9a5a" : "#6f8f4a";
+      cx.fillRect(x * sx, z * sz, sx + 0.5, sz + 0.5);
+    }
+    const dot = (o, c, r) => {
+      cx.fillStyle = c;
+      cx.beginPath();
+      cx.arc(o.x * sx, o.z * sz, r, 0, 7);
+      cx.fill();
+    };
+    for (const g of M2.groves) dot(g, "#2f5a24", 2.6);
+    for (const b of M2.berries) dot(b, "#b03a5a", 4);
+    for (const q of M2.quarries) dot(q, "#a8a8a8", 6);
+    for (const m of M2.mines) dot(m, "#f0c030", 6);
+    for (const s of M2.shrines) {
+      cx.fillStyle = "#ffd23a";
+      cx.beginPath();
+      cx.moveTo(s.x * sx, s.z * sz - 8);
+      cx.lineTo(s.x * sx + 8, s.z * sz);
+      cx.lineTo(s.x * sx, s.z * sz + 8);
+      cx.lineTo(s.x * sx - 8, s.z * sz);
+      cx.closePath();
+      cx.fill();
+    }
+    for (const r of M2.relics || []) {
+      cx.fillStyle = "#bfe7ff";
+      cx.fillRect(r.x * sx - 4, r.z * sz - 4, 8, 8);
+    }
+    (M2.homes || []).forEach((h, i) => {
+      dot(h, i === 0 ? "#3a8cff" : "#ff4a3a", 11);
+      cx.fillStyle = "#fff";
+      cx.font = "bold 12px system-ui";
+      cx.textAlign = "center";
+      cx.fillText(i === 0 ? "You" : "Rival", h.x * sx, h.z * sz + 4);
+    });
+  }
+  const at = (e) => {
+    const r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / (r.width || 1) * MAP.W, z: (e.clientY - r.top) / (r.height || 1) * MAP.H };
+  };
+  let painting = null, last2 = null;
+  cv.onpointerdown = (e) => {
+    e.preventDefault();
+    cv.setPointerCapture?.(e.pointerId);
+    const p = at(e);
+    painting = [];
+    groups.push(painting);
+    add(p);
+    last2 = p;
+  };
+  cv.onpointermove = (e) => {
+    if (!painting || !BRUSH.has(tool)) return;
+    const p = at(e);
+    if (Math.hypot(p.x - last2.x, p.z - last2.z) < (tool === "forest" ? 3 : 1.4)) return;
+    add(p);
+    last2 = p;
+  };
+  const end = () => {
+    if (painting) {
+      if (!painting.length) groups.pop();
+      painting = null;
+      rebuild();
+    }
+  };
+  cv.onpointerup = end;
+  cv.onpointercancel = end;
+  cv.onlostpointercapture = end;
+  function add(p) {
+    const e = { t: tool, x: +p.x.toFixed(1), z: +p.z.toFixed(1), mirror: S.mirror };
+    if (BRUSH.has(tool) && tool !== "forest") e.r = 2.2;
+    S.edits.push(e);
+    painting.push(e);
+    if (!BRUSH.has(tool)) {
+      painting = null;
+      rebuild();
+    } else if (S.edits.length % 4 === 0) rebuild();
+  }
+  const pick = (sel, attr, set) => root.querySelectorAll(sel).forEach((b) => b.onclick = () => {
+    set(b.dataset[attr]);
+    root.querySelectorAll(sel).forEach((o) => o.classList.toggle("on", o === b));
+  });
+  pick(".mmLand [data-b]", "b", (v) => {
+    S.biome = v;
+    rebuild();
+  });
+  pick(".mmWater [data-w]", "w", (v) => {
+    S.water = v;
+    rebuild();
+  });
+  pick(".mmTools [data-t]", "t", (v) => {
+    tool = v;
+  });
+  root.querySelector("#mmNew").onclick = () => {
+    S.seed = (S.seed * 7 + 1234) % 9e4 + 1;
+    rebuild();
+  };
+  root.querySelector("#mmMirror").onclick = (ev) => {
+    S.mirror = !S.mirror;
+    ev.target.textContent = "\u21C4 Mirror for fairness: " + (S.mirror ? "on" : "off");
+    ev.target.classList.toggle("gold", S.mirror);
+  };
+  root.querySelector("#mmUndo").onclick = () => {
+    const g = groups.pop();
+    if (g) S.edits.splice(S.edits.length - g.length, g.length);
+    else S.edits.pop();
+    rebuild();
+  };
+  root.querySelector("#mmClear").onclick = () => {
+    S.edits = [];
+    groups = [];
+    rebuild();
+  };
+  const nameNow = () => (root.querySelector("#mmName").value || "My map").slice(0, 40);
+  root.querySelector("#mmSave").onclick = () => {
+    S.name = nameNow();
+    const l = myMaps();
+    if (!S.id) S.id = "m" + Date.now();
+    const i = l.findIndex((m) => m.id === S.id);
+    if (i >= 0) l[i] = S;
+    else l.unshift(S);
+    toast2(saveMaps(l) ? "Saved on this device." : "This device is out of room for maps.");
+  };
+  root.querySelector("#mmPlay").onclick = () => {
+    S.name = nameNow();
+    onPlay({ seed: S.seed, biome: S.biome, water: S.water, edits: S.edits, name: S.name, shared: S.shared });
+  };
+  root.querySelector("#mmShare").onclick = async () => {
+    if (!onlineReady()) return toast2("Sharing maps needs online saving, which isn't set up yet.");
+    S.name = nameNow();
+    try {
+      await shareMap("mythfall", S.name, { seed: S.seed, biome: S.biome, water: S.water, edits: S.edits });
+      toast2("Shared! Others can find it under \u{1F310} Shared.");
+    } catch (e) {
+      toast2("Could not share: " + e.message);
+    }
+  };
+  root.querySelector("#mmBack").onclick = onBack;
+  root.querySelector("#mmMine").onclick = () => {
+    const l = myMaps();
+    listScreen(root, l.length ? l.map((m) => [m.id, m.name, BIOMES[m.biome]?.name || m.biome]) : null, "My maps", (id) => mapMaker(root, { onPlay, onBack, toast: toast2, start: myMaps().find((m) => m.id === id) }), () => mapMaker(root, { onPlay, onBack, toast: toast2, start: S }), "You have no saved maps yet.");
+  };
+  root.querySelector("#mmShared").onclick = async () => {
+    if (!onlineReady()) return toast2("Shared maps need online saving, which isn't set up yet.");
+    try {
+      const l = await listMaps("mythfall");
+      listScreen(root, l.map((m) => [m.id, m.name, `${m.players?.name || "Someone"} \xB7 ${m.plays} plays`]), "Shared maps", async (id) => {
+        const m = await getMap(id);
+        if (!m) return toast2("That map is gone.");
+        playedMap(id);
+        mapMaker(root, { onPlay, onBack, toast: toast2, start: { ...m.data, name: m.name, id: null, shared: id } });
+      }, () => mapMaker(root, { onPlay, onBack, toast: toast2, start: S }), "No shared maps yet.");
+    } catch (e) {
+      toast2("Could not load shared maps: " + e.message);
+    }
+  };
+  rebuild();
+}
+function listScreen(root, rows, title, open, back, empty) {
+  root.innerHTML = `<div class="mm"><div class="row"><button class="btn small" id="lsBack">\u2190 Back</button><h3 style="margin:0">${title}</h3></div>${rows ? rows.map(([id, n, sub]) => `<button class="btn" data-id="${id}">${String(n).replace(/</g, "")}<small>${String(sub).replace(/</g, "")}</small></button>`).join("") : `<p class="tag">${empty}</p>`}</div>`;
+  root.querySelector("#lsBack").onclick = back;
+  root.querySelectorAll("[data-id]").forEach((b) => b.onclick = () => open(b.dataset.id));
+}
+
 // src/audio.js
 var ctx = null;
 var master = null;
@@ -35734,7 +36181,7 @@ function menu() {
   <div class="seg">${["easy", "normal", "hard"].map((l) => `<button data-l="${l}" class="${G.level === l ? "on" : ""}">${l[0].toUpperCase() + l.slice(1)}</button>`).join("")}</div>
   <h3>Map</h3><div class="seg maps">${["random", ...Object.keys(BIOMES)].map((k) => `<button data-map="${k}" class="${(G.mapPick?.biome || "random") === k ? "on" : ""}">${k === "random" ? "\u{1F3B2} Random" : BIOMES[k].name}</button>`).join("")}</div>
   <div class="modes"><button class="btn gold" id="campaign">\u{1F4DC} Campaign<small>${Math.min(p.campaign, MISSIONS.length)}/${MISSIONS.length} missions</small></button><button class="btn" id="ranked">\u2694 Battle<small>Ranked vs the computer</small></button><button class="btn" id="quick">\u{1F3AF} Practice<small>Pick the difficulty, no trophies</small></button><button class="btn" id="online">\u{1F310} Online<small>Play a real person</small></button></div>
-  <div class="row"><button class="btn ${todaysChallenge(p).won ? "" : "gold"}" id="challenge">\u2B50 Daily challenge<small>${todaysChallenge(p).won ? "Won today" : "+100 \u{1F48E} for a win"}</small></button><button class="btn" id="ladder">\u{1F3C6} Ladder<small>${lg.name} league</small></button></div>
+  <div class="row"><button class="btn ${todaysChallenge(p).won ? "" : "gold"}" id="challenge">\u2B50 Daily challenge<small>${todaysChallenge(p).won ? "Won today" : "+100 \u{1F48E} for a win"}</small></button><button class="btn" id="ladder">\u{1F3C6} Ladder<small>${lg.name} league</small></button><button class="btn" id="maker">\u{1F5FA} Map maker<small>${G.mapPick?.edits ? "Playing: " + (G.mapPick.name || "your map") : "Make your own map"}</small></button></div>
   <div class="row"><button class="btn" id="daily">${p.daily.chest ? "Daily quests" : "\u{1F381} Daily chest"}</button><button class="btn" id="help">How to play</button></div>
   `;
   $("menu").onclick = (e) => {
@@ -35779,6 +36226,17 @@ function menu() {
     }
     if (id === "online") online();
     if (id === "campaign") campaign();
+    if (id === "maker") {
+      mapMaker($("menu"), { toast, onBack: () => menu(), start: G.mapPick?.edits ? { ...G.mapPick, id: null } : null, onPlay: (m) => {
+        G.mapPick = m;
+        unlockAudio();
+        G.ranked = false;
+        G.mission = null;
+        G.chal = null;
+        start();
+      } });
+      return;
+    }
     if (id === "daily") daily();
     if (id === "help") help();
     if (id === "ladder") ladder();
@@ -36991,6 +37449,17 @@ function handleEvents() {
         } else {
           toast("\u{1F3DB} The enemy finished a Wonder! Destroy it within 3 minutes or you lose.");
           sfx("horn");
+        }
+        break;
+      case "duel":
+        toast("\u26A1 The gods clash! The two avatars are fighting.");
+        sfx("horn");
+        break;
+      case "shoreRaid":
+        if (e.team !== G.me) {
+          toast("\u2693 Enemy troops are landing on your shore!");
+          sfx("horn");
+          G.alertAt = { x: e.x, z: e.z, t: W.time };
         }
         break;
       case "tamed":

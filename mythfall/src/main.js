@@ -11,6 +11,7 @@ import * as P from './profile.js';
 import { Net, newCode } from './net.js';
 import { snapshot, applySnap, smooth } from './online.js';
 import { BIOMES } from './mapgen.js';
+import { mapMaker } from './editor.js';
 import { sfx, unlockAudio, voice, say, audioSettings, saveAudio } from './audio.js';
 import { cameraBar, perfTick, perfSlow, rotMove, setView, turn, zoom } from './camera.js';
 const $ = (id) => document.getElementById(id);
@@ -56,7 +57,7 @@ function menu() {
   <div class="seg">${['easy', 'normal', 'hard'].map(l => `<button data-l="${l}" class="${G.level === l ? 'on' : ''}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>
   <h3>Map</h3><div class="seg maps">${['random', ...Object.keys(BIOMES)].map(k => `<button data-map="${k}" class="${(G.mapPick?.biome || 'random') === k ? 'on' : ''}">${k === 'random' ? '🎲 Random' : BIOMES[k].name}</button>`).join('')}</div>
   <div class="modes"><button class="btn gold" id="campaign">📜 Campaign<small>${Math.min(p.campaign, MISSIONS.length)}/${MISSIONS.length} missions</small></button><button class="btn" id="ranked">⚔ Battle<small>Ranked vs the computer</small></button><button class="btn" id="quick">🎯 Practice<small>Pick the difficulty, no trophies</small></button><button class="btn" id="online">🌐 Online<small>Play a real person</small></button></div>
-  <div class="row"><button class="btn ${P.todaysChallenge(p).won ? '' : 'gold'}" id="challenge">⭐ Daily challenge<small>${P.todaysChallenge(p).won ? 'Won today' : '+100 💎 for a win'}</small></button><button class="btn" id="ladder">🏆 Ladder<small>${lg.name} league</small></button></div>
+  <div class="row"><button class="btn ${P.todaysChallenge(p).won ? '' : 'gold'}" id="challenge">⭐ Daily challenge<small>${P.todaysChallenge(p).won ? 'Won today' : '+100 💎 for a win'}</small></button><button class="btn" id="ladder">🏆 Ladder<small>${lg.name} league</small></button><button class="btn" id="maker">🗺 Map maker<small>${G.mapPick?.edits ? 'Playing: ' + (G.mapPick.name || 'your map') : 'Make your own map'}</small></button></div>
   <div class="row"><button class="btn" id="daily">${p.daily.chest ? 'Daily quests' : '🎁 Daily chest'}</button><button class="btn" id="help">How to play</button></div>
   `;
   $('menu').onclick = (e) => {
@@ -68,6 +69,7 @@ function menu() {
     const id = e.target.closest('button')?.id;
     if (id === 'quick' || id === 'ranked') { unlockAudio(); G.ranked = id === 'ranked'; G.mission = null; G.chal = null; start(); }
     if (id === 'online') online(); if (id === 'campaign') campaign();
+    if (id === 'maker') { mapMaker($('menu'), { toast, onBack: () => menu(), start: G.mapPick?.edits ? { ...G.mapPick, id: null } : null, onPlay: (m) => { G.mapPick = m; unlockAudio(); G.ranked = false; G.mission = null; G.chal = null; start(); } }); return; }
     if (id === 'daily') daily(); if (id === 'help') help(); if (id === 'ladder') ladder(); if (id === 'challenge') challenge();
   };
 }
@@ -325,6 +327,8 @@ function handleEvents() {
       case 'relicDrop': feed('A relic was dropped.'); break;
       case 'relic': if (e.team === G.me) { toast('📦 ' + RELICS[e.kind].name + ' is home: ' + RELICS[e.kind].text); sfx('win'); } else feed('The enemy brought a relic home.'); break;
       case 'wonder': if (e.team === G.me) { toast('🏛 Your Wonder stands! Keep it standing for 3 minutes to win.'); sfx('win'); } else { toast('🏛 The enemy finished a Wonder! Destroy it within 3 minutes or you lose.'); sfx('horn'); } break;
+      case 'duel': toast('⚡ The gods clash! The two avatars are fighting.'); sfx('horn'); break;
+      case 'shoreRaid': if (e.team !== G.me) { toast('⚓ Enemy troops are landing on your shore!'); sfx('horn'); G.alertAt = { x: e.x, z: e.z, t: W.time }; } break;
       case 'tamed': if (e.team === G.me) { toast('Tamed! It fights for you now.'); sfx('win'); } else feed('The enemy tamed a wild beast.'); break;
       case 'tameFail': if (e.team === G.me) { toast('It broke free and it is angry!'); sfx('hit'); } break;
       case 'wreck': { sfx('crash'); const b = W.builds.find(x => x.id === e.id); feed(e.kind === 'temple' ? 'A temple falls!' : (b && b.team === G.me ? 'Your ' : 'An enemy ') + (BUILDS[e.kind]?.name || 'building') + ' was destroyed.'); sfx('boom'); break; }
