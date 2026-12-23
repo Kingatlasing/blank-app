@@ -29179,6 +29179,8 @@ var Fog2 = class {
     FOW.fowOn.value = 1;
     const h = W.teams[team].home;
     this.stamp(h.x, h.z, 16, true);
+    for (const s of W.shrines) this.stamp(s.x, s.z, 4.5, true);
+    for (const b of W.builds) if (!b.dead && b.kind === "temple" && b.team !== team && b.team >= 0 && b.team < 2) this.stamp(b.x, b.z, (BUILDS.temple?.r || 3) + 1, true);
     this.t = 0;
     this.update(0, true);
   }
@@ -30041,8 +30043,10 @@ var View = class {
     W.shrines.forEach((s, i) => {
       this.smesh[i].visible = !this.fog || this.fog.isExp(s.x, s.z);
       const r = this.smesh[i].userData.ring;
-      r.material.color.set(s.own >= 0 ? this.tc(s.own) : s.cap < 0 ? 10277119 : s.cap > 0 ? 16756896 : 16777215);
-      r.scale.setScalar(0.6 + 0.4 * (s.own >= 0 ? 1 : Math.abs(s.cap)));
+      r.material.color.set(s.own >= 0 ? this.tc(s.own) : s.cap < 0 ? 10277119 : s.cap > 0 ? 16756896 : 16765498);
+      r.scale.setScalar((0.75 + 0.25 * (s.own >= 0 ? 1 : Math.abs(s.cap))) * (1 + 0.06 * Math.sin(W.time * 4)));
+      r.material.opacity = 0.75 + 0.25 * Math.sin(W.time * 4);
+      r.material.transparent = true;
     });
     const shrink = (g, f) => {
       const ps = g.userData.parts, show2 = Math.ceil(f * ps.length);
@@ -36486,11 +36490,20 @@ function minimap() {
     x.fillStyle = "#ffd23a";
     x.fillRect(m.x * sx - 2, m.z * sz - 2, 4, 4);
   }
-  for (const s of W.shrines) if (exp(s)) {
-    x.strokeStyle = s.own < 0 ? "#fff" : s.own === G.me ? "#3aa0ff" : "#ff4a3a";
+  for (const s of W.shrines) {
+    const px = s.x * sx, pz = s.z * sz, k = 5 + Math.sin(performance.now() / 250);
+    x.fillStyle = "#ffd23a";
     x.beginPath();
-    x.arc(s.x * sx, s.z * sz, 4, 0, 7);
+    x.moveTo(px, pz - k);
+    x.lineTo(px + k, pz);
+    x.lineTo(px, pz + k);
+    x.lineTo(px - k, pz);
+    x.closePath();
+    x.fill();
+    x.lineWidth = 2;
+    x.strokeStyle = s.own < 0 ? "#fff" : s.own === G.me ? "#3aa0ff" : "#ff4a3a";
     x.stroke();
+    x.lineWidth = 1;
   }
   for (const b of W.builds) if (!b.dead && (b.team === G.me || exp(b))) {
     x.fillStyle = b.team !== G.me ? "#ff4a3a" : "#3aa0ff";
