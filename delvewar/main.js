@@ -2794,8 +2794,8 @@ function dist(a, b) {
 var SHAPES = { 4: [2, 2], 6: [3, 2], 9: [3, 3], 12: [4, 3], 16: [4, 4] };
 var LEVELS = {
   easy: { raidFrac: 0.4, handCd: 9, spellCd: 8, react: 0.35, imps: 5, traps: 0.5 },
-  normal: { raidFrac: 0.55, handCd: 5, spellCd: 5, react: 0.7, imps: 7, traps: 1 },
-  hard: { raidFrac: 0.65, handCd: 2.5, spellCd: 3, react: 1, imps: 9, traps: 1.4 }
+  normal: { raidFrac: 0.55, handCd: 5, spellCd: 5, react: 0.7, imps: 7, traps: 1, learn: 0.6 },
+  hard: { raidFrac: 0.65, handCd: 2.5, spellCd: 3, react: 1, imps: 9, traps: 1.4, learn: 1 }
 };
 var KeeperAI = class {
   constructor(world, team, level = "normal") {
@@ -2979,7 +2979,11 @@ var KeeperAI = class {
       if (t.t === TILE.ROOM && !t.trap) cands.push({ i: W.idx(x2, z2), k: 0, door: false, decoy: true });
     }
     if (!cands.length) return;
-    const c = cands[Math.floor(W.rand() * cands.length)];
+    let c = cands[Math.floor(W.rand() * cands.length)];
+    if (this.walked && this.L.learn && W.rand() < this.L.learn) {
+      const hot = cands.filter((q) => (this.walked.get(q.i) || 0) > 2).sort((a, b) => this.walked.get(b.i) - this.walked.get(a.i));
+      if (hot.length) c = hot[0];
+    }
     const x = c.i % W.W, z = c.i / W.W | 0;
     const types = c.door ? ["steeldoor", "wooddoor"] : c.decoy ? ["gas", "spike", "freeze", "blades", "lightning"] : ["spike", "flame", "boulder", "gas", "freeze", "lightning", "pit", "tar", "alarm", "blades", "lava", "water", "collapse"];
     const ok = types.filter((t) => W.canTrap(this.team, t) && W.goldOf(this.team) > TRAPS[t].cost + 200);
@@ -3023,6 +3027,28 @@ var KeeperAI = class {
           if (s) W.drop(this.team, s.x, s.z);
           else W.drop(this.team, Math.floor(free[0].x), Math.floor(free[0].z));
         }
+      }
+    }
+    this.walked || (this.walked = /* @__PURE__ */ new Map());
+    for (const u of intruders) {
+      const i = W.idx(Math.floor(u.x), Math.floor(u.z));
+      this.walked.set(i, (this.walked.get(i) || 0) + 1);
+    }
+    if (intruders.length >= 2) this.pressure = W.time;
+    if (W.mode === "match" && this.pressure && !intruders.length && W.time - this.pressure > 3 && W.time - this.pressure < 8 && W.time - (this.lastCounter || -99) > 40 && mine.filter((u) => u.mode !== "raid").length >= 3 && (W.phase === "clash" || W.phase === "final")) {
+      this.lastCounter = W.time;
+      this.pressure = 0;
+      this.raidSent = false;
+      this.raidAt = W.time + 1;
+      W.emit?.({ type: "counter", team: this.team });
+    }
+    if (this.L.learn && W.setMode) {
+      const T2 = W.teams[this.team];
+      const hurt = T2.heart && T2.heartHp < T2.heartMax * 0.7;
+      const guards = mine.filter((u) => u.mode === "heart");
+      if (hurt && !guards.length) {
+        const g = mine.filter((u) => u.mode === "guard").sort((a, b) => b.maxhp - a.maxhp)[0];
+        if (g) W.setMode(this.team, g.id, "heart");
       }
     }
     if (this.spellT <= 0 && intruders.length) {
@@ -37329,6 +37355,9 @@ function handleEvents() {
     switch (e.type) {
       case "note":
         if (e.team === tm) note(e.text);
+        break;
+      case "counter":
+        if (e.team !== tm) tip("\u2694 Your rival is striking back!");
         break;
       case "boss":
         if (e.team === tm) {

@@ -451,6 +451,7 @@ function handleEvents() {
     G.view.onEvent(e);
     switch (e.type) {
       case 'note': if (e.team === tm) note(e.text); break;
+      case 'counter': if (e.team !== tm) tip('⚔ Your rival is striking back!'); break;
       case 'boss': if (e.team === tm) { sfx('win'); api.achieve({ boss: true }); } break;
       case 'say': if (e.team === tm || e.team === undefined) note(e.text, true); break;
       case 'phase': note(`${PHASE_NAMES[e.phase] || e.phase}: ${PHASE_TIPS[e.phase] || ''}`); sfx(e.phase === 'clash' || e.phase === 'final' ? 'horn' : 'bell'); buildSub(); renderArmy(); break;
