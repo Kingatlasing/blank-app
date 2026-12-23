@@ -15,7 +15,7 @@ import { sfx, unlockAudio, voice, say, audioSettings, saveAudio } from './audio.
 import { cameraBar, perfTick, perfSlow, rotMove, setView, turn, zoom } from './camera.js';
 const $ = (id) => document.getElementById(id);
 const G = { me: 0, net: null, role: null, remoteIn: {}, outEv: [], snapT: 0, inT: 0, W: null, ai: null, team: 0, level: 'normal', ranked: false, champ: null, god: null, armed: null, keys: new Set(), joy: { x: 0, z: 0 }, btn: {}, prof: P.load(), stats: null, tame: null, last: 0, acc: 0 };
-G.champ = G.prof.champs[0]; G.god = G.prof.gods[0];
+G.god = G.prof.gods[0]; G.champ = GODS[G.god]?.hero || 'aric';
 const icon = (f) => ICONS[f] || `assets/icons/${f}.png`;
 const powerIcon = (k) => `assets/art/power_${k}.${['tide', 'whirl', 'kraken', 'plague', 'shadows', 'eclipse'].includes(k) ? 'png' : 'jpg'}`;
 const PLAYABLE = () => Object.keys(GODS).filter(k => !GODS[k].enemyOnly);
@@ -37,11 +37,10 @@ function show(id) { for (const s of ['menu', 'result']) $(s).classList.toggle('h
 function menu() {
   show('menu'); const p = G.prof; const lg = P.league(p.trophies);
   const champCard = (k) => { const d = CHAMPS[k], own = p.champs.includes(k); return `<button class="card ${G.champ === k ? 'on' : ''} ${own ? '' : 'lock'}" data-c="${k}"><img src="${icon('ch_' + k)}" alt=""><b>${d.name}</b><i>${d.title}</i><small>${own ? d.abilityName + ': ' + d.blurb : '🔒 ' + d.gems + ' gems'}</small></button>`; };
-  const godCard = (k) => { const d = GODS[k], own = p.gods.includes(k); return `<button class="card ${G.god === k ? 'on' : ''} ${own ? '' : 'lock'}" data-g="${k}"><img src="${powerIcon(d.powers[0])}" alt=""><b>${d.name}</b><i>${d.title}</i><small>${own ? POWERS[d.powers[0]].name + ', then pick lesser gods: ' + d.minors.map(o => [...new Set(o)].map(m => MINORS[m].name).join(' or ')).join(', then ') : '🔒 ' + d.gems + ' gems'}</small></button>`; };
+  const godCard = (k) => { const d = GODS[k], own = p.gods.includes(k), H = CHAMPS[d.hero]; return `<button class="card ${G.god === k ? 'on' : ''} ${own ? '' : 'lock'}" data-g="${k}"><span class="duo"><img src="${powerIcon(d.powers[0])}" alt=""><img src="${icon('ch_' + d.hero)}" alt=""></span><b>${d.name}</b><i>${d.title}</i><small class="heroLine">Hero: ${H.name}, ${H.abilityName}</small><small>${own ? POWERS[d.powers[0]].name + ', then pick lesser gods: ' + d.minors.map(o => [...new Set(o)].map(m => MINORS[m].name).join(' or ')).join(', then ') : '🔒 ' + d.gems + ' gems'}</small></button>`; };
   $('menu').innerHTML = `<img class="title" src="assets/art/mythfall_title.jpg?v=2" alt="Mythfall">
   <div class="pill">${lg.name} league · ${p.trophies} trophies · 💎 ${p.gems} · Level ${p.level}${p.streak > 1 ? ' · ' + p.streak + ' win streak' : ''}</div>
-  <h3>Your champion</h3><div class="cards">${Object.keys(CHAMPS).map(champCard).join('')}</div>
-  <h3>Your god</h3><div class="cards">${PLAYABLE().map(godCard).join('')}</div>
+  <h3>Your god and hero</h3><div class="cards">${PLAYABLE().map(godCard).join('')}</div>
   <div class="seg">${['easy', 'normal', 'hard'].map(l => `<button data-l="${l}" class="${G.level === l ? 'on' : ''}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>
   <h3>Map</h3><div class="seg maps">${['random', ...Object.keys(BIOMES)].map(k => `<button data-map="${k}" class="${(G.mapPick?.biome || 'random') === k ? 'on' : ''}">${k === 'random' ? '🎲 Random' : BIOMES[k].name}</button>`).join('')}</div>
   <div class="modes"><button class="btn gold" id="campaign">📜 Campaign<small>${Math.min(p.campaign, MISSIONS.length)}/${MISSIONS.length} missions</small></button><button class="btn" id="ranked">⚔ Battle<small>Ranked vs the computer</small></button><button class="btn" id="quick">🎯 Practice<small>Pick the difficulty, no trophies</small></button><button class="btn" id="online">🌐 Online<small>Play a real person</small></button></div>
@@ -51,7 +50,7 @@ function menu() {
     const c = e.target.closest('[data-c]'), g = e.target.closest('[data-g]'), l = e.target.closest('[data-l]'), mp = e.target.closest('[data-map]');
     if (mp) { const k = mp.dataset.map; G.mapPick = k === 'random' ? null : { biome: k }; return menu(); }
     if (c) { const k = c.dataset.c; if (!p.champs.includes(k)) { if (P.unlock(p, 'champ', k)) { sfx('win'); G.champ = k; } else return toast('Not enough gems yet. Win battles and finish daily quests.'); } else G.champ = k; return menu(); }
-    if (g) { const k = g.dataset.g; if (!p.gods.includes(k)) { if (P.unlock(p, 'god', k)) { sfx('win'); G.god = k; } else return toast('Not enough gems yet.'); } else G.god = k; return menu(); }
+    if (g) { const k = g.dataset.g; if (!p.gods.includes(k)) { if (P.unlock(p, 'god', k)) { sfx('win'); G.god = k; } else return toast('Not enough gems yet.'); } else G.god = k; G.champ = GODS[G.god].hero; return menu(); }
     if (l) { G.level = l.dataset.l; return menu(); }
     const id = e.target.closest('button')?.id;
     if (id === 'quick' || id === 'ranked') { unlockAudio(); G.ranked = id === 'ranked'; G.mission = null; start(); }
@@ -60,7 +59,7 @@ function menu() {
   };
 }
 function campaign() {
-  const p = G.prof; p.campGod ||= PLAYABLE().includes(G.god) ? G.god : 'storm'; const cg = (k) => `<button class="card ${p.campGod === k ? 'on' : ''}" data-cg="${k}"><img src="${powerIcon(GODS[k].powers[0])}" alt=""><b>${GODS[k].name}</b><i>${GODS[k].title}</i></button>`;
+  const p = G.prof; p.campGod ||= PLAYABLE().includes(G.god) ? G.god : 'storm'; const cg = (k) => `<button class="card ${p.campGod === k ? 'on' : ''}" data-cg="${k}"><span class="duo"><img src="${powerIcon(GODS[k].powers[0])}" alt=""><img src="${icon('ch_' + GODS[k].hero)}" alt=""></span><b>${GODS[k].name}</b><i>${GODS[k].title}</i></button>`;
   modal(`<h2>📜 The Shattered Crown</h2><p class="small">Four training missions, then nine chapters. Lead Queen Ilsa\u2019s people from the ashes of Olvea to the fall of the Black Temple. The Black King prays to Morrak, the Hollow God.</p><h3>Your god for the campaign</h3><p class="small">The four gods of Thera each blessed a piece of the Crown. Pick the one who walks with you.</p><div class="cards">${PLAYABLE().map(cg).join('')}</div>${MISSIONS.map((m, i) => `<button class="btn mis ${i > p.campaign ? 'lockd' : ''}" data-m="${i}"><b>${i + 1}. ${m.name}</b>${p.campaignDone.includes(i) ? ' ✓' : i > p.campaign ? ' 🔒' : ''}<small>${m.brief}</small></button>`).join('')}`);
   $('modal').querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { p.campGod = b.dataset.cg; P.save?.(p); campaign(); });
   $('modal').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const i = +b.dataset.m; if (i > p.campaign) return toast('Win the mission before it first.'); $('modal').classList.add('hidden'); unlockAudio(); G.ranked = false; G.mission = i; start(); });
@@ -120,7 +119,7 @@ function buildHud() {
   setText($('goal'), G.mission != null ? '🎯' : ''); $('goal').classList.toggle('hidden', G.mission == null);
   G.powKey = W.powersOf(G.me).join(); $('powers').innerHTML = W.powersOf(G.me).map((k, i) => `<button class="pw" data-p="${k}"><img src="${powerIcon(k)}" alt=""><span>${i + 1}</span><i></i></button>`).join('');
   $('orders').innerHTML = [['follow', 'Follow me'], ['attack', 'Attack'], ['defend', 'Defend']].map(([k, n]) => `<button data-o="${k}">${n}</button>`).join('');
-  $('champPic').src = icon('ch_' + G.champ);
+  G.champ = G.W?.teams[G.me]?.champKind || G.champ; $('champPic').src = icon('ch_' + G.champ);
 }
 $('train').onclick = (e) => {
   if (!G.W) return; const tab = e.target.closest('[data-tab]'); if (tab) { G.hudMode = tab.dataset.tab; stopPlacing(); buildHud(); return; }
@@ -190,7 +189,15 @@ function hidden(kind, x, z) { const F = view.fog; if (!F) return false; const r 
 function tryPlace(x, z) { if (hidden(G.placing, x, z)) { toast('You can only build on ground you have uncovered. Explore there first.'); sfx('hit'); return false; } const err = act('placeBuild', G.placing, x, z); if (err) { toast(err); sfx('hit'); return false; } sfx('coin'); if (G.placing === 'wall') { toast('Wall piece placed. Tap next to it for the next piece, or ✕ when done.'); return true; } feed('Villagers are on their way to build it.'); stopPlacing(); return true; }
 $('placeOk').onclick = () => { if (G.placing && G.ghostAt) tryPlace(G.ghostAt.x, G.ghostAt.z); };
 $('placeX').onclick = () => stopPlacing();
-$('powers').onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) armPower(b.dataset.p); };
+// god powers: tap a power then tap the ground, or press a power and drag it straight onto the spot you want; a ring shows the area
+const POW_COL = { bolt: 0xbfe0ff, gale: 0xe0f4ff, tempest: 0x8fb0ff, pack: 0x7adf6a, vines: 0x5aa040, stampede: 0xd0a070, mend: 0x80ff90, flare: 0xffa040, rebirth: 0xffe080, tide: 0x7ad8ff, whirl: 0x40c0ff, kraken: 0x3080c0, plague: 0x90c040, shadows: 0x8040c0, eclipse: 0x6030a0 };
+let aimDrag = null;
+const aimAt = (x, y) => { const p = G.armed && view.pick(x, y); if (!p) { view.hideAim(); return null; } view.showAim(p.x, p.z, POWERS[G.armed]?.r || 2, POW_COL[G.armed] || 0xffffff); return p; };
+const castAt = (p) => { const err = act('cast', G.armed, p.x, p.z); if (err) toast(err); else sfx('spell'); G.armed = null; view.hideAim(); };
+$('powers').addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-p]'); if (!b) return; e.preventDefault(); const k = b.dataset.p; if (G.armed === k) { G.armed = null; view.hideAim(); return; } armPower(k); if (G.armed === k) aimDrag = { id: e.pointerId, from: 'btn', sx: e.clientX, sy: e.clientY, moved: false }; });
+addEventListener('pointermove', (e) => { if (aimDrag && e.pointerId === aimDrag.id) { if (Math.hypot(e.clientX - aimDrag.sx, e.clientY - aimDrag.sy) > 18) aimDrag.moved = true; if (aimDrag.moved || aimDrag.from === 'map') aimDrag.p = aimAt(e.clientX, e.clientY); } else if (G.armed && e.pointerType === 'mouse' && e.target === canvas) aimAt(e.clientX, e.clientY); });
+addEventListener('pointerup', (e) => { if (!aimDrag || e.pointerId !== aimDrag.id) return; const d = aimDrag; aimDrag = null; if (!G.armed) return view.hideAim(); if (d.from === 'btn' && !d.moved) { toast(POWERS[G.armed].name + ': drag onto the ground, or tap where to cast'); return; } const p = view.pick(e.clientX, e.clientY) || d.p; if (p && e.target === canvas || (p && d.from === 'map')) castAt(p); else view.hideAim(); });
+addEventListener('pointercancel', (e) => { if (aimDrag && e.pointerId === aimDrag.id) { aimDrag = null; view.hideAim(); } });
 $('orders').onclick = (e) => { const b = e.target.closest('[data-o]'); if (b) { act('setOrder', b.dataset.o); sfx('click'); } };
 $('ageBtn').onclick = () => { const W = G.W; if (!W) return; const T = W.teams[G.me], A = AGES[T.age]; if (!A || T.ageT > 0) return toast(T.ageT > 0 ? 'Already rising to the next age' : 'You are at the top age');
   const opts = [...new Set(GODS[T.god].minors?.[T.age - 1] || [])]; const card = (m) => { const d = MINORS[m], P = POWERS[d.power]; return `<button class="card godPick" data-mg="${m}"><img src="${powerIcon(d.power)}" alt=""><b>${d.name}</b><i>${d.title}</i><small>Power: ${P.name}. ${P.blurb}<br>Blessing: ${d.perkText}</small></button>`; };
@@ -218,7 +225,7 @@ function tapAt(e) {
   if (!G.armed && !G.scoutArm && G.sel.length && orderAt(p)) return;
   if (!G.armed && !G.scoutArm) { const bb = pickBuild(p); if (bb) { openBld(bb); return; } }
   if (G.scoutArm) { G.scoutArm = false; $('scoutBtn')?.classList.remove('on'); const err = act('scoutGoal', p.x, p.z); if (err) toast(err); else { toast('Scouts are on their way.'); sfx('click'); view.ring(p.x, p.z, 0xffe060, 2, 0.8); } return; }
-  if (G.armed) { const err = act('cast', G.armed, p.x, p.z); if (err) toast(err); else sfx('spell'); G.armed = null; return; }
+  if (G.armed) { if (e.pointerType === 'mouse') castAt(p); else { aimDrag = { id: e.pointerId, from: 'map', sx: e.clientX, sy: e.clientY, moved: true, p }; aimAt(e.clientX, e.clientY); } return; } // on a phone the ring follows your finger and the power lands where you lift it
   if (e.pointerType === 'mouse') { const c = G.W.teams[G.me].champ; if (c && !c.dead) { const dx = p.x - c.x, dz = p.z - c.z, l = Math.hypot(dx, dz) || 1; c.fx = dx / l; c.fz = dz / l; } G.btn.attack = 0.15; }
 }
 let panDrag = null;
@@ -243,7 +250,7 @@ canvas.addEventListener('pointerup', endPan); canvas.addEventListener('pointerca
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(CAM, Math.sign(e.deltaY), 1.12); }, { passive: false });
 // two fingers on the map: pinch to zoom, twist to turn the camera
 const tps = new Map(); let pinch = null;
-canvas.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; if (e.isPrimary) { tps.clear(); pinch = null; } tps.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (tps.size === 2) { panDrag = null; pinch = { d: null, ang: null }; } }, true);
+canvas.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; if (e.isPrimary) { tps.clear(); pinch = null; } tps.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (tps.size === 2 && aimDrag && aimDrag.from === 'map') { aimDrag = null; view.hideAim(); } if (tps.size === 2) { panDrag = null; pinch = { d: null, ang: null }; } }, true);
 canvas.addEventListener('pointermove', e => { if (!tps.has(e.pointerId)) return; tps.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!pinch || tps.size !== 2) return; const [a, b] = [...tps.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
   if (pinch.d) { const [lo, hi] = CAM.zoom; const r = pinch.d / Math.max(10, d); if (pinch.zm) view.camT.dist = Math.max(lo, Math.min(hi, view.camT.dist * r)); else if (Math.abs(Math.log(pinch.zr = (pinch.zr || 1) * r)) > 0.06) pinch.zm = true; } if (pinch.ang != null) { let da = ang - pinch.ang; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; if (pinch.rot) view.camT.yaw += da; else if (Math.abs(pinch.tw = (pinch.tw || 0) + da) > 0.17) pinch.rot = true; } pinch.d = d; pinch.ang = ang; }, true);
 const endTouch = e => { tps.delete(e.pointerId); if (tps.size < 2) pinch = null; }; canvas.addEventListener('pointerup', endTouch, true); canvas.addEventListener('pointercancel', endTouch, true); canvas.addEventListener('lostpointercapture', endTouch, true); window.addEventListener('blur', () => { tps.clear(); pinch = null; });
@@ -282,7 +289,7 @@ function handleEvents() {
       case 'shrine': if (e.own === G.me) { G.stats.shrines++; feed('You hold a shrine. Favor flows in.'); sfx('coin'); } else if (e.own === 1 - G.me) feed('The enemy took a shrine.'); break;
       case 'minor': { const d = MINORS[e.m]; if (d) { feed((e.team === G.me ? '✦ ' + d.name + ' blesses you: ' + d.perkText + ' New power: ' : 'The enemy now has ' + d.name + '’s power: ') + POWERS[d.power].name); if (e.team === G.me) toast(d.name + ' answers: ' + POWERS[d.power].name); } break; }
       case 'age': feed(e.team === G.me ? 'You reached the ' + AGES[e.age - 1].name + '!' : 'The enemy reached the ' + AGES[e.age - 1].name + '.'); if (e.team === G.me) { sfx('holy'); say('A new age has begun. Welcome to the ' + AGES[e.age - 1].name + '.', 'narrator', true); } break;
-      case 'level': if (e.team === G.me) { feed('Your champion reached level ' + e.lvl + '.'); sfx('win'); } break;
+      case 'level': if (e.team === G.me) { const H = CHAMPS[G.W.teams[G.me].champKind]; const up = e.lvl === 4 ? ' II' : e.lvl === 7 ? ' III' : ''; feed('Your hero reached level ' + e.lvl + '.' + (up ? ' ' + H.abilityName + up + ' unlocked: stronger and wider.' : '')); if (up) toast(H.abilityName + up + '!'); sfx('win'); } break;
       case 'death': { const v = nearVol(e.x, e.z); if (v > 0.1) sfx('die', v * 0.8); } if (e.champ) { const mine = W.units.find(u => u.id === e.id)?.team === G.me; feed(mine ? 'Your champion fell. Back soon.' : 'Enemy champion defeated!'); sfx(mine ? 'hit' : 'level'); } break;
       case 'power': sfx(POWER_SFX[e.key] || 'spell', 0.4 + nearVol(e.x, e.z) * 0.6); if (e.team !== G.me) { feed('The enemy god casts ' + POWERS[e.key].name + '!'); say('The enemy calls on ' + POWERS[e.key].name + '!', 'narrator'); } break;
       case 'tamed': if (e.team === G.me) { toast('Tamed! It fights for you now.'); sfx('win'); } else feed('The enemy tamed a wild beast.'); break;
@@ -369,6 +376,7 @@ const STEP = 1 / 30;
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(0.1, (now - (G.last || now)) / 1000); G.last = now; if (G.screen === 'hud' && G.W) { const ch = perfTick(dt), sl = perfSlow(); if (ch || sl !== G.wasSlow) { G.wasSlow = sl; view.applyQuality(); } } const W = G.W;
   if (W && G.screen === 'hud') {
+    if (!G.armed && view.aim?.visible) view.hideAim();
     let mx = G.joy.x, mz = G.joy.z; if (G.keys.has('w') || G.keys.has('arrowup')) mz -= 1; if (G.keys.has('s') || G.keys.has('arrowdown')) mz += 1; if (G.keys.has('a') || G.keys.has('arrowleft')) mx -= 1; if (G.keys.has('d') || G.keys.has('arrowright')) mx += 1;
     if (G.camFree && G.mouse && document.hasFocus()) { const [px, py] = G.mouse, E = 14; if (px < E) mx -= 1; if (px > innerWidth - E) mx += 1; if (py < E) mz -= 1; if (py > innerHeight - E) mz += 1; }
     [mx, mz] = rotMove(mx, mz, view.camC.yaw); // moves follow the camera's turn

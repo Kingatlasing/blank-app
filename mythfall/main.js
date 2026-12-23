@@ -969,15 +969,17 @@ var CHAMPS = {
   // your hero, who you control yourself
   aric: { name: "King Aric", title: "Hero King", model: "monarch", weapon: "greatsword", h: 1.6, hp: 950, atk: 40, rate: 0.6, range: 1.8, speed: 5.2, armor: 4, ability: "slam", abilityName: "Ground Slam", blurb: "Slams the ground, stunning enemies.", start: true, cls: "hero" },
   brenna: { name: "Brenna", title: "the Huntress", model: "hooded_adventurer", weapon: "sword", h: 1.55, hp: 850, atk: 36, rate: 0.5, range: 1.7, speed: 5.8, armor: 2, ability: "whirl", abilityName: "Blade Whirl", blurb: "Spins and hits everyone around.", start: true, cls: "hero" },
+  tharos: { name: "Captain Tharos", title: "the Tidecaller", model: "pirate", weapon: "sword", h: 1.55, hp: 900, atk: 37, rate: 0.55, range: 1.7, speed: 5.5, armor: 3, ability: "surge", abilityName: "Tidal Surge", blurb: "A wave knocks enemies back and slows them.", cls: "hero" },
+  vex: { name: "Vex", title: "the Hollow Blade", model: "rogue", weapon: "greatsword", h: 1.65, hp: 980, atk: 39, rate: 0.6, range: 1.8, speed: 5.3, armor: 3, ability: "drain", abilityName: "Soul Drain", blurb: "Takes life from enemies around and heals.", cls: "hero", enemyOnly: true },
   doran: { name: "Doran", title: "the Wanderer", model: "adventurer", weapon: "greatsword", h: 1.6, hp: 1e3, atk: 34, rate: 0.6, range: 1.8, speed: 5.2, armor: 4, ability: "warcry", abilityName: "War Cry", blurb: "Rallies the army: faster, harder hits.", gems: 300, cls: "hero" }
 };
 var GODS = {
-  storm: { name: "Vohr", title: "God of Storms", color: 6994175, powers: ["bolt", "gale", "tempest"], minors: [["aeolos", "pyros"], ["tarran", "helion"]] },
-  wild: { name: "Sylva", title: "Goddess of the Wild", color: 7004010, powers: ["pack", "vines", "stampede"], minors: [["ardan", "lumia"], ["ossra", "charybd"]], gems: 200 },
-  sun: { name: "Solun", title: "God of the Sun", color: 16756800, powers: ["mend", "flare", "rebirth"], minors: [["pyros", "aeolos"], ["helion", "tarran"]], gems: 200 },
-  sea: { name: "Nerith", title: "Goddess of the Sea", color: 3850448, powers: ["tide", "whirl", "kraken"], minors: [["charybd", "ardan"], ["leviath", "ossra"]], gems: 200 },
+  storm: { name: "Vohr", hero: "aric", title: "God of Storms", color: 6994175, powers: ["bolt", "gale", "tempest"], minors: [["aeolos", "pyros"], ["tarran", "helion"]] },
+  wild: { name: "Sylva", hero: "brenna", title: "Goddess of the Wild", color: 7004010, powers: ["pack", "vines", "stampede"], minors: [["ardan", "lumia"], ["ossra", "charybd"]], gems: 200 },
+  sun: { name: "Solun", hero: "doran", title: "God of the Sun", color: 16756800, powers: ["mend", "flare", "rebirth"], minors: [["pyros", "aeolos"], ["helion", "tarran"]], gems: 200 },
+  sea: { name: "Nerith", hero: "tharos", title: "Goddess of the Sea", color: 3850448, powers: ["tide", "whirl", "kraken"], minors: [["charybd", "ardan"], ["leviath", "ossra"]], gems: 200 },
   // the campaign's villain: only the Black King prays to him
-  hollow: { name: "Morrak", title: "the Hollow God", color: 10109136, powers: ["plague", "shadows", "eclipse"], minors: [["umbra", "umbra"], ["nyx", "nyx"]], enemyOnly: true }
+  hollow: { name: "Morrak", hero: "vex", title: "the Hollow God", color: 10109136, powers: ["plague", "shadows", "eclipse"], minors: [["umbra", "umbra"], ["nyx", "nyx"]], enemyOnly: true }
 };
 var MINORS = {
   aeolos: { name: "Aeolos", title: "Lord of the Winds", power: "gale", perk: { units: ["scout", "fishboat", "transport", "galley", "siegeship"], eff: { speed: 1.2 } }, perkText: "Scouts and ships move 20% faster." },
@@ -1050,6 +1052,7 @@ var UPGRADES = {
 var dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 var World = class {
   constructor({ seed = 1, champs = ["aric", "brenna"], gods = ["storm", "storm"], mission = null, map = null } = {}) {
+    champs = gods.map((g, i) => GODS[g]?.hero || champs[i]);
     this.mission = mission;
     this.mapOpts = map || {};
     this.seed = seed;
@@ -2555,16 +2558,48 @@ var World = class {
   }
   ability(u) {
     const d = CHAMPS[u.kind];
-    u.abCd = 12;
+    const L = u.lvl || 1, rank = L >= 7 ? 3 : L >= 4 ? 2 : 1, pow = 1 + (L - 1) * 0.12, rad = 4 + (rank - 1) * 0.8;
+    u.abCd = Math.max(7, 12 - (L - 1) * 0.5);
     u.atkAnim = 0.5;
-    this.emit({ type: "ability", id: u.id, ab: d.ability, x: u.x, z: u.z });
-    const foes = this.units.filter((v) => !v.dead && v.team !== u.team && dist(u, v) < 4);
-    if (d.ability === "whirl") for (const v of foes) this.damage(v, this.stat(u, "atk") * 1.8, u, u.team);
-    if (d.ability === "slam") for (const v of foes) {
-      this.damage(v, this.stat(u, "atk") * 1.2, u, u.team);
-      v.stun = 1.3;
+    this.emit({ type: "ability", id: u.id, ab: d.ability, x: u.x, z: u.z, rank, r: rad });
+    const foes = this.units.filter((v) => !v.dead && v.team !== u.team && v.team !== void 0 && dist(u, v) < rad && !v.isBuild);
+    if (d.ability === "whirl") for (const v of foes) {
+      this.damage(v, this.stat(u, "atk") * 1.8 * pow, u, u.team);
+      if (rank >= 2 && !v.dead) this.damage(v, this.stat(u, "atk") * 0.6 * pow, u, u.team);
+      if (rank >= 3) v.slow = 3;
     }
-    if (d.ability === "warcry") this.teams[u.team].warcry = 8;
+    if (d.ability === "slam") for (const v of foes) {
+      this.damage(v, this.stat(u, "atk") * 1.2 * pow, u, u.team);
+      v.stun = 1.3 + (rank - 1) * 0.5;
+    }
+    if (d.ability === "warcry") {
+      this.teams[u.team].warcry = 8 + (rank - 1) * 3;
+      if (rank >= 3) {
+        for (const v of this.units) if (!v.dead && v.team === u.team && dist(u, v) < 8) v.hp = Math.min(v.maxhp, v.hp + v.maxhp * 0.2);
+      }
+    }
+    if (d.ability === "surge") for (const v of foes) {
+      const dx = v.x - u.x, dz = v.z - u.z, l = Math.hypot(dx, dz) || 1, k = 2.5 + rank;
+      const ox = v.x, oz = v.z;
+      v.x += dx / l * k;
+      v.z += dz / l * k;
+      this.clamp(v);
+      if (!this.passable(v.x, v.z, !!v.naval)) {
+        v.x = ox;
+        v.z = oz;
+      }
+      v.slow = 2 + rank;
+      this.damage(v, this.stat(u, "atk") * 1 * pow, u, u.team);
+    }
+    if (d.ability === "drain") {
+      let got = 0;
+      for (const v of foes) {
+        const a = this.stat(u, "atk") * 1.1 * pow;
+        this.damage(v, a, u, u.team);
+        got += a * (0.35 + 0.1 * rank);
+      }
+      u.hp = Math.min(u.maxhp, u.hp + got);
+    }
     if (d.ability === "bloom") {
       for (const v of this.units) if (!v.dead && v.team === u.team && dist(u, v) < 6) v.hp = Math.min(v.maxhp, v.hp + 150);
     }
@@ -22565,6 +22600,53 @@ function testPoint(point, index, localThresholdSq, matrixWorld, raycaster, inter
     });
   }
 }
+var CircleGeometry = class _CircleGeometry extends BufferGeometry {
+  constructor(radius = 1, segments = 32, thetaStart = 0, thetaLength = Math.PI * 2) {
+    super();
+    this.type = "CircleGeometry";
+    this.parameters = {
+      radius,
+      segments,
+      thetaStart,
+      thetaLength
+    };
+    segments = Math.max(3, segments);
+    const indices = [];
+    const vertices = [];
+    const normals = [];
+    const uvs = [];
+    const vertex2 = new Vector3();
+    const uv = new Vector2();
+    vertices.push(0, 0, 0);
+    normals.push(0, 0, 1);
+    uvs.push(0.5, 0.5);
+    for (let s = 0, i = 3; s <= segments; s++, i += 3) {
+      const segment = thetaStart + s / segments * thetaLength;
+      vertex2.x = radius * Math.cos(segment);
+      vertex2.y = radius * Math.sin(segment);
+      vertices.push(vertex2.x, vertex2.y, vertex2.z);
+      normals.push(0, 0, 1);
+      uv.x = (vertices[i] / radius + 1) / 2;
+      uv.y = (vertices[i + 1] / radius + 1) / 2;
+      uvs.push(uv.x, uv.y);
+    }
+    for (let i = 1; i <= segments; i++) {
+      indices.push(i, i + 1, 0);
+    }
+    this.setIndex(indices);
+    this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+    this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  }
+  copy(source) {
+    super.copy(source);
+    this.parameters = Object.assign({}, source.parameters);
+    return this;
+  }
+  static fromJSON(data) {
+    return new _CircleGeometry(data.radius, data.segments, data.thetaStart, data.thetaLength);
+  }
+};
 var RingGeometry = class _RingGeometry extends BufferGeometry {
   constructor(innerRadius = 0.5, outerRadius = 1, thetaSegments = 32, phiSegments = 1, thetaStart = 0, thetaLength = Math.PI * 2) {
     super();
@@ -28589,7 +28671,7 @@ var CLIPS = {
   move: [/^Walk$/, /^Swim$/, /^Man_Walk$/, /^Fast_Flying$/, /^Flying$/, /^Dragon_Flying$/],
   run: [/^Run$/, /^Swim$/, /^Man_Run$/, /^Gallop$/, /^Fast_Flying$/, /^Walk$/, /^Flying$/],
   attack: [/^Dagger_Attack$/, /^Punch$/, /^Punch_Right$/, /^Man_Punch$/, /^Headbutt$/, /^Bite_Front$/, /^Attack_Headbutt$/, /^Attack$/],
-  weapon: [/^Sword_Slash$/, /^Man_SwordSlash$/, /^Weapon$/, /^Headbutt$/, /^Bite_Front$/, /^Punch$/],
+  weapon: [/^Sword_Slash$/, /^Sword$/, /^Man_SwordSlash$/, /^Weapon$/, /^Headbutt$/, /^Bite_Front$/, /^Punch$/],
   shoot: [/^Punch_Right$/, /^Gun_Shoot$/, /^Idle_Gun_Shoot$/, /^Weapon$/, /^Punch$/],
   hit: [/HitReact/, /HitRecieve$/, /^RecieveHit$/, /^Idle_HitReact_Left$/],
   die: [/Death$/],
@@ -29865,6 +29947,27 @@ var View = class {
       } : null
     });
   }
+  // aiming a god power: a ring the size of the power's area follows your finger or mouse (interface marker)
+  showAim(x, z, r, col) {
+    if (!this.aim) {
+      this.aim = new Group();
+      const ring = new Mesh(new RingGeometry(0.9, 1, 56).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 16777215, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false }));
+      const disc = new Mesh(new CircleGeometry(0.9, 56).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 16777215, transparent: true, opacity: 0.18, depthWrite: false, depthTest: false }));
+      ring.renderOrder = disc.renderOrder = 20;
+      this.aim.add(ring, disc);
+      this.aim.userData = { ring, disc };
+      this.scene.add(this.aim);
+    }
+    const a = this.aim;
+    a.visible = true;
+    a.userData.ring.material.color.set(col);
+    a.userData.disc.material.color.set(col);
+    a.scale.setScalar(r);
+    a.position.set(x, 0.15 + (this.W ? Math.max(WATER_Y, this.W.hAt(x, z)) : 0), z);
+  }
+  hideAim() {
+    if (this.aim) this.aim.visible = false;
+  }
   ring(x, z, col, r, life = 0.6) {
     const m = new Mesh(new RingGeometry(0.85, 1, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: col, transparent: true, depthWrite: false, side: DoubleSide }));
     m.position.set(x, 0.12 + (this.W ? Math.max(WATER_Y, this.W.hAt(x, z)) : 0), z);
@@ -29964,8 +30067,11 @@ var View = class {
         this.ring(e.x, e.z, 8454032, 0.9, 0.4);
         break;
       case "ability": {
-        const col = { whirl: 16744512, slam: 13680800, warcry: 16764992, bloom: 8454032 }[e.ab];
-        this.ring(e.x, e.z, col, e.ab === "bloom" ? 6 : 4, 0.6);
+        const col = { whirl: 16744512, slam: 13680800, warcry: 16764992, bloom: 8454032, surge: 5951743, drain: 10506464 }[e.ab] || 16777215;
+        this.ring(e.x, e.z, col, e.ab === "bloom" ? 6 : e.r || 4, 0.6);
+        if ((e.rank || 1) >= 2) this.ring(e.x, e.z, 16769120, (e.r || 4) + 0.6, 0.8);
+        if (e.ab === "surge") this.sparks(e.x, 0.3, e.z, col, 26 + 8 * (e.rank || 1), { r: 1, spread: 7, up: 2, grav: -0.6, life: 0.7 });
+        if (e.ab === "drain") this.sparks(e.x, 1, e.z, col, 22, { r: e.r || 4, spread: -3, up: 0.6, grav: 0, life: 0.8 });
         if (e.ab === "whirl") this.sparks(e.x, 0.8, e.z, col, 18, { r: 1.5, spread: 5, up: 0.5, grav: 0, swirl: true, life: 0.5 });
         if (e.ab === "slam") this.sparks(e.x, 0.1, e.z, 0, 12, { plain: true, model: "Rock", s: 0.9, r: 1.5, spread: 3, up: 4, grav: 9, life: 0.9 });
         if (e.ab === "warcry") this.sparks(e.x, 0.5, e.z, col, 20, { r: 2, spread: 0.5, up: 3, grav: -0.3, life: 1.2 });
@@ -35170,8 +35276,8 @@ function voice(kind2, unit) {
 // src/main.js
 var $ = (id) => document.getElementById(id);
 var G = { me: 0, net: null, role: null, remoteIn: {}, outEv: [], snapT: 0, inT: 0, W: null, ai: null, team: 0, level: "normal", ranked: false, champ: null, god: null, armed: null, keys: /* @__PURE__ */ new Set(), joy: { x: 0, z: 0 }, btn: {}, prof: load(), stats: null, tame: null, last: 0, acc: 0 };
-G.champ = G.prof.champs[0];
 G.god = G.prof.gods[0];
+G.champ = GODS[G.god]?.hero || "aric";
 var icon = (f) => ICONS[f] || `assets/icons/${f}.png`;
 var powerIcon = (k) => `assets/art/power_${k}.${["tide", "whirl", "kraken", "plague", "shadows", "eclipse"].includes(k) ? "png" : "jpg"}`;
 var PLAYABLE = () => Object.keys(GODS).filter((k) => !GODS[k].enemyOnly);
@@ -35236,13 +35342,12 @@ function menu() {
     return `<button class="card ${G.champ === k ? "on" : ""} ${own ? "" : "lock"}" data-c="${k}"><img src="${icon("ch_" + k)}" alt=""><b>${d.name}</b><i>${d.title}</i><small>${own ? d.abilityName + ": " + d.blurb : "\u{1F512} " + d.gems + " gems"}</small></button>`;
   };
   const godCard = (k) => {
-    const d = GODS[k], own = p.gods.includes(k);
-    return `<button class="card ${G.god === k ? "on" : ""} ${own ? "" : "lock"}" data-g="${k}"><img src="${powerIcon(d.powers[0])}" alt=""><b>${d.name}</b><i>${d.title}</i><small>${own ? POWERS[d.powers[0]].name + ", then pick lesser gods: " + d.minors.map((o) => [...new Set(o)].map((m) => MINORS[m].name).join(" or ")).join(", then ") : "\u{1F512} " + d.gems + " gems"}</small></button>`;
+    const d = GODS[k], own = p.gods.includes(k), H = CHAMPS[d.hero];
+    return `<button class="card ${G.god === k ? "on" : ""} ${own ? "" : "lock"}" data-g="${k}"><span class="duo"><img src="${powerIcon(d.powers[0])}" alt=""><img src="${icon("ch_" + d.hero)}" alt=""></span><b>${d.name}</b><i>${d.title}</i><small class="heroLine">Hero: ${H.name}, ${H.abilityName}</small><small>${own ? POWERS[d.powers[0]].name + ", then pick lesser gods: " + d.minors.map((o) => [...new Set(o)].map((m) => MINORS[m].name).join(" or ")).join(", then ") : "\u{1F512} " + d.gems + " gems"}</small></button>`;
   };
   $("menu").innerHTML = `<img class="title" src="assets/art/mythfall_title.jpg?v=2" alt="Mythfall">
   <div class="pill">${lg.name} league \xB7 ${p.trophies} trophies \xB7 \u{1F48E} ${p.gems} \xB7 Level ${p.level}${p.streak > 1 ? " \xB7 " + p.streak + " win streak" : ""}</div>
-  <h3>Your champion</h3><div class="cards">${Object.keys(CHAMPS).map(champCard).join("")}</div>
-  <h3>Your god</h3><div class="cards">${PLAYABLE().map(godCard).join("")}</div>
+  <h3>Your god and hero</h3><div class="cards">${PLAYABLE().map(godCard).join("")}</div>
   <div class="seg">${["easy", "normal", "hard"].map((l) => `<button data-l="${l}" class="${G.level === l ? "on" : ""}">${l[0].toUpperCase() + l.slice(1)}</button>`).join("")}</div>
   <h3>Map</h3><div class="seg maps">${["random", ...Object.keys(BIOMES)].map((k) => `<button data-map="${k}" class="${(G.mapPick?.biome || "random") === k ? "on" : ""}">${k === "random" ? "\u{1F3B2} Random" : BIOMES[k].name}</button>`).join("")}</div>
   <div class="modes"><button class="btn gold" id="campaign">\u{1F4DC} Campaign<small>${Math.min(p.campaign, MISSIONS.length)}/${MISSIONS.length} missions</small></button><button class="btn" id="ranked">\u2694 Battle<small>Ranked vs the computer</small></button><button class="btn" id="quick">\u{1F3AF} Practice<small>Pick the difficulty, no trophies</small></button><button class="btn" id="online">\u{1F310} Online<small>Play a real person</small></button></div>
@@ -35273,6 +35378,7 @@ function menu() {
           G.god = k;
         } else return toast("Not enough gems yet.");
       } else G.god = k;
+      G.champ = GODS[G.god].hero;
       return menu();
     }
     if (l) {
@@ -35295,7 +35401,7 @@ function menu() {
 function campaign() {
   const p = G.prof;
   p.campGod || (p.campGod = PLAYABLE().includes(G.god) ? G.god : "storm");
-  const cg = (k) => `<button class="card ${p.campGod === k ? "on" : ""}" data-cg="${k}"><img src="${powerIcon(GODS[k].powers[0])}" alt=""><b>${GODS[k].name}</b><i>${GODS[k].title}</i></button>`;
+  const cg = (k) => `<button class="card ${p.campGod === k ? "on" : ""}" data-cg="${k}"><span class="duo"><img src="${powerIcon(GODS[k].powers[0])}" alt=""><img src="${icon("ch_" + GODS[k].hero)}" alt=""></span><b>${GODS[k].name}</b><i>${GODS[k].title}</i></button>`;
   modal(`<h2>\u{1F4DC} The Shattered Crown</h2><p class="small">Four training missions, then nine chapters. Lead Queen Ilsa\u2019s people from the ashes of Olvea to the fall of the Black Temple. The Black King prays to Morrak, the Hollow God.</p><h3>Your god for the campaign</h3><p class="small">The four gods of Thera each blessed a piece of the Crown. Pick the one who walks with you.</p><div class="cards">${PLAYABLE().map(cg).join("")}</div>${MISSIONS.map((m, i) => `<button class="btn mis ${i > p.campaign ? "lockd" : ""}" data-m="${i}"><b>${i + 1}. ${m.name}</b>${p.campaignDone.includes(i) ? " \u2713" : i > p.campaign ? " \u{1F512}" : ""}<small>${m.brief}</small></button>`).join("")}`);
   $("modal").querySelectorAll("[data-cg]").forEach((b) => b.onclick = () => {
     p.campGod = b.dataset.cg;
@@ -35506,6 +35612,7 @@ function buildHud() {
   G.powKey = W.powersOf(G.me).join();
   $("powers").innerHTML = W.powersOf(G.me).map((k, i) => `<button class="pw" data-p="${k}"><img src="${powerIcon(k)}" alt=""><span>${i + 1}</span><i></i></button>`).join("");
   $("orders").innerHTML = [["follow", "Follow me"], ["attack", "Attack"], ["defend", "Defend"]].map(([k, n]) => `<button data-o="${k}">${n}</button>`).join("");
+  G.champ = G.W?.teams[G.me]?.champKind || G.champ;
   $("champPic").src = icon("ch_" + G.champ);
 }
 $("train").onclick = (e) => {
@@ -35856,10 +35963,62 @@ $("placeOk").onclick = () => {
   if (G.placing && G.ghostAt) tryPlace(G.ghostAt.x, G.ghostAt.z);
 };
 $("placeX").onclick = () => stopPlacing();
-$("powers").onclick = (e) => {
-  const b = e.target.closest("[data-p]");
-  if (b) armPower(b.dataset.p);
+var POW_COL = { bolt: 12574975, gale: 14742783, tempest: 9416959, pack: 8052586, vines: 5939264, stampede: 13672560, mend: 8454032, flare: 16752704, rebirth: 16769152, tide: 8050943, whirl: 4243711, kraken: 3178688, plague: 9486400, shadows: 8405184, eclipse: 6303904 };
+var aimDrag = null;
+var aimAt = (x, y) => {
+  const p = G.armed && view.pick(x, y);
+  if (!p) {
+    view.hideAim();
+    return null;
+  }
+  view.showAim(p.x, p.z, POWERS[G.armed]?.r || 2, POW_COL[G.armed] || 16777215);
+  return p;
 };
+var castAt = (p) => {
+  const err = act("cast", G.armed, p.x, p.z);
+  if (err) toast(err);
+  else sfx("spell");
+  G.armed = null;
+  view.hideAim();
+};
+$("powers").addEventListener("pointerdown", (e) => {
+  const b = e.target.closest("[data-p]");
+  if (!b) return;
+  e.preventDefault();
+  const k = b.dataset.p;
+  if (G.armed === k) {
+    G.armed = null;
+    view.hideAim();
+    return;
+  }
+  armPower(k);
+  if (G.armed === k) aimDrag = { id: e.pointerId, from: "btn", sx: e.clientX, sy: e.clientY, moved: false };
+});
+addEventListener("pointermove", (e) => {
+  if (aimDrag && e.pointerId === aimDrag.id) {
+    if (Math.hypot(e.clientX - aimDrag.sx, e.clientY - aimDrag.sy) > 18) aimDrag.moved = true;
+    if (aimDrag.moved || aimDrag.from === "map") aimDrag.p = aimAt(e.clientX, e.clientY);
+  } else if (G.armed && e.pointerType === "mouse" && e.target === canvas) aimAt(e.clientX, e.clientY);
+});
+addEventListener("pointerup", (e) => {
+  if (!aimDrag || e.pointerId !== aimDrag.id) return;
+  const d = aimDrag;
+  aimDrag = null;
+  if (!G.armed) return view.hideAim();
+  if (d.from === "btn" && !d.moved) {
+    toast(POWERS[G.armed].name + ": drag onto the ground, or tap where to cast");
+    return;
+  }
+  const p = view.pick(e.clientX, e.clientY) || d.p;
+  if (p && e.target === canvas || p && d.from === "map") castAt(p);
+  else view.hideAim();
+});
+addEventListener("pointercancel", (e) => {
+  if (aimDrag && e.pointerId === aimDrag.id) {
+    aimDrag = null;
+    view.hideAim();
+  }
+});
 $("orders").onclick = (e) => {
   const b = e.target.closest("[data-o]");
   if (b) {
@@ -36040,10 +36199,11 @@ function tapAt(e) {
     return;
   }
   if (G.armed) {
-    const err = act("cast", G.armed, p.x, p.z);
-    if (err) toast(err);
-    else sfx("spell");
-    G.armed = null;
+    if (e.pointerType === "mouse") castAt(p);
+    else {
+      aimDrag = { id: e.pointerId, from: "map", sx: e.clientX, sy: e.clientY, moved: true, p };
+      aimAt(e.clientX, e.clientY);
+    }
     return;
   }
   if (e.pointerType === "mouse") {
@@ -36135,6 +36295,10 @@ canvas.addEventListener("pointerdown", (e) => {
     pinch = null;
   }
   tps.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (tps.size === 2 && aimDrag && aimDrag.from === "map") {
+    aimDrag = null;
+    view.hideAim();
+  }
   if (tps.size === 2) {
     panDrag = null;
     pinch = { d: null, ang: null };
@@ -36319,7 +36483,10 @@ function handleEvents() {
         break;
       case "level":
         if (e.team === G.me) {
-          feed("Your champion reached level " + e.lvl + ".");
+          const H = CHAMPS[G.W.teams[G.me].champKind];
+          const up = e.lvl === 4 ? " II" : e.lvl === 7 ? " III" : "";
+          feed("Your hero reached level " + e.lvl + "." + (up ? " " + H.abilityName + up + " unlocked: stronger and wider." : ""));
+          if (up) toast(H.abilityName + up + "!");
           sfx("win");
         }
         break;
@@ -36656,6 +36823,7 @@ function loop(now) {
   }
   const W = G.W;
   if (W && G.screen === "hud") {
+    if (!G.armed && view.aim?.visible) view.hideAim();
     let mx = G.joy.x, mz = G.joy.z;
     if (G.keys.has("w") || G.keys.has("arrowup")) mz -= 1;
     if (G.keys.has("s") || G.keys.has("arrowdown")) mz += 1;

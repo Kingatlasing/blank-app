@@ -61,15 +61,17 @@ export const CHAMPS = {
   // your hero, who you control yourself
   aric: { name: 'King Aric', title: 'Hero King', model: 'monarch', weapon: 'greatsword', h: 1.6, hp: 950, atk: 40, rate: 0.6, range: 1.8, speed: 5.2, armor: 4, ability: 'slam', abilityName: 'Ground Slam', blurb: 'Slams the ground, stunning enemies.', start: true, cls: 'hero' },
   brenna: { name: 'Brenna', title: 'the Huntress', model: 'hooded_adventurer', weapon: 'sword', h: 1.55, hp: 850, atk: 36, rate: 0.5, range: 1.7, speed: 5.8, armor: 2, ability: 'whirl', abilityName: 'Blade Whirl', blurb: 'Spins and hits everyone around.', start: true, cls: 'hero' },
+  tharos: { name: 'Captain Tharos', title: 'the Tidecaller', model: 'pirate', weapon: 'sword', h: 1.55, hp: 900, atk: 37, rate: 0.55, range: 1.7, speed: 5.5, armor: 3, ability: 'surge', abilityName: 'Tidal Surge', blurb: 'A wave knocks enemies back and slows them.', cls: 'hero' },
+  vex: { name: 'Vex', title: 'the Hollow Blade', model: 'rogue', weapon: 'greatsword', h: 1.65, hp: 980, atk: 39, rate: 0.6, range: 1.8, speed: 5.3, armor: 3, ability: 'drain', abilityName: 'Soul Drain', blurb: 'Takes life from enemies around and heals.', cls: 'hero', enemyOnly: true },
   doran: { name: 'Doran', title: 'the Wanderer', model: 'adventurer', weapon: 'greatsword', h: 1.6, hp: 1000, atk: 34, rate: 0.6, range: 1.8, speed: 5.2, armor: 4, ability: 'warcry', abilityName: 'War Cry', blurb: 'Rallies the army: faster, harder hits.', gems: 300, cls: 'hero' },
 };
 export const GODS = {
-  storm: { name: 'Vohr', title: 'God of Storms', color: 0x6ab8ff, powers: ['bolt', 'gale', 'tempest'], minors: [['aeolos', 'pyros'], ['tarran', 'helion']] },
-  wild: { name: 'Sylva', title: 'Goddess of the Wild', color: 0x6adf6a, powers: ['pack', 'vines', 'stampede'], minors: [['ardan', 'lumia'], ['ossra', 'charybd']], gems: 200 },
-  sun: { name: 'Solun', title: 'God of the Sun', color: 0xffb040, powers: ['mend', 'flare', 'rebirth'], minors: [['pyros', 'aeolos'], ['helion', 'tarran']], gems: 200 },
-  sea: { name: 'Nerith', title: 'Goddess of the Sea', color: 0x3ac0d0, powers: ['tide', 'whirl', 'kraken'], minors: [['charybd', 'ardan'], ['leviath', 'ossra']], gems: 200 },
+  storm: { name: 'Vohr', hero: 'aric', title: 'God of Storms', color: 0x6ab8ff, powers: ['bolt', 'gale', 'tempest'], minors: [['aeolos', 'pyros'], ['tarran', 'helion']] },
+  wild: { name: 'Sylva', hero: 'brenna', title: 'Goddess of the Wild', color: 0x6adf6a, powers: ['pack', 'vines', 'stampede'], minors: [['ardan', 'lumia'], ['ossra', 'charybd']], gems: 200 },
+  sun: { name: 'Solun', hero: 'doran', title: 'God of the Sun', color: 0xffb040, powers: ['mend', 'flare', 'rebirth'], minors: [['pyros', 'aeolos'], ['helion', 'tarran']], gems: 200 },
+  sea: { name: 'Nerith', hero: 'tharos', title: 'Goddess of the Sea', color: 0x3ac0d0, powers: ['tide', 'whirl', 'kraken'], minors: [['charybd', 'ardan'], ['leviath', 'ossra']], gems: 200 },
   // the campaign's villain: only the Black King prays to him
-  hollow: { name: 'Morrak', title: 'the Hollow God', color: 0x9a40d0, powers: ['plague', 'shadows', 'eclipse'], minors: [['umbra', 'umbra'], ['nyx', 'nyx']], enemyOnly: true },
+  hollow: { name: 'Morrak', hero: 'vex', title: 'the Hollow God', color: 0x9a40d0, powers: ['plague', 'shadows', 'eclipse'], minors: [['umbra', 'umbra'], ['nyx', 'nyx']], enemyOnly: true },
 };
 // lesser gods, chosen at each new age (like Age of Mythology): each adds one god power and a lasting blessing.
 // perk uses the same fields as upgrades: gather (work speed), units + eff (unit stats), shoot (building damage), bhp, carry

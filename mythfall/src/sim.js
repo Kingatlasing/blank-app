@@ -7,6 +7,7 @@ import { MAP, UNITS, BEASTS, CHAMPS, GODS, POWERS, AGES, MATCH_TIME, BUILDS, JOB
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export class World {
   constructor({ seed = 1, champs = ['aric', 'brenna'], gods = ['storm', 'storm'], mission = null, map = null } = {}) {
+    champs = gods.map((g, i) => GODS[g]?.hero || champs[i]); // every god comes with its own hero
     this.mission = mission; this.mapOpts = map || {};
     this.seed = seed; this.time = 0; this.events = []; this.units = []; this.builds = []; this.nextId = 1; this.over = null; this.fx = [];
     this.W = MAP.W; this.H = MAP.H;
@@ -368,11 +369,14 @@ export class World {
     if (inp.ability && !(u.abCd > 0)) this.ability(u);
   }
   ability(u) {
-    const d = CHAMPS[u.kind]; u.abCd = 12; u.atkAnim = 0.5; this.emit({ type: 'ability', id: u.id, ab: d.ability, x: u.x, z: u.z });
-    const foes = this.units.filter(v => !v.dead && v.team !== u.team && dist(u, v) < 4);
-    if (d.ability === 'whirl') for (const v of foes) this.damage(v, this.stat(u, 'atk') * 1.8, u, u.team);
-    if (d.ability === 'slam') for (const v of foes) { this.damage(v, this.stat(u, 'atk') * 1.2, u, u.team); v.stun = 1.3; }
-    if (d.ability === 'warcry') this.teams[u.team].warcry = 8;
+    const d = CHAMPS[u.kind]; const L = u.lvl || 1, rank = L >= 7 ? 3 : L >= 4 ? 2 : 1, pow = 1 + (L - 1) * 0.12, rad = 4 + (rank - 1) * 0.8;
+    u.abCd = Math.max(7, 12 - (L - 1) * 0.5); u.atkAnim = 0.5; this.emit({ type: 'ability', id: u.id, ab: d.ability, x: u.x, z: u.z, rank, r: rad });
+    const foes = this.units.filter(v => !v.dead && v.team !== u.team && v.team !== undefined && dist(u, v) < rad && !v.isBuild);
+    if (d.ability === 'whirl') for (const v of foes) { this.damage(v, this.stat(u, 'atk') * 1.8 * pow, u, u.team); if (rank >= 2 && !v.dead) this.damage(v, this.stat(u, 'atk') * 0.6 * pow, u, u.team); if (rank >= 3) v.slow = 3; }
+    if (d.ability === 'slam') for (const v of foes) { this.damage(v, this.stat(u, 'atk') * 1.2 * pow, u, u.team); v.stun = 1.3 + (rank - 1) * 0.5; }
+    if (d.ability === 'warcry') { this.teams[u.team].warcry = 8 + (rank - 1) * 3; if (rank >= 3) for (const v of this.units) if (!v.dead && v.team === u.team && dist(u, v) < 8) v.hp = Math.min(v.maxhp, v.hp + v.maxhp * 0.2); }
+    if (d.ability === 'surge') for (const v of foes) { const dx = v.x - u.x, dz = v.z - u.z, l = Math.hypot(dx, dz) || 1, k = 2.5 + rank; const ox = v.x, oz = v.z; v.x += dx / l * k; v.z += dz / l * k; this.clamp(v); if (!this.passable(v.x, v.z, !!v.naval)) { v.x = ox; v.z = oz; } v.slow = 2 + rank; this.damage(v, this.stat(u, 'atk') * 1.0 * pow, u, u.team); }
+    if (d.ability === 'drain') { let got = 0; for (const v of foes) { const a = this.stat(u, 'atk') * 1.1 * pow; this.damage(v, a, u, u.team); got += a * (0.35 + 0.1 * rank); } u.hp = Math.min(u.maxhp, u.hp + got); }
     if (d.ability === 'bloom') for (const v of this.units) if (!v.dead && v.team === u.team && dist(u, v) < 6) v.hp = Math.min(v.maxhp, v.hp + 150);
   }
   armyStep(u, dt, isChampAI = false) {
