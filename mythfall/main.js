@@ -30833,8 +30833,8 @@ var View = class {
     } else this.scene.background.set(this.bio?.sky ?? 10275816);
     if (this.water) this.water.position.y = WATER_Y + Math.sin(W.time * 0.8) * 0.015;
     if (this.schools) for (const s of this.schools) {
-      const live = s.f.food > 0;
-      s.g.visible = live && (!this.fog || this.fog.isExp(s.f.x, s.f.z));
+      const live2 = s.f.food > 0;
+      s.g.visible = live2 && (!this.fog || this.fog.isExp(s.f.x, s.f.z));
       if (!s.g.visible) continue;
       const near = Math.abs(s.f.x - c.x) + Math.abs(s.f.z - c.z) < c.dist * 1.8;
       for (const f of s.fish) {
@@ -36253,7 +36253,7 @@ var last = {};
 var buf = {};
 var SET = (() => {
   try {
-    return Object.assign({ sound: true, music: true, voice: true }, JSON.parse(localStorage.getItem("mf_audio") || "{}"));
+    return Object.assign({ sound: true, music: true, voice: true, tts: false }, JSON.parse(localStorage.getItem("mf_audio") || "{}"));
   } catch {
     return { sound: true, music: true, voice: true };
   }
@@ -36266,7 +36266,7 @@ function saveAudio() {
   }
   if (sfxBus) sfxBus.gain.value = SET.sound ? 1 : 0;
   if (musicBus) musicBus.gain.value = SET.music ? 0.22 : 0;
-  if (!SET.voice) window.speechSynthesis?.cancel?.();
+  if (!SET.voice || !SET.tts) window.speechSynthesis?.cancel?.();
 }
 var FILES = ["hit", "impact", "die", "coin", "level", "click", "confirm", "shoot", "dash", "hurt", "revive", "bigkill", "boss", "step", "land", "boom", "thunder", "horn", "slam", "spell", "holy", "arrow", "swing", "chop", "build", "crash", "mine", "cheer", "lose", "coins", "bell"];
 var MAP2 = { click: ["click", 0.5], hit: ["hit", 0.45, 0.15], die: ["die", 0.5, 0.1], coin: ["coin", 0.35, 0.1], level: ["level", 0.7], win: ["cheer", 0.8], lose: ["lose", 0.8], boom: ["boom", 0.8, 0.1], spell: ["spell", 0.6, 0.1], zap: ["thunder", 0.8], holy: ["holy", 0.6], arrow: ["arrow", 0.35, 0.2], shoot: ["shoot", 0.4, 0.2], swing: ["swing", 0.35, 0.2], chop: ["chop", 0.4, 0.2], mine: ["mine", 0.35, 0.2], build: ["build", 0.5, 0.1], built: ["confirm", 0.6], crash: ["crash", 0.7, 0.1], horn: ["horn", 0.8], bell: ["bell", 0.7], spawn: ["confirm", 0.45, 0.1], revive: ["revive", 0.6], roar: ["boss", 0.6, 0.15], slam: ["slam", 0.8], dash: ["dash", 0.5], hurt: ["hurt", 0.5, 0.15], coins: ["coins", 0.5], bigkill: ["bigkill", 0.6], drop: ["land", 0.5], grab: ["click", 0.4], trap: ["impact", 0.6], slap: ["hit", 0.6] };
@@ -36300,6 +36300,7 @@ function unlockAudio() {
     buf[f] = b;
   }).catch(() => {
   });
+  setTimeout(loadVox, 1500);
   fetch(base + "music.mp3").then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a)).then((b) => {
     music = ctx.createBufferSource();
     music.buffer = b;
@@ -36344,22 +36345,78 @@ function sfx(k, vol = 1) {
   if (m && play(m[0], m[1] * vol, m[2] || 0)) return;
   tone(k === "coin" ? 990 : k === "hit" ? 180 : 660, 0.06, "square", 0.06);
 }
-var LINES = {
-  select_v: ["Yes?", "Ready to work.", "What is it?", "At your service."],
-  select_s: ["Ready!", "Orders?", "For the gods!", "Awaiting command."],
-  select_h: ["I am here.", "Point the way."],
-  select_m: [],
-  ok: ["Right away.", "Off to work.", "Yes, chief.", "As you wish."],
-  move: ["On our way.", "Moving out.", "As you say.", "Marching."],
-  attack: ["Attack!", "To battle!", "Charge!", "For glory!"],
-  underAttack: ["We are under attack!", "Enemies at the gates!"],
-  idle: ["A villager is idle."],
-  built: ["Building complete.", "Construction finished."],
-  age: ["A new age has begun!"],
-  trained: ["Unit ready."],
-  lowPop: ["Build more houses."],
-  favor: ["The gods are pleased."]
-};
+var VOX = { "ann_start": ["ann_prepare_yourself", "ann_begin", "ann_fight"], "ann_win": ["ann_you_win", "ann_winner", "ann_congratulations"], "ann_flawless": ["ann_flawless_victory"], "ann_lose": ["ann_you_lose", "ann_game_over"], "ann_objective": ["ann_objective_achieved"], "ann_mdone": ["ann_mission_completed"], "ann_mfail": ["ann_mission_failed"], "ann_age": ["ann_level_up"], "ann_level": ["ann_level_up"], "ann_attack": ["ann_war_look_out", "ann_war_call_for_backup"], "ann_hurry": ["ann_hurry_up"], "ann_final": ["ann_final_round", "ann_sudden_death"], "ann_destroyed": ["ann_war_target_destroyed"], "ann_power": ["ann_power_up"], "ann_time": ["ann_time_over"], "ann_go": ["ann_war_go_go_go", "ann_go"], "sel_s": ["sol_unitselection_1", "sol_unitselection_2", "sol_unitselection_3", "sol_unitselection_4", "sol_unitselection_5", "sol_unitselection_6", "sol_unitselection_7", "sol_unitselection_8", "sol_unitselection_9", "sol_unitselection_10", "sol_unitselection_11", "sol_unitselection_12", "sol_unitselection_13", "sol_unitselection_14", "sol_unitselection_15", "sol_unitselection_16", "sol_unitselection_17", "sol_unitselection_18", "sol_unitselection_19", "sol_unitselection_20"], "ok_s": ["sol_aknowledgement_1", "sol_aknowledgement_2", "sol_aknowledgement_3", "sol_aknowledgement_4", "sol_aknowledgement_5", "sol_aknowledgement_6", "sol_aknowledgement_7", "sol_aknowledgement_8", "sol_aknowledgement_9", "sol_aknowledgement_10", "sol_aknowledgement_11", "sol_aknowledgement_12"], "atk_s": ["sol_battlecries_1", "sol_battlecries_2", "sol_battlecries_3", "sol_battlecries_4", "sol_battlecries_5", "sol_battlecries_6", "sol_battlecries_7", "ann_war_go_go_go", "ann_war_target_engaged"], "hurt_s": ["sol_wounded_1", "sol_wounded_2"], "sel_f": ["fem_mylord", "fem_sire", "fem_hello", "fem_sirknight"], "ok_f": ["fem_letmehelp", "fem_together", "fem_standfast"], "atk_f": ["fem_takethis", "fem_comeandgetme", "fem_fire", "fem_takeaim"], "hurt_f": ["fem_oww", "fem_gah"], "die_f": ["fem_dramaticno"], "sel_h": ["cq_i_will_fightcalm", "cq_listentome", "cq_understand", "cq_high_level"], "ok_h": ["cq_understand", "cq_goingfriend", "cq_i_will_fight"], "atk_h": ["cq_preparetodie", "cq_i_wilfightyell", "cq_ikill", "cq_yourblood", "cq_bloodspilled"], "hurt_h": ["cq_lowhealth"], "beast": ["orc_orc_growl", "orc_orc_growl_2", "orc_orc_grunt_1", "orc_orc_grunt_2", "orc_orc_grunt_3", "beast_mino"], "foe_start": ["orc_battle_has_just_begun", "orc_orcs_we_march"], "foe_charge": ["orc_keep_charging", "orc_leave_no_survivors", "orc_mercy_is_for_the_weak", "orc_die_human_scum"], "foe_win": ["orc_the_victory_is_ours"], "foe_lose": ["orc_orcs_retreat", "orc_i_expected_better", "orc_tomorrow_is_a_new_day"], "foe_taunt": ["orc_is_that_all_you_have", "orc_orc_laugh"], "cast_fire": ["spell_fire", "spell_hellstorm", "spell_burn"], "cast_heal": ["spell_heal", "spell_cure"], "cast_ice": ["spell_ice", "spell_blizzard", "spell_freeze"], "cast_curse": ["spell_curse", "spell_hex"], "cast_wind": ["spell_wind", "spell_tornado"], "cast_water": ["spell_water"], "cast_bolt": ["spell_attack1", "spell_attack2", "spell_attack3"], "_talk_male_standard": ["talk_male_standard_1", "talk_male_standard_2", "talk_male_standard_3", "talk_male_standard_4"], "_talk_male_deep": ["talk_male_deep_1", "talk_male_deep_2", "talk_male_deep_3", "talk_male_deep_4"], "_talk_female_standard": ["talk_female_standard_1", "talk_female_standard_2", "talk_female_standard_3", "talk_female_standard_4"], "_talk_demon": ["talk_demon_1", "talk_demon_2", "talk_demon_3", "talk_demon_4"] };
+var vbuf = {};
+var voxStarted = false;
+var voiceEnd = 0;
+var talkTok = 0;
+var live = [];
+function clipsOf(g) {
+  return VOX[g] || [];
+}
+function loadVox() {
+  if (voxStarted || !ctx) return;
+  voxStarted = true;
+  const base = new URL("assets/vox/", document.baseURI).href;
+  const all = [...new Set(Object.values(VOX).flat())];
+  let i = 0;
+  const next = () => {
+    const batch = all.slice(i, i + 6);
+    i += 6;
+    if (!batch.length) return;
+    Promise.all(batch.map((n) => fetch(base + n + ".mp3").then((r) => r.ok ? r.arrayBuffer() : Promise.reject()).then((a) => ctx.decodeAudioData(a)).then((b) => {
+      vbuf[n] = b;
+    }).catch(() => {
+    }))).then(next);
+  };
+  next();
+}
+function playVox(n, vol = 0.9, rate = 1, when = 0) {
+  const b = vbuf[n];
+  if (!b) return 0;
+  const s = ctx.createBufferSource();
+  s.buffer = b;
+  s.playbackRate.value = rate;
+  const g = ctx.createGain();
+  g.gain.value = vol;
+  s.connect(g);
+  g.connect(sfxBus);
+  s.start(ctx.currentTime + when);
+  live.push(s);
+  s.onended = () => {
+    live = live.filter((x) => x !== s);
+  };
+  return b.duration / rate;
+}
+function vo(group, { force = false, vol = 0.9, rate = 1 } = {}) {
+  if (!ctx || !SET.sound || !SET.voice) return false;
+  loadVox();
+  const list = clipsOf(group).filter((n) => vbuf[n]);
+  if (!list.length) return false;
+  const now = ctx.currentTime;
+  if (!force && now < voiceEnd) return false;
+  const d = playVox(list[Math.floor(Math.random() * list.length)], vol, rate);
+  voiceEnd = now + d + 0.15;
+  return true;
+}
+function announce(key) {
+  return vo("ann_" + key, { force: true, vol: 1 });
+}
+var TALK = { narrator: ["talk_male_deep", 0.9], male: ["talk_male_standard", 1], soldier: ["talk_male_standard", 0.95], villager: ["talk_male_standard", 1.1], female: ["talk_female_standard", 1], enemy: ["talk_demon", 0.85], hero: ["talk_male_deep", 1] };
+function talk(who, text) {
+  const [stem, base] = TALK[who] || TALK.male;
+  const parts = [1, 2, 3, 4].map((k) => stem + "_" + k).filter((n2) => vbuf[n2]);
+  if (!parts.length) return;
+  const tok = ++talkTok;
+  const n = Math.max(3, Math.min(14, Math.round(text.length / 7)));
+  let t = 0;
+  for (let i = 0; i < n; i++) {
+    if (tok !== talkTok) break;
+    t += playVox(parts[Math.floor(Math.random() * parts.length)], 0.55, base * (0.92 + Math.random() * 0.16), t) * 0.85 + 0.03;
+    if (i % 5 === 4) t += 0.12;
+  }
+  voiceEnd = ctx.currentTime + t;
+}
 var voices = [];
 var loadVoices = () => {
   voices = (window.speechSynthesis?.getVoices?.() || []).filter((v) => /^en/i.test(v.lang));
@@ -36368,27 +36425,58 @@ if (window.speechSynthesis) {
   loadVoices();
   speechSynthesis.onvoiceschanged = loadVoices;
 }
-var lastVoice = 0;
 function say(text, who = "narrator", force = false) {
-  if (!SET.voice || !window.speechSynthesis || !text) return;
-  const now = performance.now();
-  if (!force && (speechSynthesis.speaking || now - lastVoice < 900)) return;
-  lastVoice = now;
+  if (!SET.voice || !text) return;
+  if (ctx) loadVox();
+  if (!SET.tts) {
+    if (ctx && SET.sound && (force || ctx.currentTime >= voiceEnd)) talk(who, text);
+    return;
+  }
+  if (!window.speechSynthesis) return;
+  if (!force && speechSynthesis.speaking) return;
   if (force) speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   const pick = (re) => voices.find((v) => re.test(v.name));
   u.voice = who === "female" && pick(/female|samantha|victoria|karen|moira|zira|google uk english female/i) || who !== "female" && pick(/daniel|arthur|alex|fred|male|google uk english male/i) || voices[0] || null;
-  u.rate = who === "narrator" ? 0.95 : who === "villager" ? 1.05 : 1;
-  u.pitch = who === "narrator" ? 0.85 : who === "villager" ? 1.1 : who === "enemy" ? 0.6 : 0.95;
+  u.rate = who === "narrator" ? 0.95 : 1;
+  u.pitch = who === "narrator" ? 0.85 : who === "enemy" ? 0.6 : 0.95;
   u.volume = 0.9;
   speechSynthesis.speak(u);
 }
-function voice(kind2, unit) {
-  const cls = unit === "gatherer" ? "v" : ["hero", "champ"].includes(unit) ? "h" : ["minotaur", "giant", "whelp", "dragon", "titan", "sprite"].includes(unit) ? "m" : "s";
-  if (kind2 === "select" && cls === "m") return sfx("roar", 0.6);
-  const list = LINES[kind2 === "select" ? "select_" + cls : kind2];
-  if (!list?.length) return;
-  say(list[Math.floor(Math.random() * list.length)], cls === "v" ? "villager" : "soldier");
+function stopVoice() {
+  talkTok++;
+  voiceEnd = 0;
+  for (const x of live) {
+    try {
+      x.stop();
+    } catch {
+    }
+  }
+  live = [];
+  window.speechSynthesis?.cancel?.();
+}
+var FEMALE = /* @__PURE__ */ new Set(["brenna", "scout_mira"]);
+var HERO = /* @__PURE__ */ new Set(["hero", "champ", "aric", "doran", "tharos"]);
+var BEAST2 = /* @__PURE__ */ new Set(["minotaur", "giant", "whelp", "dragon", "titan", "sprite", "beast", "hound", "leviathan"]);
+function voice(kind2, unit, opts = {}) {
+  if (!ctx) return;
+  const cls = unit === "gatherer" ? "v" : FEMALE.has(unit) || opts.female ? "f" : HERO.has(unit) || opts.hero ? "h" : BEAST2.has(unit) || opts.beast ? "m" : "s";
+  if (cls === "m") {
+    if (kind2 === "select" || kind2 === "attack") vo("beast", { vol: 0.8, rate: 0.9 + Math.random() * 0.2 });
+    return;
+  }
+  if (cls === "v") {
+    if (["select", "ok", "move"].includes(kind2) && ctx.currentTime >= voiceEnd) talk(Math.random() < 0.5 ? "villager" : "female", "xxxxxxxxxxxxxxxxxxxx");
+    return;
+  }
+  const g = { select: "sel_", ok: "ok_", move: "ok_", attack: "atk_", hurt: "hurt_", die: "die_" }[kind2];
+  if (g) {
+    vo(g + cls);
+    return;
+  }
+  if (kind2 === "underAttack") announce("attack");
+  else if (kind2 === "age") announce("age");
+  else if (kind2 === "favor") announce("power");
 }
 function musicMood(k) {
   if (!ctx || !moodGain) return;
@@ -36716,6 +36804,11 @@ function start() {
   begin({ seed, map: Mi ? Mi.map : G.mapPick || null, champs: [G.champ, foeChamps[Math.floor((G.mission ?? Math.random() * 9) % foeChamps.length)]], gods: [myGod, story ? "hollow" : foeGods[Math.floor((G.mission ?? Math.random() * 9) % foeGods.length)]] }, 0);
 }
 function begin(cfg, me) {
+  setTimeout(() => {
+    if (!G.W) return;
+    announce("start");
+    if (G.ai && G.mission == null) setTimeout(() => G.W && vo("foe_start", { force: true }), 2200);
+  }, 900);
   G.groups = {};
   G.hist = [];
   G.histT = 0;
@@ -37004,7 +37097,7 @@ $("selBar").onclick = (e) => {
     else {
       toast(vs.length + (vs.length > 1 ? " villagers" : " villager") + ": " + JOB_NAME[b.dataset.sj]);
       sfx("click");
-      voice("ok");
+      voice2("ok");
     }
     return;
   }
@@ -37119,7 +37212,7 @@ function orderAt(p) {
     if (err) toast(err);
     else {
       view.ring(p.x, p.z, tgt || fb ? 16732224 : 6356880, 1.6, 0.6);
-      voice(tgt || fb ? "attack" : "move");
+      voice2(tgt || fb ? "attack" : "move");
     }
   }
   if (vs.length) {
@@ -37140,7 +37233,7 @@ function orderAt(p) {
     else {
       view.ring(p.x, p.z, 16769120, 1.2, 0.6);
       if (job2) toast(vs.length + (vs.length > 1 ? " villagers" : " villager") + ": " + JOB_NAME[job2]);
-      voice("ok");
+      voice2("ok");
     }
   }
   sfx("click");
@@ -37380,7 +37473,7 @@ $("ageBtn").onclick = () => {
 $("quit").onclick = () => pauseMenu();
 function pauseMenu() {
   if (!G.W || G.screen !== "hud") return;
-  modal(`<h2>Paused</h2><div class="col"><button class="btn gold" id="pResume">\u25B6 Back to the battle</button><button class="btn" id="pHelp">How to play</button><div class="row">${["sound", "music", "voice"].map((k) => `<button class="btn" data-snd="${k}">${{ sound: "\u{1F50A} Sound", music: "\u{1F3B5} Music", voice: "\u{1F5E3} Voices" }[k]}: ${audioSettings[k] ? "On" : "Off"}</button>`).join("")}</div><button class="btn" id="pQuit">\u{1F3F3} Leave the battle${G.ranked ? "<small>Counts as a loss</small>" : ""}</button></div>`, true);
+  modal(`<h2>Paused</h2><div class="col"><button class="btn gold" id="pResume">\u25B6 Back to the battle</button><button class="btn" id="pHelp">How to play</button><div class="row">${["sound", "music", "voice", "tts"].map((k) => `<button class="btn" data-snd="${k}">${{ sound: "\u{1F50A} Sound", music: "\u{1F3B5} Music", voice: "\u{1F5E3} Voices", tts: "\u{1F4D6} Read story aloud" }[k]}: ${audioSettings[k] ? "On" : "Off"}</button>`).join("")}</div><button class="btn" id="pQuit">\u{1F3F3} Leave the battle${G.ranked ? "<small>Counts as a loss</small>" : ""}</button></div>`, true);
   $("pResume").onclick = () => {
     $("modal").classList.add("hidden");
   };
@@ -37512,7 +37605,7 @@ function tapAt(e) {
     } else G.sel = [v.id];
     showSel();
     sfx("click");
-    voice("select", v.kind);
+    voice2("select", v.kind);
     return;
   }
   if (!G.armed && !G.scoutArm && G.sel.length && orderAt(p)) return;
@@ -37614,7 +37707,7 @@ function boxSelect(x0, y0, x1, y1, add) {
   showSel();
   if (pick.length) {
     sfx("click");
-    voice("select", got[0].kind);
+    voice2("select", got[0].kind);
   } else toast("No units of yours in that box.");
 }
 canvas.addEventListener("pointerup", endPan);
@@ -37793,7 +37886,7 @@ function handleEvents() {
       case "idle":
         if (e.team === G.me && W.time - (G.idleT || -99) > 20) {
           G.idleT = W.time;
-          voice("idle");
+          voice2("idle");
           feed("\u{1F4A4} A villager is idle. Press \u{1F4A4} Idle to find them.");
         }
         break;
@@ -37825,7 +37918,7 @@ function handleEvents() {
         feed(e.team === G.me ? "You reached the " + AGES[e.age - 1].name + "!" : "The enemy reached the " + AGES[e.age - 1].name + ".");
         if (e.team === G.me) {
           sfx("holy");
-          say("A new age has begun. Welcome to the " + AGES[e.age - 1].name + ".", "narrator", true);
+          announce("age");
         }
         break;
       case "level":
@@ -37850,6 +37943,7 @@ function handleEvents() {
         break;
       case "power":
         sfx(POWER_SFX[e.key] || "spell", 0.4 + nearVol(e.x, e.z) * 0.6);
+        if (e.team === G.me) vo({ bolt: "cast_bolt", tempest: "cast_bolt", flare: "cast_fire", eclipse: "cast_curse", plague: "cast_curse", shadows: "cast_curse", mend: "cast_heal", rebirth: "cast_heal", gale: "cast_wind", whirl: "cast_wind", tide: "cast_water", kraken: "cast_water" }[e.key] || "cast_bolt", { force: true });
         if (e.team !== G.me) {
           feed("The enemy god casts " + POWERS[e.key].name + "!");
           say("The enemy calls on " + POWERS[e.key].name + "!", "narrator");
@@ -37887,6 +37981,7 @@ function handleEvents() {
         } else {
           toast("\u{1F3DB} The enemy finished a Wonder! Destroy it within 3 minutes or you lose.");
           sfx("horn");
+          announce("hurry");
         }
         break;
       case "duel":
@@ -37897,6 +37992,7 @@ function handleEvents() {
         if (e.team !== G.me) {
           toast("\u2694 The enemy is striking back!");
           sfx("horn");
+          if (G.ai) vo("foe_charge", { force: true });
         }
         break;
       case "shoreRaid":
@@ -37932,7 +38028,7 @@ function handleEvents() {
         if (e.team === G.me) {
           feed("Your " + BUILDS[e.kind].name + " is built.");
           sfx("built");
-          if (e.kind !== "wall") voice("built");
+          if (e.kind !== "wall") voice2("built");
           if (G.hudMode === "train") buildHud();
         }
         break;
@@ -37982,7 +38078,7 @@ function updateHud() {
     if (hurt && W.time - (G.alertT || -99) > 25 && W.near(hurt.x, hurt.z, 10).some((v) => !v.dead && v.team === 1 - G.me)) {
       G.alertT = W.time;
       sfx("horn");
-      voice("underAttack");
+      voice2("underAttack");
       feed("\u26A0 You are under attack!");
       view.ring(hurt.x, hurt.z, 16728112, 4, 1.5);
       G.ping = { x: hurt.x, z: hurt.z, t: 4 };
@@ -38158,7 +38254,7 @@ function briefing(M2) {
   modal(`<h2>${G.mission + 1}. ${M2.name}</h2><div id="briefBox" class="story"><div id="brief"></div><button class="btn" id="bNext">Next \u203A</button></div><p class="goalTxt">\u{1F3AF} ${M2.brief}</p><button class="btn gold" id="bGo">Start the mission</button>`, true);
   $("bNext").onclick = next;
   $("bGo").onclick = () => {
-    window.speechSynthesis?.cancel?.();
+    stopVoice();
     $("modal").classList.add("hidden");
   };
   next();
@@ -38214,6 +38310,14 @@ function endMatch(won) {
   const W = G.W;
   if (!W) return;
   const T = W.teams[G.me];
+  const hadAI = !!G.ai, M0 = G.mission != null;
+  stopVoice();
+  setTimeout(() => {
+    if (M0) announce(won ? "mdone" : "mfail");
+    else if (won && T.temple && T.temple.hp >= T.temple.maxhp) announce("flawless");
+    else announce(won ? "win" : "lose");
+    if (hadAI) setTimeout(() => vo(won ? "foe_lose" : "foe_win", { force: true }), 1700);
+  }, 250);
   G.W = null;
   if (G.net) {
     setTimeout(() => {
@@ -38446,6 +38550,7 @@ function showAlert() {
   b.textContent = "\u26A0 Under attack: tap to look";
   b.classList.remove("hidden");
   sfx("horn");
+  announce("attack");
   clearTimeout(b._t);
   b._t = setTimeout(() => b.classList.add("hidden"), 9e3);
 }
@@ -38481,6 +38586,10 @@ function drawCharts(el) {
       x.stroke();
     }
   }
+}
+function voice2(kind2, unit) {
+  const u = unit && UNITS[unit];
+  return voice(kind2, unit, { beast: !!(u && (u.myth || u.titan)) || !!BEASTS[unit] || !!GOD_MYTHS[unit], hero: !!CHAMPS[unit] || /^avatar_/.test(unit || "") });
 }
 /*! Bundled license information:
 

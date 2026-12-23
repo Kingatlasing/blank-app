@@ -23,7 +23,11 @@ export const ACHIEVEMENTS = [
 ];
 
 const SEASON_REWARD = (t) => t % 5 === 0 ? { text: (60 + t * 6) + ' 💎 and ' + (300 + t * 40) + ' gold for your home dungeon', give: (p) => { p.gems += 60 + t * 6; p.pendingGold = (p.pendingGold || 0) + 300 + t * 40; } } : { text: (15 + t * 3) + ' 💎', give: (p) => { p.gems += 15 + t * 3; } };
-import { sfx, unlockAudio, say, voice, audioSettings, saveAudio , musicMood } from './audio.js';
+import { sfx, unlockAudio, say, voice, audioSettings, saveAudio , musicMood, vo, announce, stopVoice } from './audio.js';
+// which recorded voice a creature uses, by its role
+const VROLE = { tank: 'brute', brute: 'brute', digger: 'brute', caster: 'caster', healer: 'caster', ghost: 'caster', melee: 'fighter', sneak: 'fighter', ranged: 'fighter', flyer: 'fighter' };
+const roleOf = (k) => k === 'imp' ? 'imp' : CREATURES[k]?.boss ? 'boss' : VROLE[CREATURES[k]?.role] || 'fighter';
+const RV = { start: 'rv_start', clash: 'rv_clash', stole: 'rv_stole', heartHit: 'rv_hurt', steal: 'rv_hurt', win: 'rv_win', lose: 'rv_lose' };
 import { LESSONS } from './lessons.js';
 import { loadAll } from './assets.js';
 import { Net, newCode } from './net.js';
@@ -119,7 +123,7 @@ function lessonTick() { const Ls = G.les; if (!Ls || Ls.done || !G.W) return; co
 function lessonOver(won, why) {
   const Ls = G.les; if (!Ls || Ls.done) return; Ls.done = true; const L = LESSONS[Ls.i];
   if (won) { G.prof.lessons = Math.max(G.prof.lessons || 0, Ls.i + 1); Home.saveProfile?.(G.prof); }
-  sfx(won ? 'win' : 'lose'); say(won ? 'Well done, keeper. You have learned ' + L.name + '.' : (why || 'Try again, keeper.'), 'villager', true);
+  sfx(won ? 'win' : 'lose'); stopVoice(); announce(won ? 'mdone' : 'mfail');
   setTimeout(() => { show('result'); $('result').innerHTML = `<div class="big" style="color:${won ? 'var(--gold)' : 'var(--red)'}">${won ? 'Lesson complete' : 'Lesson failed'}</div><div class="tag">${Ls.i + 1}. ${L.name}${why ? ' · ' + why : ''}</div><div class="row">${won && LESSONS[Ls.i + 1] ? '<button class="btn gold" id="lNext">Next lesson</button>' : ''}<button class="btn ${won ? '' : 'gold'}" id="lAgain">${won ? 'Play again' : 'Try again'}</button><button class="btn" id="lList">Lessons</button><button class="btn" id="lMenu">Menu</button></div>`;
     if ($('lNext')) $('lNext').onclick = () => startLesson(Ls.i + 1); $('lAgain').onclick = () => startLesson(Ls.i); $('lList').onclick = lessonMenu; $('lMenu').onclick = showMenu; G.les = null; G.W = null; }, won ? 1500 : 1200);
 }
@@ -181,6 +185,7 @@ function startMatch(picks, online) {
   if (G.role === 'guest') wrapGuest(W);
   if (G.role === 'watch') { for (const k of GUEST_ACTIONS) W[k] = () => false; $('ready').classList.add('hidden'); }
   beginWorld(W);
+  setTimeout(() => { if (G.W !== W) return; announce('start'); if (!online) setTimeout(() => G.W === W && vo('rv_start', { force: true }), 2000); }, 800);
   if (!online) W.say(0, 'start'); note('Dig toward the middle lane. Build a Treasury, a Lair, and the rooms your picks need.');
 }
 export function beginWorld(W) {
@@ -200,7 +205,7 @@ function buildBar() {
 function setTool(t) {
   sfx('click');
   if (t === 'menu' && G.role === 'watch') { G.net?.close(); G.net = null; G.role = null; G.W = null; showMenu(); return; }
-  if (t === 'menu') { if (G.les) { Home.modal('<h3 style="margin-top:0">Leave this lesson?</h3><p>You can start it again from the Campaign.</p>', [['Stay', null], ['Leave', () => { G.les = null; G.W = null; showMenu(); }]]); return; } if (G.mode === 'replay') { G.rp = null; Home.enterHome(G, api); return; } Home.modal('<h3 style="margin-top:0">Leave this match?</h3><p>It counts as a loss.</p>', [['Stay', null], ['Leave', () => finishMatch(true)]]); return; }
+  if (t === 'menu') { if (G.les) { Home.modal('<h3 style="margin-top:0">Leave this lesson?</h3><p>You can start it again from the Campaign.</p>' + sndRow(), [['Stay', null], ['Leave', () => { G.les = null; G.W = null; showMenu(); }]]); return; } if (G.mode === 'replay') { G.rp = null; Home.enterHome(G, api); return; } Home.modal('<h3 style="margin-top:0">Leave this match?</h3><p>It counts as a loss.</p>' + sndRow(), [['Stay', null], ['Leave', () => finishMatch(true)]]); return; }
   if (t === 'leave') { Home.leave(G, api); return; }
   if (t === 'army') { $('army').classList.toggle('hidden'); renderArmy(); return; }
   cancelPend(); G.tool = t; G.sub = t === 'dig' ? 'mark' : t === 'rooms' ? (G.sub && ROOMS[G.sub] ? G.sub : 'treasury') : t === 'traps' ? (G.sub && TRAPS[G.sub] ? G.sub : 'spike') : t === 'spells' ? (G.sub && SPELLS[G.sub] ? G.sub : 'possess') : null;
@@ -363,7 +368,7 @@ function tapAt(p, e) {
     if (mine && lastTap.id === mine.id && now - lastTap.t < 380) { if (W.slap(tm, mine.id)) sfx('slap'); else note('You can only slap on your own ground.'); lastTap = { t: 0, id: -1 }; return; }
     if (t && t.trap && t.trap.team === tm && TRAPS[t.trap.type].manual && t.trap.built) { if (W.triggerTrap(tm, p.tx, p.tz)) { sfx('boom'); return; } else { note('That trap is still rearming.'); return; } }
     if (mine) { lastTap = { t: now, id: mine.id };
-      setTimeout(() => { if (lastTap.id !== mine.id || lastTap.t !== now) return; if (W.grab(tm, mine.id)) { sfx('grab'); renderHand(); } else note('You can only grab creatures standing on your own ground.'); }, 300); return; }
+      setTimeout(() => { if (lastTap.id !== mine.id || lastTap.t !== now) return; if (W.grab(tm, mine.id)) { sfx('grab'); voice('select', roleOf(mine.kind)); renderHand(); } else note('You can only grab creatures standing on your own ground.'); }, 300); return; }
     if (W.teams[tm].hand.length) { doDrop(p); return; }
     const foe = unitAt(p, u => u.team !== tm); if (foe) { tip(`${foe.kind === 'imp' ? 'Imp' : CREATURES[foe.kind].name} (enemy) · ${Math.round(foe.hp)} hp`); return; }
     if (t && t.t === TILE.ROOM) tip(`${ROOMS[t.room].name}${t.own === tm ? '' : ' (enemy)'} · ${Math.round(t.hp)} hp${t.room === 'treasury' && t.own === tm ? ' · ' + Math.round(t.gold) + ' gold' : ''}`);
@@ -451,10 +456,11 @@ function handleEvents() {
     G.view.onEvent(e);
     switch (e.type) {
       case 'note': if (e.team === tm) note(e.text); break;
-      case 'counter': if (e.team !== tm) tip('⚔ Your rival is striking back!'); break;
+      case 'slap': if (e.team === tm) { const u = G.W.unitById?.(e.id); voice('slap', u ? roleOf(u.kind) : 'fighter'); } break;
+      case 'counter': if (e.team !== tm) { tip('⚔ Your rival is striking back!'); vo('rv_counter', { force: true }); } break;
       case 'boss': if (e.team === tm) { sfx('win'); api.achieve({ boss: true }); } break;
-      case 'say': if (e.team === tm || e.team === undefined) note(e.text, true); break;
-      case 'phase': note(`${PHASE_NAMES[e.phase] || e.phase}: ${PHASE_TIPS[e.phase] || ''}`); sfx(e.phase === 'clash' || e.phase === 'final' ? 'horn' : 'bell'); buildSub(); renderArmy(); break;
+      case 'say': if (e.team === tm || e.team === undefined) { note(e.text, true); if (e.kind === 'heartHit' || e.kind === 'steal') announce('attack'); } else if (G.ais.length && RV[e.kind]) vo(RV[e.kind], { force: e.kind === 'heartHit' }); break;
+      case 'phase': note(`${PHASE_NAMES[e.phase] || e.phase}: ${PHASE_TIPS[e.phase] || ''}`); sfx(e.phase === 'clash' || e.phase === 'final' ? 'horn' : 'bell'); if (e.phase === 'clash') announce('clash'); else if (e.phase === 'final') announce('final'); buildSub(); renderArmy(); break;
       case 'dug': if (e.team === tm && G.les) G.les.s.dug = (G.les.s.dug || 0) + 1; break;
       case 'over': if (W.endQueued) break; W.endQueued = true; if (G.les) { const l0 = G.les; setTimeout(() => { if (G.les === l0 && !l0.done) lessonOver(false, 'The match ended before the lesson goal.'); }, 400); } else if (G.mode === 'match') setTimeout(() => { if (G.W === W) finishMatch(false, e.result); }, 1200); else Home.onOver(G, api, e.result); break;
       case 'hit': if (W.vis[tm][W.idx(Math.floor(e.x), Math.floor(e.z))]) { G.fightT = 5; if (Math.random() < 0.3) sfx('hit'); } if (e.team === tm && G.mode !== 'raid' && W.unitById(e.id)?.kind !== undefined) { const src = W.tile(Math.floor(e.x), Math.floor(e.z)); const now = performance.now(); if (src && src.own === tm && (!G.attackAt || now - G.attackAt > 15000)) { G.attackAt = now; sfx('horn'); note('⚠ Your dungeon is under attack! Tap the alert to look.'); } if (src && src.own === tm) G.alert = { x: e.x, z: e.z, t: now, kind: 'attack', text: '⚠ Under attack' }; } break;
@@ -476,6 +482,7 @@ function finishMatch(quit, given) {
   if (G.role === 'watch' && G.W) { const r = given || G.W.result(); G.W = null; G.net?.close(); G.net = null; G.role = null; show('result'); $('result').innerHTML = `<div class="logo" style="font-size:34px">Match over</div><p class="tag">${r?.winner === 0 ? 'The host won' : 'The guest won'}${r?.why ? ' (' + r.why + ')' : ''}.</p><div class="row"><button class="btn" id="rMenu">Menu</button></div>`; $('rMenu').onclick = showMenu; return; }
   const W = G.W; if (!W || G.screen !== 'hud' || G.mode !== 'match') return;
   const me = G.team; let r = given ? JSON.parse(JSON.stringify(given)) : W.result(); if (quit) { r.winner = 1 - me; r.why = 'you left'; }
+  { const won = r.winner === me, ai = G.ais.length > 0, flaw = won && W.teams[me].heartHp >= W.teams[me].heartMax; stopVoice(); setTimeout(() => { announce(r.winner < 0 ? 'time' : flaw ? 'flawless' : won ? 'win' : 'lose'); if (ai && r.winner >= 0) setTimeout(() => vo(won ? 'rv_lose' : 'rv_win', { force: true }), 1700); }, 250); }
   if (G.net && quit) G.net.send({ t: 'quit' });
   if (me === 1) { r = { ...r, winner: r.winner < 0 ? r.winner : 1 - r.winner, stars: [r.stars[1], r.stars[0]], pct: [r.pct[1], r.pct[0]], stolen: [r.stolen[1], r.stolen[0]], kills: [r.kills[1], r.kills[0]] }; }
   if (G.net) { const n = G.net; setTimeout(() => n.close(), 600); G.net = null; G.role = null; G.ranked = true; G.series = G.series || { wins: [0, 0], game: 1 }; }
@@ -569,3 +576,7 @@ function onlineMenu() {
   $('oWatch').onclick = async () => { const code = ($('oCode').value || '').trim().toUpperCase(); if (code.length < 5) return msg('Codes have 5 letters.'); msg('Connecting to ' + code + '…'); try { await fresh().watch(code); G.role = 'watch'; msg('Connected. The match shows once it starts.'); } catch (e) { msg(e.message || 'Could not watch.'); } };
   $('oJoin').onclick = async () => { const code = ($('oCode').value || '').trim().toUpperCase(); if (code.length < 5) return msg('Codes have 5 letters.'); msg('Joining ' + code + '…'); try { await fresh().join(code); joined(); } catch (e) { msg(e.message || 'Could not join.'); } };
 }
+
+// sound switches inside the menu popup: sound, music, recorded voices, and reading story text aloud with the device's voice
+function sndRow() { setTimeout(sndHook, 0); return `<div class="row snd" style="flex-wrap:wrap;gap:6px;margin-top:8px">${['sound', 'music', 'voice', 'tts'].map(k => `<button class="btn small" data-snd="${k}">${{ sound: '🔊 Sound', music: '🎵 Music', voice: '🗣 Voices', tts: '📖 Read aloud' }[k]}: ${audioSettings[k] ? 'On' : 'Off'}</button>`).join('')}</div>`; }
+function sndHook() { document.querySelectorAll('#modal [data-snd]').forEach(b => b.onclick = (e) => { e.stopPropagation(); const k = b.dataset.snd; audioSettings[k] = !audioSettings[k]; saveAudio(); b.textContent = b.textContent.replace(/: (On|Off)$/, ': ' + (audioSettings[k] ? 'On' : 'Off')); }); }

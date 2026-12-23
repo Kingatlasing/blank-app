@@ -2,7 +2,7 @@
 import { World, rng } from './sim.js';
 import { KeeperAI, instantBuild } from './ai.js';
 import { TILE, CREATURES, DRAFTABLE, TRAPS, TRAP_ORDER, ROOMS } from './data.js';
-import { sfx } from './audio.js';
+import { sfx, vo } from './audio.js';
 import { Recorder, saveReplay, loadReplay, hasReplay, applyFrame } from './replay.js';
 import { addSeasonXp } from './season.js';
 
@@ -339,7 +339,7 @@ function nightPicker(G, api) {
   const P = G.prof; const n = P.night || 1; if (G.home.incoming) return;
   modal(`<h3 style="margin-top:0">🌙 Night ${n}: hero invasion</h3><p>Three waves of knights, wizards and thieves come through the hero gate, each night stronger than the last. Keep them from your gold and your Heart.</p><p>Win: +${300 + n * 150} gold and +${10 + n * 5} 💎. Each night you survive, the next one is harder.</p>`, [['Not now', null], ['Start the night', () => startNight(G, api)]]);
 }
-function nightWave(G, api, k) {
+function nightWave(G, api, k) { setTimeout(() => vo('hero_atk', { force: true }), 400);
   const W = G.W, P = G.prof, n = P.night || 1; const size = Math.min(12, 1 + n + k); const lvl = Math.min(5, 1 + Math.floor((n - 1) / 2) + (k === 2 && n >= 3 ? 1 : 0));
   const pool = NIGHT_HEROES.slice(0, Math.min(NIGHT_HEROES.length, 2 + n));
   for (let i = 0; i < size; i++) { const u = W.spawnCreature(1, pool[(i + k) % pool.length], 60.5 - Math.random(), 22.5 + (Math.random() - 0.5), lvl); u.mode = 'raid'; u.digger = true; }

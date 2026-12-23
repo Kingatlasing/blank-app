@@ -864,7 +864,7 @@ var World = class {
   }
   say(team, kind) {
     const l = QUIPS[kind];
-    if (l) this.emit({ type: "say", team, text: l[Math.floor(this.rand() * l.length)] });
+    if (l) this.emit({ type: "say", team, kind, text: l[Math.floor(this.rand() * l.length)] });
   }
   isWalk(t) {
     return WALKABLE.has(t.t);
@@ -2745,9 +2745,9 @@ var World = class {
       if (u.kind === "imp") this.updateImp(u, dt);
       else this.updateCreature(u, dt);
     }
-    const live = this.units.filter((u) => !u.dead && !u.held && !u.prisoner);
-    for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
-      const a = live[i], b = live[j];
+    const live2 = this.units.filter((u) => !u.dead && !u.held && !u.prisoner);
+    for (let i = 0; i < live2.length; i++) for (let j = i + 1; j < live2.length; j++) {
+      const a = live2[i], b = live2[j];
       if (a.team === b.team || a.kind === "imp" || b.kind === "imp") continue;
       const dx = b.x - a.x, dz = b.z - a.z;
       const d2 = dx * dx + dz * dz;
@@ -2764,7 +2764,7 @@ var World = class {
         b.z += nz;
       }
     }
-    for (const u of live) {
+    for (const u of live2) {
       if (u.possessed) continue;
       const fx = Math.floor(u.x), fz = Math.floor(u.z), m = u.kind === "imp" ? 0.2 : 0.26;
       if (!this.passableFor(u, fx, fz)) continue;
@@ -30309,11 +30309,12 @@ var last = {};
 var buf = {};
 var SET = (() => {
   try {
-    return Object.assign({ sound: true, music: true, voice: true }, JSON.parse(localStorage.getItem("dw_audio") || "{}"));
+    return Object.assign({ sound: true, music: true, voice: true, tts: false }, JSON.parse(localStorage.getItem("dw_audio") || "{}"));
   } catch {
     return { sound: true, music: true, voice: true };
   }
 })();
+var audioSettings = SET;
 function saveAudio() {
   try {
     localStorage.setItem("dw_audio", JSON.stringify(SET));
@@ -30321,7 +30322,7 @@ function saveAudio() {
   }
   if (sfxBus) sfxBus.gain.value = SET.sound ? 1 : 0;
   if (musicBus) musicBus.gain.value = SET.music ? 0.22 : 0;
-  if (!SET.voice) window.speechSynthesis?.cancel?.();
+  if (!SET.voice || !SET.tts) window.speechSynthesis?.cancel?.();
 }
 var FILES = ["hit", "impact", "die", "coin", "level", "click", "confirm", "shoot", "dash", "hurt", "revive", "bigkill", "boss", "step", "land", "boom", "thunder", "horn", "slam", "spell", "holy", "arrow", "swing", "chop", "build", "crash", "mine", "cheer", "lose", "coins", "bell"];
 var MAP = { click: ["click", 0.5], hit: ["hit", 0.45, 0.15], die: ["die", 0.5, 0.1], coin: ["coin", 0.35, 0.1], level: ["level", 0.7], win: ["cheer", 0.8], lose: ["lose", 0.8], boom: ["boom", 0.8, 0.1], spell: ["spell", 0.6, 0.1], zap: ["thunder", 0.8], holy: ["holy", 0.6], arrow: ["arrow", 0.35, 0.2], shoot: ["shoot", 0.4, 0.2], swing: ["swing", 0.35, 0.2], chop: ["chop", 0.4, 0.2], mine: ["mine", 0.35, 0.2], build: ["build", 0.5, 0.1], built: ["confirm", 0.6], crash: ["crash", 0.7, 0.1], horn: ["horn", 0.8], bell: ["bell", 0.7], spawn: ["confirm", 0.45, 0.1], revive: ["revive", 0.6], roar: ["boss", 0.6, 0.15], slam: ["slam", 0.8], dash: ["dash", 0.5], hurt: ["hurt", 0.5, 0.15], coins: ["coins", 0.5], bigkill: ["bigkill", 0.6], drop: ["land", 0.5], grab: ["click", 0.4], trap: ["impact", 0.6], slap: ["hit", 0.6] };
@@ -30355,6 +30356,7 @@ function unlockAudio() {
     buf[f] = b;
   }).catch(() => {
   });
+  setTimeout(loadVox, 1500);
   fetch(base2 + "music.mp3").then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a)).then((b) => {
     music = ctx.createBufferSource();
     music.buffer = b;
@@ -30399,6 +30401,78 @@ function sfx(k, vol = 1) {
   if (m && play(m[0], m[1] * vol, m[2] || 0)) return;
   tone(k === "coin" ? 990 : k === "hit" ? 180 : 660, 0.06, "square", 0.06);
 }
+var VOX = { "ann_start": ["ann_prepare_yourself", "ann_begin"], "ann_clash": ["ann_fight", "ann_war_go_go_go"], "ann_final": ["ann_final_round", "ann_sudden_death"], "ann_win": ["ann_you_win", "ann_winner", "ann_congratulations"], "ann_flawless": ["ann_flawless_victory"], "ann_lose": ["ann_you_lose", "ann_game_over"], "ann_mdone": ["ann_mission_completed", "ann_objective_achieved"], "ann_mfail": ["ann_mission_failed"], "ann_attack": ["ann_war_look_out", "ann_war_call_for_backup"], "ann_destroyed": ["ann_war_target_destroyed"], "ann_level": ["ann_level_up"], "ann_power": ["ann_power_up"], "ann_time": ["ann_time_over"], "rv_start": ["dl_welcome_to_hell", "dl_visitor", "dl_not_welcome", "dl_wrong_place_wrong_time"], "rv_clash": ["dl_nowhere_to_run", "dl_be_afraid", "dl_search_all_dungens", "dl_search_all_caverns"], "rv_stole": ["dl_eat_your_soul", "dl_feed_you_to_my_pets", "dl_demon_snigger_1"], "rv_hurt": ["dl_demon_growl_1", "dl_demon_snarl_1", "dl_mercy", "dl_demon_growl_2"], "rv_win": ["dl_game_over", "dl_evil_absolute", "dl_demon_moohaaa_laugh", "dl_demon_laughs"], "rv_lose": ["dl_demon_dies", "dl_they_ve_escaped", "dl_you_fools_let_them_escape"], "rv_taunt": ["dl_feeble_humans", "dl_weapons_are_useless", "dl_no_gods_only_demons", "dl_nothing_to_fear", "dl_silence", "dl_time_is_up"], "rv_counter": ["dl_nowhere_to_run", "dl_eat_your_soul", "dl_feed_you_to_my_pets"], "sel_brute": ["orc_orc_growl", "orc_orc_growl_2", "orc_orc_grunt_1", "orc_orc_grunt_2", "orc_orc_grunt_3", "beast_mino"], "atk_brute": ["orc_orc_fight", "orc_orc_fight_2", "orc_keep_charging"], "sel_caster": ["dl_demon_snigger_1", "dl_demon_growl_2", "cq_throaty", "cq_laugh"], "atk_caster": ["spell_curse", "spell_hex", "spell_fire", "spell_ice"], "sel_fighter": ["cq_i_will_fightcalm", "cq_understand", "cq_listentome", "cq_high_level"], "atk_fighter": ["cq_preparetodie", "cq_i_wilfightyell", "cq_ikill", "cq_yourblood", "cq_worthless"], "sel_boss": ["dl_demon_growl_1", "dl_demon_snarl_1", "dl_evil_absolute"], "hero_atk": ["sol_battlecries_1", "sol_battlecries_2", "sol_battlecries_3", "sol_battlecries_4", "sol_battlecries_5", "sol_battlecries_6", "sol_battlecries_7", "fem_whatfoulbeing", "fem_protectourliege", "fem_arrestthosepeople", "fem_stayback", "fem_takeaim"], "hero_die": ["fem_dramaticno", "orc_orc_dies"], "slap": ["fem_oww", "fem_gah", "cq_dont_you_dare", "orc_orc_grunt_2"], "_talk_male_standard": ["talk_male_standard_1", "talk_male_standard_2", "talk_male_standard_3", "talk_male_standard_4"], "_talk_male_deep": ["talk_male_deep_1", "talk_male_deep_2", "talk_male_deep_3", "talk_male_deep_4"], "_talk_female_standard": ["talk_female_standard_1", "talk_female_standard_2", "talk_female_standard_3", "talk_female_standard_4"], "_talk_demon": ["talk_demon_1", "talk_demon_2", "talk_demon_3", "talk_demon_4"], "_talk_quick": ["talk_quick_1", "talk_quick_2", "talk_quick_3", "talk_quick_4"] };
+var vbuf = {};
+var voxStarted = false;
+var voiceEnd = 0;
+var talkTok = 0;
+var live = [];
+function clipsOf(g) {
+  return VOX[g] || [];
+}
+function loadVox() {
+  if (voxStarted || !ctx) return;
+  voxStarted = true;
+  const base2 = new URL("assets/vox/", document.baseURI).href;
+  const all = [...new Set(Object.values(VOX).flat())];
+  let i = 0;
+  const next = () => {
+    const batch = all.slice(i, i + 6);
+    i += 6;
+    if (!batch.length) return;
+    Promise.all(batch.map((n) => fetch(base2 + n + ".mp3").then((r) => r.ok ? r.arrayBuffer() : Promise.reject()).then((a) => ctx.decodeAudioData(a)).then((b) => {
+      vbuf[n] = b;
+    }).catch(() => {
+    }))).then(next);
+  };
+  next();
+}
+function playVox(n, vol = 0.9, rate = 1, when = 0) {
+  const b = vbuf[n];
+  if (!b) return 0;
+  const s = ctx.createBufferSource();
+  s.buffer = b;
+  s.playbackRate.value = rate;
+  const g = ctx.createGain();
+  g.gain.value = vol;
+  s.connect(g);
+  g.connect(sfxBus);
+  s.start(ctx.currentTime + when);
+  live.push(s);
+  s.onended = () => {
+    live = live.filter((x) => x !== s);
+  };
+  return b.duration / rate;
+}
+function vo(group, { force = false, vol = 0.9, rate = 1 } = {}) {
+  if (!ctx || !SET.sound || !SET.voice) return false;
+  loadVox();
+  const list = clipsOf(group).filter((n) => vbuf[n]);
+  if (!list.length) return false;
+  const now = ctx.currentTime;
+  if (!force && now < voiceEnd) return false;
+  const d = playVox(list[Math.floor(Math.random() * list.length)], vol, rate);
+  voiceEnd = now + d + 0.15;
+  return true;
+}
+function announce(key) {
+  return vo("ann_" + key, { force: true, vol: 1 });
+}
+var TALK = { narrator: ["talk_male_deep", 0.9], male: ["talk_male_standard", 1], soldier: ["talk_male_standard", 0.95], villager: ["talk_male_standard", 1.1], female: ["talk_female_standard", 1], enemy: ["talk_demon", 0.85], hero: ["talk_male_deep", 1], imp: ["talk_quick", 1.25] };
+function talk(who, text) {
+  const [stem, base2] = TALK[who] || TALK.male;
+  const parts = [1, 2, 3, 4].map((k) => stem + "_" + k).filter((n2) => vbuf[n2]);
+  if (!parts.length) return;
+  const tok = ++talkTok;
+  const n = Math.max(3, Math.min(14, Math.round(text.length / 7)));
+  let t = 0;
+  for (let i = 0; i < n; i++) {
+    if (tok !== talkTok) break;
+    t += playVox(parts[Math.floor(Math.random() * parts.length)], 0.55, base2 * (0.92 + Math.random() * 0.16), t) * 0.85 + 0.03;
+    if (i % 5 === 4) t += 0.12;
+  }
+  voiceEnd = ctx.currentTime + t;
+}
 var voices = [];
 var loadVoices = () => {
   voices = (window.speechSynthesis?.getVoices?.() || []).filter((v) => /^en/i.test(v.lang));
@@ -30407,20 +30481,46 @@ if (window.speechSynthesis) {
   loadVoices();
   speechSynthesis.onvoiceschanged = loadVoices;
 }
-var lastVoice = 0;
 function say(text, who = "narrator", force = false) {
-  if (!SET.voice || !window.speechSynthesis || !text) return;
-  const now = performance.now();
-  if (!force && (speechSynthesis.speaking || now - lastVoice < 900)) return;
-  lastVoice = now;
+  if (!SET.voice || !text) return;
+  if (ctx) loadVox();
+  if (!SET.tts) {
+    if (ctx && SET.sound && (force || ctx.currentTime >= voiceEnd)) talk(who, text);
+    return;
+  }
+  if (!window.speechSynthesis) return;
+  if (!force && speechSynthesis.speaking) return;
   if (force) speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   const pick = (re) => voices.find((v) => re.test(v.name));
   u.voice = who === "female" && pick(/female|samantha|victoria|karen|moira|zira|google uk english female/i) || who !== "female" && pick(/daniel|arthur|alex|fred|male|google uk english male/i) || voices[0] || null;
-  u.rate = who === "narrator" ? 0.95 : who === "villager" ? 1.05 : 1;
-  u.pitch = who === "narrator" ? 0.85 : who === "villager" ? 1.1 : who === "enemy" ? 0.6 : 0.95;
+  u.rate = who === "narrator" ? 0.95 : 1;
+  u.pitch = who === "narrator" ? 0.85 : who === "enemy" ? 0.6 : 0.95;
   u.volume = 0.9;
   speechSynthesis.speak(u);
+}
+function stopVoice() {
+  talkTok++;
+  voiceEnd = 0;
+  for (const x of live) {
+    try {
+      x.stop();
+    } catch {
+    }
+  }
+  live = [];
+  window.speechSynthesis?.cancel?.();
+}
+function voice(kind, role) {
+  if (!ctx) return;
+  if (role === "imp") {
+    if (ctx.currentTime >= voiceEnd) talk("imp", "xxxxxxxxxxxxxxxxxxxxx");
+    return;
+  }
+  const r = ["brute", "caster", "fighter", "boss"].includes(role) ? role : "fighter";
+  if (kind === "select") vo("sel_" + r, { vol: 0.85 });
+  else if (kind === "attack") vo((r === "boss" ? "sel_" : "atk_") + r, { vol: 0.8 });
+  else if (kind === "slap") vo("slap", { vol: 0.7 });
 }
 function musicMood(k) {
   if (!ctx || !moodGain) return;
@@ -30512,7 +30612,7 @@ function applyFrame(W, rep, t, units) {
   const i = Math.min(rep.frames.length - 1, Math.floor(t / rep.step)), f = Math.min(1, t / rep.step - i);
   const A = rep.frames[i] || [], B = rep.frames[i + 1] || A;
   const bm = new Map(B.map((r) => [r[0], r]));
-  const live = /* @__PURE__ */ new Set();
+  const live2 = /* @__PURE__ */ new Set();
   for (const a of A) {
     const [k, x0, z0, ang, hp, atk, dead] = a;
     const b = bm.get(k) || a;
@@ -30530,9 +30630,9 @@ function applyFrame(W, rep, t, units) {
     u.hp = hp;
     u.atkAnim = atk ? 0.3 : 0;
     u.dead = !!dead;
-    live.add(k);
+    live2.add(k);
   }
-  for (const [k, u] of units) if (!live.has(k)) {
+  for (const [k, u] of units) if (!live2.has(k)) {
     u.removed = true;
     u.dead = true;
     units.delete(k);
@@ -31434,6 +31534,7 @@ function nightPicker(G2, api2) {
   modal(`<h3 style="margin-top:0">\u{1F319} Night ${n}: hero invasion</h3><p>Three waves of knights, wizards and thieves come through the hero gate, each night stronger than the last. Keep them from your gold and your Heart.</p><p>Win: +${300 + n * 150} gold and +${10 + n * 5} \u{1F48E}. Each night you survive, the next one is harder.</p>`, [["Not now", null], ["Start the night", () => startNight(G2, api2)]]);
 }
 function nightWave(G2, api2, k) {
+  setTimeout(() => vo("hero_atk", { force: true }), 400);
   const W = G2.W, P = G2.prof, n = P.night || 1;
   const size = Math.min(12, 1 + n + k);
   const lvl = Math.min(5, 1 + Math.floor((n - 1) / 2) + (k === 2 && n >= 3 ? 1 : 0));
@@ -36137,6 +36238,9 @@ var SEASON_REWARD = (t) => t % 5 === 0 ? { text: 60 + t * 6 + " \u{1F48E} and " 
 } } : { text: 15 + t * 3 + " \u{1F48E}", give: (p) => {
   p.gems += 15 + t * 3;
 } };
+var VROLE = { tank: "brute", brute: "brute", digger: "brute", caster: "caster", healer: "caster", ghost: "caster", melee: "fighter", sneak: "fighter", ranged: "fighter", flyer: "fighter" };
+var roleOf = (k) => k === "imp" ? "imp" : CREATURES[k]?.boss ? "boss" : VROLE[CREATURES[k]?.role] || "fighter";
+var RV = { start: "rv_start", clash: "rv_clash", stole: "rv_stole", heartHit: "rv_hurt", steal: "rv_hurt", win: "rv_win", lose: "rv_lose" };
 var $ = (id) => document.getElementById(id);
 var fmt = (s) => {
   s = Math.max(0, Math.ceil(s));
@@ -36397,7 +36501,8 @@ function lessonOver(won, why) {
     saveProfile?.(G.prof);
   }
   sfx(won ? "win" : "lose");
-  say(won ? "Well done, keeper. You have learned " + L.name + "." : why || "Try again, keeper.", "villager", true);
+  stopVoice();
+  announce(won ? "mdone" : "mfail");
   setTimeout(() => {
     show("result");
     $("result").innerHTML = `<div class="big" style="color:${won ? "var(--gold)" : "var(--red)"}">${won ? "Lesson complete" : "Lesson failed"}</div><div class="tag">${Ls.i + 1}. ${L.name}${why ? " \xB7 " + why : ""}</div><div class="row">${won && LESSONS[Ls.i + 1] ? '<button class="btn gold" id="lNext">Next lesson</button>' : ""}<button class="btn ${won ? "" : "gold"}" id="lAgain">${won ? "Play again" : "Try again"}</button><button class="btn" id="lList">Lessons</button><button class="btn" id="lMenu">Menu</button></div>`;
@@ -36425,14 +36530,14 @@ function showHelp() {
 function startDraft() {
   show("draft");
   const id = G.draftId = (G.draftId || 0) + 1;
-  const live = () => G.draftId === id && G.screen === "draft";
+  const live2 = () => G.draftId === id && G.screen === "draft";
   const pool = DRAFTABLE.slice();
   const st = { bans: [null, null], picks: [[], []], step: 0, started: false };
   const finish = (delay) => {
     if (st.started) return;
     st.started = true;
     setTimeout(() => {
-      if (!live()) return;
+      if (!live2()) return;
       G.net ? draftDone(st) : startMatch(st.picks);
     }, delay);
   };
@@ -36465,7 +36570,7 @@ function startDraft() {
       if (!b) return;
       const k = b.dataset.k;
       const c = order[st.step];
-      if (taken().has(k) || st.started || !live()) return;
+      if (taken().has(k) || st.started || !live2()) return;
       if (c === "b0") {
         st.bans[0] = k;
         st.step++;
@@ -36477,7 +36582,7 @@ function startDraft() {
       advance();
     };
     $("dAuto").onclick = () => {
-      if (st.started || !live()) return;
+      if (st.started || !live2()) return;
       while (order[st.step]) {
         const c = order[st.step];
         const k = aiChoose(c[0] === "b");
@@ -36499,7 +36604,7 @@ function startDraft() {
     };
   };
   const advance = () => {
-    if (!live()) return;
+    if (!live2()) return;
     render();
     const c = order[st.step];
     if (!c) {
@@ -36507,7 +36612,7 @@ function startDraft() {
       return;
     }
     if (c.endsWith("1")) setTimeout(() => {
-      if (!live() || order[st.step] !== c) return;
+      if (!live2() || order[st.step] !== c) return;
       const k = aiChoose(c[0] === "b");
       if (c[0] === "b") st.bans[1] = k;
       else st.picks[1].push(k);
@@ -36539,6 +36644,11 @@ function startMatch(picks, online) {
     $("ready").classList.add("hidden");
   }
   beginWorld(W);
+  setTimeout(() => {
+    if (G.W !== W) return;
+    announce("start");
+    if (!online) setTimeout(() => G.W === W && vo("rv_start", { force: true }), 2e3);
+  }, 800);
   if (!online) W.say(0, "start");
   note("Dig toward the middle lane. Build a Treasury, a Lair, and the rooms your picks need.");
 }
@@ -36584,7 +36694,7 @@ function setTool(t) {
   }
   if (t === "menu") {
     if (G.les) {
-      modal('<h3 style="margin-top:0">Leave this lesson?</h3><p>You can start it again from the Campaign.</p>', [["Stay", null], ["Leave", () => {
+      modal('<h3 style="margin-top:0">Leave this lesson?</h3><p>You can start it again from the Campaign.</p>' + sndRow(), [["Stay", null], ["Leave", () => {
         G.les = null;
         G.W = null;
         showMenu();
@@ -36596,7 +36706,7 @@ function setTool(t) {
       enterHome(G, api);
       return;
     }
-    modal('<h3 style="margin-top:0">Leave this match?</h3><p>It counts as a loss.</p>', [["Stay", null], ["Leave", () => finishMatch(true)]]);
+    modal('<h3 style="margin-top:0">Leave this match?</h3><p>It counts as a loss.</p>' + sndRow(), [["Stay", null], ["Leave", () => finishMatch(true)]]);
     return;
   }
   if (t === "leave") {
@@ -37100,6 +37210,7 @@ function tapAt(p, e) {
         if (lastTap.id !== mine.id || lastTap.t !== now) return;
         if (W.grab(tm, mine.id)) {
           sfx("grab");
+          voice("select", roleOf(mine.kind));
           renderHand();
         } else note("You can only grab creatures standing on your own ground.");
       }, 300);
@@ -37356,8 +37467,17 @@ function handleEvents() {
       case "note":
         if (e.team === tm) note(e.text);
         break;
+      case "slap":
+        if (e.team === tm) {
+          const u = G.W.unitById?.(e.id);
+          voice("slap", u ? roleOf(u.kind) : "fighter");
+        }
+        break;
       case "counter":
-        if (e.team !== tm) tip("\u2694 Your rival is striking back!");
+        if (e.team !== tm) {
+          tip("\u2694 Your rival is striking back!");
+          vo("rv_counter", { force: true });
+        }
         break;
       case "boss":
         if (e.team === tm) {
@@ -37366,11 +37486,16 @@ function handleEvents() {
         }
         break;
       case "say":
-        if (e.team === tm || e.team === void 0) note(e.text, true);
+        if (e.team === tm || e.team === void 0) {
+          note(e.text, true);
+          if (e.kind === "heartHit" || e.kind === "steal") announce("attack");
+        } else if (G.ais.length && RV[e.kind]) vo(RV[e.kind], { force: e.kind === "heartHit" });
         break;
       case "phase":
         note(`${PHASE_NAMES[e.phase] || e.phase}: ${PHASE_TIPS[e.phase] || ""}`);
         sfx(e.phase === "clash" || e.phase === "final" ? "horn" : "bell");
+        if (e.phase === "clash") announce("clash");
+        else if (e.phase === "final") announce("final");
         buildSub();
         renderArmy();
         break;
@@ -37466,6 +37591,14 @@ function finishMatch(quit, given) {
   if (quit) {
     r.winner = 1 - me;
     r.why = "you left";
+  }
+  {
+    const won2 = r.winner === me, ai = G.ais.length > 0, flaw = won2 && W.teams[me].heartHp >= W.teams[me].heartMax;
+    stopVoice();
+    setTimeout(() => {
+      announce(r.winner < 0 ? "time" : flaw ? "flawless" : won2 ? "win" : "lose");
+      if (ai && r.winner >= 0) setTimeout(() => vo(won2 ? "rv_lose" : "rv_win", { force: true }), 1700);
+    }, 250);
   }
   if (G.net && quit) G.net.send({ t: "quit" });
   if (me === 1) {
@@ -37795,6 +37928,19 @@ function onlineMenu() {
       msg(e.message || "Could not join.");
     }
   };
+}
+function sndRow() {
+  setTimeout(sndHook, 0);
+  return `<div class="row snd" style="flex-wrap:wrap;gap:6px;margin-top:8px">${["sound", "music", "voice", "tts"].map((k) => `<button class="btn small" data-snd="${k}">${{ sound: "\u{1F50A} Sound", music: "\u{1F3B5} Music", voice: "\u{1F5E3} Voices", tts: "\u{1F4D6} Read aloud" }[k]}: ${audioSettings[k] ? "On" : "Off"}</button>`).join("")}</div>`;
+}
+function sndHook() {
+  document.querySelectorAll("#modal [data-snd]").forEach((b) => b.onclick = (e) => {
+    e.stopPropagation();
+    const k = b.dataset.snd;
+    audioSettings[k] = !audioSettings[k];
+    saveAudio();
+    b.textContent = b.textContent.replace(/: (On|Off)$/, ": " + (audioSettings[k] ? "On" : "Off"));
+  });
 }
 export {
   ACHIEVEMENTS,

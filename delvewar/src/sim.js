@@ -40,7 +40,7 @@ export class World {
   in(x, z) { return x >= 0 && z >= 0 && x < this.W && z < this.H; }
   tile(x, z) { return this.in(x, z) ? this.tiles[z * this.W + x] : null; }
   emit(e) { this.events.push(e); }
-  say(team, kind) { const l = QUIPS[kind]; if (l) this.emit({ type: 'say', team, text: l[Math.floor(this.rand() * l.length)] }); }
+  say(team, kind) { const l = QUIPS[kind]; if (l) this.emit({ type: 'say', team, kind, text: l[Math.floor(this.rand() * l.length)] }); }
   isWalk(t) { return WALKABLE.has(t.t); }
   ownTerritory(t, team) { return t.own === team && (t.t === TILE.CLAIM || t.t === TILE.ROOM || t.t === TILE.HEART || t.t === TILE.PORTAL); }
 

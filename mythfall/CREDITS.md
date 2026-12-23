@@ -44,3 +44,15 @@ No art in this game is drawn in code. Every model and picture comes from these s
 - The Dock is put together from Ruins, Dungeon and RPG Items kit pieces (logs, crates, barrels, torches, flag).
 - Morrak's power pictures are renders of the spike slime, orc brute and dragon models.
 - Ground, river beds and water are shaded in colour by the land type; there are no drawn textures.
+
+## Voices
+All voices are real recordings by voice actors, downloaded from OpenGameArt.org, trimmed and made smaller for phones.
+- **Announcer** ("Prepare yourself", "You win", "Mission completed", "Level up", "Look out"): Kenney, "Voiceover Pack (40+ lines)" and "Voiceover Pack: Fighter (40+ taunts)", CC0 1.0.
+- **Spell shouts:** cicifyre, "Female RPG Voice Starter Pack", CC0 1.0.
+- **Chatter while story text shows:** MirceaKitsune, "Dialog vocal samples", CC0 1.0.
+- **Orc commander and grunts:** Tim Rockk, "Orc voice", CC0 1.0.
+- **Demon lord:** Tim Rockk, "Demon voice", CC0 1.0.
+- **Minotaur roar:** HaelDB, "Osare Minotaur Sounds", CC0 1.0.
+- **Soldier replies, orders and battle cries:** kurt, "Soldier Voice Acting", CC-BY 3.0 (https://opengameart.org/content/soldier-voice-acting). Cut into separate lines.
+- **Women's lines** ("My lord", "Stand fast", "Take aim", "What foul being"): RiddlesYouThis, "Female RPG Character voice pack", CC-BY 3.0 (https://opengameart.org/content/female-rpg-character-voice-pack).
+- **Hero and creature lines** ("I will fight", "Prepare to die", "Your blood"): HaelDB, "Character quotes", CC-BY 3.0 (https://opengameart.org/content/character-quotes).

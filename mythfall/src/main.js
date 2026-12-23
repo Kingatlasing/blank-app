@@ -15,11 +15,11 @@ import { mapMaker } from './editor.js';
 import { seasonScreen, addSeasonXp } from './season.js';
 import { clanScreen } from './clans.js';
 import { dailyLogin, checkAchievements, achScreen } from './rewards.js';
-import { SKINS, ACHIEVEMENTS } from './data.js';
+import { SKINS, ACHIEVEMENTS, BEASTS as BEASTS_V, GOD_MYTHS as GMYTHS_V } from './data.js';
 const SKIN_MODELS = new Set(Object.values(SKINS).flat().map(s => s.model));
 const mySkin = (champ) => { const id = G.prof.skinOn?.[champ]; const s = (SKINS[champ] || []).find(x => x.id === id); return s ? s.model : null; };
 const SEASON_REWARD = (t) => t === 10 ? { text: 'Ember team colour', give: (p) => { if (!p.looks.includes('ember')) p.looks.push('ember'); } } : t === 20 ? { text: 'Frost team colour and 150 💎', give: (p) => { if (!p.looks.includes('frost')) p.looks.push('frost'); p.gems += 150; } } : { text: (20 + t * 4) + ' 💎', give: (p) => { p.gems += 20 + t * 4; } };
-import { sfx, unlockAudio, voice, say, audioSettings, saveAudio, musicMood } from './audio.js';
+import { sfx, unlockAudio, voice as voice0, say, audioSettings, saveAudio, musicMood, vo, announce, stopVoice } from './audio.js';
 import { cameraBar, perfTick, perfSlow, rotMove, setView, turn, zoom } from './camera.js';
 const $ = (id) => document.getElementById(id);
 const G = { me: 0, net: null, role: null, remoteIn: {}, outEv: [], snapT: 0, inT: 0, W: null, ai: null, team: 0, level: 'normal', ranked: false, champ: null, god: null, armed: null, keys: new Set(), joy: { x: 0, z: 0 }, btn: {}, prof: P.load(), stats: null, tame: null, last: 0, acc: 0 };
@@ -115,6 +115,7 @@ function start() {
   begin({ seed, map: Mi ? Mi.map : G.mapPick || null, champs: [G.champ, foeChamps[Math.floor((G.mission ?? Math.random() * 9) % foeChamps.length)]], gods: [myGod, story ? 'hollow' : foeGods[Math.floor((G.mission ?? Math.random() * 9) % foeGods.length)]] }, 0);
 }
 function begin(cfg, me) {
+  setTimeout(() => { if (!G.W) return; announce('start'); if (G.ai && G.mission == null) setTimeout(() => G.W && vo('foe_start', { force: true }), 2200); }, 900);
   G.groups = {}; G.hist = []; G.histT = 0; G.alert = null; setTimeout(renderGroups, 0);
   if (!cfg.skins && !G.net) cfg.skins = me === 0 ? [mySkin(cfg.champs?.[0]), null] : [null, mySkin(cfg.champs?.[1])];
   if (!G.loaded) return whenLoaded(() => begin(cfg, me), 'heroes, villagers and temples');
@@ -250,7 +251,7 @@ $('ageBtn').onclick = () => { const W = G.W; if (!W) return; const T = W.teams[G
   modal(`<h2>Rise to the ${A.name}</h2><p class="small">Cost: ${cost}. Pick the lesser god who will answer you. You get their power and their blessing when the new age begins.</p><div class="cards">${opts.map(card).join('')}</div>`);
   $('modal').querySelectorAll('[data-mg]').forEach(b => b.onclick = () => { const err = act('ageUp', b.dataset.mg); if (err) { toast(err); return; } $('modal').classList.add('hidden'); sfx('click'); feed('⏳ ' + A.name + ' with ' + MINORS[b.dataset.mg].name + ', ' + MINORS[b.dataset.mg].title); }); };
 $('quit').onclick = () => pauseMenu();
-function pauseMenu() { if (!G.W || G.screen !== 'hud') return; modal(`<h2>Paused</h2><div class="col"><button class="btn gold" id="pResume">▶ Back to the battle</button><button class="btn" id="pHelp">How to play</button><div class="row">${['sound', 'music', 'voice'].map(k => `<button class="btn" data-snd="${k}">${{ sound: '🔊 Sound', music: '🎵 Music', voice: '🗣 Voices' }[k]}: ${audioSettings[k] ? 'On' : 'Off'}</button>`).join('')}</div><button class="btn" id="pQuit">🏳 Leave the battle${G.ranked ? '<small>Counts as a loss</small>' : ''}</button></div>`, true); $('pResume').onclick = () => { $('modal').classList.add('hidden'); }; $('pHelp').onclick = () => help(); $('modal').querySelectorAll('[data-snd]').forEach(bt => bt.onclick = () => { const k = bt.dataset.snd; audioSettings[k] = !audioSettings[k]; saveAudio(); pauseMenu(); }); $('pQuit').onclick = () => { $('modal').classList.add('hidden'); endMatch(false); }; }
+function pauseMenu() { if (!G.W || G.screen !== 'hud') return; modal(`<h2>Paused</h2><div class="col"><button class="btn gold" id="pResume">▶ Back to the battle</button><button class="btn" id="pHelp">How to play</button><div class="row">${['sound', 'music', 'voice', 'tts'].map(k => `<button class="btn" data-snd="${k}">${{ sound: '🔊 Sound', music: '🎵 Music', voice: '🗣 Voices', tts: '📖 Read story aloud' }[k]}: ${audioSettings[k] ? 'On' : 'Off'}</button>`).join('')}</div><button class="btn" id="pQuit">🏳 Leave the battle${G.ranked ? '<small>Counts as a loss</small>' : ''}</button></div>`, true); $('pResume').onclick = () => { $('modal').classList.add('hidden'); }; $('pHelp').onclick = () => help(); $('modal').querySelectorAll('[data-snd]').forEach(bt => bt.onclick = () => { const k = bt.dataset.snd; audioSettings[k] = !audioSettings[k]; saveAudio(); pauseMenu(); }); $('pQuit').onclick = () => { $('modal').classList.add('hidden'); endMatch(false); }; }
 function armPower(k) { const W = G.W, T = W.teams[G.me], d = POWERS[k]; if (d.age > T.age) return toast('Needs ' + AGES[d.age - 1].name); if ((T.cds[k] || 0) > 0) return toast('Recharging'); if (T.favor < d.favor) return toast('Needs ' + d.favor + ' favor'); G.armed = G.armed === k ? null : k; if (G.armed) toast(d.name + ': tap the ground to cast'); }
 function feed(t) { const d = document.createElement('div'); d.textContent = t; $('feed').prepend(d); setTimeout(() => d.remove(), 6000); while ($('feed').children.length > 4) $('feed').lastChild.remove(); }
 
@@ -334,18 +335,18 @@ function handleEvents() {
       case 'revive': if (e.team === G.me) sfx('revive'); break;
       case 'shrine': if (e.own === G.me) { G.stats.shrines++; feed('You hold a shrine. Favor flows in.'); sfx('coin'); } else if (e.own === 1 - G.me) feed('The enemy took a shrine.'); break;
       case 'minor': { const d = MINORS[e.m]; if (d) { feed((e.team === G.me ? '✦ ' + d.name + ' blesses you: ' + d.perkText + ' New power: ' : 'The enemy now has ' + d.name + '’s power: ') + POWERS[d.power].name); if (e.team === G.me) toast(d.name + ' answers: ' + POWERS[d.power].name); } break; }
-      case 'age': feed(e.team === G.me ? 'You reached the ' + AGES[e.age - 1].name + '!' : 'The enemy reached the ' + AGES[e.age - 1].name + '.'); if (e.team === G.me) { sfx('holy'); say('A new age has begun. Welcome to the ' + AGES[e.age - 1].name + '.', 'narrator', true); } break;
+      case 'age': feed(e.team === G.me ? 'You reached the ' + AGES[e.age - 1].name + '!' : 'The enemy reached the ' + AGES[e.age - 1].name + '.'); if (e.team === G.me) { sfx('holy'); announce('age'); } break;
       case 'level': if (e.team === G.me) { const H = CHAMPS[G.W.teams[G.me].champKind]; const up = e.lvl === 4 ? ' II' : e.lvl === 7 ? ' III' : ''; feed('Your hero reached level ' + e.lvl + '.' + (up ? ' ' + H.abilityName + up + ' unlocked: stronger and wider.' : '')); if (up) toast(H.abilityName + up + '!'); sfx('win'); } break;
       case 'death': { const v = nearVol(e.x, e.z); if (v > 0.1) sfx('die', v * 0.8); } if (e.champ) { const mine = W.units.find(u => u.id === e.id)?.team === G.me; feed(mine ? 'Your champion fell. Back soon.' : 'Enemy champion defeated!'); sfx(mine ? 'hit' : 'level'); } break;
-      case 'power': sfx(POWER_SFX[e.key] || 'spell', 0.4 + nearVol(e.x, e.z) * 0.6); if (e.team !== G.me) { feed('The enemy god casts ' + POWERS[e.key].name + '!'); say('The enemy calls on ' + POWERS[e.key].name + '!', 'narrator'); } break;
+      case 'power': sfx(POWER_SFX[e.key] || 'spell', 0.4 + nearVol(e.x, e.z) * 0.6); if (e.team === G.me) vo({ bolt: 'cast_bolt', tempest: 'cast_bolt', flare: 'cast_fire', eclipse: 'cast_curse', plague: 'cast_curse', shadows: 'cast_curse', mend: 'cast_heal', rebirth: 'cast_heal', gale: 'cast_wind', whirl: 'cast_wind', tide: 'cast_water', kraken: 'cast_water' }[e.key] || 'cast_bolt', { force: true }); if (e.team !== G.me) { feed('The enemy god casts ' + POWERS[e.key].name + '!'); say('The enemy calls on ' + POWERS[e.key].name + '!', 'narrator'); } break;
       case 'daynight': feed(e.night ? '🌙 Night falls. Everyone sees less far, and Morrak\'s side hits harder.' : '☀️ Dawn breaks.'); break;
       case 'weather': if (e.k === 'clear') feed('☀️ The skies clear.'); else { const w0 = WEATHER[e.k]; toast(w0.icon + ' ' + w0.name + (w0.text ? ': ' + w0.text : '')); } break;
       case 'relicPick': if (e.team === G.me) { toast('📦 Your hero picked up the ' + RELICS[e.kind].name + '. Carry it to your temple.'); sfx('coin'); } else feed('The enemy hero has a relic.'); break;
       case 'relicDrop': feed('A relic was dropped.'); break;
       case 'relic': if (e.team === G.me) { toast('📦 ' + RELICS[e.kind].name + ' is home: ' + RELICS[e.kind].text); sfx('win'); } else feed('The enemy brought a relic home.'); break;
-      case 'wonder': if (e.team === G.me) { toast('🏛 Your Wonder stands! Keep it standing for 3 minutes to win.'); sfx('win'); } else { toast('🏛 The enemy finished a Wonder! Destroy it within 3 minutes or you lose.'); sfx('horn'); } break;
+      case 'wonder': if (e.team === G.me) { toast('🏛 Your Wonder stands! Keep it standing for 3 minutes to win.'); sfx('win'); } else { toast('🏛 The enemy finished a Wonder! Destroy it within 3 minutes or you lose.'); sfx('horn'); announce('hurry'); } break;
       case 'duel': toast('⚡ The gods clash! The two avatars are fighting.'); sfx('horn'); break;
-      case 'counter': if (e.team !== G.me) { toast('⚔ The enemy is striking back!'); sfx('horn'); } break;
+      case 'counter': if (e.team !== G.me) { toast('⚔ The enemy is striking back!'); sfx('horn'); if (G.ai) vo('foe_charge', { force: true }); } break;
       case 'shoreRaid': if (e.team !== G.me) { toast('⚓ Enemy troops are landing on your shore!'); sfx('horn'); G.alertAt = { x: e.x, z: e.z, t: W.time }; } break;
       case 'tamed': if (e.team === G.me) { toast('Tamed! It fights for you now.'); sfx('win'); } else feed('The enemy tamed a wild beast.'); break;
       case 'tameFail': if (e.team === G.me) { toast('It broke free and it is angry!'); sfx('hit'); } break;
@@ -405,7 +406,7 @@ $('mini').addEventListener('pointerdown', e => { const r = e.target.getBoundingC
 function briefing(M) {
   let i = 0; const next = () => { const st = M.story || []; if (i < st.length) { const [who, v, line] = st[i++]; $('brief').innerHTML = `<b>${who}</b><p>${line}</p>`; say(line, v, true); return; } $('briefBox').classList.add('hidden'); };
   modal(`<h2>${G.mission + 1}. ${M.name}</h2><div id="briefBox" class="story"><div id="brief"></div><button class="btn" id="bNext">Next ›</button></div><p class="goalTxt">🎯 ${M.brief}</p><button class="btn gold" id="bGo">Start the mission</button>`, true);
-  $('bNext').onclick = next; $('bGo').onclick = () => { window.speechSynthesis?.cancel?.(); $('modal').classList.add('hidden'); }; next();
+  $('bNext').onclick = next; $('bGo').onclick = () => { stopVoice(); $('modal').classList.add('hidden'); }; next();
 }
 function missionTick(dt) {
   const W = G.W, M = MISSIONS[G.mission]; if (!M) return;
@@ -416,7 +417,7 @@ function missionTick(dt) {
 }
 function endMatch(won) {
   if (G.role === 'watch') { const W0 = G.W; G.W = null; G.net?.close(); G.net = null; G.role = null; show('result'); $('result').innerHTML = `<h1>Match over</h1><p class="tag">${W0?.over ? (W0.over.winner === 0 ? 'The host won' : 'The guest won') + (W0.over.why === 'wonder' ? ' with a Wonder' : '') + '.' : ''}</p><div class="row"><button class="btn gold" id="rMenu">Menu</button></div>`; $('rMenu').onclick = () => menu(); return; }
-  const W = G.W; if (!W) return; const T = W.teams[G.me]; G.W = null; if (G.net) { setTimeout(() => { G.net?.close(); G.net = null; G.role = null; }, 500); }
+  const W = G.W; if (!W) return; const T = W.teams[G.me]; const hadAI = !!G.ai, M0 = G.mission != null; stopVoice(); setTimeout(() => { if (M0) announce(won ? 'mdone' : 'mfail'); else if (won && T.temple && T.temple.hp >= T.temple.maxhp) announce('flawless'); else announce(won ? 'win' : 'lose'); if (hadAI) setTimeout(() => vo(won ? 'foe_lose' : 'foe_win', { force: true }), 1700); }, 250); G.W = null; if (G.net) { setTimeout(() => { G.net?.close(); G.net = null; G.role = null; }, 500); }
   const out = P.finishMatch(G.prof, { won, ranked: G.ranked, challenge: !!G.chal, champ: G.champ, stats: { kills: T.kills, tamed: T.tamed, powersCast: T.powersCast, shrines: G.stats.shrines, age: T.age } });
   const seasonPts = won ? 100 : 40; const seasonUp = addSeasonXp(G.prof, seasonPts, 'mythfall'); const newAch = checkAchievements(G.prof, ACHIEVEMENTS, { won, kills: T.kills, tamed: T.tamed, powersCast: T.powersCast, shrines: G.stats.shrines, age: T.age, relics: T.relicN || 0, why: W.over?.why, avatar: !!T.avatarUsed, ships: W.units.filter(u => u.team === G.me && !u.dead && UNITS[u.kind]?.naval && UNITS[u.kind].atk > 0).length, level: G.level, custom: !!G.cfg?.map?.edits }); P.save(G.prof);
   const mi = G.mission; const mgems = won && mi != null ? P.missionWon(G.prof, mi) : 0;
@@ -473,10 +474,13 @@ function renderGroups() { let el = document.getElementById('groups'); if (!el) {
 
 // under attack somewhere you aren't looking: a button that jumps the camera there
 function showAlert() { let b = document.getElementById('mfAlert'); if (!b) { b = document.createElement('button'); b.id = 'mfAlert'; document.getElementById('hud').appendChild(b); b.onpointerdown = (e) => { e.stopPropagation(); const a = G.alert; if (!a) return; setCamFree(true); if (view.camT) { view.camT.x = a.x; view.camT.z = a.z; } b.classList.add('hidden'); }; }
-  b.textContent = '⚠ Under attack: tap to look'; b.classList.remove('hidden'); sfx('horn'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.add('hidden'), 9000); }
+  b.textContent = '⚠ Under attack: tap to look'; b.classList.remove('hidden'); sfx('horn'); announce('attack'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.add('hidden'), 9000); }
 // match history for the summary charts
 function recordHist(W, dt) { G.histT = (G.histT || 0) - dt; if (G.histT > 0 || !G.hist) return; G.histT = 15; G.hist.push(W.teams.slice(0, 2).map((T, i) => ({ army: W.units.filter(u => u.team === i && !u.dead && u.kind !== 'gatherer' && !u.champ).length, res: Math.round((T.gold || 0) + (T.wood || 0) + (T.food || 0) + (T.stone || 0)), kills: T.kills || 0 }))); }
 function drawCharts(el) { const H = G.hist || []; if (H.length < 2) return; const me = G.me, foe = 1 - me;
   el.insertAdjacentHTML('beforeend', `<div class="charts">${['army', 'res', 'kills'].map(k => `<div><b>${{ army: 'Army', res: 'Resources', kills: 'Enemies defeated' }[k]}</b><canvas data-k="${k}" width="300" height="110"></canvas></div>`).join('')}<small><span style="color:#5aa8ff">■</span> You <span style="color:#ff5a4a">■</span> Rival · every 15 seconds</small></div>`);
   for (const cv of el.querySelectorAll('.charts canvas')) { const k = cv.dataset.k, x = cv.getContext('2d'); if (!x || !x.beginPath) continue; const mx = Math.max(1, ...H.map(h => Math.max(h[0][k], h[1][k]))); x.clearRect(0, 0, 300, 110); x.strokeStyle = 'rgba(255,255,255,.15)'; x.beginPath(); x.moveTo(0, 105); x.lineTo(300, 105); x.stroke();
     for (const [t, col] of [[me, '#5aa8ff'], [foe, '#ff5a4a']]) { x.strokeStyle = col; x.lineWidth = 2.5; x.beginPath(); H.forEach((h, i) => { const px = i / (H.length - 1) * 296 + 2, py = 105 - h[t][k] / mx * 98; i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); } } }
+
+// units answer in recorded voices: myth units and wild beasts growl, heroes and avatars speak as heroes
+function voice(kind, unit) { const u = unit && UNITS[unit]; return voice0(kind, unit, { beast: !!(u && (u.myth || u.titan)) || !!BEASTS_V[unit] || !!GMYTHS_V[unit], hero: !!CHAMPS[unit] || /^avatar_/.test(unit || '') }); }
