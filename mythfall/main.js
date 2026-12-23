@@ -1014,6 +1014,14 @@ var POWERS = {
 var AGES = [{ name: "Age of Heroes", pop: 30 }, { name: "Age of Legends", pop: 50, cost: { food: 400, gold: 250, favor: 30 }, time: 30 }, { name: "Age of Myth", pop: 70, cost: { food: 700, gold: 600, favor: 80 }, time: 40 }];
 var MATCH_TIME = 15 * 60;
 var LEAGUES = [[0, "Clay"], [200, "Bronze"], [500, "Silver"], [900, "Gold"], [1400, "Marble"], [2e3, "Olympian"]];
+var LEAGUE_REWARDS = { Bronze: { gems: 100, look: "gold" }, Silver: { gems: 150, look: "emerald" }, Gold: { gems: 250, look: "violet" }, Marble: { gems: 350, look: "ivory" }, Olympian: { gems: 500, look: "teal" } };
+var LOOKS = { azure: { name: "Azure", color: 3842303 }, gold: { name: "Gold", color: 16761402 }, emerald: { name: "Emerald", color: 3858314 }, violet: { name: "Violet", color: 11563263 }, ivory: { name: "Ivory", color: 15788240 }, teal: { name: "Teal", color: 3199168 } };
+var CHALLENGE_TWISTS = [
+  { id: "hard", name: "Hard rival", text: "The rival plays at Hard." },
+  { id: "rich", name: "Rich rival", text: "The rival starts with 300 more gold, wood and food." },
+  { id: "lean", name: "Lean start", text: "You start with half your food and wood." },
+  { id: "favor", name: "Gods awake", text: "Both sides start with 120 favor." }
+];
 var BAR = ["hoplite", "slinger", "axeman", "hero"];
 var MYTHU = ["sorcerer", "sprite"];
 var BEAST = ["minotaur", "giant", "whelp", "dragon"];
@@ -30746,6 +30754,10 @@ function load() {
     const pick = [...QUESTS].sort(() => Math.random() - 0.5).slice(0, 3);
     p.daily = { day: day(), chest: false, quests: pick.map(([id, name, goal]) => ({ id, name, goal, n: 0, done: false })) };
   }
+  p.looks || (p.looks = ["azure"]);
+  p.look || (p.look = "azure");
+  p.leagues || (p.leagues = ["Clay"]);
+  p.challenge || (p.challenge = { day: "", won: false });
   save(p);
   return p;
 }
@@ -30777,7 +30789,7 @@ function unlock(p, kind2, id) {
   save(p);
   return true;
 }
-function finishMatch(p, { won, ranked, stats, champ }) {
+function finishMatch(p, { won, ranked, stats, champ, challenge: challenge2 }) {
   p.games++;
   const out = { trophies: 0, gems: 0, xp: 0, quests: [] };
   if (won) {
@@ -30787,6 +30799,19 @@ function finishMatch(p, { won, ranked, stats, champ }) {
   if (ranked) {
     out.trophies = won ? 28 + Math.min(10, p.streak * 2) : -18;
     p.trophies = Math.max(0, p.trophies + out.trophies);
+    const L = league(p.trophies).name;
+    if (!p.leagues.includes(L) && LEAGUE_REWARDS[L]) {
+      p.leagues.push(L);
+      const R2 = LEAGUE_REWARDS[L];
+      out.gems += R2.gems;
+      if (!p.looks.includes(R2.look)) p.looks.push(R2.look);
+      out.league = { name: L, gems: R2.gems, look: LOOKS[R2.look].name };
+    }
+  }
+  if (challenge2 && won && p.challenge.day === day() && !p.challenge.won) {
+    p.challenge.won = true;
+    out.gems += 100;
+    out.challenge = true;
   }
   out.xp = (won ? 120 : 50) + stats.kills * 2;
   p.xp += out.xp;
@@ -30822,6 +30847,17 @@ function missionWon(p, i) {
   p.campaign = Math.max(p.campaign, i + 1);
   save(p);
   return gems;
+}
+function todaysChallenge(p) {
+  const d = day();
+  let h = 7;
+  for (const c of d) h = (h * 31 + c.charCodeAt(0)) % 1000003;
+  const lands = Object.keys(BIOMES), gods = Object.keys(GODS).filter((k) => !GODS[k].enemyOnly);
+  if (p && p.challenge.day !== d) {
+    p.challenge = { day: d, won: false };
+    save(p);
+  }
+  return { day: d, seed: 5e3 + h % 9e4, biome: lands[h % lands.length], foeGod: gods[(h >> 3) % gods.length], twist: CHALLENGE_TWISTS[(h >> 5) % CHALLENGE_TWISTS.length], won: !!p?.challenge.won };
 }
 
 // ../delvewar-build/node_modules/peerjs-js-binarypack/dist/binarypack.mjs
@@ -35351,6 +35387,7 @@ function menu() {
   <div class="seg">${["easy", "normal", "hard"].map((l) => `<button data-l="${l}" class="${G.level === l ? "on" : ""}">${l[0].toUpperCase() + l.slice(1)}</button>`).join("")}</div>
   <h3>Map</h3><div class="seg maps">${["random", ...Object.keys(BIOMES)].map((k) => `<button data-map="${k}" class="${(G.mapPick?.biome || "random") === k ? "on" : ""}">${k === "random" ? "\u{1F3B2} Random" : BIOMES[k].name}</button>`).join("")}</div>
   <div class="modes"><button class="btn gold" id="campaign">\u{1F4DC} Campaign<small>${Math.min(p.campaign, MISSIONS.length)}/${MISSIONS.length} missions</small></button><button class="btn" id="ranked">\u2694 Battle<small>Ranked vs the computer</small></button><button class="btn" id="quick">\u{1F3AF} Practice<small>Pick the difficulty, no trophies</small></button><button class="btn" id="online">\u{1F310} Online<small>Play a real person</small></button></div>
+  <div class="row"><button class="btn ${todaysChallenge(p).won ? "" : "gold"}" id="challenge">\u2B50 Daily challenge<small>${todaysChallenge(p).won ? "Won today" : "+100 \u{1F48E} for a win"}</small></button><button class="btn" id="ladder">\u{1F3C6} Ladder<small>${lg.name} league</small></button></div>
   <div class="row"><button class="btn" id="daily">${p.daily.chest ? "Daily quests" : "\u{1F381} Daily chest"}</button><button class="btn" id="help">How to play</button></div>
   `;
   $("menu").onclick = (e) => {
@@ -35390,12 +35427,15 @@ function menu() {
       unlockAudio();
       G.ranked = id === "ranked";
       G.mission = null;
+      G.chal = null;
       start();
     }
     if (id === "online") online();
     if (id === "campaign") campaign();
     if (id === "daily") daily();
     if (id === "help") help();
+    if (id === "ladder") ladder();
+    if (id === "challenge") challenge();
   };
 }
 function campaign() {
@@ -35417,6 +35457,35 @@ function campaign() {
     G.mission = i;
     start();
   });
+}
+function ladder() {
+  const p = G.prof, lg = league(p.trophies);
+  modal(`<h2>\u{1F3C6} Ranked ladder</h2><p>Win ranked battles to climb. You have ${p.trophies} trophies.</p><div class="col">${LEAGUES.map(([t, n]) => {
+    const R2 = LEAGUE_REWARDS[n], got = p.leagues.includes(n);
+    return `<div class="pill" style="text-align:left${lg.name === n ? ";border-color:#ffd87a" : ""}">${got ? "\u2713" : "\u25CB"} <b>${n}</b> \xB7 ${t} trophies${R2 ? ` \xB7 ${R2.gems} \u{1F48E} and the ${LOOKS[R2.look].name} look` : ""}</div>`;
+  }).join("")}</div>
+  <h3>Team look</h3><div class="row">${Object.keys(LOOKS).map((k) => {
+    const own = p.looks.includes(k);
+    return `<button class="btn small ${p.look === k ? "gold" : ""}" data-look="${k}" ${own ? "" : "disabled"} style="border-left:10px solid #${LOOKS[k].color.toString(16).padStart(6, "0")}">${own ? "" : "\u{1F512} "}${LOOKS[k].name}</button>`;
+  }).join("")}</div>`);
+  $("modal").querySelectorAll("[data-look]").forEach((b) => b.onclick = () => {
+    p.look = b.dataset.look;
+    save(p);
+    sfx("click");
+    ladder();
+  });
+}
+function challenge() {
+  const p = G.prof, C = todaysChallenge(p);
+  modal(`<h2>\u2B50 Daily challenge</h2><p><b>${BIOMES[C.biome]?.name || C.biome}</b> against <b>${GODS[C.foeGod].name}</b>.</p><p><b>${C.twist.name}:</b> ${C.twist.text}</p><p>${C.won ? "You already won today. You can play again for fun." : "Win it today for 100 \u{1F48E}."}</p><button class="btn gold" id="cGo">Play the challenge</button>`);
+  $("cGo").onclick = () => {
+    $("modal").classList.add("hidden");
+    unlockAudio();
+    G.chal = C;
+    G.ranked = false;
+    G.mission = null;
+    start();
+  };
 }
 function daily() {
   const p = G.prof;
@@ -35448,6 +35517,7 @@ function toast(t) {
   toastT = setTimeout(() => $("toast").classList.remove("on"), 2200);
 }
 function start() {
+  if (G.mission != null) G.chal = null;
   const Mi0 = MISSIONS[G.mission];
   const myGod = Mi0 ? G.prof.campGod || G.god : G.god;
   const story = Mi0 && G.mission >= 4;
@@ -35455,8 +35525,12 @@ function start() {
   G.net?.close();
   G.net = null;
   G.role = null;
-  const seed = G.mission != null ? 1e3 + G.mission * 17 : Date.now() % 1e5 + 1;
+  const seed = G.chal ? G.chal.seed : G.mission != null ? 1e3 + G.mission * 17 : Date.now() % 1e5 + 1;
   const Mi = MISSIONS[G.mission];
+  if (G.chal) {
+    begin({ seed, map: { biome: G.chal.biome }, champs: [G.champ, "aric"], gods: [myGod, G.chal.foeGod === myGod ? foeGods[0] : G.chal.foeGod] }, 0);
+    return;
+  }
   begin({ seed, map: Mi ? Mi.map : G.mapPick || null, champs: [G.champ, foeChamps[Math.floor((G.mission ?? Math.random() * 9) % foeChamps.length)]], gods: [myGod, story ? "hollow" : foeGods[Math.floor((G.mission ?? Math.random() * 9) % foeGods.length)]] }, 0);
 }
 function begin(cfg, me) {
@@ -35468,7 +35542,23 @@ function begin(cfg, me) {
   G.mstate = {};
   G.mdone = false;
   for (const T of W.teams) T.auto = !(T.id === me || G.net && G.role === "host");
-  G.ai = G.net ? null : M2 ? M2.ai ? new AI(W, 1, M2.ai, { passive: M2.passive }) : null : new AI(W, 1, G.ranked ? G.prof.trophies > 600 ? "hard" : "normal" : G.level);
+  G.ai = G.net ? null : M2 ? M2.ai ? new AI(W, 1, M2.ai, { passive: M2.passive }) : null : new AI(W, 1, G.chal?.twist.id === "hard" ? "hard" : G.ranked ? G.prof.trophies > 600 ? "hard" : "normal" : G.level);
+  TEAMC[0] = LOOKS[G.prof.look]?.color || 3842303;
+  if (G.chal && !G.net) {
+    const tw = G.chal.twist.id, me2 = W.teams[me], foe = W.teams[1 - me];
+    if (tw === "rich") {
+      foe.gold += 300;
+      foe.wood += 300;
+      foe.food += 300;
+    }
+    if (tw === "lean") {
+      me2.food = Math.floor(me2.food / 2);
+      me2.wood = Math.floor(me2.wood / 2);
+    }
+    if (tw === "favor") {
+      me2.favor = foe.favor = 120;
+    }
+  }
   G.armed = null;
   G.sel = [];
   view.selIds = /* @__PURE__ */ new Set();
@@ -35538,6 +35628,7 @@ function onNetClose() {
   }
 }
 function online() {
+  G.chal = null;
   modal(`<h2>Play online</h2><p class="small">Battle a real player. Your champion and god go with you.</p>
   <button class="btn gold" id="oQuick">Quick match</button><p class="small">Finds anyone else who is looking right now.</p>
   <button class="btn" id="oMake">Make a room for a friend</button>
@@ -36652,6 +36743,7 @@ function updateHud() {
 }
 function minimap() {
   const W = G.W, cv = $("mini"), x = cv.getContext("2d");
+  const ME = "#" + (TEAMC[0] >>> 0).toString(16).padStart(6, "0");
   const sx = cv.width / W.W, sz = cv.height / W.H;
   const F = view.fog;
   const exp = (o) => !F || F.isExp(o.x, o.z), vis = (o) => !F || F.isVis(o.x, o.z);
@@ -36685,12 +36777,12 @@ function minimap() {
     x.closePath();
     x.fill();
     x.lineWidth = 2;
-    x.strokeStyle = s.own < 0 ? "#fff" : s.own === G.me ? "#3aa0ff" : "#ff4a3a";
+    x.strokeStyle = s.own < 0 ? "#fff" : s.own === G.me ? ME : "#ff4a3a";
     x.stroke();
     x.lineWidth = 1;
   }
   for (const b of W.builds) if (!b.dead && (b.team === G.me || exp(b))) {
-    x.fillStyle = b.team !== G.me ? "#ff4a3a" : "#3aa0ff";
+    x.fillStyle = b.team !== G.me ? "#ff4a3a" : ME;
     x.fillRect(b.x * sx - 3, b.z * sz - 3, 6, 6);
   }
   for (const u of W.units) if (!u.dead && !u.inside && (u.team === G.me || vis(u))) {
@@ -36791,13 +36883,13 @@ function endMatch(won) {
       G.role = null;
     }, 500);
   }
-  const out = finishMatch(G.prof, { won, ranked: G.ranked, champ: G.champ, stats: { kills: T.kills, tamed: T.tamed, powersCast: T.powersCast, shrines: G.stats.shrines, age: T.age } });
+  const out = finishMatch(G.prof, { won, ranked: G.ranked, challenge: !!G.chal, champ: G.champ, stats: { kills: T.kills, tamed: T.tamed, powersCast: T.powersCast, shrines: G.stats.shrines, age: T.age } });
   const mi = G.mission;
   const mgems = won && mi != null ? missionWon(G.prof, mi) : 0;
   show("result");
   sfx(won ? "level" : "hit");
   $("result").innerHTML = `<h1>${won ? "Victory!" : "Defeat"}</h1><div class="stats"><span>\u2694 ${T.kills} defeated</span><span>\u{1F43E} ${T.tamed} tamed</span><span>\u26A1 ${T.powersCast} powers</span><span>\u26E9 ${G.stats.shrines} shrines</span><span>\u{1F3DB} ${AGES[T.age - 1].name}</span></div>
-  <div class="rew">${G.ranked ? `<b>${out.trophies >= 0 ? "+" : ""}${out.trophies} trophies</b>` : ""}<b>+${out.gems} \u{1F48E}</b><b>+${out.xp} XP</b>${out.levelUp ? `<b>Level ${out.levelUp}!</b>` : ""}</div>${out.quests.length ? `<p>Quests done: ${out.quests.join(", ")}</p>` : ""}
+  <div class="rew">${G.ranked ? `<b>${out.trophies >= 0 ? "+" : ""}${out.trophies} trophies</b>` : ""}<b>+${out.gems} \u{1F48E}</b><b>+${out.xp} XP</b>${out.levelUp ? `<b>Level ${out.levelUp}!</b>` : ""}</div>${out.quests.length ? `<p>Quests done: ${out.quests.join(", ")}</p>` : ""}${out.league ? `<p>\u{1F3C6} You reached the ${out.league.name} league: +${out.league.gems} \u{1F48E} and the ${out.league.look} team look.</p>` : ""}${out.challenge ? "<p>\u2B50 Daily challenge won: +100 \u{1F48E}</p>" : ""}
   ${mi != null ? `<p>${won ? "Mission complete: " + MISSIONS[mi].name + (mgems ? " \xB7 +" + mgems + " \u{1F48E}" : "") : "Mission failed. Try again!"}</p>` : ""}
   <div class="row">${mi != null && won && mi + 1 < MISSIONS.length ? '<button class="btn gold" id="next">Next mission</button>' : ""}<button class="btn ${mi != null && won ? "" : "gold"}" id="again">${mi != null ? "Play again" : "Battle again"}</button><button class="btn" id="toMenu">Menu</button></div>`;
   $("again").onclick = start;
@@ -36808,7 +36900,7 @@ function endMatch(won) {
   };
 }
 setCamFree(false);
-if (/[?&]debug\b/.test(location.search)) window.__mf = { G, view };
+if (/[?&]debug\b/.test(location.search)) window.__mf = { G, view, menu };
 var STEP = 1 / 30;
 function loop(now) {
   requestAnimationFrame(loop);

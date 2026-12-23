@@ -108,6 +108,16 @@ export const POWERS = {
 export const AGES = [{ name: 'Age of Heroes', pop: 30 }, { name: 'Age of Legends', pop: 50, cost: { food: 400, gold: 250, favor: 30 }, time: 30 }, { name: 'Age of Myth', pop: 70, cost: { food: 700, gold: 600, favor: 80 }, time: 40 }];
 export const MATCH_TIME = 15 * 60;
 export const LEAGUES = [[0, 'Clay'], [200, 'Bronze'], [500, 'Silver'], [900, 'Gold'], [1400, 'Marble'], [2000, 'Olympian']];
+// reaching a league the first time pays gems and unlocks a team look (the colour of your rings, banners and minimap marks)
+export const LEAGUE_REWARDS = { Bronze: { gems: 100, look: 'gold' }, Silver: { gems: 150, look: 'emerald' }, Gold: { gems: 250, look: 'violet' }, Marble: { gems: 350, look: 'ivory' }, Olympian: { gems: 500, look: 'teal' } };
+export const LOOKS = { azure: { name: 'Azure', color: 0x3aa0ff }, gold: { name: 'Gold', color: 0xffc23a }, emerald: { name: 'Emerald', color: 0x3adf8a }, violet: { name: 'Violet', color: 0xb070ff }, ivory: { name: 'Ivory', color: 0xf0e8d0 }, teal: { name: 'Teal', color: 0x30d0c0 } };
+// one challenge a day, the same for everyone: a fixed land, a fixed rival god and a twist
+export const CHALLENGE_TWISTS = [
+  { id: 'hard', name: 'Hard rival', text: 'The rival plays at Hard.' },
+  { id: 'rich', name: 'Rich rival', text: 'The rival starts with 300 more gold, wood and food.' },
+  { id: 'lean', name: 'Lean start', text: 'You start with half your food and wood.' },
+  { id: 'favor', name: 'Gods awake', text: 'Both sides start with 120 favor.' },
+];
 
 // Upgrades, researched at a building: tap the building to see its own. Each one is bought once.
 // eff: atk / hp / speed (x multiplier) and armor / range (+) for the units listed in units;
