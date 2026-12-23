@@ -14,6 +14,10 @@ import { BIOMES } from './mapgen.js';
 import { mapMaker } from './editor.js';
 import { seasonScreen, addSeasonXp } from './season.js';
 import { clanScreen } from './clans.js';
+import { dailyLogin, checkAchievements, achScreen } from './rewards.js';
+import { SKINS, ACHIEVEMENTS } from './data.js';
+const SKIN_MODELS = new Set(Object.values(SKINS).flat().map(s => s.model));
+const mySkin = (champ) => { const id = G.prof.skinOn?.[champ]; const s = (SKINS[champ] || []).find(x => x.id === id); return s ? s.model : null; };
 const SEASON_REWARD = (t) => t === 10 ? { text: 'Ember team colour', give: (p) => { if (!p.looks.includes('ember')) p.looks.push('ember'); } } : t === 20 ? { text: 'Frost team colour and 150 💎', give: (p) => { if (!p.looks.includes('frost')) p.looks.push('frost'); p.gems += 150; } } : { text: (20 + t * 4) + ' 💎', give: (p) => { p.gems += 20 + t * 4; } };
 import { sfx, unlockAudio, voice, say, audioSettings, saveAudio } from './audio.js';
 import { cameraBar, perfTick, perfSlow, rotMove, setView, turn, zoom } from './camera.js';
@@ -51,6 +55,7 @@ function whenLoaded(fn, what) {
 
 function show(id) { for (const s of ['menu', 'result']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); G.screen = id; }
 function menu() {
+  { const dl = dailyLogin(G.prof); if (dl) { P.save(G.prof); setTimeout(() => toast(`🎁 Daily reward, day ${dl.day} of 7: +${dl.gems} 💎`), 400); } }
   show('menu'); const p = G.prof; const lg = P.league(p.trophies);
   const champCard = (k) => { const d = CHAMPS[k], own = p.champs.includes(k); return `<button class="card ${G.champ === k ? 'on' : ''} ${own ? '' : 'lock'}" data-c="${k}"><img src="${icon('ch_' + k)}" alt=""><b>${d.name}</b><i>${d.title}</i><small>${own ? d.abilityName + ': ' + d.blurb : '🔒 ' + d.gems + ' gems'}</small></button>`; };
   const godCard = (k) => { const d = GODS[k], own = p.gods.includes(k), H = CHAMPS[d.hero]; return `<button class="card ${G.god === k ? 'on' : ''} ${own ? '' : 'lock'}" data-g="${k}"><span class="duo"><img src="${powerIcon(d.powers[0])}" alt=""><img src="${icon('ch_' + d.hero)}" alt=""></span><b>${d.name}</b><i>${d.title}</i><small class="heroLine">Hero: ${H.name}, ${H.abilityName}</small><small>${own ? POWERS[d.powers[0]].name + ', then pick lesser gods: ' + d.minors.map(o => [...new Set(o)].map(m => MINORS[m].name).join(' or ')).join(', then ') : '🔒 ' + d.gems + ' gems'}</small></button>`; };
@@ -61,7 +66,7 @@ function menu() {
   <h3>Map</h3><div class="seg maps">${['random', ...Object.keys(BIOMES)].map(k => `<button data-map="${k}" class="${(G.mapPick?.biome || 'random') === k ? 'on' : ''}">${k === 'random' ? '🎲 Random' : BIOMES[k].name}</button>`).join('')}</div>
   <div class="modes"><button class="btn gold" id="campaign">📜 Campaign<small>${Math.min(p.campaign, MISSIONS.length)}/${MISSIONS.length} missions</small></button><button class="btn" id="ranked">⚔ Battle<small>Ranked vs the computer</small></button><button class="btn" id="quick">🎯 Practice<small>Pick the difficulty, no trophies</small></button><button class="btn" id="online">🌐 Online<small>Play a real person</small></button></div>
   <div class="row"><button class="btn ${P.todaysChallenge(p).won ? '' : 'gold'}" id="challenge">⭐ Daily challenge<small>${P.todaysChallenge(p).won ? 'Won today' : '+100 💎 for a win'}</small></button><button class="btn" id="ladder">🏆 Ladder<small>${lg.name} league</small></button><button class="btn" id="maker">🗺 Map maker<small>${G.mapPick?.edits ? 'Playing: ' + (G.mapPick.name || 'your map') : 'Make your own map'}</small></button></div>
-  <div class="row"><button class="btn" id="season">🎟 Season</button><button class="btn" id="clans">🛡 Clans</button><button class="btn" id="daily">${p.daily.chest ? 'Daily quests' : '🎁 Daily chest'}</button><button class="btn" id="help">How to play</button></div>
+  <div class="row"><button class="btn" id="season">🎟 Season</button><button class="btn" id="ach">🏅 Achievements</button><button class="btn" id="skins">👕 Hero skins</button><button class="btn" id="clans">🛡 Clans</button><button class="btn" id="daily">${p.daily.chest ? 'Daily quests' : '🎁 Daily chest'}</button><button class="btn" id="help">How to play</button></div>
   `;
   $('menu').onclick = (e) => {
     const c = e.target.closest('[data-c]'), g = e.target.closest('[data-g]'), l = e.target.closest('[data-l]'), mp = e.target.closest('[data-map]');
@@ -72,6 +77,8 @@ function menu() {
     const id = e.target.closest('button')?.id;
     if (id === 'quick' || id === 'ranked') { unlockAudio(); G.ranked = id === 'ranked'; G.mission = null; G.chal = null; start(); }
     if (id === 'online') online(); if (id === 'campaign') campaign();
+    if (id === 'ach') { achScreen($('menu'), G.prof, ACHIEVEMENTS, { onBack: () => menu() }); return; }
+    if (id === 'skins') { skinsScreen(); return; }
     if (id === 'season') { seasonScreen($('menu'), G.prof, { game: 'mythfall', rewards: SEASON_REWARD, onBack: () => menu(), save: P.save, toast }); return; }
     if (id === 'clans') { clanScreen($('menu'), G.prof, { game: 'mythfall', onBack: () => menu(), save: P.save, toast }); return; }
     if (id === 'maker') { mapMaker($('menu'), { toast, onBack: () => menu(), start: G.mapPick?.edits ? { ...G.mapPick, id: null } : null, onPlay: (m) => { G.mapPick = m; unlockAudio(); G.ranked = false; G.mission = null; G.chal = null; start(); } }); return; }
@@ -108,6 +115,7 @@ function start() {
   begin({ seed, map: Mi ? Mi.map : G.mapPick || null, champs: [G.champ, foeChamps[Math.floor((G.mission ?? Math.random() * 9) % foeChamps.length)]], gods: [myGod, story ? 'hollow' : foeGods[Math.floor((G.mission ?? Math.random() * 9) % foeGods.length)]] }, 0);
 }
 function begin(cfg, me) {
+  if (!cfg.skins && !G.net) cfg.skins = me === 0 ? [mySkin(cfg.champs?.[0]), null] : [null, mySkin(cfg.champs?.[1])];
   if (!G.loaded) return whenLoaded(() => begin(cfg, me), 'heroes, villagers and temples');
   const W = new World(cfg); G.W = W; G.me = me; G.cfg = cfg;
   const M = G.net ? null : MISSIONS[G.mission]; G.mstate = {}; G.mdone = false;
@@ -119,7 +127,7 @@ function begin(cfg, me) {
 function act(name, ...args) { if (G.role === 'watch') { toast('You are watching this match.'); return null; } if (G.role === 'guest') { G.net.send({ t: 'cmd', c: name, a: args }); return null; } return G.W[name](G.me, ...args); }
 const GUEST_CMDS = new Set(['train', 'ageUp', 'setOrder', 'cast', 'tameResult', 'placeBuild', 'shiftWorker', 'assign', 'ringBell', 'scoutGoal', 'research', 'command', 'stop', 'load', 'unload']);
 function onNet(m) {
-  if (m.t === 'hello' && G.role === 'host' && !G.W) { const cfg = { seed: (Date.now() % 100000) + 1, map: G.mapPick || null, champs: [G.champ, CHAMPS[m.champ] ? m.champ : 'aric'], gods: [G.god, GODS[m.god] && !GODS[m.god].enemyOnly && m.god !== G.god ? m.god : PLAYABLE().find(k => k !== G.god)] }; G.net.send({ t: 'start', cfg }); G.net.broadcast?.({ t: 'start', cfg: G.cfg || cfg }); $('modal').classList.add('hidden'); G.ranked = true; begin(cfg, 0); }
+  if (m.t === 'hello' && G.role === 'host' && !G.W) { const cfg = { skins: [mySkin(G.champ), SKIN_MODELS.has(m.skin) ? m.skin : null], seed: (Date.now() % 100000) + 1, map: G.mapPick || null, champs: [G.champ, CHAMPS[m.champ] ? m.champ : 'aric'], gods: [G.god, GODS[m.god] && !GODS[m.god].enemyOnly && m.god !== G.god ? m.god : PLAYABLE().find(k => k !== G.god)] }; G.net.send({ t: 'start', cfg }); G.net.broadcast?.({ t: 'start', cfg: G.cfg || cfg }); $('modal').classList.add('hidden'); G.ranked = true; begin(cfg, 0); }
   else if (m.t === 'start' && G.role === 'guest' && !G.W) { $('modal').classList.add('hidden'); G.ranked = true; begin(m.cfg, 1); }
   else if (m.t === 'start' && G.role === 'watch' && !G.W) { $('modal').classList.add('hidden'); G.ranked = false; begin(m.cfg, 0); toast('👁 Watching. You see the whole map; nothing you tap changes the match.'); }
   else if (m.t === 'in' && G.role === 'host') G.remoteIn = m;
@@ -135,7 +143,7 @@ function online() { G.chal = null;
   <div class="row"><input id="oCode" maxlength="5" placeholder="CODE" autocapitalize="characters"><button class="btn" id="oJoin">Join</button><button class="btn" id="oWatch">👁 Watch</button></div><p class="small">Friends can watch your match live: give them your room code and they tap Watch.</p><p id="oMsg" class="small"></p>`);
   const msg = (t) => { const el = $('oMsg'); if (el) el.textContent = t; };
   const fresh = () => { G.net?.close(); G.net = new Net('mythfall'); G.net.onmsg = onNet; G.net.onclose = onNetClose; G.net.onwatch = (c) => { if (G.W && G.cfg) G.net.sendTo(c, { t: 'start', cfg: G.cfg }); toast('👁 Someone is watching your match.'); }; return G.net; };
-  const joined = () => { G.role = G.net.role; if (G.role === 'guest') { G.net.send({ t: 'hello', champ: G.champ, god: G.god }); msg('Connected. Starting…'); } };
+  const joined = () => { G.role = G.net.role; if (G.role === 'guest') { G.net.send({ t: 'hello', champ: G.champ, god: G.god, skin: mySkin(G.champ) }); msg('Connected. Starting…'); } };
   $('oQuick').onclick = async () => { unlockAudio(); msg('Looking for a player…'); try { const r = await fresh().quick(() => { G.role = 'host'; msg('Player found! Starting…'); }, () => msg('Waiting for another player… keep this open.')); if (r === 'guest') joined(); } catch (e) { msg(e.message || 'Could not connect.'); } };
   $('oMake').onclick = async () => { unlockAudio(); const code = newCode(); msg('Making room…'); try { await fresh().host(code, () => { G.role = 'host'; msg('Friend joined! Starting…'); }); msg('Room code: ' + code + '. Send it to your friend and keep this open.'); } catch (e) { msg(e.message || 'Could not make a room.'); } };
   $('oWatch').onclick = async () => { unlockAudio(); const code = ($('oCode').value || '').trim().toUpperCase(); if (code.length < 5) return msg('Codes have 5 letters.'); msg('Connecting to ' + code + '…'); try { await fresh().watch(code); G.role = 'watch'; msg('Connected. The match shows once it starts.'); } catch (e) { msg(e.message || 'Could not watch.'); } };
@@ -407,10 +415,10 @@ function endMatch(won) {
   if (G.role === 'watch') { const W0 = G.W; G.W = null; G.net?.close(); G.net = null; G.role = null; show('result'); $('result').innerHTML = `<h1>Match over</h1><p class="tag">${W0?.over ? (W0.over.winner === 0 ? 'The host won' : 'The guest won') + (W0.over.why === 'wonder' ? ' with a Wonder' : '') + '.' : ''}</p><div class="row"><button class="btn gold" id="rMenu">Menu</button></div>`; $('rMenu').onclick = () => menu(); return; }
   const W = G.W; if (!W) return; const T = W.teams[G.me]; G.W = null; if (G.net) { setTimeout(() => { G.net?.close(); G.net = null; G.role = null; }, 500); }
   const out = P.finishMatch(G.prof, { won, ranked: G.ranked, challenge: !!G.chal, champ: G.champ, stats: { kills: T.kills, tamed: T.tamed, powersCast: T.powersCast, shrines: G.stats.shrines, age: T.age } });
-  const seasonPts = won ? 100 : 40; const seasonUp = addSeasonXp(G.prof, seasonPts, 'mythfall'); P.save(G.prof);
+  const seasonPts = won ? 100 : 40; const seasonUp = addSeasonXp(G.prof, seasonPts, 'mythfall'); const newAch = checkAchievements(G.prof, ACHIEVEMENTS, { won, kills: T.kills, tamed: T.tamed, powersCast: T.powersCast, shrines: G.stats.shrines, age: T.age, relics: T.relicN || 0, why: W.over?.why, avatar: !!T.avatarUsed, ships: W.units.filter(u => u.team === G.me && !u.dead && UNITS[u.kind]?.naval && UNITS[u.kind].atk > 0).length, level: G.level, custom: !!G.cfg?.map?.edits }); P.save(G.prof);
   const mi = G.mission; const mgems = won && mi != null ? P.missionWon(G.prof, mi) : 0;
   show('result'); sfx(won ? 'level' : 'hit');
-  const why = W.over?.why; $('result').innerHTML = `<h1>${won ? 'Victory!' : 'Defeat'}</h1><p class="tag">🎟 +${seasonPts} season points${seasonUp ? ' · new season tier!' : ''}</p>${why === 'wonder' ? `<p class="tag">${won ? 'Your Wonder stood for 3 minutes.' : 'The enemy Wonder stood for 3 minutes.'}</p>` : ''}<div class="stats"><span>⚔ ${T.kills} defeated</span><span>🐾 ${T.tamed} tamed</span><span>⚡ ${T.powersCast} powers</span><span>⛩ ${G.stats.shrines} shrines</span><span>🏛 ${AGES[T.age - 1].name}</span></div>
+  const why = W.over?.why; $('result').innerHTML = `<h1>${won ? 'Victory!' : 'Defeat'}</h1><p class="tag">🎟 +${seasonPts} season points${seasonUp ? ' · new season tier!' : ''}</p>${newAch.map(x => `<p class="tag">🏅 ${x.name}: +${x.gems} 💎</p>`).join('')}${why === 'wonder' ? `<p class="tag">${won ? 'Your Wonder stood for 3 minutes.' : 'The enemy Wonder stood for 3 minutes.'}</p>` : ''}<div class="stats"><span>⚔ ${T.kills} defeated</span><span>🐾 ${T.tamed} tamed</span><span>⚡ ${T.powersCast} powers</span><span>⛩ ${G.stats.shrines} shrines</span><span>🏛 ${AGES[T.age - 1].name}</span></div>
   <div class="rew">${G.ranked ? `<b>${out.trophies >= 0 ? '+' : ''}${out.trophies} trophies</b>` : ''}<b>+${out.gems} 💎</b><b>+${out.xp} XP</b>${out.levelUp ? `<b>Level ${out.levelUp}!</b>` : ''}</div>${out.quests.length ? `<p>Quests done: ${out.quests.join(', ')}</p>` : ''}${out.league ? `<p>🏆 You reached the ${out.league.name} league: +${out.league.gems} 💎 and the ${out.league.look} team look.</p>` : ''}${out.challenge ? '<p>⭐ Daily challenge won: +100 💎</p>' : ''}
   ${mi != null ? `<p>${won ? 'Mission complete: ' + MISSIONS[mi].name + (mgems ? ' · +' + mgems + ' 💎' : '') : 'Mission failed. Try again!'}</p>` : ''}
   <div class="row">${mi != null && won && mi + 1 < MISSIONS.length ? '<button class="btn gold" id="next">Next mission</button>' : ''}<button class="btn ${mi != null && won ? '' : 'gold'}" id="again">${mi != null ? 'Play again' : 'Battle again'}</button><button class="btn" id="toMenu">Menu</button></div>`;
@@ -439,4 +447,15 @@ function loop(now) {
     const c = W.teams[G.me].champ; view.render(dt, G.camFree ? null : !c || c.dead ? W.teams[G.me].home : c);
   } else if (view.W) { view.camT.x += dt * 1.5; if (view.camT.x > view.W.W - 10) view.camT.x = 10; view.render(dt, null); }
   else if (G.screen === 'menu') { const demo = new World({ seed: 5 }); view.setWorld(demo, 0, false); view.camT.dist = 30; view.camT.z = demo.H / 2; }
+}
+
+function skinsScreen() {
+  const p = G.prof; p.skins ||= []; p.skinOn ||= {};
+  const rows = Object.entries(SKINS).filter(([c]) => CHAMPS[c]).flatMap(([c, list]) => list.map(sk => ({ c, sk })));
+  $('menu').innerHTML = `<div class="mm"><div class="row"><button class="btn small" id="skBack">← Back</button><h3 style="margin:0">👕 Hero skins · ${p.gems} 💎</h3></div><p class="tag">A skin dresses your hero in another model. It changes the look only.</p>
+    <div class="list">${rows.map(({ c, sk }) => { const own = p.skins.includes(sk.id), on = p.skinOn[c] === sk.id, hero = p.champs.includes(c); return `<div class="ar"><div class="nm">${sk.name}<br><small>${CHAMPS[c].name}${hero ? '' : ' (unlock the hero first)'}</small></div>${on ? `<button class="btn small" data-off="${c}">Wearing · take off</button>` : own ? `<button class="btn small gold" data-on="${sk.id}" data-c="${c}">Wear</button>` : `<button class="btn small" data-buy="${sk.id}" data-c="${c}" ${hero ? '' : 'disabled'}>${sk.gems} 💎</button>`}</div>`; }).join('')}</div></div>`;
+  $('skBack').onclick = () => menu();
+  $('menu').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const { buy, on, off, c } = b.dataset;
+    if (buy) { const sk = SKINS[c].find(x => x.id === buy); if (p.gems < sk.gems) return toast('Not enough gems yet.'); p.gems -= sk.gems; p.skins.push(buy); p.skinOn[c] = buy; P.save(p); sfx('win'); toast(sk.name + ' is yours.'); return skinsScreen(); }
+    if (on) { p.skinOn[c] = on; P.save(p); return skinsScreen(); } if (off) { delete p.skinOn[off]; P.save(p); return skinsScreen(); } if (b.id === 'skBack') menu(); };
 }

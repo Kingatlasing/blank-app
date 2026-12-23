@@ -6,6 +6,22 @@ import { TILE, DIGGABLE, CREATURES, DRAFTABLE, ROOMS, ROOM_ORDER, TRAPS, TRAP_OR
 import * as Home from './home.js';
 import { seasonScreen, addSeasonXp } from './season.js';
 import { clanScreen } from './clans.js';
+import { dailyLogin, checkAchievements, achScreen } from './rewards.js';
+export const ACHIEVEMENTS = [
+  ['first', 'First victory', 'Win a battle.', 30, (s) => s.won],
+  ['ten', 'Dungeon lord', 'Win 10 battles.', 120, (s, L) => L.won >= 10],
+  ['kills', 'Hero bane', 'Defeat 100 enemies in total.', 80, (s, L) => L.kills >= 100],
+  ['thief', 'Gold thief', 'Steal 1,000 gold in total.', 80, (s, L) => L.stolen >= 1000],
+  ['raid3', 'Three stars', 'Get 3 stars in a raid.', 100, (s) => s.stars >= 3],
+  ['raids', 'Raider', 'Win 10 raids in total.', 100, (s, L) => L.raidWon >= 10],
+  ['night', 'First light', 'Survive a Hero Night.', 60, (s, L, p) => (p.night || 1) >= 2],
+  ['night5', 'Long night', 'Survive 5 Hero Nights.', 150, (s, L, p) => (p.night || 1) >= 6],
+  ['boss', 'Called from the dark', 'Lure a boss to your dungeon.', 100, (s) => s.boss],
+  ['lessons', 'Apprentice keeper', 'Finish every lesson.', 80, (s, L, p) => (p.lessons || 0) >= 7],
+  ['clean', 'Untouched', 'Win a battle without any gold stolen from you.', 90, (s) => s.won && s.lost === 0],
+  ['streak', 'Unstoppable', 'Win 5 battles in a row.', 150, (s, L, p) => (p.streak || 0) >= 5],
+];
+
 const SEASON_REWARD = (t) => t % 5 === 0 ? { text: (60 + t * 6) + ' 💎 and ' + (300 + t * 40) + ' gold for your home dungeon', give: (p) => { p.gems += 60 + t * 6; p.pendingGold = (p.pendingGold || 0) + 300 + t * 40; } } : { text: (15 + t * 3) + ' 💎', give: (p) => { p.gems += 15 + t * 3; } };
 import { sfx, unlockAudio, say, voice, audioSettings, saveAudio } from './audio.js';
 import { LESSONS } from './lessons.js';
@@ -52,6 +68,7 @@ function show(id) { const was = G.screen; for (const s of ['menu', 'draft', 'res
 
 // ---------- menu ----------
 export function showMenu() {
+  { const dl = dailyLogin(G.prof); if (dl) { Home.saveProfile(G.prof); setTimeout(() => note(`🎁 Daily reward, day ${dl.day} of 7: +${dl.gems} 💎`), 500); } }
   show('menu'); G.W = null; G.les = null; $('lesson')?.classList.add('hidden');
   const P = G.prof; const lg = Home.league(P.trophies);
   $('menu').innerHTML = `
@@ -64,12 +81,13 @@ export function showMenu() {
     <button class="btn" id="mQuick">Quick Match vs AI</button>
     <button class="btn" id="mRanked">Ranked: best of 3</button>
     <button class="btn" id="mHome">My Dungeon (home base and raids)</button>
-    <button class="btn" id="mHelp">How to play</button><button class="btn small" id="mSeason">🎟 Season</button><button class="btn small" id="mClans">🛡 Clans</button>
+    <button class="btn" id="mHelp">How to play</button><button class="btn small" id="mSeason">🎟 Season</button><button class="btn small" id="mAch">🏅 Achievements</button><button class="btn small" id="mClans">🛡 Clans</button>
     <div class="tag" style="font-size:13px">Online: battle a real keeper with a quick match or a room code for a friend.</div>`;
   $('mOnline').onclick = () => { unlockAudio(); onlineMenu(); };
   $('lvl').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; G.level = b.dataset.l; showMenu(); };
   $('mQuick').onclick = () => { unlockAudio(); G.ranked = false; G.series = null; startDraft(); };
   $('mRanked').onclick = () => { unlockAudio(); G.ranked = true; G.series = { wins: [0, 0], game: 1 }; startDraft(); };
+  $('mAch').onclick = () => achScreen($('menu'), G.prof, ACHIEVEMENTS, { onBack: showMenu });
   $('mSeason').onclick = () => seasonScreen($('menu'), G.prof, { game: 'delvewar', rewards: SEASON_REWARD, onBack: showMenu, save: Home.saveProfile, toast: note });
   $('mClans').onclick = () => clanScreen($('menu'), G.prof, { game: 'delvewar', onBack: showMenu, save: Home.saveProfile, toast: note });
   $('mHome').onclick = () => { unlockAudio(); whenLoaded(() => Home.enterHome(G, api), 'monsters and dungeon pieces'); };
@@ -169,7 +187,7 @@ export function beginWorld(W) {
   G.W = W; G.view.setWorld(W, G.team); setView(CAM, VIEWS, CAM.view); G.tool = 'hand'; G.sub = null; G.feed = []; $('feed').innerHTML = ''; G.handSel = -1;
   show('hud'); buildBar(); $('army').classList.add('hidden'); G.acc = 0; W.events.length = 0;
 }
-const api = { beginWorld, showMenu, note, show, G };
+const api = { beginWorld, showMenu, note, show, G, achieve: (st) => { const got = checkAchievements(G.prof, ACHIEVEMENTS, st); for (const x of got) note(`🏅 ${x.name}: +${x.gems} 💎`); } };
 if (/[?&]debug/.test(location.search)) window.__dw = { G, TILE };
 
 // ---------- toolbar ----------
@@ -433,6 +451,7 @@ function handleEvents() {
     G.view.onEvent(e);
     switch (e.type) {
       case 'note': if (e.team === tm) note(e.text); break;
+      case 'boss': if (e.team === tm) { sfx('win'); api.achieve({ boss: true }); } break;
       case 'say': if (e.team === tm || e.team === undefined) note(e.text, true); break;
       case 'phase': note(`${PHASE_NAMES[e.phase] || e.phase}: ${PHASE_TIPS[e.phase] || ''}`); sfx(e.phase === 'clash' || e.phase === 'final' ? 'horn' : 'bell'); buildSub(); renderArmy(); break;
       case 'dug': if (e.team === tm && G.les) G.les.s.dug = (G.les.s.dug || 0) + 1; break;
@@ -463,9 +482,9 @@ function finishMatch(quit, given) {
   const reward = Home.matchRewards(P, r, G.ranked, W);
   if (G.ranked && G.series) { if (r.winner >= 0) G.series.wins[r.winner]++; }
   const seriesDone = G.ranked && G.series && (G.series.wins[0] >= 2 || G.series.wins[1] >= 2);
-  show('result'); sfx(won ? 'win' : 'lose'); const seasonPts = won ? 100 : 40; addSeasonXp(G.prof, seasonPts, 'delvewar'); Home.saveProfile(G.prof);
+  show('result'); sfx(won ? 'win' : 'lose'); const seasonPts = won ? 100 : 40; addSeasonXp(G.prof, seasonPts, 'delvewar'); const me0 = G.team; const newAch = checkAchievements(G.prof, ACHIEVEMENTS, { won, kills: r.kills?.[me0] || 0, stolen: r.stolen?.[me0] || 0, lost: r.stolen?.[1 - me0] || 0, boss: G.W ? G.W.creatures(me0).some(c => CREATURES[c.kind]?.boss) : false }); Home.saveProfile(G.prof);
   const st = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
-  $('result').innerHTML = `<div class="big" style="color:${won ? 'var(--gold)' : r.winner < 0 ? '#ddd' : 'var(--red)'}">${won ? 'Victory' : r.winner < 0 ? 'Draw' : 'Defeat'}</div><div class="tag">🎟 +${seasonPts} season points</div>
+  $('result').innerHTML = `<div class="big" style="color:${won ? 'var(--gold)' : r.winner < 0 ? '#ddd' : 'var(--red)'}">${won ? 'Victory' : r.winner < 0 ? 'Draw' : 'Defeat'}</div><div class="tag">🎟 +${seasonPts} season points</div>${newAch.map(x => `<div class="tag">🏅 ${x.name}: +${x.gems} 💎</div>`).join('')}
     <div class="tag">${r.winner < 0 ? 'Dead even.' : (won ? 'You won on ' : 'Rival won on ') + r.why + '.'} ${won ? QUIPS.win[0] : QUIPS.lose[0]}</div>
     <div class="card"><table><tr><th></th><th>You</th><th>Rival</th></tr>
     <tr><td>Stars</td><td class="stars3">${st(r.stars[0])}</td><td class="stars3">${st(r.stars[1])}</td></tr>

@@ -195,3 +195,28 @@ for (const [g, G] of Object.entries(GODS)) { const H = CHAMPS[G.hero]; if (!H) c
 COUNTER.avatar = { avatar: 1.4, titan: 1.5, myth: 1.5, inf: 1.3, ranged: 1.3, raider: 1.3 }; COUNTER.hero.avatar = 1.5;
 export const AVATAR_TIME = 600;
 Object.assign(LOOKS, { ember: { name: 'Ember (season)', color: 0xff6a2a }, frost: { name: 'Frost (season)', color: 0xa8e4ff } });
+
+// hero skins: the same hero in another downloaded model from the same family, bought with gems
+export const SKINS = {
+  aric: [{ id: 'aric_wanderer', name: 'Aric the Wanderer', model: 'hooded_adventurer', gems: 300 }],
+  brenna: [{ id: 'brenna_crowned', name: 'Crowned Brenna', model: 'monarch', gems: 300 }],
+  doran: [{ id: 'doran_hood', name: 'Hooded Doran', model: 'hooded_adventurer', gems: 300 }],
+  tharos: [{ id: 'tharos_knight', name: 'Sir Tharos', model: 'adventurer', gems: 300 }],
+};
+export const ACHIEVEMENTS = [
+  ['first', 'First victory', 'Win a match.', 30, (s) => s.won],
+  ['ten', 'Seasoned general', 'Win 10 matches.', 120, (s, L) => L.won >= 10],
+  ['hundred', 'Slayer', 'Defeat 100 enemies in total.', 80, (s, L) => L.kills >= 100],
+  ['tamer', 'Beast master', 'Tame 5 wild beasts in total.', 60, (s, L) => L.tamed >= 5],
+  ['caster', 'Hand of the gods', 'Cast 25 god powers in total.', 60, (s, L) => L.powersCast >= 25],
+  ['myth', 'Age of Myth', 'Reach the Age of Myth in a match.', 50, (s) => s.age >= 3],
+  ['shrines', 'Keeper of shrines', 'Hold 3 shrines at once.', 70, (s) => s.shrines >= 3],
+  ['relic', 'Relic hunter', 'Bring a relic home.', 50, (s) => s.relics >= 1],
+  ['relics', 'Hoarder of wonders', 'Bring 10 relics home in total.', 120, (s, L) => L.relics >= 10],
+  ['wonder', 'Monument', 'Win with a Wonder.', 150, (s) => s.won && s.why === 'wonder'],
+  ['avatar', 'The gods walk', 'Call your god\'s avatar.', 80, (s) => s.avatar],
+  ['admiral', 'Admiral', 'Win a match with 5 or more warships alive.', 80, (s) => s.won && s.ships >= 5],
+  ['hard', 'Hard as stone', 'Beat the computer on Hard.', 150, (s) => s.won && s.level === 'hard'],
+  ['maker', 'Map maker', 'Win on a map you made.', 60, (s) => s.won && s.custom],
+  ['streak', 'Unstoppable', 'Win 5 matches in a row.', 150, (s, L, p) => p.streak >= 5],
+];

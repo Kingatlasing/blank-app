@@ -52,8 +52,8 @@ function prep(g) {
   g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene, true); g.userData.h = b.max.y - Math.min(0, b.min.y); g.userData.minY = b.min.y; m.stopAllAction(); m.uncacheRoot(g.scene);
 }
 export class Puppet {
-  constructor(kind) {
-    const d = defs[kind]; const g = cache.get(d.model);
+  constructor(kind, model) {
+    const d = defs[kind]; const g = cache.get(model && cache.get(model) ? model : d.model);
     this.root = new THREE.Group(); this.model = SkeletonUtils.clone(g.scene); this.root.add(this.model);
     const s = d.h / (g.userData.h || 1); this.model.scale.setScalar(s); this.model.position.y = -Math.min(0, g.userData.minY) * s; this.height = d.h;
     this.mixer = new THREE.AnimationMixer(this.model); this.actions = {};

@@ -6,7 +6,8 @@ import { MAP, UNITS, BEASTS, CHAMPS, GODS, POWERS, AGES, MATCH_TIME, BUILDS, JOB
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export class World {
-  constructor({ seed = 1, champs = ['aric', 'brenna'], gods = ['storm', 'storm'], mission = null, map = null } = {}) {
+  constructor({ seed = 1, champs = ['aric', 'brenna'], gods = ['storm', 'storm'], mission = null, map = null, skins = [] } = {}) {
+    this.skinsCfg = skins;
     champs = gods.map((g, i) => GODS[g]?.hero || champs[i]); // every god comes with its own hero
     this.mission = mission; this.mapOpts = map || {};
     this.seed = seed; this.time = 0; this.events = []; this.units = []; this.builds = []; this.nextId = 1; this.over = null; this.fx = [];
@@ -35,7 +36,7 @@ export class World {
     for (const b of M.berries) this.berries.push({ x: b.x, z: b.z, food: b.food, max: b.food });
     for (const q of this.quarries) q.max = q.stone;
     for (const m of this.mines) m.max = m.gold;
-    this.shrines = M.shrines.map(s => ({ ...s })); this.relics = (M.relics || []).map((r, i) => ({ id: i, x: r.x, z: r.z, kind: i % RELICS.length, carrier: null, home: -1 })); this.weather = { k: 'clear', t: 90 + this.rand() * 60 }; this.biome = M.biome;
+    this.shrines = M.shrines.map(s => ({ ...s })); (this.skinsCfg || []).forEach((m, i) => { if (this.teams[i] && typeof m === 'string') this.teams[i].skin = m; }); this.relics = (M.relics || []).map((r, i) => ({ id: i, x: r.x, z: r.z, kind: i % RELICS.length, carrier: null, home: -1 })); this.weather = { k: 'clear', t: 90 + this.rand() * 60 }; this.biome = M.biome;
     for (const c of M.camps) for (let i = 0; i < c.n; i++) { const u = this.spawn(2, c.kind, c.x + i * 1.5, c.z + i); u.camp = { x: c.x, z: c.z }; }
     for (const h of M.herds) for (let k = 0; k < h.n; k++) { const u = this.spawn(2, k === 0 ? 'stag' : 'deer', h.x + (k % 2) * 1.5, h.z + Math.floor(k / 2) * 1.5); u.home = { x: u.x, z: u.z }; }
     this.deco = M.deco; this.areas();

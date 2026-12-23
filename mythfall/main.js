@@ -1171,11 +1171,35 @@ COUNTER.avatar = { avatar: 1.4, titan: 1.5, myth: 1.5, inf: 1.3, ranged: 1.3, ra
 COUNTER.hero.avatar = 1.5;
 var AVATAR_TIME = 600;
 Object.assign(LOOKS, { ember: { name: "Ember (season)", color: 16738858 }, frost: { name: "Frost (season)", color: 11068671 } });
+var SKINS = {
+  aric: [{ id: "aric_wanderer", name: "Aric the Wanderer", model: "hooded_adventurer", gems: 300 }],
+  brenna: [{ id: "brenna_crowned", name: "Crowned Brenna", model: "monarch", gems: 300 }],
+  doran: [{ id: "doran_hood", name: "Hooded Doran", model: "hooded_adventurer", gems: 300 }],
+  tharos: [{ id: "tharos_knight", name: "Sir Tharos", model: "adventurer", gems: 300 }]
+};
+var ACHIEVEMENTS = [
+  ["first", "First victory", "Win a match.", 30, (s) => s.won],
+  ["ten", "Seasoned general", "Win 10 matches.", 120, (s, L) => L.won >= 10],
+  ["hundred", "Slayer", "Defeat 100 enemies in total.", 80, (s, L) => L.kills >= 100],
+  ["tamer", "Beast master", "Tame 5 wild beasts in total.", 60, (s, L) => L.tamed >= 5],
+  ["caster", "Hand of the gods", "Cast 25 god powers in total.", 60, (s, L) => L.powersCast >= 25],
+  ["myth", "Age of Myth", "Reach the Age of Myth in a match.", 50, (s) => s.age >= 3],
+  ["shrines", "Keeper of shrines", "Hold 3 shrines at once.", 70, (s) => s.shrines >= 3],
+  ["relic", "Relic hunter", "Bring a relic home.", 50, (s) => s.relics >= 1],
+  ["relics", "Hoarder of wonders", "Bring 10 relics home in total.", 120, (s, L) => L.relics >= 10],
+  ["wonder", "Monument", "Win with a Wonder.", 150, (s) => s.won && s.why === "wonder"],
+  ["avatar", "The gods walk", "Call your god's avatar.", 80, (s) => s.avatar],
+  ["admiral", "Admiral", "Win a match with 5 or more warships alive.", 80, (s) => s.won && s.ships >= 5],
+  ["hard", "Hard as stone", "Beat the computer on Hard.", 150, (s) => s.won && s.level === "hard"],
+  ["maker", "Map maker", "Win on a map you made.", 60, (s) => s.won && s.custom],
+  ["streak", "Unstoppable", "Win 5 matches in a row.", 150, (s, L, p) => p.streak >= 5]
+];
 
 // src/sim.js
 var dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 var World = class {
-  constructor({ seed = 1, champs = ["aric", "brenna"], gods = ["storm", "storm"], mission = null, map = null } = {}) {
+  constructor({ seed = 1, champs = ["aric", "brenna"], gods = ["storm", "storm"], mission = null, map = null, skins = [] } = {}) {
+    this.skinsCfg = skins;
     champs = gods.map((g, i) => GODS[g]?.hero || champs[i]);
     this.mission = mission;
     this.mapOpts = map || {};
@@ -1226,6 +1250,9 @@ var World = class {
     for (const q of this.quarries) q.max = q.stone;
     for (const m of this.mines) m.max = m.gold;
     this.shrines = M2.shrines.map((s) => ({ ...s }));
+    (this.skinsCfg || []).forEach((m, i) => {
+      if (this.teams[i] && typeof m === "string") this.teams[i].skin = m;
+    });
     this.relics = (M2.relics || []).map((r, i) => ({ id: i, x: r.x, z: r.z, kind: i % RELICS.length, carrier: null, home: -1 }));
     this.weather = { k: "clear", t: 90 + this.rand() * 60 };
     this.biome = M2.biome;
@@ -29233,9 +29260,9 @@ function prep(g) {
   m.uncacheRoot(g.scene);
 }
 var Puppet = class {
-  constructor(kind2) {
+  constructor(kind2, model) {
     const d = defs[kind2];
-    const g = cache.get(d.model);
+    const g = cache.get(model && cache.get(model) ? model : d.model);
     this.root = new Group();
     this.model = clone(g.scene);
     this.root.add(this.model);
@@ -30170,7 +30197,7 @@ var View = class {
     this.ghostRing.material.color.set(ok ? 6356864 : 16732224);
   }
   unitObj(u) {
-    const pup = new Puppet(u.kind);
+    const pup = new Puppet(u.kind, u.champ ? this.W?.teams[u.team]?.skin : null);
     pup.root.traverse((o) => {
       if (o.isMesh) o.castShadow = true;
     });
@@ -36101,6 +36128,52 @@ async function clanScreen(root, p, { game, onBack, save: save2, toast: toast2 })
   }
 }
 
+// src/rewards.js
+var dayKey = (d = /* @__PURE__ */ new Date()) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+var LOGIN_GEMS = [30, 40, 50, 60, 80, 100, 150];
+function dailyLogin(p) {
+  const today = dayKey();
+  p.login || (p.login = { day: "", streak: 0 });
+  if (p.login.day === today) return null;
+  const y = /* @__PURE__ */ new Date();
+  y.setDate(y.getDate() - 1);
+  p.login.streak = p.login.day === dayKey(y) ? p.login.streak % 7 + 1 : 1;
+  p.login.day = today;
+  const g = LOGIN_GEMS[p.login.streak - 1];
+  p.gems = (p.gems || 0) + g;
+  return { day: p.login.streak, gems: g };
+}
+function checkAchievements(p, list, stats) {
+  p.ach || (p.ach = {});
+  p.life || (p.life = {});
+  for (const [k, v] of Object.entries(stats)) if (typeof v === "number") p.life[k] = (p.life[k] || 0) + v;
+  else if (v === true) p.life[k] = (p.life[k] || 0) + 1;
+  const got = [];
+  for (const [id, name, how, gems, test] of list) {
+    if (p.ach[id]) continue;
+    let ok = false;
+    try {
+      ok = !!test(stats, p.life, p);
+    } catch {
+      ok = false;
+    }
+    if (ok) {
+      p.ach[id] = Date.now();
+      p.gems = (p.gems || 0) + gems;
+      got.push({ name, gems });
+    }
+  }
+  return got;
+}
+function achScreen(root, p, list, { onBack }) {
+  p.ach || (p.ach = {});
+  const n = list.filter((a) => p.ach[a[0]]).length;
+  root.innerHTML = `<div class="mm"><div class="row"><button class="btn small" id="aBack">\u2190 Back</button><h3 style="margin:0">\u{1F3C5} Achievements \xB7 ${n} of ${list.length}</h3></div>
+    <p class="tag">Daily reward: day ${p.login?.streak || 1} of 7. Come back tomorrow for ${LOGIN_GEMS[(p.login?.streak || 0) % 7]} \u{1F48E}.</p>
+    <div class="list">${list.map(([id, name, how, gems]) => `<div class="ar"><b style="width:28px">${p.ach[id] ? "\u2713" : "\u25CB"}</b><div class="nm">${name}<br><small>${how}</small></div><span>${gems} \u{1F48E}</span></div>`).join("")}</div></div>`;
+  root.querySelector("#aBack").onclick = onBack;
+}
+
 // src/audio.js
 var ctx = null;
 var master = null;
@@ -36243,6 +36316,12 @@ function voice(kind2, unit) {
 }
 
 // src/main.js
+var SKIN_MODELS = new Set(Object.values(SKINS).flat().map((s) => s.model));
+var mySkin = (champ) => {
+  const id = G.prof.skinOn?.[champ];
+  const s = (SKINS[champ] || []).find((x) => x.id === id);
+  return s ? s.model : null;
+};
 var SEASON_REWARD = (t) => t === 10 ? { text: "Ember team colour", give: (p) => {
   if (!p.looks.includes("ember")) p.looks.push("ember");
 } } : t === 20 ? { text: "Frost team colour and 150 \u{1F48E}", give: (p) => {
@@ -36355,6 +36434,13 @@ function show(id) {
   G.screen = id;
 }
 function menu() {
+  {
+    const dl = dailyLogin(G.prof);
+    if (dl) {
+      save(G.prof);
+      setTimeout(() => toast(`\u{1F381} Daily reward, day ${dl.day} of 7: +${dl.gems} \u{1F48E}`), 400);
+    }
+  }
   show("menu");
   const p = G.prof;
   const lg = league(p.trophies);
@@ -36373,7 +36459,7 @@ function menu() {
   <h3>Map</h3><div class="seg maps">${["random", ...Object.keys(BIOMES)].map((k) => `<button data-map="${k}" class="${(G.mapPick?.biome || "random") === k ? "on" : ""}">${k === "random" ? "\u{1F3B2} Random" : BIOMES[k].name}</button>`).join("")}</div>
   <div class="modes"><button class="btn gold" id="campaign">\u{1F4DC} Campaign<small>${Math.min(p.campaign, MISSIONS.length)}/${MISSIONS.length} missions</small></button><button class="btn" id="ranked">\u2694 Battle<small>Ranked vs the computer</small></button><button class="btn" id="quick">\u{1F3AF} Practice<small>Pick the difficulty, no trophies</small></button><button class="btn" id="online">\u{1F310} Online<small>Play a real person</small></button></div>
   <div class="row"><button class="btn ${todaysChallenge(p).won ? "" : "gold"}" id="challenge">\u2B50 Daily challenge<small>${todaysChallenge(p).won ? "Won today" : "+100 \u{1F48E} for a win"}</small></button><button class="btn" id="ladder">\u{1F3C6} Ladder<small>${lg.name} league</small></button><button class="btn" id="maker">\u{1F5FA} Map maker<small>${G.mapPick?.edits ? "Playing: " + (G.mapPick.name || "your map") : "Make your own map"}</small></button></div>
-  <div class="row"><button class="btn" id="season">\u{1F39F} Season</button><button class="btn" id="clans">\u{1F6E1} Clans</button><button class="btn" id="daily">${p.daily.chest ? "Daily quests" : "\u{1F381} Daily chest"}</button><button class="btn" id="help">How to play</button></div>
+  <div class="row"><button class="btn" id="season">\u{1F39F} Season</button><button class="btn" id="ach">\u{1F3C5} Achievements</button><button class="btn" id="skins">\u{1F455} Hero skins</button><button class="btn" id="clans">\u{1F6E1} Clans</button><button class="btn" id="daily">${p.daily.chest ? "Daily quests" : "\u{1F381} Daily chest"}</button><button class="btn" id="help">How to play</button></div>
   `;
   $("menu").onclick = (e) => {
     const c = e.target.closest("[data-c]"), g = e.target.closest("[data-g]"), l = e.target.closest("[data-l]"), mp = e.target.closest("[data-map]");
@@ -36417,6 +36503,14 @@ function menu() {
     }
     if (id === "online") online();
     if (id === "campaign") campaign();
+    if (id === "ach") {
+      achScreen($("menu"), G.prof, ACHIEVEMENTS, { onBack: () => menu() });
+      return;
+    }
+    if (id === "skins") {
+      skinsScreen();
+      return;
+    }
     if (id === "season") {
       seasonScreen($("menu"), G.prof, { game: "mythfall", rewards: SEASON_REWARD, onBack: () => menu(), save, toast });
       return;
@@ -36538,6 +36632,7 @@ function start() {
   begin({ seed, map: Mi ? Mi.map : G.mapPick || null, champs: [G.champ, foeChamps[Math.floor((G.mission ?? Math.random() * 9) % foeChamps.length)]], gods: [myGod, story ? "hollow" : foeGods[Math.floor((G.mission ?? Math.random() * 9) % foeGods.length)]] }, 0);
 }
 function begin(cfg, me) {
+  if (!cfg.skins && !G.net) cfg.skins = me === 0 ? [mySkin(cfg.champs?.[0]), null] : [null, mySkin(cfg.champs?.[1])];
   if (!G.loaded) return whenLoaded(() => begin(cfg, me), "heroes, villagers and temples");
   const W = new World(cfg);
   G.W = W;
@@ -36605,7 +36700,7 @@ function act(name, ...args) {
 var GUEST_CMDS = /* @__PURE__ */ new Set(["train", "ageUp", "setOrder", "cast", "tameResult", "placeBuild", "shiftWorker", "assign", "ringBell", "scoutGoal", "research", "command", "stop", "load", "unload"]);
 function onNet(m) {
   if (m.t === "hello" && G.role === "host" && !G.W) {
-    const cfg = { seed: Date.now() % 1e5 + 1, map: G.mapPick || null, champs: [G.champ, CHAMPS[m.champ] ? m.champ : "aric"], gods: [G.god, GODS[m.god] && !GODS[m.god].enemyOnly && m.god !== G.god ? m.god : PLAYABLE().find((k) => k !== G.god)] };
+    const cfg = { skins: [mySkin(G.champ), SKIN_MODELS.has(m.skin) ? m.skin : null], seed: Date.now() % 1e5 + 1, map: G.mapPick || null, champs: [G.champ, CHAMPS[m.champ] ? m.champ : "aric"], gods: [G.god, GODS[m.god] && !GODS[m.god].enemyOnly && m.god !== G.god ? m.god : PLAYABLE().find((k) => k !== G.god)] };
     G.net.send({ t: "start", cfg });
     G.net.broadcast?.({ t: "start", cfg: G.cfg || cfg });
     $("modal").classList.add("hidden");
@@ -36666,7 +36761,7 @@ function online() {
   const joined = () => {
     G.role = G.net.role;
     if (G.role === "guest") {
-      G.net.send({ t: "hello", champ: G.champ, god: G.god });
+      G.net.send({ t: "hello", champ: G.champ, god: G.god, skin: mySkin(G.champ) });
       msg("Connected. Starting\u2026");
     }
   };
@@ -38007,13 +38102,14 @@ function endMatch(won) {
   const out = finishMatch(G.prof, { won, ranked: G.ranked, challenge: !!G.chal, champ: G.champ, stats: { kills: T.kills, tamed: T.tamed, powersCast: T.powersCast, shrines: G.stats.shrines, age: T.age } });
   const seasonPts = won ? 100 : 40;
   const seasonUp = addSeasonXp(G.prof, seasonPts, "mythfall");
+  const newAch = checkAchievements(G.prof, ACHIEVEMENTS, { won, kills: T.kills, tamed: T.tamed, powersCast: T.powersCast, shrines: G.stats.shrines, age: T.age, relics: T.relicN || 0, why: W.over?.why, avatar: !!T.avatarUsed, ships: W.units.filter((u) => u.team === G.me && !u.dead && UNITS[u.kind]?.naval && UNITS[u.kind].atk > 0).length, level: G.level, custom: !!G.cfg?.map?.edits });
   save(G.prof);
   const mi = G.mission;
   const mgems = won && mi != null ? missionWon(G.prof, mi) : 0;
   show("result");
   sfx(won ? "level" : "hit");
   const why = W.over?.why;
-  $("result").innerHTML = `<h1>${won ? "Victory!" : "Defeat"}</h1><p class="tag">\u{1F39F} +${seasonPts} season points${seasonUp ? " \xB7 new season tier!" : ""}</p>${why === "wonder" ? `<p class="tag">${won ? "Your Wonder stood for 3 minutes." : "The enemy Wonder stood for 3 minutes."}</p>` : ""}<div class="stats"><span>\u2694 ${T.kills} defeated</span><span>\u{1F43E} ${T.tamed} tamed</span><span>\u26A1 ${T.powersCast} powers</span><span>\u26E9 ${G.stats.shrines} shrines</span><span>\u{1F3DB} ${AGES[T.age - 1].name}</span></div>
+  $("result").innerHTML = `<h1>${won ? "Victory!" : "Defeat"}</h1><p class="tag">\u{1F39F} +${seasonPts} season points${seasonUp ? " \xB7 new season tier!" : ""}</p>${newAch.map((x) => `<p class="tag">\u{1F3C5} ${x.name}: +${x.gems} \u{1F48E}</p>`).join("")}${why === "wonder" ? `<p class="tag">${won ? "Your Wonder stood for 3 minutes." : "The enemy Wonder stood for 3 minutes."}</p>` : ""}<div class="stats"><span>\u2694 ${T.kills} defeated</span><span>\u{1F43E} ${T.tamed} tamed</span><span>\u26A1 ${T.powersCast} powers</span><span>\u26E9 ${G.stats.shrines} shrines</span><span>\u{1F3DB} ${AGES[T.age - 1].name}</span></div>
   <div class="rew">${G.ranked ? `<b>${out.trophies >= 0 ? "+" : ""}${out.trophies} trophies</b>` : ""}<b>+${out.gems} \u{1F48E}</b><b>+${out.xp} XP</b>${out.levelUp ? `<b>Level ${out.levelUp}!</b>` : ""}</div>${out.quests.length ? `<p>Quests done: ${out.quests.join(", ")}</p>` : ""}${out.league ? `<p>\u{1F3C6} You reached the ${out.league.name} league: +${out.league.gems} \u{1F48E} and the ${out.league.look} team look.</p>` : ""}${out.challenge ? "<p>\u2B50 Daily challenge won: +100 \u{1F48E}</p>" : ""}
   ${mi != null ? `<p>${won ? "Mission complete: " + MISSIONS[mi].name + (mgems ? " \xB7 +" + mgems + " \u{1F48E}" : "") : "Mission failed. Try again!"}</p>` : ""}
   <div class="row">${mi != null && won && mi + 1 < MISSIONS.length ? '<button class="btn gold" id="next">Next mission</button>' : ""}<button class="btn ${mi != null && won ? "" : "gold"}" id="again">${mi != null ? "Play again" : "Battle again"}</button><button class="btn" id="toMenu">Menu</button></div>`;
@@ -38126,6 +38222,45 @@ function loop(now) {
     view.camT.dist = 30;
     view.camT.z = demo.H / 2;
   }
+}
+function skinsScreen() {
+  const p = G.prof;
+  p.skins || (p.skins = []);
+  p.skinOn || (p.skinOn = {});
+  const rows = Object.entries(SKINS).filter(([c]) => CHAMPS[c]).flatMap(([c, list]) => list.map((sk) => ({ c, sk })));
+  $("menu").innerHTML = `<div class="mm"><div class="row"><button class="btn small" id="skBack">\u2190 Back</button><h3 style="margin:0">\u{1F455} Hero skins \xB7 ${p.gems} \u{1F48E}</h3></div><p class="tag">A skin dresses your hero in another model. It changes the look only.</p>
+    <div class="list">${rows.map(({ c, sk }) => {
+    const own = p.skins.includes(sk.id), on2 = p.skinOn[c] === sk.id, hero = p.champs.includes(c);
+    return `<div class="ar"><div class="nm">${sk.name}<br><small>${CHAMPS[c].name}${hero ? "" : " (unlock the hero first)"}</small></div>${on2 ? `<button class="btn small" data-off="${c}">Wearing \xB7 take off</button>` : own ? `<button class="btn small gold" data-on="${sk.id}" data-c="${c}">Wear</button>` : `<button class="btn small" data-buy="${sk.id}" data-c="${c}" ${hero ? "" : "disabled"}>${sk.gems} \u{1F48E}</button>`}</div>`;
+  }).join("")}</div></div>`;
+  $("skBack").onclick = () => menu();
+  $("menu").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const { buy, on: on2, off, c } = b.dataset;
+    if (buy) {
+      const sk = SKINS[c].find((x) => x.id === buy);
+      if (p.gems < sk.gems) return toast("Not enough gems yet.");
+      p.gems -= sk.gems;
+      p.skins.push(buy);
+      p.skinOn[c] = buy;
+      save(p);
+      sfx("win");
+      toast(sk.name + " is yours.");
+      return skinsScreen();
+    }
+    if (on2) {
+      p.skinOn[c] = on2;
+      save(p);
+      return skinsScreen();
+    }
+    if (off) {
+      delete p.skinOn[off];
+      save(p);
+      return skinsScreen();
+    }
+    if (b.id === "skBack") menu();
+  };
 }
 /*! Bundled license information:
 

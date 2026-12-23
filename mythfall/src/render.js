@@ -126,7 +126,7 @@ export class View {
     this.ghostRing.material.color.set(ok ? 0x60ff80 : 0xff5040);
   }
   unitObj(u) {
-    const pup = new Puppet(u.kind); pup.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); const g = new THREE.Group(); g.add(pup.root); const d = defs[u.kind];
+    const pup = new Puppet(u.kind, u.champ ? this.W?.teams[u.team]?.skin : null); pup.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); const g = new THREE.Group(); g.add(pup.root); const d = defs[u.kind];
     const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: this.tc(u.team), transparent: true, opacity: 0.9, depthWrite: false })); ring.position.y = 0.05; ring.scale.setScalar(u.champ ? 2.4 : Math.max(1.1, d.h * 0.9)); g.add(ring);
     const bar = new THREE.Group(); const bg = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ color: 0x000000, depthTest: false, transparent: true, opacity: 0.6 })); bg.scale.set(u.champ ? 1.6 : 0.9, 0.12, 1); bar.add(bg);
     const fg = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ color: this.tc(u.team), depthTest: false })); fg.scale.set(bg.scale.x - 0.04, 0.08, 1); fg.position.z = 0.001; bar.add(fg); bg.renderOrder = 10; fg.renderOrder = 11; bar.position.y = d.h + (u.flying ? 1.6 : 0.35); g.add(bar);

@@ -31359,6 +31359,7 @@ function endRaid(G2, api2, r, retreat) {
   api2.show("result");
   G2.lastSeason = r && !retreat ? 70 : 30;
   addSeasonXp(G2.prof, G2.lastSeason, "delvewar");
+  api2.achieve?.({ raidWon: (r?.stars || 0) > 0, stars: r?.stars || 0, stolen: r?.stolen?.[0] || 0, kills: r?.kills?.[0] || 0 });
   saveProfile(G2.prof);
   const el = document.getElementById("result");
   el.innerHTML = `<div class="big" style="color:${stars ? "var(--gold)" : "var(--red)"}">${stars ? "Raid won" : retreat ? "Retreated" : "Raid failed"}</div><div class="stars3">${st}</div><div class="card" style="text-align:center">${Math.round(W.destruction(1) * 100)}% wrecked \xB7 ${stolen} gold stolen \xB7 ${kills} kills<br>${lines.join("<br>")}</div><div class="row"><button class="btn gold" id="rHome2">Back to my dungeon</button></div>`;
@@ -31418,6 +31419,7 @@ function nightOver(G2, api2, won) {
     P.night = n + 1;
     api2.note(`\u{1F319} You survived night ${n}! +${g} gold, +${gems} \u{1F48E}. Night ${n + 1} will be harder.`);
     sfx("win");
+    api2.achieve?.({});
   } else {
     const T = G2.W.teams[0];
     if (T.heartDead) {
@@ -31568,6 +31570,52 @@ async function clanScreen(root, p, { game, onBack, save, toast }) {
     root.innerHTML = `<div class="mm">${head("\u{1F6E1} Clans")}<p class="tag">Could not reach the clans right now: ${esc(e.message)}</p></div>`;
     wire();
   }
+}
+
+// src/rewards.js
+var dayKey = (d = /* @__PURE__ */ new Date()) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+var LOGIN_GEMS = [30, 40, 50, 60, 80, 100, 150];
+function dailyLogin(p) {
+  const today = dayKey();
+  p.login || (p.login = { day: "", streak: 0 });
+  if (p.login.day === today) return null;
+  const y = /* @__PURE__ */ new Date();
+  y.setDate(y.getDate() - 1);
+  p.login.streak = p.login.day === dayKey(y) ? p.login.streak % 7 + 1 : 1;
+  p.login.day = today;
+  const g = LOGIN_GEMS[p.login.streak - 1];
+  p.gems = (p.gems || 0) + g;
+  return { day: p.login.streak, gems: g };
+}
+function checkAchievements(p, list, stats) {
+  p.ach || (p.ach = {});
+  p.life || (p.life = {});
+  for (const [k, v] of Object.entries(stats)) if (typeof v === "number") p.life[k] = (p.life[k] || 0) + v;
+  else if (v === true) p.life[k] = (p.life[k] || 0) + 1;
+  const got = [];
+  for (const [id, name, how, gems, test] of list) {
+    if (p.ach[id]) continue;
+    let ok = false;
+    try {
+      ok = !!test(stats, p.life, p);
+    } catch {
+      ok = false;
+    }
+    if (ok) {
+      p.ach[id] = Date.now();
+      p.gems = (p.gems || 0) + gems;
+      got.push({ name, gems });
+    }
+  }
+  return got;
+}
+function achScreen(root, p, list, { onBack }) {
+  p.ach || (p.ach = {});
+  const n = list.filter((a) => p.ach[a[0]]).length;
+  root.innerHTML = `<div class="mm"><div class="row"><button class="btn small" id="aBack">\u2190 Back</button><h3 style="margin:0">\u{1F3C5} Achievements \xB7 ${n} of ${list.length}</h3></div>
+    <p class="tag">Daily reward: day ${p.login?.streak || 1} of 7. Come back tomorrow for ${LOGIN_GEMS[(p.login?.streak || 0) % 7]} \u{1F48E}.</p>
+    <div class="list">${list.map(([id, name, how, gems]) => `<div class="ar"><b style="width:28px">${p.ach[id] ? "\u2713" : "\u25CB"}</b><div class="nm">${name}<br><small>${how}</small></div><span>${gems} \u{1F48E}</span></div>`).join("")}</div></div>`;
+  root.querySelector("#aBack").onclick = onBack;
 }
 
 // src/lessons.js
@@ -36009,6 +36057,20 @@ function smooth(W, dt) {
 var GUEST_ACTIONS = ["markDig", "placeRoom", "sellRoom", "placeTrap", "sellTrap", "buyImp", "grab", "drop", "slap", "castSpell", "unpossess", "triggerTrap", "ransom", "turnPrisoner", "setMode"];
 
 // src/main.js
+var ACHIEVEMENTS = [
+  ["first", "First victory", "Win a battle.", 30, (s) => s.won],
+  ["ten", "Dungeon lord", "Win 10 battles.", 120, (s, L) => L.won >= 10],
+  ["kills", "Hero bane", "Defeat 100 enemies in total.", 80, (s, L) => L.kills >= 100],
+  ["thief", "Gold thief", "Steal 1,000 gold in total.", 80, (s, L) => L.stolen >= 1e3],
+  ["raid3", "Three stars", "Get 3 stars in a raid.", 100, (s) => s.stars >= 3],
+  ["raids", "Raider", "Win 10 raids in total.", 100, (s, L) => L.raidWon >= 10],
+  ["night", "First light", "Survive a Hero Night.", 60, (s, L, p) => (p.night || 1) >= 2],
+  ["night5", "Long night", "Survive 5 Hero Nights.", 150, (s, L, p) => (p.night || 1) >= 6],
+  ["boss", "Called from the dark", "Lure a boss to your dungeon.", 100, (s) => s.boss],
+  ["lessons", "Apprentice keeper", "Finish every lesson.", 80, (s, L, p) => (p.lessons || 0) >= 7],
+  ["clean", "Untouched", "Win a battle without any gold stolen from you.", 90, (s) => s.won && s.lost === 0],
+  ["streak", "Unstoppable", "Win 5 battles in a row.", 150, (s, L, p) => (p.streak || 0) >= 5]
+];
 var SEASON_REWARD = (t) => t % 5 === 0 ? { text: 60 + t * 6 + " \u{1F48E} and " + (300 + t * 40) + " gold for your home dungeon", give: (p) => {
   p.gems += 60 + t * 6;
   p.pendingGold = (p.pendingGold || 0) + 300 + t * 40;
@@ -36121,6 +36183,13 @@ function show(id) {
   }
 }
 function showMenu() {
+  {
+    const dl = dailyLogin(G.prof);
+    if (dl) {
+      saveProfile(G.prof);
+      setTimeout(() => note(`\u{1F381} Daily reward, day ${dl.day} of 7: +${dl.gems} \u{1F48E}`), 500);
+    }
+  }
   show("menu");
   G.W = null;
   G.les = null;
@@ -36137,7 +36206,7 @@ function showMenu() {
     <button class="btn" id="mQuick">Quick Match vs AI</button>
     <button class="btn" id="mRanked">Ranked: best of 3</button>
     <button class="btn" id="mHome">My Dungeon (home base and raids)</button>
-    <button class="btn" id="mHelp">How to play</button><button class="btn small" id="mSeason">\u{1F39F} Season</button><button class="btn small" id="mClans">\u{1F6E1} Clans</button>
+    <button class="btn" id="mHelp">How to play</button><button class="btn small" id="mSeason">\u{1F39F} Season</button><button class="btn small" id="mAch">\u{1F3C5} Achievements</button><button class="btn small" id="mClans">\u{1F6E1} Clans</button>
     <div class="tag" style="font-size:13px">Online: battle a real keeper with a quick match or a room code for a friend.</div>`;
   $("mOnline").onclick = () => {
     unlockAudio();
@@ -36161,6 +36230,7 @@ function showMenu() {
     G.series = { wins: [0, 0], game: 1 };
     startDraft();
   };
+  $("mAch").onclick = () => achScreen($("menu"), G.prof, ACHIEVEMENTS, { onBack: showMenu });
   $("mSeason").onclick = () => seasonScreen($("menu"), G.prof, { game: "delvewar", rewards: SEASON_REWARD, onBack: showMenu, save: saveProfile, toast: note });
   $("mClans").onclick = () => clanScreen($("menu"), G.prof, { game: "delvewar", onBack: showMenu, save: saveProfile, toast: note });
   $("mHome").onclick = () => {
@@ -36427,7 +36497,10 @@ function beginWorld(W) {
   G.acc = 0;
   W.events.length = 0;
 }
-var api = { beginWorld, showMenu, note, show, G };
+var api = { beginWorld, showMenu, note, show, G, achieve: (st) => {
+  const got = checkAchievements(G.prof, ACHIEVEMENTS, st);
+  for (const x of got) note(`\u{1F3C5} ${x.name}: +${x.gems} \u{1F48E}`);
+} };
 if (/[?&]debug/.test(location.search)) window.__dw = { G, TILE };
 var TOOLS = [["hand", "\u270B", "Hand"], ["dig", "img:m_dig", "Dig"], ["rooms", "img:m_rooms", "Rooms"], ["traps", "img:t_spike", "Traps"], ["spells", "img:s_possess", "Spells"], ["army", "img:c_ogrok", "Army"]];
 function buildBar() {
@@ -37223,6 +37296,12 @@ function handleEvents() {
       case "note":
         if (e.team === tm) note(e.text);
         break;
+      case "boss":
+        if (e.team === tm) {
+          sfx("win");
+          api.achieve({ boss: true });
+        }
+        break;
       case "say":
         if (e.team === tm || e.team === void 0) note(e.text, true);
         break;
@@ -37345,9 +37424,11 @@ function finishMatch(quit, given) {
   sfx(won ? "win" : "lose");
   const seasonPts = won ? 100 : 40;
   addSeasonXp(G.prof, seasonPts, "delvewar");
+  const me0 = G.team;
+  const newAch = checkAchievements(G.prof, ACHIEVEMENTS, { won, kills: r.kills?.[me0] || 0, stolen: r.stolen?.[me0] || 0, lost: r.stolen?.[1 - me0] || 0, boss: G.W ? G.W.creatures(me0).some((c) => CREATURES[c.kind]?.boss) : false });
   saveProfile(G.prof);
   const st = (n) => "\u2605".repeat(n) + "\u2606".repeat(3 - n);
-  $("result").innerHTML = `<div class="big" style="color:${won ? "var(--gold)" : r.winner < 0 ? "#ddd" : "var(--red)"}">${won ? "Victory" : r.winner < 0 ? "Draw" : "Defeat"}</div><div class="tag">\u{1F39F} +${seasonPts} season points</div>
+  $("result").innerHTML = `<div class="big" style="color:${won ? "var(--gold)" : r.winner < 0 ? "#ddd" : "var(--red)"}">${won ? "Victory" : r.winner < 0 ? "Draw" : "Defeat"}</div><div class="tag">\u{1F39F} +${seasonPts} season points</div>${newAch.map((x) => `<div class="tag">\u{1F3C5} ${x.name}: +${x.gems} \u{1F48E}</div>`).join("")}
     <div class="tag">${r.winner < 0 ? "Dead even." : (won ? "You won on " : "Rival won on ") + r.why + "."} ${won ? QUIPS.win[0] : QUIPS.lose[0]}</div>
     <div class="card"><table><tr><th></th><th>You</th><th>Rival</th></tr>
     <tr><td>Stars</td><td class="stars3">${st(r.stars[0])}</td><td class="stars3">${st(r.stars[1])}</td></tr>
@@ -37648,6 +37729,7 @@ function onlineMenu() {
   };
 }
 export {
+  ACHIEVEMENTS,
   G,
   beginWorld,
   note,

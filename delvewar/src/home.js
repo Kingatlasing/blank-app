@@ -324,7 +324,7 @@ function endRaid(G, api, r, retreat) {
   P.home = serialize(R.home); saveProfile(P);
   const st = '★'.repeat(stars) + '☆'.repeat(3 - stars);
   G.mode = 'home'; G.raid = null;
-  api.show('result'); G.lastSeason = r && !retreat ? 70 : 30; addSeasonXp(G.prof, G.lastSeason, 'delvewar'); saveProfile(G.prof);
+  api.show('result'); G.lastSeason = r && !retreat ? 70 : 30; addSeasonXp(G.prof, G.lastSeason, 'delvewar'); api.achieve?.({ raidWon: (r?.stars || 0) > 0, stars: r?.stars || 0, stolen: r?.stolen?.[0] || 0, kills: r?.kills?.[0] || 0 }); saveProfile(G.prof);
   const el = document.getElementById('result');
   el.innerHTML = `<div class="big" style="color:${stars ? 'var(--gold)' : 'var(--red)'}">${stars ? 'Raid won' : retreat ? 'Retreated' : 'Raid failed'}</div><div class="stars3">${st}</div><div class="card" style="text-align:center">${Math.round(W.destruction(1) * 100)}% wrecked · ${stolen} gold stolen · ${kills} kills<br>${lines.join('<br>')}</div><div class="row"><button class="btn gold" id="rHome2">Back to my dungeon</button></div>`;
   document.getElementById('rHome2').onclick = () => enterHome(G, api);
@@ -354,7 +354,7 @@ function startNight(G, api) {
 export function nightTick(G, api, dt) { const inc = G.home?.incoming; if (!inc || !inc.night || inc.night.wave >= 3) return; inc.night.next -= dt; if (inc.night.next <= 0) { nightWave(G, api, inc.night.wave); inc.night.wave++; inc.night.next = 45; inc.t = Math.max(inc.t, 90); } }
 function nightOver(G, api, won) {
   const P = G.prof, n = P.night || 1;
-  if (won) { const g = 300 + n * 150, gems = 10 + n * 5; G.W.addGold(0, g); P.gems += gems; P.night = n + 1; api.note(`🌙 You survived night ${n}! +${g} gold, +${gems} 💎. Night ${n + 1} will be harder.`); sfx('win'); }
+  if (won) { const g = 300 + n * 150, gems = 10 + n * 5; G.W.addGold(0, g); P.gems += gems; P.night = n + 1; api.note(`🌙 You survived night ${n}! +${g} gold, +${gems} 💎. Night ${n + 1} will be harder.`); sfx('win'); api.achieve?.({}); }
   else { const T = G.W.teams[0]; if (T.heartDead) { T.heartDead = false; T.heartHp = T.heartMax; } api.note(`🌙 The heroes broke through on night ${n}. Rebuild and try again.`); }
 }
 
