@@ -82,12 +82,12 @@ export class View {
       if (!o) { o = this.unitObj(u); this.units.set(u.id, o); this.scene.add(o.g); o.g.position.set(u.x, 0, u.z); }
       seen.add(u.id);
       const mv = Math.hypot(u.x - o.lx, u.z - o.lz) / Math.max(dt, 1e-3); o.lx = u.x; o.lz = u.z; o.spd += (mv - o.spd) * Math.min(1, dt * 10);
-      o.g.position.set(u.x, u.flying ? 1.4 + Math.sin(W.time * 2 + u.id) * 0.15 : 0, u.z); o.ring.position.y = u.flying ? -1.35 : 0.05;
+      o.g.position.set(u.x, u.flying ? (u.dead ? Math.max(0.05, 1.4 - (u.deadT || 0) * 2.4) : 1.4 + Math.sin(W.time * 2 + u.id) * 0.15) : 0, u.z); o.ring.position.y = u.flying ? -1.35 : 0.05;
       o.g.rotation.y = lerpAng(o.g.rotation.y, Math.atan2(u.fx || 0, u.fz || 1), Math.min(1, dt * 12));
       let st = 'idle'; if (u.dead) st = 'die'; else if (u.stun > 0.1 || u.root > 0) st = 'hit'; else if (u.kind === 'gatherer' && u.work > 0 && o.spd < 0.3) st = 'work'; else if (o.spd > 0.3) st = o.spd > 3.8 ? 'run' : 'move';
       if (!u.dead && u.atkAnim > 0.2 && !o.af) { o.pup.fire('attack'); o.af = true; } if (u.atkAnim <= 0) o.af = false;
       if (!u.dead && u.hitT > 0.15 && !o.hf && st !== 'work' && !(u.atkAnim > 0)) { o.pup.fire('hit'); o.hf = true; } if (u.hitT <= 0) o.hf = false;
-      o.pup.update(dt, st, o.spd / 2.5);
+      const nat = o.pup.nat; if (nat && (st === 'move' || st === 'run')) st = o.spd > nat.move * 1.5 ? 'run' : 'move'; o.pup.update(dt, st, nat && nat[st] ? o.spd / nat[st] : o.spd / 2.5);
       if (u.dead) { o.ring.visible = o.bar.visible = false; o.g.position.y -= Math.max(0, u.deadT - 2) * 0.3; continue; }
       o.ring.visible = true; const f = Math.max(0, u.hp / u.maxhp); o.fg.scale.x = (o.bgW - 0.04) * f; o.fg.position.x = -(o.bgW - 0.04) / 2 * (1 - f);
       o.bar.quaternion.copy(o.g.quaternion).invert().multiply(this.cam.quaternion); o.bar.visible = f < 0.999 || !!u.champ; o.sack.visible = u.carry > 0;

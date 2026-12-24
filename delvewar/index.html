@@ -129,6 +129,6 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 <div id="modal" class="modal hidden"></div>
 <div id="err" style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#400;color:#fff;font:12px monospace;white-space:pre-wrap;display:none;padding:6px;max-height:40vh;overflow:auto"></div>
 <script>(()=>{const seen={};const show=(t)=>{const d=document.getElementById('err');if(!d)return;seen[t]=(seen[t]||0)+1;if(Object.keys(seen).length>6&&seen[t]===1)return;d.style.display='block';d.textContent=Object.entries(seen).map(([m,n])=>m+(n>1?'  (x'+n+')':'')).join('\n');};addEventListener('error',e=>show((e.message||e)+(e.lineno?' @'+e.lineno+':'+e.colno:'')));addEventListener('unhandledrejection',e=>show('promise: '+((e.reason&&e.reason.message)||e.reason)+(e.reason&&e.reason.stack?' @'+String(e.reason.stack).split('\n')[1]||'':'')));})();</script>
-<script type="module" src="./main.js?v=1223klmnpqrstuv"></script>
+<script type="module" src="./main.js?v=1224m"></script>
 </body>
 </html>

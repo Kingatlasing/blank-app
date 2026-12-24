@@ -9,6 +9,10 @@ No art in this game is drawn in code. Every model and picture comes from these s
 - **Title art and the nine god power icons (`assets/art`):** made with ChatGPT image generation.
 - **Ground colour:** the grass colour from the ruins pack's own material file.
 
+## Meshy models
+
+Most characters and creatures now use free CC0 community models from [Meshy](https://www.meshy.ai): the files starting with `m_` in `assets/models`. They are lighter copies (fewer triangles, 512 px textures) of the ones in `/meshy-models`, where each model's source is listed. Their pictures in `assets/icons` are rendered from the same models. Any older entry in this file for the same unit is replaced by these: villager-man, orc, sorcerer, ice-troll, dragon-whelp, titan-dragon, rock-crab, armored-bee, trident-demon, imp, mirewitch.
+
 ## Online play
 
 - Players connect directly to each other (WebRTC) through PeerJS (MIT licence) and its free public connection broker. No account or game server is needed.

@@ -8,6 +8,10 @@ No art in this game is drawn in code. Every model and picture comes from these s
 - **Item pictures (`assets/icons`):** snapshots of the models above, rendered from the models themselves.
 - **Title art (`assets/art/delvewar_title.jpg`):** made with ChatGPT image generation.
 
+## Meshy models
+
+Most characters and creatures now use free CC0 community models from [Meshy](https://www.meshy.ai): the files starting with `m_` in `assets/models`. They are lighter copies (fewer triangles, 512 px textures) of the ones in `/meshy-models`, where each model's source is listed. Their pictures in `assets/icons` are rendered from the same models. Any older entry in this file for the same unit is replaced by these: imp, ice-troll, rock-crab, duskwing, sorcerer, mirewitch, werewolf, orc, trident-demon, wraith, abyss-colossus, titan-dragon.
+
 ## Online play
 
 - Players connect directly to each other (WebRTC) through PeerJS (MIT licence) and its free public connection broker. No account or game server is needed.

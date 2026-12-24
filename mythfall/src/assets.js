@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { isMeshy, meshyClips, fitSpeed, natural, stayPut, cutAttacks, deadGap, brighten, SIZE, ARMED } from './meshy.js';
 import { UNITS, BEASTS, CHAMPS } from './data.js';
 import { pickClips } from './anim.js';
 
@@ -17,13 +18,13 @@ const texLoad = (url) => new Promise((res, rej) => new THREE.TextureLoader().loa
 export const defs = { ...UNITS, ...BEASTS, ...CHAMPS };
 
 export async function loadAll(onProgress) {
-  const files = [...new Set(Object.values(defs).map(d => d.model))]; const weapons = [...new Set(Object.values(defs).map(d => d.weapon).filter(Boolean))];
+  const files = [...new Set([...Object.values(defs).map(d => d.model), 'm_villager-woman'])]; const weapons = [...new Set(Object.values(defs).map(d => d.weapon).filter(Boolean))];
   let done = 0; const total = files.length + weapons.length + 14; const tick = () => onProgress && onProgress(++done / total);
   const [leaf, bark, desertPal] = await Promise.all([texLoad('assets/models/Leaf_Texture.png'), texLoad('assets/models/Bark_Texture.jpg'), texLoad('assets/models/Desert_Palette.png')]);
   desertPal.colorSpace = THREE.SRGBColorSpace; desertPal.magFilter = THREE.NearestFilter; desertPal.minFilter = THREE.NearestFilter; desertPal.generateMipmaps = false;
   for (const t of [leaf, bark]) { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; }
   await Promise.all([
-    ...files.map(f => loadOne(`assets/models/${f}.glb`).then(g => { if (!g || !g.scene) { console.warn('model missing', f); tick(); return; } prep(g); cache.set(f, g); tick(); })),
+    ...files.map(f => loadOne(`assets/models/${f}.glb`).then(g => { if (!g || !g.scene) { console.warn('model missing', f); tick(); return; } prep(g, f); cache.set(f, g); tick(); })),
     ...weapons.map(f => loadOne(`assets/models/${f}.glb`).then(g => { if (!g || !g.scene) { console.warn('model missing'); if (typeof tick === 'function') tick(); return; } const b = new THREE.Box3().setFromObject(g.scene); const sz = b.getSize(new THREE.Vector3()); g.userData.len = Math.max(sz.x, sz.y, sz.z); cache.set('w:' + f, g); tick(); })),
     // spell and missile pieces: a crystal (magic), a small rock (sling stones and tower shots) and a meteor (fire)
     ...[['crystal', 'Crystal'], ['rock_small', 'Rock'], ['meteor', 'Meteor']].map(([f, n]) => loadOne(`assets/models/${f}.glb`).then(g => { if (!g || !g.scene) { console.warn('model missing'); if (typeof tick === 'function') tick(); return; } const b = new THREE.Box3().setFromObject(g.scene); const c = b.getCenter(new THREE.Vector3()); g.scene.position.sub(c); const w = new THREE.Group(); w.add(g.scene); w.name = n; kit[n] = w; tick(); })),
@@ -45,29 +46,33 @@ export async function loadAll(onProgress) {
     loadOne('assets/models/fish1.glb').then(g => { if (!g || !g.scene) { console.warn('model missing'); if (typeof tick === 'function') tick(); return; } cache.set('fish1', g); tick(); }),
   ]);
 }
-function prep(g) {
+function prep(g, file) {
+  if (isMeshy(file)) { g.userData.file = file; brighten(g.scene); stayPut(g.animations); cutAttacks(g.scene, g.animations); g.userData.gap = deadGap(g.scene, g.animations); }
   g.scene.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
-  const clip = g.animations.find(a => /\|Idle$|Flying_Idle$|\|Flying$/.test(a.name)) || g.animations[0];
+  const clip = (isMeshy(file) && meshyClips(g.animations).idle) || g.animations.find(a => /\|Idle$|Flying_Idle$|\|Flying$/.test(a.name)) || g.animations[0];
   const m = new THREE.AnimationMixer(g.scene); if (clip) { m.clipAction(clip).play(); m.update(0.01); }
   g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene, true); g.userData.h = b.max.y - Math.min(0, b.min.y); g.userData.minY = b.min.y; m.stopAllAction(); m.uncacheRoot(g.scene);
 }
+const GRIP = [Math.PI / 2, 0, 0]; // how the pack's weapons sit in a Meshy hand
 export class Puppet {
   constructor(kind, model) {
     const d = defs[kind] || defs.gatherer; const g = cache.get(model && cache.get(model) ? model : d.model) || cache.get(defs.gatherer?.model) || cache.values().next().value; if (!g) throw new Error('no models loaded yet');
     this.root = new THREE.Group(); this.model = SkeletonUtils.clone(g.scene); this.root.add(this.model);
-    const s = d.h / (g.userData.h || 1); this.model.scale.setScalar(s); this.model.position.y = -Math.min(0, g.userData.minY) * s; this.height = d.h;
+    const s = d.h / (g.userData.h || 1) * (SIZE[g.userData.file] || 1); this.model.scale.setScalar(s); this.model.position.y = -Math.min(0, g.userData.minY) * s; this.height = d.h;
     this.mixer = new THREE.AnimationMixer(this.model); this.actions = {};
-    const picked = pickClips(g.animations, d); for (const k in picked) this.actions[k] = this.mixer.clipAction(picked[k]);
-    if (d.weapon) { // put the pack's sword, greatsword or axe in the right hand
-      let hand = null; this.model.traverse(o => { if (!hand && o.isBone && /WristR$|PalmR$/.test(o.name)) hand = o; }); const w = cache.get('w:' + d.weapon);
-      if (hand && w) { this.model.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); const m = w.scene.clone(true); const frac = d.weapon === 'greatsword' ? 0.55 : d.weapon === 'axe' ? 0.33 : 0.45; m.scale.setScalar(frac * d.h / w.userData.len / ws.x); hand.add(m); }
+    const mf = g.userData.file; const picked = mf ? meshyClips(g.animations, d.flying) : pickClips(g.animations, d); for (const k in picked) this.actions[k] = this.mixer.clipAction(picked[k]);
+    if (d.weapon && !ARMED.has(g.userData.file)) { // put the pack's sword, greatsword or axe in the right hand
+      let hand = null; this.model.traverse(o => { if (!hand && o.isBone && (/WristR$|PalmR$/.test(o.name) || mf && /^(mixamorig)?RightHand$/.test(o.name))) hand = o; }); const w = cache.get('w:' + d.weapon);
+      if (hand && w) { this.model.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); const m = w.scene.clone(true); const frac = d.weapon === 'greatsword' ? 0.55 : d.weapon === 'axe' ? 0.33 : 0.45; m.scale.setScalar(frac * d.h / w.userData.len / ws.x); if (mf) { m.rotation.set(...GRIP); m.position.set(0, 0.09 / 1.8 * g.userData.h / ws.x * s, 0); } hand.add(m); }
     }
     for (const k of ['attack', 'hit', 'die', 'cheer']) { const a = this.actions[k]; if (a) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } }
+    if (mf) { fitSpeed(this.actions, d.rate); this.nat = natural(mf, d.h * (SIZE[mf] || 1), d.flying); this.standY = this.model.position.y; this.gap = g.userData.gap * s; }
     this.set('idle');
   }
   set(name, fade = 0.15) { const a = this.actions[name] || this.actions.idle; if (!a || this.cur === a) return; a.reset(); a.enabled = true; a.setEffectiveWeight(1); a.play(); if (this.cur) this.cur.crossFadeTo(a, fade, false); this.cur = a; this.curName = name; }
-  fire(name) { const a = this.actions[name]; if (!a) return; this.cur = null; this.set(name, 0.06); this.oneShotT = a.getClip().duration; }
+  fire(name) { const a = this.actions[name]; if (!a) return; this.cur = null; this.set(name, 0.06); this.oneShotT = a.getClip().duration / (a.timeScale || 1); }
   update(dt, state, speed) {
+    if (this.gap && state === 'die') this.model.position.y = Math.max(this.standY - this.gap, this.model.position.y - dt * this.gap); // settle onto the ground
     if (this.oneShotT > 0) { this.oneShotT -= dt; if (this.oneShotT > 0 && state !== 'die') { this.mixer.update(dt); return; } }
     if (state === 'move' || state === 'run') { const a = this.actions[state] || this.actions.move; if (a) a.timeScale = THREE.MathUtils.clamp(speed, 0.5, 3.2); }
     this.set(state); this.mixer.update(dt);

@@ -2,12 +2,12 @@
 export const MAP = { W: 180, H: 108 };
 export const UNITS = {
   // people: villagers and human soldiers (Quaternius human models; weapons are the pack's own sword, greatsword and axe models)
-  gatherer: { name: 'Villager', model: 'worker', h: 1.0, hp: 60, atk: 4, rate: 1.2, range: 0.9, speed: 3.2, armor: 0, cost: { food: 50 }, age: 1, pop: 1, cls: 'villager', blurb: 'Farms, hunts, chops wood, mines gold, prays for favor and builds.' },
+  gatherer: { name: 'Villager', model: 'm_villager-man', h: 1.0, hp: 60, atk: 4, rate: 1.2, range: 0.9, speed: 3.2, armor: 0, cost: { food: 50 }, age: 1, pop: 1, cls: 'villager', blurb: 'Farms, hunts, chops wood, mines gold, prays for favor and builds.' },
   scout: { name: 'Scout', model: 'rogue', h: 1.1, hp: 80, atk: 5, rate: 1.0, range: 1.0, speed: 4.6, armor: 0, sight: 20, cost: { food: 60 }, age: 1, pop: 1, cls: 'scout', blurb: 'Runs across the map by itself and uncovers hidden ground.' },
-  hoplite: { name: 'Hoplite', model: 'adventurer', weapon: 'sword', h: 1.15, hp: 170, atk: 13, rate: 1.1, range: 1.1, speed: 3.2, armor: 3, cost: { food: 50, gold: 40 }, age: 1, pop: 1, cls: 'inf', blurb: 'Shield-line infantry. Strong against Axemen.' },
-  slinger: { name: 'Slinger', model: 'hooded_adventurer', h: 1.1, hp: 90, atk: 11, rate: 1.3, range: 6, speed: 3.3, armor: 0, cost: { food: 40, wood: 40 }, age: 1, pop: 1, cls: 'ranged', ranged: 'stone', blurb: 'Throws stones from range. Strong against Hoplites.' },
-  axeman: { name: 'Axeman', model: 'worker', weapon: 'axe', h: 1.25, hp: 140, atk: 16, rate: 1.0, range: 1.1, speed: 4.2, armor: 1, cost: { food: 60, gold: 30 }, age: 1, pop: 1, cls: 'raider', blurb: 'Fast raider. Strong against Slingers and villagers.' },
-  hero: { name: 'Hero', model: 'adventurer', weapon: 'greatsword', h: 1.3, hp: 450, atk: 30, rate: 1.0, range: 1.3, speed: 3.6, armor: 4, cost: { food: 150, gold: 150 }, age: 2, pop: 2, cls: 'hero', max: 3, blurb: 'A legend in the making. Deals huge damage to myth units.' },
+  hoplite: { name: 'Hoplite', model: 'm_hoplite', weapon: 'sword', h: 1.15, hp: 170, atk: 13, rate: 1.1, range: 1.1, speed: 3.2, armor: 3, cost: { food: 50, gold: 40 }, age: 1, pop: 1, cls: 'inf', blurb: 'Shield-line infantry. Strong against Axemen.' },
+  slinger: { name: 'Slinger', model: 'm_slinger', h: 1.1, hp: 90, atk: 11, rate: 1.3, range: 6, speed: 3.3, armor: 0, cost: { food: 40, wood: 40 }, age: 1, pop: 1, cls: 'ranged', ranged: 'stone', blurb: 'Throws stones from range. Strong against Hoplites.' },
+  axeman: { name: 'Axeman', model: 'm_axeman', weapon: 'axe', h: 1.25, hp: 140, atk: 16, rate: 1.0, range: 1.1, speed: 4.2, armor: 1, cost: { food: 60, gold: 30 }, age: 1, pop: 1, cls: 'raider', blurb: 'Fast raider. Strong against Slingers and villagers.' },
+  hero: { name: 'Hero', model: 'm_king', weapon: 'greatsword', h: 1.3, hp: 450, atk: 30, rate: 1.0, range: 1.3, speed: 3.6, armor: 4, cost: { food: 150, gold: 150 }, age: 2, pop: 2, cls: 'hero', max: 3, blurb: 'A legend in the making. Deals huge damage to myth units.' },
   // ships, built at a Dock (Quaternius Ship Pack models). They only move on water.
   fishboat: { name: 'Fishing Boat', model: 'ship_Boat', h: 0.5, hp: 160, atk: 0, rate: 1, range: 1, speed: 3.6, armor: 0, cost: { wood: 50 }, age: 1, pop: 1, cls: 'ship', naval: true, fisher: true, blurb: 'Catches fish from schools in the water and brings the food back to your Dock.' },
   transport: { name: 'Transport Ship', model: 'ship_BoatWSail', h: 1.9, hp: 420, atk: 0, rate: 1, range: 1, speed: 4.2, armor: 1, cost: { wood: 100 }, age: 1, pop: 1, cls: 'ship', naval: true, carry: 10, blurb: 'Carries up to 10 troops or villagers across water. Load them, sail, then unload.' },
@@ -17,12 +17,12 @@ export const UNITS = {
   shark: { name: 'Sea Hound', model: 'shark', h: 0.9, hp: 380, atk: 26, rate: 1.0, range: 1.6, speed: 4.6, armor: 1, cost: { food: 80, gold: 80, favor: 15 }, age: 2, pop: 2, cls: 'myth', myth: true, naval: true, swim: true, blurb: 'A huge shark that hunts ships and fishing boats.' },
   leviathan: { name: 'Leviathan', model: 'whale', h: 2.0, hp: 1800, atk: 55, rate: 1.6, range: 2.6, speed: 3.0, armor: 4, cost: { food: 200, gold: 300, favor: 60 }, age: 3, pop: 5, cls: 'myth', myth: true, naval: true, swim: true, siege: 2, blurb: 'A sea giant that smashes fleets and docks.' },
   // myth units: monsters called by your gods (Quaternius monster models)
-  sorcerer: { name: 'Hex Sorcerer', model: 'blob_wizard', h: 1.1, hp: 130, atk: 18, rate: 1.4, range: 6, speed: 2.8, armor: 0, cost: { food: 40, gold: 70, favor: 8 }, age: 1, pop: 1, cls: 'myth', ranged: 'hex', blurb: 'Myth caster. Hurls hexes from range.' },
+  sorcerer: { name: 'Hex Sorcerer', model: 'm_sorcerer', h: 1.1, hp: 130, atk: 18, rate: 1.4, range: 6, speed: 2.8, armor: 0, cost: { food: 40, gold: 70, favor: 8 }, age: 1, pop: 1, cls: 'myth', ranged: 'hex', blurb: 'Myth caster. Hurls hexes from range.' },
   sprite: { name: 'Spore Sprite', model: 'mushroom_imp', h: 0.9, hp: 110, atk: 10, rate: 1.4, range: 5, speed: 2.8, armor: 0, cost: { food: 50, gold: 60, favor: 10 }, age: 1, pop: 1, cls: 'myth', heals: true, blurb: 'Myth healer. Mends the most hurt ally nearby.' },
-  minotaur: { name: 'Minotaur', model: 'orc_brute', h: 1.6, hp: 420, atk: 26, rate: 1.1, range: 1.3, speed: 3.4, armor: 3, cost: { food: 100, gold: 60, favor: 15 }, age: 2, pop: 2, cls: 'myth', blurb: 'Myth brute. Tramples soldiers.' },
-  giant: { name: 'Frost Giant', model: 'yeti', h: 1.9, hp: 700, atk: 30, rate: 1.4, range: 1.4, speed: 2.5, armor: 5, cost: { food: 150, gold: 80, favor: 25 }, age: 2, pop: 3, cls: 'myth', siege: 2, blurb: 'Myth giant. Smashes buildings.' },
-  whelp: { name: 'Dragon Whelp', model: 'dragon_whelp', h: 1.3, hp: 260, atk: 20, rate: 1.0, range: 4, speed: 4.2, armor: 1, cost: { food: 60, gold: 120, favor: 30 }, age: 2, pop: 2, flying: true, ranged: 'fire', cls: 'myth', blurb: 'Myth flyer. Breathes fire.' },
-  dragon: { name: 'Titan Dragon', model: 'dragon', h: 3.2, hp: 3200, atk: 80, rate: 1.6, range: 5, speed: 3.0, armor: 6, cost: { food: 300, gold: 500, favor: 150 }, age: 3, pop: 8, flying: true, ranged: 'fire', cls: 'titan', max: 1, siege: 2, blurb: 'The Titan. One at a time. Burns everything.' },
+  minotaur: { name: 'Minotaur', model: 'm_minotaur', h: 1.6, hp: 420, atk: 26, rate: 1.1, range: 1.3, speed: 3.4, armor: 3, cost: { food: 100, gold: 60, favor: 15 }, age: 2, pop: 2, cls: 'myth', blurb: 'Myth brute. Tramples soldiers.' },
+  giant: { name: 'Frost Giant', model: 'm_frost-giant', h: 1.9, hp: 700, atk: 30, rate: 1.4, range: 1.4, speed: 2.5, armor: 5, cost: { food: 150, gold: 80, favor: 25 }, age: 2, pop: 3, cls: 'myth', siege: 2, blurb: 'Myth giant. Smashes buildings.' },
+  whelp: { name: 'Dragon Whelp', model: 'm_dragon-whelp', h: 1.3, hp: 260, atk: 20, rate: 1.0, range: 4, speed: 4.2, armor: 1, cost: { food: 60, gold: 120, favor: 30 }, age: 2, pop: 2, flying: true, ranged: 'fire', cls: 'myth', blurb: 'Myth flyer. Breathes fire.' },
+  dragon: { name: 'Titan Dragon', model: 'm_titan-dragon', h: 3.2, hp: 3200, atk: 80, rate: 1.6, range: 5, speed: 3.0, armor: 6, cost: { food: 300, gold: 500, favor: 150 }, age: 3, pop: 8, flying: true, ranged: 'fire', cls: 'titan', max: 1, siege: 2, blurb: 'The Titan. One at a time. Burns everything.' },
 };
 export const TRAIN_ORDER = ['gatherer', 'scout', 'hoplite', 'slinger', 'axeman', 'hero', 'sorcerer', 'sprite', 'minotaur', 'giant', 'whelp', 'dragon', 'fishboat', 'transport', 'galley', 'siegeship', 'shark', 'leviathan'];
 // Buildings you place. trains: what it trains; drop: villagers bring resources here; pop: room for more troops.
@@ -51,20 +51,20 @@ export const COUNTER = { ship: { ship: 1.2, villager: 1.3 }, ranged: { inf: 1.5 
 export const BEASTS = {
   // wild myth creatures that guard camps; hurt one and your hero can tame it
   dino: { name: 'Wild Dino', model: 'dino', h: 1.3, hp: 380, atk: 24, rate: 0.9, range: 1.3, speed: 3.6, armor: 1, cls: 'beast' },
-  crab: { name: 'Rock Crab', model: 'crab', h: 1.0, hp: 300, atk: 16, rate: 1.0, range: 1.2, speed: 2.6, armor: 4, cls: 'beast' },
+  crab: { name: 'Rock Crab', model: 'm_rock-crab', h: 1.0, hp: 300, atk: 16, rate: 1.0, range: 1.2, speed: 2.6, armor: 4, cls: 'beast' },
   spiky: { name: 'Spike Slime', model: 'slime_spiky', h: 1.1, hp: 260, atk: 18, rate: 1.0, range: 1.2, speed: 2.4, armor: 2, cls: 'beast' },
-  bee: { name: 'Armored Bee', model: 'armored_bee', h: 1.1, hp: 200, atk: 14, rate: 0.6, range: 1.2, speed: 4.6, armor: 1, flying: true, cls: 'beast' },
+  bee: { name: 'Armored Bee', model: 'm_armored-bee', h: 1.1, hp: 200, atk: 14, rate: 0.6, range: 1.2, speed: 4.6, armor: 1, flying: true, cls: 'beast' },
   // animals your villagers hunt for food
-  deer: { name: 'Deer', model: 'deer', h: 1.2, hp: 40, atk: 0, rate: 1, range: 1, speed: 4.2, armor: 0, prey: true, meat: 150, cls: 'prey' },
-  stag: { name: 'Stag', model: 'stag', h: 1.5, hp: 70, atk: 0, rate: 1, range: 1, speed: 4.0, armor: 0, prey: true, meat: 250, cls: 'prey' },
+  deer: { name: 'Deer', model: 'm_doe', h: 1.2, hp: 40, atk: 0, rate: 1, range: 1, speed: 4.2, armor: 0, prey: true, meat: 150, cls: 'prey' },
+  stag: { name: 'Stag', model: 'm_stag', h: 1.5, hp: 70, atk: 0, rate: 1, range: 1, speed: 4.0, armor: 0, prey: true, meat: 250, cls: 'prey' },
 };
 export const CHAMPS = {
   // your hero, who you control yourself
-  aric: { name: 'King Aric', title: 'Hero King', model: 'monarch', weapon: 'greatsword', h: 1.6, hp: 950, atk: 40, rate: 0.6, range: 1.8, speed: 5.2, armor: 4, ability: 'slam', abilityName: 'Ground Slam', blurb: 'Slams the ground, stunning enemies.', start: true, cls: 'hero' },
+  aric: { name: 'King Aric', title: 'Hero King', model: 'm_fat-king', weapon: 'greatsword', h: 1.6, hp: 950, atk: 40, rate: 0.6, range: 1.8, speed: 5.2, armor: 4, ability: 'slam', abilityName: 'Ground Slam', blurb: 'Slams the ground, stunning enemies.', start: true, cls: 'hero' },
   brenna: { name: 'Brenna', title: 'the Huntress', model: 'hooded_adventurer', weapon: 'sword', h: 1.55, hp: 850, atk: 36, rate: 0.5, range: 1.7, speed: 5.8, armor: 2, ability: 'whirl', abilityName: 'Blade Whirl', blurb: 'Spins and hits everyone around.', start: true, cls: 'hero' },
   tharos: { name: 'Captain Tharos', title: 'the Tidecaller', model: 'pirate', weapon: 'sword', h: 1.55, hp: 900, atk: 37, rate: 0.55, range: 1.7, speed: 5.5, armor: 3, ability: 'surge', abilityName: 'Tidal Surge', blurb: 'A wave knocks enemies back and slows them.', cls: 'hero' },
   vex: { name: 'Vex', title: 'the Hollow Blade', model: 'rogue', weapon: 'greatsword', h: 1.65, hp: 980, atk: 39, rate: 0.6, range: 1.8, speed: 5.3, armor: 3, ability: 'drain', abilityName: 'Soul Drain', blurb: 'Takes life from enemies around and heals.', cls: 'hero', enemyOnly: true },
-  doran: { name: 'Doran', title: 'the Wanderer', model: 'adventurer', weapon: 'greatsword', h: 1.6, hp: 1000, atk: 34, rate: 0.6, range: 1.8, speed: 5.2, armor: 4, ability: 'warcry', abilityName: 'War Cry', blurb: 'Rallies the army: faster, harder hits.', gems: 300, cls: 'hero' },
+  doran: { name: 'Doran', title: 'the Wanderer', model: 'm_doran', weapon: 'greatsword', h: 1.6, hp: 1000, atk: 34, rate: 0.6, range: 1.8, speed: 5.2, armor: 4, ability: 'warcry', abilityName: 'War Cry', blurb: 'Rallies the army: faster, harder hits.', gems: 300, cls: 'hero' },
 };
 export const GODS = {
   storm: { name: 'Vohr', hero: 'aric', title: 'God of Storms', color: 0x6ab8ff, powers: ['bolt', 'gale', 'tempest'], minors: [['aeolos', 'pyros'], ['tarran', 'helion']] },
@@ -158,17 +158,17 @@ export const UPGRADES = {
 
 // one myth unit for each lesser god, trained at the temple once you pick that god at an age up (Age of Mythology style); same downloaded models, scaled to fit
 export const GOD_MYTHS = {
-  stormwasp: { name: 'Storm Wasp', minor: 'aeolos', pic: 'u_bee', model: 'armored_bee', h: 1.0, hp: 170, atk: 14, rate: 0.8, range: 1.2, speed: 5.2, armor: 1, flying: true, cost: { food: 60, gold: 40, favor: 10 }, age: 2, pop: 2, cls: 'myth', blurb: 'Fast flying stinger from Aeolos. Great for raiding villagers.' },
+  stormwasp: { name: 'Storm Wasp', minor: 'aeolos', pic: 'u_bee', model: 'm_armored-bee', h: 1.0, hp: 170, atk: 14, rate: 0.8, range: 1.2, speed: 5.2, armor: 1, flying: true, cost: { food: 60, gold: 40, favor: 10 }, age: 2, pop: 2, cls: 'myth', blurb: 'Fast flying stinger from Aeolos. Great for raiding villagers.' },
   cinder: { name: 'Cinder Raptor', minor: 'pyros', pic: 'u_dino', model: 'dino', h: 1.4, hp: 300, atk: 24, rate: 0.9, range: 1.2, speed: 4.4, armor: 2, cost: { food: 90, gold: 60, favor: 15 }, age: 2, pop: 2, cls: 'myth', blurb: 'Pyros\' fire-lizard. Quick and fierce against soldiers.' },
-  rootback: { name: 'Rootback', minor: 'ardan', pic: 'u_crab', model: 'crab', h: 1.3, hp: 620, atk: 18, rate: 1.2, range: 1.3, speed: 2.4, armor: 7, cost: { food: 110, gold: 50, favor: 15 }, age: 2, pop: 3, cls: 'myth', siege: 1.5, blurb: 'Ardan\'s armoured crab. Soaks up arrows and cracks walls.' },
-  dawnstag: { name: 'Dawn Stag', minor: 'lumia', pic: 'u_stag', model: 'stag', h: 1.5, hp: 260, atk: 12, rate: 1.4, range: 5, speed: 4, armor: 2, heals: true, cost: { food: 80, gold: 70, favor: 15 }, age: 2, pop: 2, cls: 'myth', blurb: 'Lumia\'s white stag. Heals the most hurt ally nearby.' },
+  rootback: { name: 'Rootback', minor: 'ardan', pic: 'u_crab', model: 'm_rock-crab', h: 1.3, hp: 620, atk: 18, rate: 1.2, range: 1.3, speed: 2.4, armor: 7, cost: { food: 110, gold: 50, favor: 15 }, age: 2, pop: 3, cls: 'myth', siege: 1.5, blurb: 'Ardan\'s armoured crab. Soaks up arrows and cracks walls.' },
+  dawnstag: { name: 'Dawn Stag', minor: 'lumia', pic: 'u_stag', model: 'm_stag', h: 1.5, hp: 260, atk: 12, rate: 1.4, range: 5, speed: 4, armor: 2, heals: true, cost: { food: 80, gold: 70, favor: 15 }, age: 2, pop: 2, cls: 'myth', blurb: 'Lumia\'s white stag. Heals the most hurt ally nearby.' },
   brineooze: { name: 'Brine Ooze', minor: 'charybd', pic: 'u_spiky', model: 'slime_spiky', h: 1.1, hp: 360, atk: 16, rate: 1.0, range: 1.2, speed: 3, armor: 3, cost: { food: 70, gold: 60, favor: 12 }, age: 2, pop: 2, cls: 'myth', blurb: 'Charybd\'s spiked slime. Tough and cheap.' },
-  thundergiant: { name: 'Storm Colossus', minor: 'tarran', pic: 'u_giant', model: 'yeti', h: 2.4, hp: 1100, atk: 42, rate: 1.5, range: 1.6, speed: 2.4, armor: 6, siege: 2.5, cost: { food: 200, gold: 150, favor: 35 }, age: 3, pop: 4, cls: 'myth', blurb: 'Tarran\'s giant. Smashes buildings and walls.' },
-  sunhind: { name: 'Sun Hind', minor: 'helion', pic: 'u_deer', model: 'deer', h: 1.3, hp: 240, atk: 16, rate: 1.1, range: 6, speed: 4.6, armor: 1, ranged: 'fire', cost: { food: 70, gold: 90, favor: 18 }, age: 3, pop: 2, cls: 'myth', blurb: 'Helion\'s golden deer. Throws sunfire from range.' },
+  thundergiant: { name: 'Storm Colossus', minor: 'tarran', pic: 'u_giant', model: 'm_ice-troll', h: 2.4, hp: 1100, atk: 42, rate: 1.5, range: 1.6, speed: 2.4, armor: 6, siege: 2.5, cost: { food: 200, gold: 150, favor: 35 }, age: 3, pop: 4, cls: 'myth', blurb: 'Tarran\'s giant. Smashes buildings and walls.' },
+  sunhind: { name: 'Sun Hind', minor: 'helion', pic: 'u_deer', model: 'm_doe', h: 1.3, hp: 240, atk: 16, rate: 1.1, range: 6, speed: 4.6, armor: 1, ranged: 'fire', cost: { food: 70, gold: 90, favor: 18 }, age: 3, pop: 2, cls: 'myth', blurb: 'Helion\'s golden deer. Throws sunfire from range.' },
   thunderlizard: { name: 'Thunder Lizard', minor: 'ossra', pic: 'u_dino', model: 'dino', h: 2.1, hp: 900, atk: 36, rate: 1.4, range: 1.6, speed: 3, armor: 5, cost: { food: 180, gold: 120, favor: 30 }, age: 3, pop: 4, cls: 'myth', blurb: 'Ossra\'s great beast. Tramples through a battle line.' },
-  abyssal: { name: 'Abyss Crab', minor: 'leviath', pic: 'u_crab', model: 'crab', h: 1.9, hp: 980, atk: 30, rate: 1.3, range: 1.5, speed: 2.6, armor: 7, siege: 2, cost: { food: 170, gold: 130, favor: 30 }, age: 3, pop: 4, cls: 'myth', blurb: 'Leviath\'s crab from the deep. Very hard to kill.' },
-  shade: { name: 'Shade', minor: 'umbra', pic: 'u_minotaur', model: 'orc_brute', h: 1.9, hp: 520, atk: 34, rate: 1.1, range: 1.4, speed: 3.6, armor: 3, cost: { food: 120, gold: 80, favor: 20 }, age: 2, pop: 3, cls: 'myth', blurb: 'Umbra\'s shadow brute. Hits hard and moves fast.' },
-  nightwraith: { name: 'Night Wraith', minor: 'nyx', pic: 'u_sorcerer', model: 'blob_wizard', h: 1.5, hp: 300, atk: 26, rate: 1.3, range: 7, speed: 3, armor: 1, ranged: 'hex', cost: { food: 80, gold: 110, favor: 22 }, age: 3, pop: 2, cls: 'myth', blurb: 'Nyx\'s night caster. Long-range hexes.' },
+  abyssal: { name: 'Abyss Crab', minor: 'leviath', pic: 'u_crab', model: 'm_rock-crab', h: 1.9, hp: 980, atk: 30, rate: 1.3, range: 1.5, speed: 2.6, armor: 7, siege: 2, cost: { food: 170, gold: 130, favor: 30 }, age: 3, pop: 4, cls: 'myth', blurb: 'Leviath\'s crab from the deep. Very hard to kill.' },
+  shade: { name: 'Shade', minor: 'umbra', pic: 'u_minotaur', model: 'm_orc', h: 1.9, hp: 520, atk: 34, rate: 1.1, range: 1.4, speed: 3.6, armor: 3, cost: { food: 120, gold: 80, favor: 20 }, age: 2, pop: 3, cls: 'myth', blurb: 'Umbra\'s shadow brute. Hits hard and moves fast.' },
+  nightwraith: { name: 'Night Wraith', minor: 'nyx', pic: 'u_sorcerer', model: 'm_wraith', h: 1.5, hp: 300, atk: 26, rate: 1.3, range: 7, speed: 3, armor: 1, ranged: 'hex', cost: { food: 80, gold: 110, favor: 22 }, age: 3, pop: 2, cls: 'myth', blurb: 'Nyx\'s night caster. Long-range hexes.' },
 };
 Object.assign(UNITS, GOD_MYTHS); BUILDS.temple.trains.push(...Object.keys(GOD_MYTHS)); TRAIN_ORDER.push(...Object.keys(GOD_MYTHS));
 

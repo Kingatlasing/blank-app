@@ -643,7 +643,7 @@ var require_sdp = __commonJS({
   }
 });
 
-// src/data.js
+// ../blank-app/delvewar/src/data.js
 var TILE = {
   ROCK: 0,
   HARD: 1,
@@ -663,12 +663,12 @@ var CREATURES = {
   stonehide: { name: "Stonehide", role: "tank", hp: 520, atk: 18, rate: 1.4, range: 1.2, speed: 1.6, armor: 6, carry: 60, wage: 30, color: 9080729, size: 0.85, needs: [["pit", 9]], blurb: "A huge yeti. Soaks traps for the rest." },
   skulker: { name: "Skulker", role: "sneak", hp: 120, atk: 16, rate: 0.7, range: 1.1, speed: 3.4, armor: 0, carry: 220, wage: 25, color: 5980042, size: 0.5, needs: [["treasury", 9]], blurb: "A ninja, hidden until close. Dodges most traps. Steals big." },
   burrower: { name: "Burrower", role: "digger", hp: 200, atk: 15, rate: 1, range: 1.1, speed: 2.2, armor: 2, carry: 100, wage: 20, color: 11037500, size: 0.6, needs: [["workshop", 4]], blurb: "A digging crab that tunnels straight through rock." },
-  duskwing: { name: "Duskwing", role: "flyer", hp: 90, atk: 10, rate: 0.6, range: 1.1, speed: 4.2, armor: 0, carry: 50, wage: 12, color: 3947605, size: 0.45, needs: [["lair", 6]], blurb: "Fast fluffy flyer. Flies over floor traps. Reveals hidden traps." },
-  hexcaster: { name: "Hexcaster", role: "caster", hp: 150, atk: 30, rate: 1.6, range: 4.5, speed: 2, armor: 0, carry: 60, wage: 35, color: 3832789, size: 0.6, needs: [["library", 9]], blurb: "A blob wizard that hurls hexes at groups." },
-  mirewitch: { name: "Mirewitch", role: "healer", hp: 160, atk: 8, rate: 1.2, range: 4, speed: 2.1, armor: 0, carry: 60, wage: 35, color: 5219178, size: 0.6, needs: [["library", 4], ["hatchery", 4]], blurb: "A mushroom king that heals nearby allies. Keep it behind the front." },
-  gloomfang: { name: "Gloomfang", role: "melee", hp: 230, atk: 26, rate: 0.8, range: 1.2, speed: 3.2, armor: 1, carry: 80, wage: 25, color: 2829099, size: 0.7, needs: [["hatchery", 9]], blurb: "A fast little dino with savage bites." },
+  duskwing: { name: "Duskwing", role: "flyer", hp: 90, atk: 10, rate: 0.6, range: 1.1, speed: 4.2, armor: 0, carry: 50, wage: 12, color: 3947605, size: 0.45, needs: [["lair", 6]], blurb: "Fast vampire bat. Flies over floor traps. Reveals hidden traps." },
+  hexcaster: { name: "Hexcaster", role: "caster", hp: 150, atk: 30, rate: 1.6, range: 4.5, speed: 2, armor: 0, carry: 60, wage: 35, color: 3832789, size: 0.6, needs: [["library", 9]], blurb: "A hooded sorcerer that hurls hexes at groups." },
+  mirewitch: { name: "Mirewitch", role: "healer", hp: 160, atk: 8, rate: 1.2, range: 4, speed: 2.1, armor: 0, carry: 60, wage: 35, color: 5219178, size: 0.6, needs: [["library", 4], ["hatchery", 4]], blurb: "A mushroom witch that heals nearby allies. Keep it behind the front." },
+  gloomfang: { name: "Gloomfang", role: "melee", hp: 230, atk: 26, rate: 0.8, range: 1.2, speed: 3.2, armor: 1, carry: 80, wage: 25, color: 2829099, size: 0.7, needs: [["hatchery", 9]], blurb: "A fast werewolf with savage claws." },
   bonelash: { name: "Bonelash", role: "melee", hp: 200, atk: 20, rate: 1, range: 1.6, speed: 2.4, armor: 2, carry: 80, wage: 18, color: 15262408, size: 0.6, needs: [["prison", 4]], blurb: "A flying skull with extra reach." },
-  ogrok: { name: "Ogrok", role: "brute", hp: 600, atk: 48, rate: 1.8, range: 1.3, speed: 1.7, armor: 3, carry: 120, wage: 45, color: 8018490, size: 0.95, needs: [["pit", 16]], blurb: "A huge orc with a spiked club. Flattens doors and imps alike." },
+  ogrok: { name: "Ogrok", role: "brute", hp: 600, atk: 48, rate: 1.8, range: 1.3, speed: 1.7, armor: 3, carry: 120, wage: 45, color: 8018490, size: 0.95, needs: [["pit", 16]], blurb: "A huge orc with a great axe. Flattens doors and imps alike." },
   cinderfiend: { name: "Cinderfiend", role: "melee", hp: 260, atk: 24, rate: 1, range: 1.2, speed: 2.5, armor: 1, carry: 80, wage: 30, color: 14833451, size: 0.65, needs: [["workshop", 9]], blurb: "A trident demon. Burns through doors and rooms twice as fast." },
   wailwraith: { name: "Wailwraith", role: "ghost", hp: 150, atk: 14, rate: 1, range: 1.4, speed: 2.8, armor: 0, carry: 70, wage: 28, color: 12576511, size: 0.6, needs: [["prison", 9]], blurb: "A ghost that drifts through doors. Its wail slows enemies." },
   mawling: { name: "Mawling", role: "tank", hp: 700, atk: 22, rate: 1.5, range: 1.2, speed: 1.5, armor: 2, carry: 150, wage: 30, color: 14258080, size: 0.9, needs: [["hatchery", 16]], blurb: "A hopping skull that eats from the Hatchery to heal." },
@@ -742,7 +742,7 @@ Object.assign(CREATURES, {
 });
 ROOM_ORDER.splice(ROOM_ORDER.indexOf("prison"), 0, "altar");
 
-// src/sim.js
+// ../blank-app/delvewar/src/sim.js
 function rng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -2790,7 +2790,7 @@ function dist(a, b) {
   return Math.hypot(a.x - b.x, a.z - b.z);
 }
 
-// src/ai.js
+// ../blank-app/delvewar/src/ai.js
 var SHAPES = { 4: [2, 2], 6: [3, 2], 9: [3, 3], 12: [4, 3], 16: [4, 4] };
 var LEVELS = {
   easy: { raidFrac: 0.4, handCd: 9, spellCd: 8, react: 0.35, imps: 5, traps: 0.5 },
@@ -23441,6 +23441,116 @@ function flattenJSON(jsonKeys, times, values, valuePropertyName) {
     } while (key !== void 0);
   }
 }
+function subclip(sourceClip, name, startFrame, endFrame, fps = 30) {
+  const clip = sourceClip.clone();
+  clip.name = name;
+  const tracks = [];
+  for (let i = 0; i < clip.tracks.length; ++i) {
+    const track = clip.tracks[i];
+    const valueSize = track.getValueSize();
+    const times = [];
+    const values = [];
+    for (let j = 0; j < track.times.length; ++j) {
+      const frame = track.times[j] * fps;
+      if (frame < startFrame || frame >= endFrame) continue;
+      times.push(track.times[j]);
+      for (let k = 0; k < valueSize; ++k) {
+        values.push(track.values[j * valueSize + k]);
+      }
+    }
+    if (times.length === 0) continue;
+    track.times = convertArray(times, track.times.constructor);
+    track.values = convertArray(values, track.values.constructor);
+    tracks.push(track);
+  }
+  clip.tracks = tracks;
+  let minStartTime = Infinity;
+  for (let i = 0; i < clip.tracks.length; ++i) {
+    if (minStartTime > clip.tracks[i].times[0]) {
+      minStartTime = clip.tracks[i].times[0];
+    }
+  }
+  for (let i = 0; i < clip.tracks.length; ++i) {
+    clip.tracks[i].shift(-1 * minStartTime);
+  }
+  clip.resetDuration();
+  return clip;
+}
+function makeClipAdditive(targetClip, referenceFrame = 0, referenceClip = targetClip, fps = 30) {
+  if (fps <= 0) fps = 30;
+  const numTracks = referenceClip.tracks.length;
+  const referenceTime = referenceFrame / fps;
+  for (let i = 0; i < numTracks; ++i) {
+    const referenceTrack = referenceClip.tracks[i];
+    const referenceTrackType = referenceTrack.ValueTypeName;
+    if (referenceTrackType === "bool" || referenceTrackType === "string") continue;
+    const targetTrack = targetClip.tracks.find(function(track) {
+      return track.name === referenceTrack.name && track.ValueTypeName === referenceTrackType;
+    });
+    if (targetTrack === void 0) continue;
+    let referenceOffset = 0;
+    const referenceValueSize = referenceTrack.getValueSize();
+    if (referenceTrack.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline) {
+      referenceOffset = referenceValueSize / 3;
+    }
+    let targetOffset = 0;
+    const targetValueSize = targetTrack.getValueSize();
+    if (targetTrack.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline) {
+      targetOffset = targetValueSize / 3;
+    }
+    const lastIndex = referenceTrack.times.length - 1;
+    let referenceValue;
+    if (referenceTime <= referenceTrack.times[0]) {
+      const startIndex = referenceOffset;
+      const endIndex = referenceValueSize - referenceOffset;
+      referenceValue = referenceTrack.values.slice(startIndex, endIndex);
+    } else if (referenceTime >= referenceTrack.times[lastIndex]) {
+      const startIndex = lastIndex * referenceValueSize + referenceOffset;
+      const endIndex = startIndex + referenceValueSize - referenceOffset;
+      referenceValue = referenceTrack.values.slice(startIndex, endIndex);
+    } else {
+      const interpolant = referenceTrack.createInterpolant();
+      const startIndex = referenceOffset;
+      const endIndex = referenceValueSize - referenceOffset;
+      interpolant.evaluate(referenceTime);
+      referenceValue = interpolant.resultBuffer.slice(startIndex, endIndex);
+    }
+    if (referenceTrackType === "quaternion") {
+      const referenceQuat = new Quaternion().fromArray(referenceValue).normalize().conjugate();
+      referenceQuat.toArray(referenceValue);
+    }
+    const numTimes = targetTrack.times.length;
+    for (let j = 0; j < numTimes; ++j) {
+      const valueStart = j * targetValueSize + targetOffset;
+      if (referenceTrackType === "quaternion") {
+        Quaternion.multiplyQuaternionsFlat(
+          targetTrack.values,
+          valueStart,
+          referenceValue,
+          0,
+          targetTrack.values,
+          valueStart
+        );
+      } else {
+        const valueEnd = targetValueSize - targetOffset * 2;
+        for (let k = 0; k < valueEnd; ++k) {
+          targetTrack.values[valueStart + k] -= referenceValue[k];
+        }
+      }
+    }
+  }
+  targetClip.blendMode = AdditiveAnimationBlendMode;
+  return targetClip;
+}
+var AnimationUtils = {
+  convertArray,
+  isTypedArray,
+  getKeyframeOrder,
+  sortedArray,
+  flattenJSON,
+  subclip,
+  makeClipAdditive
+};
 var Interpolant = class {
   constructor(parameterPositions, sampleValues, sampleSize, resultBuffer) {
     this.parameterPositions = parameterPositions;
@@ -26246,7 +26356,7 @@ if (typeof window !== "undefined") {
   }
 }
 
-// src/camera.js
+// ../blank-app/delvewar/src/camera.js
 var GFX_KEY = "kgarcade-gfx2";
 var GFX_LEVELS = [["auto", "Auto"], ["ultra", "Ultra (4K)"], ["high", "High"], ["low", "Fast"]];
 var touch = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
@@ -29213,28 +29323,143 @@ function parallelTraverse(a, b, callback) {
   }
 }
 
-// src/assets.js
+// ../blank-app/delvewar/src/meshyspeed.js
+var NAT = { "m_villager-man": [0.76, 2.23], "m_hoplite": [0.66, 1.87], "m_slinger": [0.97, 2.75], "m_axeman": [0.89, 2.63], "m_king": [0.96, 2.75], "m_sorcerer": [0.43, 1.47], "m_minotaur": [0.81, 2.39], "m_frost-giant": [0.97, 2.84], "m_dragon-whelp": [0.16, 0.16], "m_titan-dragon": [0.17, 0.17], "m_armored-bee": [0.32, 0.32], "m_rock-crab": [0.8, 0.8], "m_stag": [0.25, 1.35], "m_ice-troll": [0.71, 2.05], "m_doe": [0.32, 1.78], "m_orc": [0.8, 2.4], "m_wraith": [0.7, 2], "m_fat-king": [0.64, 1.74], "m_doran": [0.93, 2.64], "m_villager-woman": [0.89, 2.41], "m_trident-demon": [0.88, 2.55], "m_imp": [0.82, 2.5], "m_mirewitch": [0.82, 2.4], "m_werewolf": [0.76, 2.26], "m_abyss-colossus": [0.18, 0.18] };
+
+// ../blank-app/delvewar/src/meshy.js
+var isMeshy = (file) => /^m_/.test(file || "");
+var LIST = {
+  idle: [/^Idle$/, /_idle(01)?$/],
+  move: [/^Walking$/, /_walk$/, /^Flying$/],
+  run: [/^Running$/, /_run$/, /^Walking$/, /^Flying$/],
+  attack: [/^(Attack|Charged_Axe_Chop|Right_Hand_Sword_Slash|Thrust_Slash|Over_Shoulder_Throw|mage_soell_cast|Punch_Combo)$/],
+  hit: [/^Hit_Reaction$/],
+  die: [/^Dead$/, /_dead$/],
+  work: [/^Charged_Axe_Chop$/, /^Attack$/]
+};
+var FLY = [/^Flying$/];
+function meshyClips(animations, flying) {
+  const find = (list) => {
+    for (const re of list) {
+      const c = animations.find((a) => re.test(a.name));
+      if (c) return c;
+    }
+    return null;
+  };
+  const out = {};
+  for (const k in LIST) {
+    const c = find(flying && (k === "idle" || k === "move" || k === "run") ? FLY : LIST[k]);
+    if (c) out[k] = c;
+  }
+  return out;
+}
+var MAXT = { attack: 1, hit: 0.5, die: 1.5, work: 1.2 };
+function fitSpeed(actions, rate) {
+  for (const k in MAXT) {
+    const a = actions[k];
+    if (a) {
+      const max = k === "attack" ? Math.max(0.45, Math.min(1.1, (rate || 1) * 0.9)) : MAXT[k];
+      a.timeScale = Math.max(1, a.getClip().duration / max);
+    }
+  }
+}
+function natural(file, h, flying) {
+  const n = !flying && NAT[file];
+  return n ? { move: n[0] * h, run: n[1] * h } : null;
+}
+var SIZE = { "m_rock-crab": 0.55 };
+function cutAttacks(scene, animations) {
+  const c = meshyClips(animations).attack;
+  if (!c || c.duration < 1.6) return;
+  const hands = [];
+  scene.traverse((o) => {
+    if (o.isBone && /^(mixamorig)?(Right|Left)Hand$/.test(o.name)) hands.push(o);
+  });
+  if (!hands.length) return;
+  const m = new AnimationMixer(scene);
+  m.clipAction(c).play();
+  const N = Math.round(c.duration * 30), last2 = hands.map(() => null), p = new Vector3();
+  let best = 0, at = 0;
+  for (let i = 0; i < N; i++) {
+    m.setTime(i / 30);
+    scene.updateMatrixWorld(true);
+    hands.forEach((h, j) => {
+      h.getWorldPosition(p);
+      if (last2[j]) {
+        const d = last2[j].y - p.y + 0.6 * (p.z - last2[j].z);
+        if (d > best) {
+          best = d;
+          at = i;
+        }
+        last2[j].copy(p);
+      } else last2[j] = p.clone();
+    });
+  }
+  m.stopAllAction();
+  m.uncacheRoot(scene);
+  animations[animations.indexOf(c)] = AnimationUtils.subclip(c, c.name, Math.max(0, at - 20), Math.min(N, at + 16), 30);
+}
+function deadGap(scene, animations) {
+  const c = meshyClips(animations).die;
+  if (!c) return 0;
+  const m = new AnimationMixer(scene);
+  m.clipAction(c).play();
+  m.setTime(c.duration * 0.999);
+  scene.updateMatrixWorld(true);
+  const y = new Box3().setFromObject(scene, true).min.y;
+  m.stopAllAction();
+  m.uncacheRoot(scene);
+  return Math.max(0, y);
+}
+function stayPut(animations) {
+  for (const c of animations) if (/walk|run/i.test(c.name)) {
+    for (const t of c.tracks) if (/(Hips|Root|Pelvis)[^.]*\.position$/i.test(t.name)) {
+      const v = t.values, n = v.length / 3, d = [0, 1, 2].map((i) => v[(n - 1) * 3 + i] - v[i]);
+      for (let k = 0; k < n; k++) for (let i = 0; i < 3; i++) v[k * 3 + i] -= d[i] * k / Math.max(1, n - 1);
+    }
+  }
+}
+function brighten(scene) {
+  const seen = /* @__PURE__ */ new Set();
+  scene.traverse((o) => {
+    if (o.isMesh) {
+      for (const m of [].concat(o.material)) if (!seen.has(m)) {
+        seen.add(m);
+        m.metalness = Math.min(m.metalness ?? 0, 0.25);
+        m.roughness = Math.max(m.roughness ?? 1, 0.8);
+        if (m.map) {
+          m.emissive.set(16777215);
+          m.emissiveMap = m.map;
+          m.emissiveIntensity = 0.22;
+        }
+      }
+    }
+  });
+}
+
+// ../blank-app/delvewar/src/assets.js
 var MODEL = {
-  imp: ["imp", 0.8],
+  imp: ["m_imp", 0.8],
   grubling: ["slime_green", 0.7],
-  stonehide: ["yeti", 1.25],
+  stonehide: ["m_ice-troll", 1.25],
   skulker: ["ninja_brute", 0.95],
-  burrower: ["crab", 0.8],
-  duskwing: ["fluffy_flyer", 0.8],
-  hexcaster: ["blob_wizard", 0.9],
-  mirewitch: ["mushroom_king", 1.05],
-  gloomfang: ["dino", 1.05],
+  burrower: ["m_rock-crab", 0.8],
+  duskwing: ["m_duskwing", 0.8],
+  hexcaster: ["m_sorcerer", 0.9],
+  mirewitch: ["m_mirewitch", 1.05],
+  gloomfang: ["m_werewolf", 1.05],
   bonelash: ["ghost_skull", 1],
-  ogrok: ["orc_brute", 1.35],
-  cinderfiend: ["demon", 1.05],
-  wailwraith: ["ghost", 1.05],
+  ogrok: ["m_orc", 1.35],
+  cinderfiend: ["m_trident-demon", 1.05],
+  wailwraith: ["m_wraith", 1.05],
   mawling: ["skull_hopper", 1],
   sporeling: ["mushroom_imp", 0.75],
   shardknight: ["alien_big", 1.15],
-  colossus: ["dragon", 1.9],
+  colossus: ["m_abyss-colossus", 1.9],
   lich: ["ghost_skull", 1.55],
-  wyrm: ["dino", 1.85]
+  wyrm: ["m_titan-dragon", 1.85]
 };
+var FLYERS = /* @__PURE__ */ new Set(["duskwing"]);
 var KIT_URL = "assets/models/dungeon_kit.glb";
 var base = (n) => `assets/models/${n}.glb`;
 var loader = new GLTFLoader();
@@ -29266,7 +29491,7 @@ async function loadAll(onProgress) {
         if (typeof tick2 === "function") tick2();
         return;
       }
-      prepModel(g);
+      prepModel(g, f);
       cache.set(f, g);
       tick2();
     })),
@@ -29318,14 +29543,21 @@ async function loadAll(onProgress) {
     }))
   ]);
 }
-function prepModel(g) {
+function prepModel(g, file) {
+  if (isMeshy(file)) {
+    g.userData.file = file;
+    brighten(g.scene);
+    stayPut(g.animations);
+    cutAttacks(g.scene, g.animations);
+    g.userData.gap = deadGap(g.scene, g.animations);
+  }
   g.scene.traverse((o) => {
     if (o.isMesh) {
       o.frustumCulled = false;
-      if (o.material) o.material.side = FrontSide;
+      if (o.material && !isMeshy(file)) o.material.side = FrontSide;
     }
   });
-  const clip = g.animations.find((a) => /\|?Idle$|Flying_Idle$|Bat_Flying$|\|Flying$/.test(a.name)) || g.animations[0];
+  const clip = isMeshy(file) && meshyClips(g.animations).idle || g.animations.find((a) => /\|?Idle$|Flying_Idle$|Bat_Flying$|\|Flying$/.test(a.name)) || g.animations[0];
   const m = new AnimationMixer(g.scene);
   if (clip) {
     m.clipAction(clip).play();
@@ -29359,7 +29591,7 @@ var Puppet = class {
     this.root = new Group();
     this.model = clone(g.scene);
     this.root.add(this.model);
-    const s = height / (g.userData.h || 1);
+    const s = height / (g.userData.h || 1) * (SIZE[g.userData.file] || 1);
     this.model.scale.setScalar(s);
     this.model.position.y = -Math.min(0, g.userData.minY) * s;
     this.height = height;
@@ -29372,8 +29604,9 @@ var Puppet = class {
       }
       return null;
     };
+    const mf = g.userData.file, mc = mf ? meshyClips(g.animations, FLYERS.has(kind)) : null;
     for (const k of Object.keys(CLIPS)) {
-      const c = find(k === "attack" && WEAPON.has(file) ? CLIPS.weapon : CLIPS[k]);
+      const c = mc ? mc[k] : find(k === "attack" && WEAPON.has(file) ? CLIPS.weapon : CLIPS[k]);
       if (c) this.actions[k] = this.mixer.clipAction(c);
     }
     for (const k of ["attack", "hit", "die", "work"]) {
@@ -29385,6 +29618,17 @@ var Puppet = class {
     }
     this.cur = null;
     this.oneShot = null;
+    if (mf) {
+      fitSpeed(this.actions, CREATURES[kind]?.rate);
+      this.nat = natural(mf, height * (SIZE[mf] || 1), FLYERS.has(kind));
+      this.standY = this.model.position.y;
+      this.gap = g.userData.gap * s;
+    }
+    if (mf && FLYERS.has(kind)) {
+      this.baseY = this.model.position.y;
+      this.lift = height * 0.7;
+      this.model.position.y += this.lift;
+    }
     this.set("idle");
   }
   set(name, fade = 0.15) {
@@ -29406,6 +29650,8 @@ var Puppet = class {
     this.oneShotT = a.getClip().duration / (a.timeScale || 1);
   }
   update(dt, state, speed) {
+    if (this.gap && state === "die") this.model.position.y = Math.max(this.standY - this.gap, this.model.position.y - dt * this.gap);
+    if (this.lift && state === "die") this.model.position.y = Math.max(this.baseY, this.model.position.y - dt * 2.4);
     if (this.oneShotT > 0) {
       this.oneShotT -= dt;
       if (this.oneShotT > 0 && state !== "die") {
@@ -29415,7 +29661,7 @@ var Puppet = class {
     }
     if (state === "move" || state === "run") {
       const a = this.actions[state] || this.actions.move;
-      if (a) a.timeScale = MathUtils.clamp(speed, 0.6, 1.8);
+      if (a) a.timeScale = MathUtils.clamp(speed, 0.6, this.nat ? 3.2 : 1.8);
     }
     this.set(state);
     this.mixer.update(dt);
@@ -29447,7 +29693,7 @@ function pieceGeometry(name) {
   return out;
 }
 
-// src/render.js
+// ../blank-app/delvewar/src/render.js
 var TEAMC = [3842303, 16730682];
 var ROCK_H = 1.3;
 var c3 = (hex) => new Color(hex);
@@ -29969,7 +30215,7 @@ var View = class {
       if (u.dead) state = "die";
       else if (u.prisoner || u.stun > 0.2) state = "hit";
       else if (working) state = "work";
-      else if (ud.moving = ud.moving ? ud.spd > 0.18 : ud.spd > 0.45) state = ud.spd > 2.6 ? "run" : "move";
+      else if (ud.moving = ud.moving ? ud.spd > 0.18 : ud.spd > 0.45) state = ud.spd > (pup.nat ? pup.nat.move * 1.5 : 2.6) ? "run" : "move";
       if (!u.dead && u.atkAnim > 0.25 && !ud.atkFired) {
         pup.fire("attack");
         ud.atkFired = true;
@@ -29983,7 +30229,7 @@ var View = class {
       const c0 = this.camCur, far = Math.abs(u.x - c0.x) + Math.abs(u.z - c0.z) > c0.dist * 1.4;
       ud.acc = (ud.acc || 0) + dt;
       if (!far || (ud.tick = ((ud.tick || 0) + 1) % 4) === 0) {
-        pup.update(ud.acc * (u.haste > 0 ? 1.5 : 1) * (u.freeze > 0 ? 0 : 1), state, ud.spd / 1.6);
+        pup.update(ud.acc * (u.haste > 0 ? 1.5 : 1) * (u.freeze > 0 ? 0 : 1), state, pup.nat && pup.nat[state] ? ud.spd / pup.nat[state] : ud.spd / 1.6);
         ud.acc = 0;
       }
       if (u.dead) {
@@ -30313,7 +30559,7 @@ function lerpAng(a, b, t) {
   return a + d * t;
 }
 
-// src/audio.js
+// ../blank-app/delvewar/src/audio.js
 var moodGain = null;
 var moodLP = null;
 var moodNow = 0;
@@ -30548,7 +30794,7 @@ function musicMood(k) {
   moodLP.frequency.setTargetAtTime(900 + 17e3 * moodNow * moodNow, t, 0.3);
 }
 
-// src/replay.js
+// ../blank-app/delvewar/src/replay.js
 var KEY = "delvewar.replays";
 var KEEP = ["trap", "death", "stolen", "zap", "freeze", "spell", "heartDead", "wreck", "possess"];
 var STEP = 0.4;
@@ -30657,7 +30903,7 @@ function applyFrame(W, rep, t, units) {
   }
 }
 
-// src/onlinedata.js
+// ../blank-app/delvewar/src/onlinedata.js
 var ONLINE = { url: "", key: "" };
 var onlineLoaded = import(
   /* @vite-ignore */
@@ -30720,7 +30966,7 @@ var leaveClan = (id) => call(`/rest/v1/clan_members?clan_id=eq.${+id}&player_id=
 var clanMembers = (id) => call(`/rest/v1/clan_members?clan_id=eq.${+id}&select=trophies,players(name)&order=trophies.desc`);
 var saveSeason = (game, season2, xp, claimed) => call("/rest/v1/season", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ game, season: season2, xp, claimed, updated_at: (/* @__PURE__ */ new Date()).toISOString() }) });
 
-// src/season.js
+// ../blank-app/delvewar/src/season.js
 var TIERS = 20;
 var PER = 150;
 var seasonId = () => {
@@ -30772,7 +31018,7 @@ function seasonScreen(root, p, { rewards, onBack, save, toast, game }) {
   });
 }
 
-// src/home.js
+// ../blank-app/delvewar/src/home.js
 var KEY2 = "delvewar.v1";
 var LEAGUES = [[0, "Dirt"], [200, "Copper"], [500, "Iron"], [900, "Obsidian"], [1400, "Brimstone"], [2e3, "Hellfire"]];
 var NAMES = ["Grimtusk", "Mortessa", "Vexmoor", "Old Bilge", "Sablethorn", "Duke Murk", "Ashgrin", "Nettlebone", "Gorvane", "Lady Cinder", "Skarn", "Moldwick", "Rotmaw", "Hexley", "Brannoch", "Quillgut"];
@@ -31680,7 +31926,7 @@ function replayHud(G2, api2) {
   }
 }
 
-// src/clans.js
+// ../blank-app/delvewar/src/clans.js
 var esc = (s) => String(s ?? "").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
 async function clanScreen(root, p, { game, onBack, save, toast }) {
   await onlineLoaded;
@@ -31750,7 +31996,7 @@ async function clanScreen(root, p, { game, onBack, save, toast }) {
   }
 }
 
-// src/rewards.js
+// ../blank-app/delvewar/src/rewards.js
 var dayKey = (d = /* @__PURE__ */ new Date()) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
 var LOGIN_GEMS = [30, 40, 50, 60, 80, 100, 150];
 function dailyLogin(p) {
@@ -31796,7 +32042,7 @@ function achScreen(root, p, list, { onBack }) {
   root.querySelector("#aBack").onclick = onBack;
 }
 
-// src/lessons.js
+// ../blank-app/delvewar/src/lessons.js
 var myTiles = (W, t, f) => {
   let n = 0;
   for (const x of W.tiles) if (f(x) && x.own === t) n++;
@@ -34538,18 +34784,18 @@ var $4f4134156c446392$export$f8f26dd395d7e1bd = class extends (0, $fcbcc7538a677
     return location.protocol === "https:";
   }
   constructor(...args) {
-    super(...args), this.CLOUD_HOST = "0.peerjs.com", this.CLOUD_PORT = 443, // Browsers that need chunking:
+    super(...args);
+    this.CLOUD_HOST = "0.peerjs.com";
+    this.CLOUD_PORT = 443;
     this.chunkedBrowsers = {
       Chrome: 1,
       chrome: 1
-    }, // Returns browser-agnostic default config
-    this.defaultConfig = $4f4134156c446392$var$DEFAULT_CONFIG, this.browser = (0, $fb63e766cfafaab9$export$25be9502477c137d).getBrowser(), this.browserVersion = (0, $fb63e766cfafaab9$export$25be9502477c137d).getVersion(), this.pack = $0cfd7828ad59115f$export$2a703dbb0cb35339, this.unpack = $0cfd7828ad59115f$export$417857010dc9287f, /**
-    * A hash of WebRTC features mapped to booleans that correspond to whether the feature is supported by the current browser.
-    *
-    * :::caution
-    * Only the properties documented here are guaranteed to be present on `util.supports`
-    * :::
-    */
+    };
+    this.defaultConfig = $4f4134156c446392$var$DEFAULT_CONFIG;
+    this.browser = (0, $fb63e766cfafaab9$export$25be9502477c137d).getBrowser();
+    this.browserVersion = (0, $fb63e766cfafaab9$export$25be9502477c137d).getVersion();
+    this.pack = $0cfd7828ad59115f$export$2a703dbb0cb35339;
+    this.unpack = $0cfd7828ad59115f$export$417857010dc9287f;
     this.supports = function() {
       const supported = {
         browser: (0, $fb63e766cfafaab9$export$25be9502477c137d).isBrowserSupported(),
@@ -34585,12 +34831,20 @@ var $4f4134156c446392$export$f8f26dd395d7e1bd = class extends (0, $fcbcc7538a677
         if (pc) pc.close();
       }
       return supported;
-    }(), // Ensure alphanumeric ids
-    this.validateId = (0, $9a84a32bf0bf36bb$export$f35f128fd59ea256), this.randomToken = (0, $0e5fd1585784c252$export$4e61f672936bec77);
+    }();
+    this.validateId = (0, $9a84a32bf0bf36bb$export$f35f128fd59ea256);
+    this.randomToken = (0, $0e5fd1585784c252$export$4e61f672936bec77);
   }
 };
 var $4f4134156c446392$export$7debb50ef11d5e0b = new $4f4134156c446392$export$f8f26dd395d7e1bd();
 var $257947e92926277a$var$LOG_PREFIX = "PeerJS: ";
+var $257947e92926277a$export$243e62d78d3b544d;
+(function(LogLevel) {
+  LogLevel[LogLevel["Disabled"] = 0] = "Disabled";
+  LogLevel[LogLevel["Errors"] = 1] = "Errors";
+  LogLevel[LogLevel["Warnings"] = 2] = "Warnings";
+  LogLevel[LogLevel["All"] = 3] = "All";
+})($257947e92926277a$export$243e62d78d3b544d || ($257947e92926277a$export$243e62d78d3b544d = {}));
 var $257947e92926277a$var$Logger = class {
   get logLevel() {
     return this._logLevel;
@@ -34774,12 +35028,13 @@ $parcel$export($78455e22dea96b8c$exports, "DataConnectionErrorType", () => $7845
 $parcel$export($78455e22dea96b8c$exports, "SerializationType", () => $78455e22dea96b8c$export$89f507cf986a947);
 $parcel$export($78455e22dea96b8c$exports, "SocketEventType", () => $78455e22dea96b8c$export$3b5c4a4b6354f023);
 $parcel$export($78455e22dea96b8c$exports, "ServerMessageType", () => $78455e22dea96b8c$export$adb4a1754da6f10d);
-var $78455e22dea96b8c$export$3157d57b4135e3bc = /* @__PURE__ */ function(ConnectionType) {
+var $78455e22dea96b8c$export$3157d57b4135e3bc;
+(function(ConnectionType) {
   ConnectionType["Data"] = "data";
   ConnectionType["Media"] = "media";
-  return ConnectionType;
-}({});
-var $78455e22dea96b8c$export$9547aaa2e39030ff = /* @__PURE__ */ function(PeerErrorType) {
+})($78455e22dea96b8c$export$3157d57b4135e3bc || ($78455e22dea96b8c$export$3157d57b4135e3bc = {}));
+var $78455e22dea96b8c$export$9547aaa2e39030ff;
+(function(PeerErrorType) {
   PeerErrorType["BrowserIncompatible"] = "browser-incompatible";
   PeerErrorType["Disconnected"] = "disconnected";
   PeerErrorType["InvalidID"] = "invalid-id";
@@ -34792,33 +35047,33 @@ var $78455e22dea96b8c$export$9547aaa2e39030ff = /* @__PURE__ */ function(PeerErr
   PeerErrorType["SocketClosed"] = "socket-closed";
   PeerErrorType["UnavailableID"] = "unavailable-id";
   PeerErrorType["WebRTC"] = "webrtc";
-  return PeerErrorType;
-}({});
-var $78455e22dea96b8c$export$7974935686149686 = /* @__PURE__ */ function(BaseConnectionErrorType) {
+})($78455e22dea96b8c$export$9547aaa2e39030ff || ($78455e22dea96b8c$export$9547aaa2e39030ff = {}));
+var $78455e22dea96b8c$export$7974935686149686;
+(function(BaseConnectionErrorType) {
   BaseConnectionErrorType["NegotiationFailed"] = "negotiation-failed";
   BaseConnectionErrorType["ConnectionClosed"] = "connection-closed";
-  return BaseConnectionErrorType;
-}({});
-var $78455e22dea96b8c$export$49ae800c114df41d = /* @__PURE__ */ function(DataConnectionErrorType) {
+})($78455e22dea96b8c$export$7974935686149686 || ($78455e22dea96b8c$export$7974935686149686 = {}));
+var $78455e22dea96b8c$export$49ae800c114df41d;
+(function(DataConnectionErrorType) {
   DataConnectionErrorType["NotOpenYet"] = "not-open-yet";
   DataConnectionErrorType["MessageToBig"] = "message-too-big";
-  return DataConnectionErrorType;
-}({});
-var $78455e22dea96b8c$export$89f507cf986a947 = /* @__PURE__ */ function(SerializationType) {
+})($78455e22dea96b8c$export$49ae800c114df41d || ($78455e22dea96b8c$export$49ae800c114df41d = {}));
+var $78455e22dea96b8c$export$89f507cf986a947;
+(function(SerializationType) {
   SerializationType["Binary"] = "binary";
   SerializationType["BinaryUTF8"] = "binary-utf8";
   SerializationType["JSON"] = "json";
   SerializationType["None"] = "raw";
-  return SerializationType;
-}({});
-var $78455e22dea96b8c$export$3b5c4a4b6354f023 = /* @__PURE__ */ function(SocketEventType) {
+})($78455e22dea96b8c$export$89f507cf986a947 || ($78455e22dea96b8c$export$89f507cf986a947 = {}));
+var $78455e22dea96b8c$export$3b5c4a4b6354f023;
+(function(SocketEventType) {
   SocketEventType["Message"] = "message";
   SocketEventType["Disconnected"] = "disconnected";
   SocketEventType["Error"] = "error";
   SocketEventType["Close"] = "close";
-  return SocketEventType;
-}({});
-var $78455e22dea96b8c$export$adb4a1754da6f10d = /* @__PURE__ */ function(ServerMessageType) {
+})($78455e22dea96b8c$export$3b5c4a4b6354f023 || ($78455e22dea96b8c$export$3b5c4a4b6354f023 = {}));
+var $78455e22dea96b8c$export$adb4a1754da6f10d;
+(function(ServerMessageType) {
   ServerMessageType["Heartbeat"] = "HEARTBEAT";
   ServerMessageType["Candidate"] = "CANDIDATE";
   ServerMessageType["Offer"] = "OFFER";
@@ -34829,12 +35084,15 @@ var $78455e22dea96b8c$export$adb4a1754da6f10d = /* @__PURE__ */ function(ServerM
   ServerMessageType["InvalidKey"] = "INVALID-KEY";
   ServerMessageType["Leave"] = "LEAVE";
   ServerMessageType["Expire"] = "EXPIRE";
-  return ServerMessageType;
-}({});
-var $520832d44ba058c8$export$83d89fbfd8236492 = "1.5.5";
+})($78455e22dea96b8c$export$adb4a1754da6f10d || ($78455e22dea96b8c$export$adb4a1754da6f10d = {}));
+var $f5f881ec4575f1fc$exports = {};
+$f5f881ec4575f1fc$exports = JSON.parse('{"name":"peerjs","version":"1.5.4","keywords":["peerjs","webrtc","p2p","rtc"],"description":"PeerJS client","homepage":"https://peerjs.com","bugs":{"url":"https://github.com/peers/peerjs/issues"},"repository":{"type":"git","url":"https://github.com/peers/peerjs"},"license":"MIT","contributors":["Michelle Bu <michelle@michellebu.com>","afrokick <devbyru@gmail.com>","ericz <really.ez@gmail.com>","Jairo <kidandcat@gmail.com>","Jonas Gloning <34194370+jonasgloning@users.noreply.github.com>","Jairo Caro-Accino Viciana <jairo@galax.be>","Carlos Caballero <carlos.caballero.gonzalez@gmail.com>","hc <hheennrryy@gmail.com>","Muhammad Asif <capripio@gmail.com>","PrashoonB <prashoonbhattacharjee@gmail.com>","Harsh Bardhan Mishra <47351025+HarshCasper@users.noreply.github.com>","akotynski <aleksanderkotbury@gmail.com>","lmb <i@lmb.io>","Jairooo <jairocaro@msn.com>","Moritz St\xFCckler <moritz.stueckler@gmail.com>","Simon <crydotsnakegithub@gmail.com>","Denis Lukov <denismassters@gmail.com>","Philipp Hancke <fippo@andyet.net>","Hans Oksendahl <hansoksendahl@gmail.com>","Jess <jessachandler@gmail.com>","khankuan <khankuan@gmail.com>","DUODVK <kurmanov.work@gmail.com>","XiZhao <kwang1imsa@gmail.com>","Matthias Lohr <matthias@lohr.me>","=frank tree <=frnktrb@googlemail.com>","Andre Eckardt <aeckardt@outlook.com>","Chris Cowan <agentme49@gmail.com>","Alex Chuev <alex@chuev.com>","alxnull <alxnull@e.mail.de>","Yemel Jardi <angel.jardi@gmail.com>","Ben Parnell <benjaminparnell.94@gmail.com>","Benny Lichtner <bennlich@gmail.com>","fresheneesz <bitetrudpublic@gmail.com>","bob.barstead@exaptive.com <bob.barstead@exaptive.com>","chandika <chandika@gmail.com>","emersion <contact@emersion.fr>","Christopher Van <cvan@users.noreply.github.com>","eddieherm <edhermoso@gmail.com>","Eduardo Pinho <enet4mikeenet@gmail.com>","Evandro Zanatta <ezanatta@tray.net.br>","Gardner Bickford <gardner@users.noreply.github.com>","Gian Luca <gianluca.cecchi@cynny.com>","PatrickJS <github@gdi2290.com>","jonnyf <github@jonathanfoss.co.uk>","Hizkia Felix <hizkifw@gmail.com>","Hristo Oskov <hristo.oskov@gmail.com>","Isaac Madwed <i.madwed@gmail.com>","Ilya Konanykhin <ilya.konanykhin@gmail.com>","jasonbarry <jasbarry@me.com>","Jonathan Burke <jonathan.burke.1311@googlemail.com>","Josh Hamit <josh.hamit@gmail.com>","Jordan Austin <jrax86@gmail.com>","Joel Wetzell <jwetzell@yahoo.com>","xizhao <kevin.wang@cloudera.com>","Alberto Torres <kungfoobar@gmail.com>","Jonathan Mayol <mayoljonathan@gmail.com>","Jefferson Felix <me@jsfelix.dev>","Rolf Erik Lekang <me@rolflekang.com>","Kevin Mai-Husan Chia <mhchia@users.noreply.github.com>","Pepijn de Vos <pepijndevos@gmail.com>","JooYoung <qkdlql@naver.com>","Tobias Speicher <rootcommander@gmail.com>","Steve Blaurock <sblaurock@gmail.com>","Kyrylo Shegeda <shegeda@ualberta.ca>","Diwank Singh Tomer <singh@diwank.name>","So\u0308ren Balko <Soeren.Balko@gmail.com>","Arpit Solanki <solankiarpit1997@gmail.com>","Yuki Ito <yuki@gnnk.net>","Artur Zayats <zag2art@gmail.com>"],"funding":{"type":"opencollective","url":"https://opencollective.com/peer"},"collective":{"type":"opencollective","url":"https://opencollective.com/peer"},"files":["dist/*"],"sideEffects":["lib/global.ts","lib/supports.ts"],"main":"dist/bundler.cjs","module":"dist/bundler.mjs","browser-minified":"dist/peerjs.min.js","browser-unminified":"dist/peerjs.js","browser-minified-msgpack":"dist/serializer.msgpack.mjs","types":"dist/types.d.ts","engines":{"node":">= 14"},"targets":{"types":{"source":"lib/exports.ts"},"main":{"source":"lib/exports.ts","sourceMap":{"inlineSources":true}},"module":{"source":"lib/exports.ts","includeNodeModules":["eventemitter3"],"sourceMap":{"inlineSources":true}},"browser-minified":{"context":"browser","outputFormat":"global","optimize":true,"engines":{"browsers":"chrome >= 83, edge >= 83, firefox >= 80, safari >= 15"},"source":"lib/global.ts"},"browser-unminified":{"context":"browser","outputFormat":"global","optimize":false,"engines":{"browsers":"chrome >= 83, edge >= 83, firefox >= 80, safari >= 15"},"source":"lib/global.ts"},"browser-minified-msgpack":{"context":"browser","outputFormat":"esmodule","isLibrary":true,"optimize":true,"engines":{"browsers":"chrome >= 83, edge >= 83, firefox >= 102, safari >= 15"},"source":"lib/dataconnection/StreamConnection/MsgPack.ts"}},"scripts":{"contributors":"git-authors-cli --print=false && prettier --write package.json && git add package.json package-lock.json && git commit -m \\"chore(contributors): update and sort contributors list\\"","check":"tsc --noEmit && tsc -p e2e/tsconfig.json --noEmit","watch":"parcel watch","build":"rm -rf dist && parcel build","prepublishOnly":"npm run build","test":"jest","test:watch":"jest --watch","coverage":"jest --coverage --collectCoverageFrom=\\"./lib/**\\"","format":"prettier --write .","format:check":"prettier --check .","semantic-release":"semantic-release","e2e":"wdio run e2e/wdio.local.conf.ts","e2e:bstack":"wdio run e2e/wdio.bstack.conf.ts"},"devDependencies":{"@parcel/config-default":"^2.9.3","@parcel/packager-ts":"^2.9.3","@parcel/transformer-typescript-tsc":"^2.9.3","@parcel/transformer-typescript-types":"^2.9.3","@semantic-release/changelog":"^6.0.1","@semantic-release/git":"^10.0.1","@swc/core":"^1.3.27","@swc/jest":"^0.2.24","@types/jasmine":"^4.3.4","@wdio/browserstack-service":"^8.11.2","@wdio/cli":"^8.11.2","@wdio/globals":"^8.11.2","@wdio/jasmine-framework":"^8.11.2","@wdio/local-runner":"^8.11.2","@wdio/spec-reporter":"^8.11.2","@wdio/types":"^8.10.4","http-server":"^14.1.1","jest":"^29.3.1","jest-environment-jsdom":"^29.3.1","mock-socket":"^9.0.0","parcel":"^2.9.3","prettier":"^3.0.0","semantic-release":"^21.0.0","ts-node":"^10.9.1","typescript":"^5.0.0","wdio-geckodriver-service":"^5.0.1"},"dependencies":{"@msgpack/msgpack":"^2.8.0","eventemitter3":"^4.0.7","peerjs-js-binarypack":"^2.1.0","webrtc-adapter":"^9.0.0"},"alias":{"process":false,"buffer":false}}');
 var $8f5bfa60836d261d$export$4798917dbf149b79 = class extends (0, $c4dcfd1d1ea86647$exports.EventEmitter) {
   constructor(secure, host, port, path, key, pingInterval = 5e3) {
-    super(), this.pingInterval = pingInterval, this._disconnected = true, this._messagesQueue = [];
+    super();
+    this.pingInterval = pingInterval;
+    this._disconnected = true;
+    this._messagesQueue = [];
     const wsProtocol = secure ? "wss://" : "ws://";
     this._baseUrl = wsProtocol + host + ":" + port + path + "peerjs?key=" + key;
   }
@@ -34842,7 +35100,7 @@ var $8f5bfa60836d261d$export$4798917dbf149b79 = class extends (0, $c4dcfd1d1ea86
     this._id = id;
     const wsUrl = `${this._baseUrl}&id=${id}&token=${token}`;
     if (!!this._socket || !this._disconnected) return;
-    this._socket = new WebSocket(wsUrl + "&version=" + (0, $520832d44ba058c8$export$83d89fbfd8236492));
+    this._socket = new WebSocket(wsUrl + "&version=" + (0, $f5f881ec4575f1fc$exports.version));
     this._disconnected = false;
     this._socket.onmessage = (event) => {
       let data;
@@ -35166,7 +35424,11 @@ var $5045192fc6d387ba$export$23a2a68283c24d80 = class extends (0, $23779d1881157
     return this._open;
   }
   constructor(peer, provider, options) {
-    super(), this.peer = peer, this.provider = provider, this.options = options, this._open = false;
+    super();
+    this.peer = peer;
+    this.provider = provider;
+    this.options = options;
+    this._open = false;
     this.metadata = options.metadata;
   }
 };
@@ -35290,7 +35552,7 @@ var $abf266641927cd89$export$2c4e825dc9120f87 = class {
     const { host, port, path, key } = this._options;
     const url = new URL(`${protocol}://${host}:${port}${path}${key}/${method}`);
     url.searchParams.set("ts", `${Date.now()}${Math.random()}`);
-    url.searchParams.set("version", (0, $520832d44ba058c8$export$83d89fbfd8236492));
+    url.searchParams.set("version", (0, $f5f881ec4575f1fc$exports.version));
     return fetch(url.href, {
       referrerPolicy: this._options.referrerPolicy
     });
@@ -35480,7 +35742,10 @@ var $a229bedbcaa6ca23$export$ff7c9d4c11d94e8b = class extends (0, $6366c4ca161bc
     super.close();
   }
   constructor(...args) {
-    super(...args), this._buffer = [], this._bufferSize = 0, this._buffering = false;
+    super(...args);
+    this._buffer = [];
+    this._bufferSize = 0;
+    this._buffering = false;
   }
 };
 var $9fcfddb3ae148f88$export$f0a5a64d5bb37108 = class extends (0, $a229bedbcaa6ca23$export$ff7c9d4c11d94e8b) {
@@ -35489,7 +35754,10 @@ var $9fcfddb3ae148f88$export$f0a5a64d5bb37108 = class extends (0, $a229bedbcaa6c
     this._chunkedData = {};
   }
   constructor(peerId, provider, options) {
-    super(peerId, provider, options), this.chunker = new (0, $fcbcc7538a6776d5$export$f1c5f4c9cb95390b)(), this.serialization = (0, $78455e22dea96b8c$export$89f507cf986a947).Binary, this._chunkedData = {};
+    super(peerId, provider, options);
+    this.chunker = new (0, $fcbcc7538a6776d5$export$f1c5f4c9cb95390b)();
+    this.serialization = (0, $78455e22dea96b8c$export$89f507cf986a947).Binary;
+    this._chunkedData = {};
   }
   // Handles a DataChannel message.
   _handleDataMessage({ data }) {
@@ -35554,7 +35822,8 @@ var $bbaee3f15f714663$export$6f88fe47d32c9c94 = class extends (0, $a229bedbcaa6c
     this._bufferedSend(data);
   }
   constructor(...args) {
-    super(...args), this.serialization = (0, $78455e22dea96b8c$export$89f507cf986a947).None;
+    super(...args);
+    this.serialization = (0, $78455e22dea96b8c$export$89f507cf986a947).None;
   }
 };
 var $817f931e3f9096cf$export$48880ac635f47186 = class extends (0, $a229bedbcaa6ca23$export$ff7c9d4c11d94e8b) {
@@ -35577,7 +35846,12 @@ var $817f931e3f9096cf$export$48880ac635f47186 = class extends (0, $a229bedbcaa6c
     this._bufferedSend(encodedData);
   }
   constructor(...args) {
-    super(...args), this.serialization = (0, $78455e22dea96b8c$export$89f507cf986a947).JSON, this.encoder = new TextEncoder(), this.decoder = new TextDecoder(), this.stringify = JSON.stringify, this.parse = JSON.parse;
+    super(...args);
+    this.serialization = (0, $78455e22dea96b8c$export$89f507cf986a947).JSON;
+    this.encoder = new TextEncoder();
+    this.decoder = new TextDecoder();
+    this.stringify = JSON.stringify;
+    this.parse = JSON.parse;
   }
 };
 var __3;
@@ -35626,14 +35900,21 @@ var _$416260bce337df90$export$ecd1fc136c422448 = class _$416260bce337df90$export
     return this._disconnected;
   }
   constructor(id, options) {
-    super(), this._serializers = {
+    super();
+    this._serializers = {
       raw: (0, $bbaee3f15f714663$export$6f88fe47d32c9c94),
       json: (0, $817f931e3f9096cf$export$48880ac635f47186),
       binary: (0, $9fcfddb3ae148f88$export$f0a5a64d5bb37108),
       "binary-utf8": (0, $9fcfddb3ae148f88$export$f0a5a64d5bb37108),
       default: (0, $9fcfddb3ae148f88$export$f0a5a64d5bb37108)
-    }, this._id = null, this._lastServerId = null, // States.
-    this._destroyed = false, this._disconnected = false, this._open = false, this._connections = /* @__PURE__ */ new Map(), this._lostMessages = /* @__PURE__ */ new Map();
+    };
+    this._id = null;
+    this._lastServerId = null;
+    this._destroyed = false;
+    this._disconnected = false;
+    this._open = false;
+    this._connections = /* @__PURE__ */ new Map();
+    this._lostMessages = /* @__PURE__ */ new Map();
     let userId;
     if (id && id.constructor == Object) options = id;
     else if (id) userId = id.toString();
@@ -35961,7 +36242,7 @@ __3 = new WeakMap();
 __privateAdd(_$416260bce337df90$export$ecd1fc136c422448, __3, _$416260bce337df90$export$ecd1fc136c422448.DEFAULT_KEY = "peerjs");
 var $416260bce337df90$export$ecd1fc136c422448 = _$416260bce337df90$export$ecd1fc136c422448;
 
-// src/net.js
+// ../blank-app/delvewar/src/net.js
 var OPTS = { debug: 0, config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:global.stun.twilio.com:3478" }] } };
 var letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 var newCode = () => Array.from({ length: 5 }, () => letters[Math.floor(Math.random() * letters.length)]).join("");
@@ -36145,7 +36426,7 @@ var Net = class {
   }
 };
 
-// src/online.js
+// ../blank-app/delvewar/src/online.js
 var R = (v) => Math.round(v * 100) / 100;
 var tileArr = (t) => [t.t, t.own, t.room, Math.round(t.hp), Math.round(t.gold), Math.round(t.pile), t.mark[0], t.mark[1], t.seen[0], t.seen[1], t.trap ? [t.trap.type, t.trap.team, t.trap.built, t.trap.armed ? 1 : 0, Math.round(t.trap.hp), t.trap.dir] : 0, t.maxhp || 0];
 var Sender = class {
@@ -36234,7 +36515,7 @@ function smooth(W, dt) {
 }
 var GUEST_ACTIONS = ["markDig", "placeRoom", "sellRoom", "placeTrap", "sellTrap", "buyImp", "grab", "drop", "slap", "castSpell", "unpossess", "triggerTrap", "ransom", "turnPrisoner", "setMode"];
 
-// src/main.js
+// ../blank-app/delvewar/src/main.js
 var ACHIEVEMENTS = [
   ["first", "First victory", "Win a battle.", 30, (s) => s.won],
   ["ten", "Dungeon lord", "Win 10 battles.", 120, (s, L) => L.won >= 10],

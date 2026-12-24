@@ -193,3 +193,4 @@ function loop(now) {
   } else if (view.W) { view.camT.x += dt * 1.5; if (view.camT.x > view.W.W - 10) view.camT.x = 10; view.render(dt, null); }
   else if (G.screen === 'menu') { const demo = new World({ seed: 5 }); view.setWorld(demo, 0); view.camT.dist = 30; view.camT.z = demo.H / 2; }
 }
+if (/[?&]debug\b/.test(location.search)) window.__mf = { G, view }; // for testing in a browser
