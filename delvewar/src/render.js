@@ -61,7 +61,7 @@ export class View {
     for (const [, o] of this.units) this.scene.remove(o.g);
     this.units.clear(); this.trapObjs = [];
     const N = W.W * W.H;
-    const mk = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; this.mapGroup.add(m); return m; };
+    const mk = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.frustumCulled = false; this.mapGroup.add(m); return m; }; // always drawn: three.js measures these once, while still empty, and would then hide them for good
     // every visible map piece is an instance of a downloaded dungeon-kit model
     const inst = (name, n, sx, sy, sz, oy = 0, rot = 0, matOpts) => {
       const parts = pieceGeometry(name); const geos = [], mats = [];

@@ -29828,6 +29828,7 @@ var View = class {
       const m = new InstancedMesh(geo, mat, n);
       m.instanceMatrix.setUsage(DynamicDrawUsage);
       m.count = 0;
+      m.frustumCulled = false;
       this.mapGroup.add(m);
       return m;
     };
