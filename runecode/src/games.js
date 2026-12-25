@@ -206,7 +206,7 @@ class Shift extends Base {
     this.joy = null; this.st.input = { down: p => { this.joy = { x0: p.x, y0: p.y, x: p.x, y: p.y }; }, move: p => { if (this.joy) { this.joy.x = p.x; this.joy.y = p.y; } }, up: () => { this.joy = null; }, cancel: () => { this.joy = null; } };
     this.newGame();
   }
-  attachGun() { let hand = null; this.me.root.traverse(o => { if (!hand && o.isBone && /(hand|wrist|palm).*(r|right)$|^(r|right).*(hand|wrist)|Fist\.?R|Hand\.R|HandR/i.test(o.name)) hand = o; }); if (!hand) return; const g = this.st.add('blaster', 0, 0); this.st.remove(g); const m = g.root; m.position.set(0, 0, 0); this.me.root.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); m.scale.setScalar(1 / ws.x); m.rotation.set(0, Math.PI / 2, 0); hand.add(m); }
+  attachGun() { let hand = null; this.me.root.traverse(o => { if (!hand && o.isBone && /(hand|wrist|palm).*(r|right)$|^(r|right).*(hand|wrist)|Fist\.?R|Hand\.R|HandR/i.test(o.name)) hand = o; }); if (!hand) return; const g = this.st.add('blaster', 0, 0); this.st.remove(g); const m = g.root; m.position.set(0, 0, 0); this.me.root.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); m.scale.setScalar(0.5 / ws.x); m.rotation.set(0, Math.PI / 2, 0); hand.add(m); }
   newGame() {
     for (const z of this.zs || []) this.st.remove(z.t); for (const b of this.shots || []) this.st.remove(b.t); for (const p of this.loot || []) this.st.remove(p.t);
     const base = { wave: 1, level: 1, xp: 0, score: 0, hp: 10, maxHp: 10, power: 4, speed: 5, fireDelay: 0.45 };
