@@ -23,7 +23,7 @@ export class Editor {
   set(code, keepHistory) { if (!keepHistory) this.history = []; this.ta.value = code; this.render(); this.clearMarks(); }
   render() { this.hl.innerHTML = highlight(this.ta.value); const n = this.ta.value.split('\n').length; let g = ''; for (let i = 1; i <= n; i++) g += i + '\n'; this.gut.textContent = g; this.sync(); }
   sync() { this.hl.style.transform = `translate(${-this.ta.scrollLeft}px, ${-this.ta.scrollTop}px)`; this.gut.style.transform = `translateY(${-this.ta.scrollTop}px)`; this.lineHi.style.transform = this.errHi.style.transform = `translateY(${-this.ta.scrollTop}px)`; }
-  lh() { return parseFloat(getComputedStyle(this.ta).lineHeight) || 21; }
+  lh() { return parseFloat(getComputedStyle(this.ta).lineHeight) || 24; }
   showLine(n) { if (!n) { this.lineHi.style.display = 'none'; return; } this.lineHi.style.display = 'block'; this.lineHi.style.top = (8 + (n - 1) * this.lh()) + 'px'; this.scrollTo(n); }
   showError(n) { if (!n) { this.errHi.style.display = 'none'; return; } this.errHi.style.display = 'block'; this.errHi.style.top = (8 + (n - 1) * this.lh()) + 'px'; this.scrollTo(n); }
   scrollTo(n) { const y = (n - 1) * this.lh(); const h = this.ta.clientHeight; if (y < this.ta.scrollTop || y > this.ta.scrollTop + h - 2 * this.lh()) { this.ta.scrollTop = Math.max(0, y - h / 3); this.sync(); } }
@@ -52,5 +52,7 @@ export class Editor {
     if (e.key === '}' ) { const ls = v.lastIndexOf('\n', s - 1) + 1; if (/^\s+$/.test(v.slice(ls, s)) && v.slice(ls, s).length >= 2) { e.preventDefault(); this.snap(); ta.value = v.slice(0, s - 2) + '}' + v.slice(ta.selectionEnd); ta.setSelectionRange(s - 1, s - 1); this.render(); this.onChange && this.onChange(); } }
   }
   insertRaw(t, caretFromStart) { this.snap(); const ta = this.ta; const s = ta.selectionStart, e = ta.selectionEnd; ta.value = ta.value.slice(0, s) + t + ta.value.slice(e); const c = s + (caretFromStart ?? t.length); ta.setSelectionRange(c, c); this.render(); this.clearMarks(); this.onChange && this.onChange(); }
+  // iPhone keeps drawing the cursor where the box used to be after the layout moves; setting the selection again redraws it in the right place
+  nudge() { const ta = this.ta; if (document.activeElement !== ta) return; const s = ta.selectionStart, e = ta.selectionEnd, top = ta.scrollTop, left = ta.scrollLeft, dir = ta.selectionDirection; try { ta.setSelectionRange(s === 0 ? 1 : s - 1, s === 0 ? 1 : s - 1); ta.setSelectionRange(s, e, dir); } catch (x) {} ta.scrollTop = top; ta.scrollLeft = left; this.sync(); }
   focus() { this.ta.focus(); }
 }

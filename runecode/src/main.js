@@ -50,8 +50,15 @@ async function boot() {
 let saveT = 0; function saveSoon() { clearTimeout(saveT); saveT = setTimeout(() => P.save(), 400); }
 // keep the app sized to the visible screen (iPhone keyboard shrinks it)
 function fitViewport() {
-  const vv = window.visualViewport; const f = () => { const h = vv ? vv.height : innerHeight; document.documentElement.style.setProperty('--vh', h + 'px'); $('#app').style.transform = vv ? `translateY(${vv.offsetTop}px)` : ''; document.body.classList.toggle('kb', !!vv && vv.height < innerHeight * 0.72 && document.activeElement && document.activeElement.tagName === 'TEXTAREA'); };
-  if (vv) { vv.addEventListener('resize', f); vv.addEventListener('scroll', f); } addEventListener('resize', f); addEventListener('focusin', () => setTimeout(f, 50)); addEventListener('focusout', () => setTimeout(f, 50)); f();
+  // no transforms and no fixed positioning around the editor: on iPhone those make the text cursor drift away from the text
+  const vv = window.visualViewport; const typing = () => document.activeElement && document.activeElement.tagName === 'TEXTAREA';
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const f = () => { const h = vv ? vv.height : innerHeight; document.documentElement.style.setProperty('--vh', h + 'px'); if (!typing()) document.documentElement.style.setProperty('--fullH', innerHeight + 'px'); if (window.scrollY || window.scrollX) window.scrollTo(0, 0); if (typing() && editor) editor.nudge(); };
+  if (vv) { vv.addEventListener('resize', f); vv.addEventListener('scroll', f); } addEventListener('resize', f);
+  // on a phone, make room for the keyboard the moment typing starts (before the keyboard moves anything), then re-place the cursor
+  addEventListener('focusin', e => { if (e.target.tagName === 'TEXTAREA' && touch && !document.body.classList.contains('kb')) { document.body.classList.add('kb'); if (stage) stage.resize(); if (editor) { editor.nudge(); setTimeout(() => editor.nudge(), 120); setTimeout(() => editor.nudge(), 450); } } setTimeout(f, 60); });
+  addEventListener('focusout', () => setTimeout(() => { if (!typing() && document.body.classList.contains('kb')) { document.body.classList.remove('kb'); if (stage) stage.resize(); } f(); }, 80));
+  f();
 }
 // pictures for menus, rendered from the real models
 function renderIcons() {
@@ -74,7 +81,8 @@ function labelLoop(now) { requestAnimationFrame(labelLoop); const dt = (now - la
 function clearLabels() { for (const l of labels) l.el.remove(); labels.length = 0; }
 
 // ---------- modes ----------
-function mode(m) { document.body.className = m; if (stage) stage.resize(); requestAnimationFrame(() => stage && stage.resize()); }
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function mode(m) { const kb = document.body.classList.contains('kb'); document.body.className = m + (IOS ? ' ios' : '') + (P.d.plainCode ? ' plain' : '') + (kb && m === 'lesson' ? ' kb' : ''); if (stage) stage.resize(); requestAnimationFrame(() => stage && stage.resize()); }
 function toast(html, ms = 2200) { const t = $('#toast'); t.innerHTML = html; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), ms); }
 function modal(html) { const m = $('#modal'); m.innerHTML = `<div class="mbox">${html}</div>`; m.classList.add('on'); return m.firstChild; }
 function closeModal() { $('#modal').classList.remove('on'); $('#modal').innerHTML = ''; }
@@ -135,11 +143,13 @@ function settings() {
   <button class="btn" id="sSound">Sound: ${d.sound ? 'On' : 'Off'}</button>
   <button class="btn" id="sGoal">Daily goal: ${d.goal} XP</button>
   <button class="btn" id="sOpen">Open every lesson: ${d.openAll ? 'On' : 'Off'}</button>
+  <button class="btn" id="sPlain">Code colours: ${d.plainCode ? 'Off (plain text)' : 'On'}</button>
   <button class="btn ghost" id="sReset" style="border-color:#7a3040;color:#ffb0b0">Reset all progress</button></div>
   <p class="sub" style="margin-top:12px;text-align:left">Models: Quaternius and Kenney (CC0). Sounds: CC0 packs. The language you learn here is real JavaScript, the language of the web.</p></div>`;
   $('#back').onclick = home; $('#sSound').onclick = () => { d.sound = !d.sound; setSound(d.sound); P.save(); settings(); };
   $('#sGoal').onclick = () => { const g = [150, 300, 500, 800]; d.goal = g[(g.indexOf(d.goal) + 1) % g.length]; P.save(); settings(); };
   $('#sOpen').onclick = () => { d.openAll = !d.openAll; P.save(); settings(); };
+  $('#sPlain').onclick = () => { d.plainCode = !d.plainCode; P.save(); settings(); };
   $('#sReset').onclick = () => { const m = modal(`<h2>Reset everything?</h2><p>This clears your XP, gems, stars, heroes and saved code on this device.</p><div class="mrow"><button class="btn" id="no">Keep it</button><button class="btn" id="yes" style="background:#7a2030">Reset</button></div>`); m.querySelector('#no').onclick = closeModal; m.querySelector('#yes').onclick = () => { localStorage.removeItem('runecode.v1'); location.reload(); }; };
 }
 

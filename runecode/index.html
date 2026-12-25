@@ -4,12 +4,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#140f24">
 <title>Runecode</title>
 <style>
-:root{--bg:#140f24;--panel:#1f1838f2;--panel2:#2a2148;--edge:#4a3d7a;--gold:#ffc94a;--mint:#5ee0a0;--red:#ff6a6a;--blue:#5ad8ff;--dim:#a99fcc;--text:#f3eeff;--vh:100%;--stageH:43%;--safeT:env(safe-area-inset-top);--safeB:env(safe-area-inset-bottom);--safeL:env(safe-area-inset-left);--safeR:env(safe-area-inset-right)}
+:root{--fullH:100vh;--bg:#140f24;--panel:#1f1838f2;--panel2:#2a2148;--edge:#4a3d7a;--gold:#ffc94a;--mint:#5ee0a0;--red:#ff6a6a;--blue:#5ad8ff;--dim:#a99fcc;--text:#f3eeff;--vh:100%;--stageH:43%;--safeT:env(safe-area-inset-top);--safeB:env(safe-area-inset-bottom);--safeL:env(safe-area-inset-left);--safeR:env(safe-area-inset-right)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
 button{font:inherit;color:inherit;cursor:pointer}
 .hidden{display:none!important}
-#app{position:fixed;left:0;top:0;width:100%;height:var(--vh);overflow:hidden}
+#app{position:absolute;left:0;top:0;width:100%;height:var(--vh);overflow:hidden}
 #stageHost{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#000}
 canvas.stage{display:block;width:100%;height:100%;touch-action:none}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -21,21 +22,25 @@ body.menu #stageHost{filter:brightness(.6) saturate(1.05)}
 body.lesson #stageHost,body.duel #stageHost{bottom:auto;height:var(--stageH)}
 body.lesson #panel,body.duel #duelPanel{display:flex}
 @media (orientation:landscape){body.lesson #stageHost,body.duel #stageHost{height:auto;bottom:0;right:auto;width:50%}body.lesson #panel,body.duel #duelPanel{top:0;left:50%;width:50%}body.lesson #viewHud,body.duel #viewHud{right:50%}}
-body.kb #stageHost{height:22%!important}body.kb #panel{top:22%!important}
+/* typing on a phone: the code panel's top stays put while the keyboard slides up, so the text cursor never drifts */
+@media (orientation:portrait){body.kb #stageHost{height:calc(var(--fullH) * .2)!important}body.kb #panel{top:calc(var(--fullH) * .2)!important}body.kb #goalBar,body.kb #console{display:none}}
 #panel,#duelPanel{position:absolute;left:0;right:0;bottom:0;top:var(--stageH);display:none;flex-direction:column;background:var(--bg);border-top:2px solid var(--edge);padding:0 0 var(--safeB)}
 @media (orientation:landscape){#panel,#duelPanel{border-top:0;border-left:2px solid var(--edge);padding-right:var(--safeR)}}
 #goalBar{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--panel2);font-size:13.5px;line-height:1.3;min-height:38px}
 #goalBar .gt{flex:1;color:#e8e0ff}#goalBar .gt b{color:var(--gold)}
 #goalBar .info{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:1px solid var(--edge);background:#3a2f63;font-weight:900}
 #edHost{flex:1;min-height:90px;position:relative;overflow:hidden}
-.ed{position:absolute;inset:0;display:flex;background:#100c1e;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:15px;line-height:22px}
-.gut{width:34px;flex:0 0 34px;color:#5d5288;text-align:right;padding:8px 6px 8px 0;white-space:pre;overflow:hidden;font-size:12px;line-height:22px;background:#0c0918}
+.ed{position:absolute;inset:0;display:flex;background:#100c1e;--edf:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.gut{width:34px;flex:0 0 34px;color:#5d5288;text-align:right;padding:8px 6px 8px 0;white-space:pre;overflow:hidden;font:12px/24px var(--edf);background:#0c0918}
 .edin{position:relative;flex:1;overflow:hidden}
-.ed textarea,.ed pre{position:absolute;inset:0;margin:0;padding:8px 10px;font:inherit;line-height:inherit;white-space:pre;tab-size:2;border:0;outline:0}
-.ed pre{color:#e6defa;pointer-events:none;transform-origin:0 0}
-.ed textarea{background:transparent;color:transparent;caret-color:#fff;resize:none;overflow:auto;touch-action:pan-x pan-y;-webkit-user-select:text;user-select:text;font-size:15px}
+/* the coloured layer and the typing layer must match exactly, or the cursor drifts from the text */
+.ed textarea,.ed pre{position:absolute;inset:0;margin:0;padding:8px 10px;overflow-wrap:normal;word-wrap:normal;word-break:normal;border:0;outline:0;font-family:var(--edf);font-size:16px;line-height:24px;font-weight:400;font-style:normal;letter-spacing:0;word-spacing:0;font-variant-ligatures:none;font-kerning:none;font-feature-settings:"liga" 0,"calt" 0;text-rendering:auto;white-space:pre;tab-size:2;-moz-tab-size:2;text-indent:0;text-transform:none;box-sizing:border-box}
+.ed pre{color:#e6defa;pointer-events:none;transform-origin:0 0;overflow:visible}
+.ed textarea{background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:#fff;resize:none;overflow:auto;touch-action:pan-x pan-y;-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none;border-radius:0;box-shadow:none}
+.ios .ed pre{padding-left:13px;padding-right:13px} /* iPhone textareas add 3px inside on each side */
+.plain .ed pre{display:none}.plain .ed textarea{color:#e6defa;-webkit-text-fill-color:#e6defa}
 .ed i{font-style:normal}.ed .k{color:#ff8ad8}.ed .s{color:#a8f08a}.ed .n{color:#ffcf6a}.ed .c{color:#6f6496}.ed .o{color:#6ad8ff}.ed .f{color:#9ab8ff}
-.lineHi,.errHi{position:absolute;left:0;right:0;height:22px;display:none;pointer-events:none}
+.lineHi,.errHi{position:absolute;left:0;right:0;height:24px;display:none;pointer-events:none}
 .lineHi{background:#ffc94a22;border-left:3px solid var(--gold)}.errHi{background:#ff4a4a2e;border-left:3px solid var(--red)}
 #chips{display:flex;gap:6px;overflow-x:auto;padding:6px 8px;background:#191330;touch-action:pan-x;scrollbar-width:none;flex:0 0 auto}
 #chips::-webkit-scrollbar{display:none}
@@ -161,5 +166,5 @@ h2.hd{max-width:720px;margin:6px auto 10px;display:flex;align-items:center;gap:1
   <div id="toast"></div>
   <div id="load"><div class="logo">RUNECODE</div><div class="bar"><b></b></div><small>Loading models…</small></div>
 </div>
-<script type="module" src="main.js?v=2"></script>
+<script type="module" src="main.js?v=4"></script>
 </body></html>
