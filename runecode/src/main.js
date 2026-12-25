@@ -26,7 +26,7 @@ const CATS = [
   { id: 'lab', name: 'Code Lab', desc: 'Core JavaScript: values, functions, arrays, objects, map/filter', icon: 'chest', chapters: LAB, needs: 'p1', needsName: 'First Spells' },
   { id: 'magic', name: 'Scene Magic', desc: 'Code a 3D world: spawn models, use math, animate, react to taps', icon: 'crystal', chapters: MAGIC, needs: 'p2', needsName: 'Loop Spells' },
   { id: 'duel', name: 'Rune Duels', desc: 'Quick-fire quiz battles. Answer right to strike the monster', icon: 'yeti' },
-  { id: 'build', name: 'Build a Classic', desc: 'Make 5 complete games step by step, from a whack game to a zombie shooter', icon: 'windmill', needs: 'b3', needsName: 'Code Lab: Functions' },
+  { id: 'build', name: 'Build a Classic', desc: 'Make 5 complete games step by step, from a whack game to a zombie shooter', icon: 'windmill', needs: 'p1', needsName: 'Hero Path: First Spells' },
 ];
 for (const c of [PATH, LAB, MAGIC]) for (const ch of c) for (const L of ch.lessons) L.kind = c === PATH ? 'path' : c === LAB ? 'lab' : 'magic';
 
@@ -82,7 +82,7 @@ function clearLabels() { for (const l of labels) l.el.remove(); labels.length = 
 
 // ---------- modes ----------
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-function mode(m) { const kb = document.body.classList.contains('kb'); document.body.className = m + (IOS ? ' ios' : '') + (P.d.plainCode ? ' plain' : '') + (kb && m === 'lesson' ? ' kb' : ''); if (stage) stage.resize(); requestAnimationFrame(() => stage && stage.resize()); }
+function mode(m) { if (m === 'menu') closeModal(); const kb = document.body.classList.contains('kb'); document.body.className = m + (IOS ? ' ios' : '') + (P.d.plainCode ? ' plain' : '') + (kb && m === 'lesson' ? ' kb' : ''); if (stage) stage.resize(); requestAnimationFrame(() => stage && stage.resize()); }
 function toast(html, ms = 2200) { const t = $('#toast'); t.innerHTML = html; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), ms); }
 function modal(html) { const m = $('#modal'); m.innerHTML = `<div class="mbox">${html}</div>`; m.classList.add('on'); return m.firstChild; }
 function closeModal() { $('#modal').classList.remove('on'); $('#modal').innerHTML = ''; }
@@ -157,7 +157,7 @@ function settings() {
 let cur = null; // { c, ci, li, L, kind, runs, hints, attempt, codeKey }
 const SYMS = ['{', '}', '(', ')', ';', '"', '=', '+', '-', '<', '>', '!', '[', ']', '.', ',', '&&', '||', '===', '=>', '⇥'];
 function openLesson(c, ci, li) {
-  const L = c.chapters[ci].lessons[li]; closeModal(); clearLabels(); stopGame();
+  const L = c.chapters[ci].lessons[li]; closeModal(); clearLabels(); stopGame(); stopRun(false);
   cur = { c, ci, li, L, kind: L.kind, runs: 0, fails: 0, hints: P.d.hints[L.id] || 0, attempt: 0, codeKey: L.id };
   startLessonUI(L.title, L.goal, P.d.code[L.id] ?? L.starter, L.chips, L.concept);
   if (cur.kind === 'path') buildBoard(); else if (cur.kind === 'lab') buildForge(L.tests.length); else if (cur.kind === 'magic') buildMagic();
@@ -165,7 +165,7 @@ function openLesson(c, ci, li) {
 function startLessonUI(title, goal, code, chips, concept) {
   mode('lesson'); $('#vTitle').textContent = title; $('#goalBar .gt').innerHTML = `<b>Goal:</b> ${goal}`;
   editor.set(code || ''); renderChips(chips); $('#console').innerHTML = '<span class="dim">Press ▶ Run to cast your code.</span>';
-  $('#vSpeed').textContent = (P.d.speed || 1) + '×'; $('#playBtn').classList.toggle('hidden', !cur.build); $('#runBtn').disabled = false; $('#boardTag').classList.remove('on'); $('#coord').style.display = 'none';
+  $('#vSpeed').textContent = (P.d.speed || 1) + '×'; $('#playBtn').classList.toggle('hidden', !cur.build); setRunning(false); $('#boardTag').classList.remove('on'); $('#coord').style.display = 'none';
   $('#hintBtn').classList.remove('pulse');
   if (concept && (!P.d.seenIntro[cur.codeKey] || !concept.text)) { if (concept.text) showConcept(concept); }
 }
@@ -183,10 +183,10 @@ function logLine(text, cls = '') { const c = $('#console'); if (c.querySelector(
 function logClear() { $('#console').innerHTML = ''; }
 
 function bindPanel() {
-  $('#runBtn').onclick = () => { if (!cur) return; sfx('spell', 0.4); editor.ta.blur(); run(); };
+  $('#runBtn').onclick = () => { if (!cur) return; if (running) return stopRun(true); sfx('spell', 0.4); editor.ta.blur(); run(); };
   $('#hintBtn').onclick = () => cur && hint();
   $('#undoBtn').onclick = () => editor.undo();
-  $('#resetBtn').onclick = () => { if (!cur) return; const m = modal(`<h2>Start this code over?</h2><p>Your code goes back to how the lesson started.</p><div class="mrow"><button class="btn" id="no">Cancel</button><button class="btn gold" id="yes">Start over</button></div>`); m.querySelector('#no').onclick = closeModal; m.querySelector('#yes').onclick = () => { closeModal(); editor.set(cur.build ? stepStarter(cur.B, cur.si, true) : cur.L.starter || ''); P.d.code[cur.codeKey] = editor.value; P.save(); if (cur.kind === 'path') buildBoard(); if (cur.kind === 'magic') buildMagic(); }; };
+  $('#resetBtn').onclick = () => { if (!cur) return; stopRun(false); const m = modal(`<h2>Start this code over?</h2><p>Your code goes back to how the lesson started.</p><div class="mrow"><button class="btn" id="no">Cancel</button><button class="btn gold" id="yes">Start over</button></div>`); m.querySelector('#no').onclick = closeModal; m.querySelector('#yes').onclick = () => { closeModal(); editor.set(cur.build ? stepStarter(cur.B, cur.si, true) : cur.L.starter || ''); P.d.code[cur.codeKey] = editor.value; P.save(); if (cur.kind === 'path') buildBoard(); if (cur.kind === 'magic') buildMagic(); }; };
   $('#infoBtn').onclick = () => cur && cur.L && cur.L.concept && showConcept(cur.L.concept);
   $('#playBtn').onclick = () => cur && cur.build && playBuild();
   $('#vBack').onclick = () => { sfx('click', 0.4); back(); };
@@ -198,6 +198,7 @@ function bindPanel() {
   stage.canvas.addEventListener('pointerup', e => { if (!down || !cur || cur.kind !== 'magic') return; if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8 && performance.now() - down.t < 400) { const w = stage.toWorld(e.clientX, e.clientY); if (w) { const x = Math.round(w.x * 10) / 10, z = Math.round(w.z * 10) / 10; const c = $('#coord'); c.style.display = 'block'; c.textContent = `x: ${x}  z: ${z}`; if (cur.world && !cur.world.error) { cur.world.tap(x, z); if (cur.world.error) showError(cur.world.error); } } } down = null; });
 }
 function back() {
+  stopRun(false);
   if (document.body.classList.contains('game')) { stopGame(); if (cur && cur.build) { mode('lesson'); openStep(cur.B, cur.si, true); } else buildList(); return; }
   if (cur && cur.duel) { duelStop(); return duelList(); }
   if (cur && cur.build) { stopGame(); return buildView(cur.B); }
@@ -210,11 +211,11 @@ function hint() {
   const more = n < hints.length;
   const m = modal(`<h2>💡 Hints</h2>${shown || '<p>Stuck? A hint costs a little and makes this lesson a 2-star max.</p>'}<div class="mrow">${more ? `<button class="btn gold" id="next">Show hint ${n + 1}${cost ? ` · 💎 ${cost}` : ' (free)'}</button>` : ''}<button class="btn" id="sol">Show a solution${freeSol ? ' (free)' : ' · 💎 15'}</button><button class="btn ghost" id="close">Close</button></div>`);
   m.querySelector('#close').onclick = closeModal;
-  if (more) m.querySelector('#next').onclick = () => { if (cost && !P.spend(cost)) return toast(`You need 💎 ${cost}`); cur.hints++; P.d.hints[L.id] = cur.hints; P.save(); sfx('click', 0.5); hint(); };
-  m.querySelector('#sol').onclick = () => { if (!freeSol && !P.spend(15)) return toast('You need 💎 15'); cur.hints = Math.max(cur.hints, 3); P.d.hints[L.id] = cur.hints; P.save(); editor.set(cur.build ? stepSolution() : L.solution); P.d.code[cur.codeKey] = editor.value; closeModal(); toast('Here is one way to do it. Read it, then press Run!'); };
+  if (more) m.querySelector('#next').onclick = () => { if (!cur) return closeModal(); if (cost && !P.spend(cost)) return toast(`You need 💎 ${cost}`); cur.hints++; P.d.hints[L.id] = cur.hints; P.save(); sfx('click', 0.5); hint(); };
+  m.querySelector('#sol').onclick = () => { if (!cur) return closeModal(); if (!freeSol && !P.spend(15)) return toast('You need 💎 15'); cur.hints = Math.max(cur.hints, 3); P.d.hints[L.id] = cur.hints; P.save(); editor.set(cur.build ? stepSolution() : L.solution); P.d.code[cur.codeKey] = editor.value; closeModal(); toast('Here is one way to do it. Read it, then press Run!'); };
 }
 function showError(err, where) { logLine(`⚠️ ${esc(err.message)}${err.line ? ` <span class="dim">(line ${err.line})</span>` : ''}`, 'err'); if (err.line) editor.showError(err.line); sfx('impact', 0.4); }
-function failedRun() { cur.fails++; cur.firstTry = false; if (cur.fails >= 2) $('#hintBtn').classList.add('pulse'); $('#runBtn').disabled = false; }
+function failedRun() { cur.fails++; cur.firstTry = false; if (cur.fails >= 2) $('#hintBtn').classList.add('pulse'); setRunning(false); }
 function computeStars(extra = {}) {
   let s = 1; const L = cur.L;
   if (cur.kind === 'path') { if (!L.par || countLines(editor.value) <= L.par + 1) s++; }
@@ -229,17 +230,28 @@ function buildBoard(rows) {
   grid.build(map, { theme: cur.c.chapters[cur.ci].theme, rules: L.rules, skin: P.d.skin, keepCam: !!rows }); grid.speed = P.d.speed || 1; grid.bubble = bubbleOnHero;
   const tag = $('#boardTag'); if (L.maps) { tag.textContent = 'Random boards: your code is tested on 3'; tag.classList.add('on'); }
 }
+let runSeq = 0, running = false;
+function setRunning(on) { running = on; const b = $('#runBtn'); b.disabled = false; b.innerHTML = on ? '■ Stop' : '▶ Run'; b.classList.toggle('gold', !on); b.classList.toggle('stop', on); }
+// stop whatever is running: the hero's replay, the crystal checks, or a Scene Magic animation
+function stopRun(manual) {
+  runSeq++; const was = running; setRunning(false);
+  if (grid) { grid.queue = []; grid.cur = null; grid.onDone = null; if (grid.hero) grid.hero.play('idle'); }
+  if (cur && cur.world) cur.world.stopped = true;
+  if (editor) editor.showLine(0);
+  if (manual && was) { logLine('⏹ Stopped. Change your code and press Run when you are ready.', 'dim'); sfx('click', 0.5); }
+}
 function run() {
+  stopRun(false); const token = runSeq; cur.token = token;
   cur.runs++; editor.clearMarks(); logClear(); clearLabels();
   if (cur.kind === 'path') return runPath(); if (cur.kind === 'lab' || cur.build) return runLab(); if (cur.kind === 'magic') return runMagic();
 }
 function runPath() {
   const L = cur.L; const lesson = L.maps ? { ...L, maps: () => L.maps(cur.attempt) } : L; const res = judgeGrid(lesson, editor.value); cur.attempt++;
   const s = res.show; if (s.result && s.result.kind === 'syntax') { showError({ message: s.result.msg, line: s.result.line }); return failedRun(); }
-  $('#runBtn').disabled = true; buildBoard(s.rows); grid.speed = P.d.speed || 1;
+  setRunning(true); const token = runSeq; buildBoard(s.rows); grid.speed = P.d.speed || 1;
   if (L.maps) { const i = res.sims.indexOf(s); $('#boardTag').textContent = res.ok ? `Board 1 of ${res.total}: your code passed all ${res.total}` : `Board ${i + 1} of ${res.total}`; }
   grid.play(s.log, line => editor.showLine(line), () => {
-    editor.showLine(0); $('#runBtn').disabled = false;
+    if (token !== runSeq) return; editor.showLine(0); setRunning(false);
     if (res.ok) { win(); return; }
     const r = s.result || { msg: 'Something went wrong.' };
     if (res.soft) { logLine(`🌟 ${esc(res.soft)}`, 'ok'); sfx('bell', 0.4); failedRun(); return; }
@@ -264,16 +276,16 @@ function buildForge(n) {
 function lightForge(results, done) {
   const { crystals, hero } = forge; let i = 0;
   crystals.forEach(c => { c.lit = false; c.root.traverse(o => { if (o.isMesh) { o.material.emissive.set(0x5a5a8a); o.material.emissiveIntensity = 0.2; } }); });
-  const stepF = () => { if (!cur || !forge || forge.crystals !== crystals) return; if (i >= results.length) return done(); const r = results[i]; const c = crystals[i]; if (c) { c.lit = r.ok; c.root.traverse(o => { if (o.isMesh) { o.material.emissive.set(r.ok ? 0x4affa0 : 0xff3a3a); o.material.emissiveIntensity = r.ok ? 1.1 : 0.8; } }); } sfx(r.ok ? 'coin' : 'impact', 0.45, 1 + i * 0.06); if (!r.ok) hero.play('hit', { once: true, then: 'idle' }); i++; setTimeout(stepF, 280 / Math.max(1, (P.d.speed || 1) * 0.7)); };
+  const token = runSeq; const stepF = () => { if (!cur || !forge || forge.crystals !== crystals || token !== runSeq) return; if (i >= results.length) return done(); const r = results[i]; const c = crystals[i]; if (c) { c.lit = r.ok; c.root.traverse(o => { if (o.isMesh) { o.material.emissive.set(r.ok ? 0x4affa0 : 0xff3a3a); o.material.emissiveIntensity = r.ok ? 1.1 : 0.8; } }); } sfx(r.ok ? 'coin' : 'impact', 0.45, 1 + i * 0.06); if (!r.ok) hero.play('hit', { once: true, then: 'idle' }); i++; setTimeout(stepF, 280 / Math.max(1, (P.d.speed || 1) * 0.7)); };
   stepF();
 }
 function runLab() {
   const L = cur.build ? cur.step : cur.L; const res = judgeLab(L, editor.value);
   if (res.error) { showError(res.error); for (const o of res.out || []) logLine(esc(typeof o === 'string' ? o : JSON.stringify(o))); return failedRun(); }
   for (const o of res.out) logLine(esc(typeof o === 'string' ? o : JSON.stringify(o)), 'say');
-  $('#runBtn').disabled = true;
+  setRunning(true);
   lightForge(res.results, () => {
-    $('#runBtn').disabled = false;
+    setRunning(false);
     for (const r of res.results) logLine(`${r.ok ? '✅' : '❌'} ${esc(r.label)}${r.ok ? '' : ` <span class="dim">→ got ${esc(String(r.got))}</span>`}`, r.ok ? 'ok' : 'bad');
     if (res.ok) { forge.open = true; forge.hero.play('cheer'); sfx('holy', 0.6); setTimeout(() => win(), 700); return; }
     if (res.soft) { logLine(`🌟 ${esc(res.soft)}`, 'ok'); }
@@ -288,7 +300,7 @@ function buildMagic() {
   stage.add('pedestal', 0, 0, { static: true, scale: 0.4 });
   stage.frameOn(0, 0, 18, { instant: true, yaw: 0.5, pitch: 0.85 }); cur.world = null; cur.models = new Map();
   if (cur.magicTick) stage.updaters.delete(cur.magicTick);
-  cur.magicTick = dt => { const W = cur && cur.world; if (!W) return; if (!W.error) { W.step(dt); if (W.error) showError(W.error); } syncWorld(W); };
+  cur.magicTick = dt => { const W = cur && cur.world; if (!W) return; if (!W.error && !W.stopped) { W.step(dt); if (W.error) { showError(W.error); setRunning(false); } } syncWorld(W); };
   stage.updaters.add(cur.magicTick);
 }
 function syncWorld(W) {
@@ -308,13 +320,13 @@ function runMagic() {
   const W = new World().run(editor.value); cur.world = W;
   if (W.error || res.error) { showError(W.error || res.error); return failedRun(); }
   for (const o of W.out) logLine(esc(o), 'say');
-  $('#runBtn').disabled = true;
+  setRunning(true); const token = runSeq;
   setTimeout(() => {
-    if (!cur || cur.world !== W) return; $('#runBtn').disabled = false;
+    if (!cur || cur.world !== W || token !== runSeq) return; if (!W.frameFns.length) setRunning(false); // animations keep running until Stop or the next Run
     for (const o of W.out.slice(0)) void o;
     for (const r of res.results) logLine(`${r.ok ? '✅' : '❌'} ${esc(r.label)}`, r.ok ? 'ok' : 'bad');
     if (res.ok) { sfx('holy', 0.5); win(); return; }
-    if (res.soft) logLine(`🌟 ${esc(res.soft)}`, 'ok'); sfx('lose', 0.3); failedRun();
+    if (res.soft) logLine(`🌟 ${esc(res.soft)}`, 'ok'); sfx('lose', 0.3); failedRun(); if (W.frameFns.length && !W.error && !W.stopped) setRunning(true);
   }, Math.min(3500, (L.simSecs ? Math.min(L.simSecs, 3) * 1000 : 900)));
 }
 
@@ -422,7 +434,7 @@ function stepStarter(B, i, fresh) {
 }
 function stepSolution() { const B = cur.B, i = cur.si; const s = B.steps[i]; const v = editor.value; const re = new RegExp('function\\s+' + s.fn + '\\s*\\([^]*?\\n\\}\\n?'); return re.test(v) ? v.replace(re, s.solution + '\n') : v + '\n' + s.solution + '\n'; }
 function openStep(B, i, keep) {
-  closeModal(); clearLabels(); stopGame(); const s = B.steps[i];
+  closeModal(); clearLabels(); stopGame(); stopRun(false); const s = B.steps[i];
   cur = { build: true, B, si: i, step: s, L: { title: s.title, concept: s.concept, hints: s.hints, solution: s.solution, starter: s.code }, kind: 'lab', runs: 0, fails: 0, hints: P.d.hints[s.id] || 0, codeKey: 'build:' + B.id };
   const code = stepStarter(B, i); P.d.code[cur.codeKey] = code; P.save();
   startLessonUI(`${B.title}: ${s.title}`, s.goal, code, [`function ${s.fn}() {\n  \n}`, 'return ', 'if () {\n  \n}', 'Math.floor()', 'Math.max()', 'Math.min()', 'Math.abs()', 'Math.hypot()', 'const '], s.concept);
@@ -436,8 +448,9 @@ function playBuild() {
   const names = B.steps.map(s => s.fn);
   const ret = `\n;return {${names.map(n => `${JSON.stringify(n)}: (typeof ${n} === "undefined" ? undefined : ${n})`).join(',')}};`;
   const c = compile(code + ret, ['console', 'print']); const quiet = { log() {}, info() {}, warn() {}, error() {} };
-  if (c.error) { mode('lesson'); return showError(c.error); }
-  let fns; try { fns = c.run([quiet, () => {}]) || {}; } catch (e) { if (!cur.fromMenu) { mode('lesson'); showError(e); } else toast('Your code has an error. Open a step to fix it.'); return; }
+  // broken code opens the step so it can be fixed right there
+  if (c.error) { openStep(B, cur.si); showError(c.error); return; }
+  let fns; try { fns = c.run([quiet, () => {}]) || {}; } catch (e) { openStep(B, cur.si); showError(e); return; }
   // only functions whose step is passed (or the current one) are used, so half-written code doesn't break the game
   for (const s of B.steps) if (!lessonDone(s.id) && s !== cur.step) fns[s.fn] = undefined;
   closeModal(); clearLabels(); mode('game'); $('#vTitle').textContent = B.title; $('#gameHud').innerHTML = '';

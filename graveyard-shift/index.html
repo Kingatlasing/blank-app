@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0d1424">
+<title>Graveyard Shift</title>
+<style>
+:root{--panel:#141c30ee;--edge:#3f5a7a;--gold:#ffc94a;--dim:#a8b8d0;--blue:#5ad8ff;--safeT:env(safe-area-inset-top);--safeB:env(safe-area-inset-bottom);--safeL:env(safe-area-inset-left);--safeR:env(safe-area-inset-right)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1424;color:#eef4ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}.hidden{display:none!important}
+#app{position:absolute;inset:0;overflow:hidden}
+#stageHost{position:absolute;inset:0;background:#000}canvas.stage{display:block;width:100%;height:100%;touch-action:none}
+body.menu #stageHost{filter:brightness(.75)}
+#screen{position:absolute;inset:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(var(--safeT) + 18px) calc(var(--safeR) + 16px) calc(var(--safeB) + 24px) calc(var(--safeL) + 16px);touch-action:pan-y;text-align:center}
+body:not(.menu) #screen{display:none}
+.arcade{align-self:flex-start;color:#cfe0ff;text-decoration:none;font-weight:800;background:#0008;border:1px solid var(--edge);border-radius:10px;padding:6px 12px}
+.logo{margin-top:4vh;font-size:52px;line-height:.95;font-weight:900;letter-spacing:.04em;background:linear-gradient(#e9ffd0,#9be05a 55%,#3a8a2a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #0a1a06) drop-shadow(0 0 20px #8aff5a55)}
+.sub{max-width:420px;color:#dde8ff;text-shadow:0 1px 4px #000;margin:0}
+.best{margin:0;color:#ffe9a8;text-shadow:0 1px 3px #000}
+.how{max-width:440px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5;color:#dbe6ff;text-align:left}
+.tiny{font-size:12.5px;color:var(--dim);max-width:400px;margin:0}
+.btn{background:#20304e;border:2px solid #4a6a9a;border-radius:12px;padding:11px 18px;font-weight:900;font-size:16px;color:#fff}
+.btn.gold{background:linear-gradient(#ffd667,#f0a12b);border-color:#ffe7a0;color:#3a2200}.btn.big{font-size:21px;padding:15px 30px}
+#pause{position:absolute;top:calc(var(--safeT) + 8px);left:calc(var(--safeL) + 8px);background:#141c30d8;border:1px solid var(--edge);border-radius:11px;padding:8px 13px;font-weight:900;font-size:15px;display:none}
+body.game #pause{display:block}
+#hud{position:absolute;inset:0;pointer-events:none;display:none}body.game #hud{display:block}#hud>*{pointer-events:auto}
+.gbar{position:absolute;top:calc(var(--safeT) + 52px);left:0;right:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;pointer-events:none;padding:0 8px}
+.gbar span{background:#0d1424cc;border:1px solid var(--edge);border-radius:10px;padding:5px 10px;font-weight:900;font-size:15px;display:flex;align-items:center;gap:5px}
+.gnote{flex-basis:100%;text-align:center;font-size:12.5px;color:#ffe9a8;text-shadow:0 1px 3px #000;font-weight:700}
+.hpb,.xpb{display:inline-block;width:56px;height:8px;border-radius:4px;background:#0008;overflow:hidden}.hpb b,.xpb b{display:block;height:100%;background:#ff5a6a}.xpb b{background:var(--blue)}
+.gpanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);border:2px solid var(--gold);border-radius:18px;padding:18px 20px;text-align:center;width:min(90vw,380px);box-shadow:0 10px 40px #000a}
+.gpanel h2{margin:0 0 6px;color:var(--gold)}.gpanel p{margin:6px 0}
+.ups{display:flex;flex-direction:column;gap:8px;margin-top:10px}.up{display:flex;flex-direction:column;align-items:center}.up small{font-weight:600;color:var(--dim)}
+.joy{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:3px solid #ffffff55;background:#ffffff14;pointer-events:none}.joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#ffffffaa;box-shadow:0 2px 8px #0006}
+.pads{position:absolute;right:calc(var(--safeR) + 14px);bottom:calc(var(--safeB) + 18px);display:flex;flex-direction:column;gap:12px;align-items:flex-end}
+.pad{width:74px;height:74px;border-radius:50%;background:#141c30cc;border:2px solid var(--edge);color:#fff;font-size:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;position:relative;overflow:hidden;touch-action:none}
+.pad small{font-size:9.5px;font-weight:800;margin-top:3px;max-width:68px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pad.dash{width:88px;height:88px;border-color:#9be05a}.pad.dash:after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--cd,0%);background:#0009;pointer-events:none}
+.shop{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.shopItem{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 6px;font-size:14px}.shopItem small{font-weight:600;color:var(--dim);font-size:11.5px}.shopItem:disabled{opacity:.45}
+.bossbar{flex-basis:100%;display:flex;flex-direction:column;align-items:center;gap:3px}.bossbar small{font-weight:900;color:#ffb0ff;text-shadow:0 1px 3px #000}.bossbar i{display:block;width:min(70vw,320px);height:10px;border-radius:6px;background:#0009;border:1px solid #a05ac0;overflow:hidden}.bossbar b{display:block;height:100%;background:linear-gradient(90deg,#c04aff,#ff5a8a)}
+.gpanel .tiny{font-size:12px;color:var(--dim)}
+.gpanel{max-height:86%;overflow:auto;touch-action:pan-y}
+.gbanner{position:absolute;top:34%;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:var(--gold);text-shadow:0 2px 0 #000,0 0 20px #000;opacity:0;pointer-events:none}
+.gbanner.show{animation:banner 2.4s}@keyframes banner{10%,75%{opacity:1;transform:scale(1)}0%{opacity:0;transform:scale(.7)}100%{opacity:0}}
+#load{position:absolute;inset:0;background:radial-gradient(circle at 50% 35%,#1f3a2a,#0a0f18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:50}
+#load .bar{width:min(70vw,320px);height:12px;background:#0006;border-radius:7px;overflow:hidden;border:1px solid var(--edge)}#load .bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#9be05a,var(--gold));transition:width .2s}
+#load small{color:var(--dim)}
+</style></head><body class="menu">
+<div id="app"><div id="stageHost"></div><div id="hud"></div><button id="pause">❚❚</button><div id="screen"></div>
+<div id="load"><div class="logo">GRAVEYARD<br>SHIFT</div><div class="bar"><b></b></div><small>Digging up the graves…</small></div></div>
+<script type="module" src="main.js?v=2"></script>
+</body></html>

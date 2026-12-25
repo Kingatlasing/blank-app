@@ -25,7 +25,7 @@ export const KINDS = {
   // props
   crystal: ['crystal', 0.55, 'h'], gem: ['gem_pink', 0.4, 'h'], coin: ['coin', 0.4, 'h'], meteor: ['meteor', 0.45, 'w'], pebble: ['rock_small', 0.35, 'w'],
   boulder: ['rock_large', 1.1, 'w'], spire: ['rock_tall', 1.3, 'w'], ore: ['crystal_rock', 0.8, 'h'], stump: ['stump', 0.45, 'h'],
-  chest: ['chest', 0.6, 'w'], target: ['target', 0.9, 'h'], campfire: ['campfire', 0.6, 'w'], fence: ['fence', 0.9, 'w'], blaster: ['blaster_a', 0.5, 'w'], bigblaster: ['blaster_h', 0.7, 'w'],
+  chest: ['chest', 0.6, 'w'], target: ['target', 0.9, 'h'], campfire: ['campfire', 0.6, 'w'], fence: ['fence', 0.9, 'w'], blaster: ['blaster_a', 0.5, 'w'], bigblaster: ['blaster_h', 0.7, 'w'], blasterC: ['blaster_c', 0.6, 'w'], blasterE: ['blaster_e', 0.6, 'w'], blasterK: ['blaster_k', 0.7, 'w'],
   oak: ['tree_oak', 2.2, 'h'], pine: ['tree_pine', 2.4, 'h'],
   tree: ['@Tree1', 2.4, 'h'], tree2: ['@Tree2', 2.6, 'h'], tree3: ['@Tree3', 2.2, 'h'], tree4: ['@Tree4', 2.4, 'h'],
   bush: ['@Bush1', 0.7, 'h'], bush2: ['@Bush2', 0.6, 'h'], grass: ['@Grass1', 0.3, 'h'], grass2: ['@Grass2', 0.3, 'h'],
@@ -66,11 +66,13 @@ const MAT = {
   grass: new THREE.MeshStandardMaterial({ color: 0x6cb544, roughness: 1, flatShading: true }),
 };
 
-export async function loadAll(onProgress) {
-  const used = new Set(Object.values(KINDS).map(v => v[0]).filter(f => f[0] !== '@'));
-  const kits = ['dungeon_kit', 'nature_kit', 'ruins_kit', 'items_kit', 'medieval_kit', 'desert_kit'];
+// only: a list of kinds to load (a smaller game that needs a few models); kits: which kit files those kinds come from
+export async function loadAll(onProgress, only = null, onlyKits = null) {
+  const want = only ? Object.fromEntries(Object.entries(KINDS).filter(([k]) => only.includes(k))) : KINDS;
+  const used = new Set(Object.values(want).map(v => v[0]).filter(f => f[0] !== '@'));
+  const kits = onlyKits || ['dungeon_kit', 'nature_kit', 'ruins_kit', 'items_kit', 'medieval_kit', 'desert_kit'];
   const list = [...used, ...kits]; let done = 0; const tick = () => onProgress && onProgress(++done / (list.length + 1));
-  const [desertPal] = await Promise.all([new Promise(r => new THREE.TextureLoader().load('assets/models/Desert_Palette.png', r, undefined, () => r(null)))]); tick();
+  const [desertPal] = await Promise.all([kits.includes('desert_kit') ? new Promise(r => new THREE.TextureLoader().load('assets/models/Desert_Palette.png', r, undefined, () => r(null))) : null]); tick();
   if (desertPal) { desertPal.colorSpace = THREE.SRGBColorSpace; desertPal.magFilter = desertPal.minFilter = THREE.NearestFilter; desertPal.generateMipmaps = false; }
   const failed = [];
   await Promise.all(list.map(f => loadOne(`assets/models/${f}.glb`).then(g => {
@@ -85,7 +87,7 @@ export async function loadAll(onProgress) {
     } else files.set(f, g);
     tick();
   }).catch(e => { console.warn('model failed', f, e); failed.push(f); tick(); })));
-  for (const k in KINDS) build(k);
+  for (const k in want) build(k);
   return failed;
 }
 

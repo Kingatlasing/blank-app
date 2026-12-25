@@ -203,10 +203,12 @@ class Shift extends Base {
     st.frameOn(0, 1.5, 12, { instant: true, yaw: 0, pitch: 1.1, dist: 12.5 });
     this.me = st.add('soldier', 0, 2, { scale: 1.35 }); this.attachGun();
     // one finger drags a joystick from wherever it lands; the blaster aims and fires by itself
-    this.joy = null; this.st.input = { down: p => { this.joy = { x0: p.x, y0: p.y, x: p.x, y: p.y }; }, move: p => { if (this.joy) { this.joy.x = p.x; this.joy.y = p.y; } }, up: () => { this.joy = null; }, cancel: () => { this.joy = null; } };
+    this.joy = null; const ring = document.createElement('div'); ring.className = 'joy hidden'; ring.innerHTML = '<i></i>'; this.hud.appendChild(ring); this.ring = ring;
+    const show = () => { if (!this.joy) { ring.classList.add('hidden'); return; } const hr = this.hud.getBoundingClientRect(); ring.classList.remove('hidden'); ring.style.left = (this.joy.x0 - hr.left) + 'px'; ring.style.top = (this.joy.y0 - hr.top) + 'px'; let dx = this.joy.x - this.joy.x0, dy = this.joy.y - this.joy.y0; const d = Math.hypot(dx, dy); if (d > 40) { dx *= 40 / d; dy *= 40 / d; } ring.firstChild.style.transform = `translate(${dx}px,${dy}px)`; };
+    this.st.input = { down: p => { this.joy = { x0: p.x, y0: p.y, x: p.x, y: p.y }; show(); }, move: p => { if (this.joy) { this.joy.x = p.x; this.joy.y = p.y; show(); } }, up: () => { this.joy = null; show(); }, cancel: () => { this.joy = null; show(); } };
     this.newGame();
   }
-  attachGun() { let hand = null; this.me.root.traverse(o => { if (!hand && o.isBone && /(hand|wrist|palm).*(r|right)$|^(r|right).*(hand|wrist)|Fist\.?R|Hand\.R|HandR/i.test(o.name)) hand = o; }); if (!hand) return; const g = this.st.add('blaster', 0, 0); this.st.remove(g); const m = g.root; m.position.set(0, 0, 0); this.me.root.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); m.scale.setScalar(0.5 / ws.x); m.rotation.set(0, Math.PI / 2, 0); hand.add(m); }
+  attachGun() { let hand = null; this.me.root.traverse(o => { if (!hand && o.isBone && /(hand|wrist|palm).*(r|right)$|^(r|right).*(hand|wrist)|Fist\.?R|Hand\.R|HandR/i.test(o.name)) hand = o; }); if (!hand) return; const g = this.st.add('blaster', 0, 0); this.st.remove(g); const m = g.root; m.position.set(0, 0, 0); this.me.root.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); m.scale.setScalar(0.36 / ws.x); m.rotation.set(0, Math.PI / 2, 0); hand.add(m); }
   newGame() {
     for (const z of this.zs || []) this.st.remove(z.t); for (const b of this.shots || []) this.st.remove(b.t); for (const p of this.loot || []) this.st.remove(p.t);
     const base = { wave: 1, level: 1, xp: 0, score: 0, hp: 10, maxHp: 10, power: 4, speed: 5, fireDelay: 0.45 };
@@ -226,7 +228,7 @@ class Shift extends Base {
     this.zs.push({ t, type, x: t.root.position.x, z: t.root.position.z, hp: def.hp + this.S.wave * (type === 'boss' ? 10 : 1), max: def.hp, rise: 0, hit: 0, ...def });
   }
   tick(dt) {
-    if (this.over || this.paused) return; const S = this.S;
+    if (this.over || this.paused || this.hold) return; const S = this.S;
     // move with the joystick or keys
     let mx = 0, mz = 0; if (this.joy) { const dx = this.joy.x - this.joy.x0, dy = this.joy.y - this.joy.y0; const d = Math.hypot(dx, dy); if (d > 8) { mx = dx / Math.max(d, 50); mz = dy / Math.max(d, 50); } }
     if (this.keys.ArrowLeft || this.keys.a) mx -= 1; if (this.keys.ArrowRight || this.keys.d) mx += 1; if (this.keys.ArrowUp || this.keys.w) mz -= 1; if (this.keys.ArrowDown || this.keys.s) mz += 1;
