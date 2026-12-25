@@ -1,0 +1,10 @@
+import chromium from '@sparticuz/chromium';
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ args: [...chromium.args, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], executablePath: await chromium.executablePath(), headless: true });
+const p = await b.newPage(); await p.setViewport({ width: 1400, height: 900 });
+p.on('pageerror', e => console.log('ERR', e.message));
+await p.goto('http://127.0.0.1:8765/runecode/index.html?debug', { waitUntil: 'load' });
+await p.waitForFunction(() => window.__rc, { timeout: 90000 });
+const kinds = process.argv.slice(2);
+await p.evaluate((kinds) => { const { stage } = window.__rc; document.body.className = 'game'; stage.newScene('meadow'); stage.cam.mode = 'orbit'; kinds.forEach((k, i) => { const x = (i % 8) * 2.5 - 9, z = Math.floor(i / 8) * 3 - 3; stage.add(k, x, z); }); stage.frameOn(0, 0, 22, { instant: true, yaw: 0, pitch: 0.5, dist: 22 }); stage.resize(); }, kinds);
+await new Promise(r => setTimeout(r, 1500)); await p.screenshot({ path: '/tmp/shots/gallery.png' }); await b.close();
