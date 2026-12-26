@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#070a0f">
 <title>Eighteen to Dawn</title>
-  <script type="module" crossorigin src="./assets/index-EvBqyqkZ.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Cr4odLAg.css">
+  <script type="module" crossorigin src="./assets/index-1C3o70vD.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D4qlhWUo.css">
 </head>
 <body>
 <canvas id="c"></canvas><div id="vig"></div><div id="pain"></div>
@@ -19,13 +19,18 @@
 </div>
 <div id="stickL" class="stick"><div></div></div><div id="stickR" class="stick"><div></div></div>
 <div id="big"><b></b><span></span></div><div id="toasts"></div>
-<div id="perks" class="scr" hidden><h2></h2><p></p><div class="cards"></div><button class="btn ghost" id="skip">Skip <small>+10 health, +150 score</small></button></div>
+<div id="perks" class="scr" hidden><h2></h2><p></p><div class="cards"></div><nav class="bar"><button class="btn ghost" id="bRoll">Reroll <small></small></button><button class="btn ghost" id="bBan">Banish <small></small></button><button class="btn ghost" id="skip">Skip <small>+10 coins</small></button></nav></div>
+<div id="crate" class="scr" hidden><h2></h2><p></p><div class="cards"></div><button class="btn go" id="cTake">Keep going</button></div>
+<div id="swap" class="scr" hidden><h2></h2><p></p><div class="sw"><div class="new"></div><div class="mine"></div></div><nav class="bar"><button class="btn go" id="xTake">Take it</button><button class="btn ghost" id="xLeave">Leave it <small>+15 coins</small></button></nav></div>
+<div id="ask" class="scr" hidden><h2></h2><p></p><div class="row2"></div><nav class="bar"><button class="btn go" id="kGo">Keep going</button><button class="btn" id="kEnd">Finish here</button></nav></div>
+<div id="shop" class="scr panel" hidden><h2>Permanent upgrades</h2><p><img src="assets/icons/coin.webp" alt="Coins"><b></b></p><div class="in"><div class="lst"></div></div><button class="btn" data-back>Back</button></div>
+<div id="board" class="scr panel" hidden><h2>Past one hour</h2><div class="in"></div><button class="btn" data-back>Back</button></div>
 <div id="map" class="scr" hidden><canvas></canvas><div class="key"></div><button class="btn" data-back>Back</button></div>
-<div id="menu" class="scr" hidden><div class="title"><h1>Eighteen<em>to</em>Dawn</h1><p id="day"></p></div><nav><button class="btn go" id="mPlay">Play</button><button class="btn" id="mHow">How to play</button><button class="btn" id="mCards">Cards</button><button class="btn" id="mSet">Settings</button><button class="btn" id="mCred">Credits</button></nav></div>
+<div id="menu" class="scr" hidden><div class="title"><h1>Eighteen<em>to</em>Dawn</h1><p id="day"></p></div><nav><button class="btn go" id="mPlay">Escape the town</button><button class="btn go two" id="mEnd">Endless night</button><button class="btn" id="mShop">Upgrades <small class="purse"><img src="assets/icons/coin.webp" alt=""><i id="purse"></i></small></button><div class="pair2"><button class="btn" id="mBoard">Scoreboard</button><button class="btn" id="mCards">Weapons</button></div><div class="pair2"><button class="btn" id="mHow">How to play</button><button class="btn" id="mSet">Settings</button></div><button class="lnk" id="mCred">Credits</button></nav></div>
 <div id="towns" class="scr" hidden><h2>Where do you wake up?</h2><div class="cards"></div><button class="btn ghost" data-back>Back</button></div>
 <div id="how" class="scr panel" hidden><div class="in"></div><button class="btn" data-back>Back</button></div>
-<div id="paused" class="scr" hidden><h2>Paused</h2><nav><button class="btn go" id="pGo">Keep going</button><button class="btn" id="pSet">Settings</button><button class="btn" id="pHow">How to play</button><button class="btn ghost" id="pEnd">Give up this day</button></nav></div>
-<div id="sure" class="scr" hidden><h2>Give up this day?</h2><p>Your cards and score from this day are lost.</p><nav><button class="btn go" data-back>Keep going</button><button class="btn ghost" id="sYes">Give up</button></nav></div>
+<div id="paused" class="scr" hidden><h2>Paused</h2><nav><button class="btn go" id="pGo">Keep going</button><button class="btn" id="pSet">Settings</button><button class="btn" id="pHow">How to play</button><button class="btn ghost" id="pEnd">Give up this run</button></nav></div>
+<div id="sure" class="scr" hidden><h2>Give up this run?</h2><p>Everything from this run is lost, coins too.</p><nav><button class="btn go" data-back>Keep going</button><button class="btn ghost" id="sYes">Give up</button></nav></div>
 <div id="end" class="scr panel" hidden><div class="in"></div></div>
 <div id="black"></div>
 <div id="load"><h1>Eighteen<em>to</em>Dawn</h1><i><u></u></i><p>Loading the town</p><button class="btn" hidden>Try again</button></div>

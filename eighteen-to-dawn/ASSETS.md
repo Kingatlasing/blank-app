@@ -9,6 +9,8 @@ Nothing here is a placeholder, and none of the models were drawn or built in cod
 | Buildings, vehicles, street props, guns, pickups | m/ | Meshy community library, CC0, reduced and re-baked for the web |
 | Road (Road009C), lots (Road012A), pavement (PavingStones136), concrete (Concrete047A), grass (Ground037), planks (Planks012), cobbles (PavingStones070), each with relief and roughness | tex/ | ambientCG, CC0 |
 | Street decals: road damage, leaves, manhole, drain | tex/decal | ambientCG, CC0 |
+| Endless mode weapons and pickups: fire axe, grenade, molotov, landmine, sentry gun, gun drone, barbed wire, chainsaw, supply crate, ammunition box, coin | m/ | Meshy community, CC0 |
+| Gear and sniper pictures: vest, syringe, boots, magnet, drink, watch, satchel, sniper rifle, ammunition | icons/ | Stills of Meshy community models, CC0 |
 | Bare tree | m/tree.glb | Meshy community, CC0 |
 | Pictures on cards, buttons and menus | icons/ | Stills of the models above |
 | Sounds | sfx/ | game-sound-effects npm collection (Kenney and others), CC0 |
