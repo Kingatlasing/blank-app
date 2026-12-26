@@ -11,9 +11,13 @@ Nothing here is a placeholder, and none of the models were drawn or built in cod
 | Street decals: road damage, leaves, manhole, drain | tex/decal | ambientCG, CC0 |
 | Endless mode weapons and pickups: fire axe, grenade, molotov, landmine, sentry gun, gun drone, barbed wire, chainsaw, supply crate, ammunition box, coin | m/ | Meshy community, CC0 |
 | Gear and sniper pictures: vest, syringe, boots, magnet, drink, watch, satchel, sniper rifle, ammunition | icons/ | Stills of Meshy community models, CC0 |
-| Bare tree | m/tree.glb | Meshy community, CC0 |
+| Street trees: two ash, one oak | m/tree*.bin, tex/bark*, tex/leaf_* | ez-tree by Daniel Greenheck, MIT (bark photo from Poly Haven, CC0) |
+| Fire | tex/flame.webp | Filmed flame flipbook, Unity Labs VFX, CC0 |
+| Mutant in the torn hazmat suit | crowd/mutant | Meshy community (dertuito777), CC0 |
+| Camp guards | m/guard.glb | Meshy community (RaBBiT_Studios), CC0 |
+| Camp sniper rifle | m/sniper.glb | Meshy community, CC0 |
 | Pictures on cards, buttons and menus | icons/ | Stills of the models above |
 | Sounds | sfx/ | game-sound-effects npm collection (Kenney and others), CC0 |
 | Lettering | fonts/ | Tilt Neon, Rubik Dirt, Barlow Condensed, SIL OFL |
 
-Made in code: light glows, smoke, rain, blood marks, water, road paint and overhead wires.
+Made in code: light glows, smoke, rain, blood marks, water, road paint, shop sign boards and overhead wires.
