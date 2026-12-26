@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#070a0f">
+<title>Eighteen to Dawn</title>
+  <script type="module" crossorigin src="./assets/index-DwunnJxs.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Cr4odLAg.css">
+</head>
+<body>
+<canvas id="c"></canvas><div id="vig"></div><div id="pain"></div>
+<div id="hud" hidden>
+  <div id="who"><div class="face"><img src="assets/icons/survivor.webp" alt=""><b id="lv">1</b></div><div class="bars"><i class="hp"><s></s><u></u></i><i class="st"><u></u></i><i class="xp"><u></u></i><div id="stk"></div></div></div>
+  <div id="clock"><b>18:00</b><span id="goal"></span></div>
+  <div id="right"><button id="bMap" aria-label="Map"><canvas width="180" height="180"></canvas></button><div id="col"><div class="row"><div id="item"><img alt=""><b></b></div><button id="wpn" aria-label="Swap weapon"><img alt=""><b></b><i></i></button></div><div id="own"></div></div></div>
+  <div id="arrows"></div><div id="act"><img alt=""><div><b></b><i><u></u></i></div></div>
+  <button id="bRun" aria-label="Sprint">RUN</button><button id="bRel" aria-label="Reload">RELOAD</button><button id="bPause" aria-label="Pause"><i></i><i></i></button>
+</div>
+<div id="stickL" class="stick"><div></div></div><div id="stickR" class="stick"><div></div></div>
+<div id="big"><b></b><span></span></div><div id="toasts"></div>
+<div id="perks" class="scr" hidden><h2></h2><p></p><div class="cards"></div><button class="btn ghost" id="skip">Skip <small>+10 health, +150 score</small></button></div>
+<div id="map" class="scr" hidden><canvas></canvas><div class="key"></div><button class="btn" data-back>Back</button></div>
+<div id="menu" class="scr" hidden><div class="title"><h1>Eighteen<em>to</em>Dawn</h1><p id="day"></p></div><nav><button class="btn go" id="mPlay">Play</button><button class="btn" id="mHow">How to play</button><button class="btn" id="mCards">Cards</button><button class="btn" id="mSet">Settings</button><button class="btn" id="mCred">Credits</button></nav></div>
+<div id="towns" class="scr" hidden><h2>Where do you wake up?</h2><div class="cards"></div><button class="btn ghost" data-back>Back</button></div>
+<div id="how" class="scr panel" hidden><div class="in"></div><button class="btn" data-back>Back</button></div>
+<div id="paused" class="scr" hidden><h2>Paused</h2><nav><button class="btn go" id="pGo">Keep going</button><button class="btn" id="pSet">Settings</button><button class="btn" id="pHow">How to play</button><button class="btn ghost" id="pEnd">Give up this day</button></nav></div>
+<div id="sure" class="scr" hidden><h2>Give up this day?</h2><p>Your cards and score from this day are lost.</p><nav><button class="btn go" data-back>Keep going</button><button class="btn ghost" id="sYes">Give up</button></nav></div>
+<div id="end" class="scr panel" hidden><div class="in"></div></div>
+<div id="black"></div>
+<div id="load"><h1>Eighteen<em>to</em>Dawn</h1><i><u></u></i><p>Loading the town</p><button class="btn" hidden>Try again</button></div>
+</body>
+</html>
