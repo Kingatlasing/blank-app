@@ -21,3 +21,5 @@ Nothing here is a placeholder, and none of the models were drawn or built in cod
 | Lettering | fonts/ | Tilt Neon, Rubik Dirt, Barlow Condensed, SIL OFL |
 
 Made in code: light glows, smoke, rain, blood marks, water, road paint, shop sign boards and overhead wires.
+
+- Brick walls: Bricks074 from ambientCG (CC0), color and relief, laid over the building models.
