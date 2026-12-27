@@ -23,3 +23,8 @@ Nothing here is a placeholder, and none of the models were drawn or built in cod
 Made in code: light glows, smoke, rain, blood marks, water, road paint, shop sign boards and overhead wires.
 
 - Brick walls: Bricks074 from ambientCG (CC0), color and relief, laid over the building models.
+
+### Helicopter ride (Meshy community, CC0)
+- Parachute: "parashute" by skerchik00
+- Rope ladder: "Low Poly Ladder" by Nicojuro
+- Door gun with ammo boxes: mounted machine gun by Andree (meshy.ai/posts/01a0bc18-179a-76d2-b86d-1e214c7468d5)
