@@ -75,3 +75,6 @@ The earlier parked cars car1.glb and suv.glb were removed.
 | Gas station (replaces the earlier ones) | m/gas.glb | automaticexe7 |
 | Palisade fence (log walls and gate) | m/logwall.glb, m/loggate.glb | RaBBiT_Studios |
 | Barbed wire security fence (wall and gate) | m/wirefence.glb, m/wiregate.glb | theanh75 |
+
+## Real recordings (added in version 29)
+Gunshots, groans, footsteps, explosions, reloads, doors, helicopter cabin, dogs and night insects are cut from CC0 (public domain) packs published on OpenGameArt, including The Free Firearm Sound Library, taken from the `zuujis-cc0/opengameart-sound-effect` mirrors on GitHub. No credit is required.
