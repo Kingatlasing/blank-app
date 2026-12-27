@@ -28,3 +28,7 @@ Made in code: light glows, smoke, rain, blood marks, water, road paint, shop sig
 - Parachute: "parashute" by skerchik00
 - Rope ladder: "Low Poly Ladder" by Nicojuro
 - Door gun with ammo boxes: mounted machine gun by Andree (meshy.ai/posts/01a0bc18-179a-76d2-b86d-1e214c7468d5)
+
+## Version 38
+
+Pictures are packed as KTX2 (Khronos toktx 4.4.2). `assets/basis/` is the Basis Universal transcoder shipped with three.js (Apache 2.0).
