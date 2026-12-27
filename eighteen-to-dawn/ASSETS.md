@@ -55,7 +55,6 @@ Made in code: light glows, smoke, rain, blood marks, water, road paint, shop sig
 | Pickup truck | m/pickup.glb | oliver.lundquist |
 | Taxi | m/taxi.glb | naruki0204g |
 | Minivan | m/minivan.glb | pro100yurik3 |
-| Rural gas station (replaces the first one) | m/gas.glb | bgt1313 |
 | Quadcopter drone (replaces the first one) | m/drone.glb | nischaaayy |
 | Machine gun on tripod, used as the sentry gun | m/turret.glb | h.ufukkurt |
 | Sandbag barrier | m/sandbag.glb | UltrasombrA |
@@ -68,3 +67,11 @@ Made in code: light glows, smoke, rain, blood marks, water, road paint, shop sig
 | Oil drum | m/drum.glb | psersonal68 |
 
 The earlier parked cars car1.glb and suv.glb were removed.
+
+## Added in version 26 (all CC0, Meshy community)
+
+| Model | File | Author |
+| --- | --- | --- |
+| Gas station (replaces the earlier ones) | m/gas.glb | automaticexe7 |
+| Palisade fence (log walls and gate) | m/logwall.glb, m/loggate.glb | RaBBiT_Studios |
+| Barbed wire security fence (wall and gate) | m/wirefence.glb, m/wiregate.glb | theanh75 |
