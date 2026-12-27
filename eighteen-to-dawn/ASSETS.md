@@ -42,3 +42,29 @@ Made in code: light glows, smoke, rain, blood marks, water, road paint, shop sig
 | Safe | m/safe.glb | donps098 |
 | Vault door | m/vaultdoor.glb | robert.c.hoole |
 | Bunker entrance | m/bunker.glb | mkalwak |
+
+## Added in version 25 (all Meshy community, CC0)
+
+| Asset | File | Creator |
+|---|---|---|
+| Rusted vintage car | m/rust1.glb | dividebytube |
+| Rusted wrecked car | m/rust2.glb | dividebytube |
+| Wrecked silver sedan | m/wreck1.glb | fadescraft |
+| Wrecked pickup truck | m/wreck2.glb | fadescraft |
+| Wrecked red car | m/wreck3.glb | dividebytube |
+| Pickup truck | m/pickup.glb | oliver.lundquist |
+| Taxi | m/taxi.glb | naruki0204g |
+| Minivan | m/minivan.glb | pro100yurik3 |
+| Rural gas station (replaces the first one) | m/gas.glb | bgt1313 |
+| Quadcopter drone (replaces the first one) | m/drone.glb | nischaaayy |
+| Machine gun on tripod, used as the sentry gun | m/turret.glb | h.ufukkurt |
+| Sandbag barrier | m/sandbag.glb | UltrasombrA |
+| Field radio set | m/radioset.glb | theanh75 |
+| Field shelf | m/shelf.glb | theanh75 |
+| Field table | m/ftable.glb | theanh75 |
+| Field kitchen | m/kitchen.glb | theanh75 |
+| Military cot | m/cot.glb | theanh75 |
+| Ammo box | m/ammobox.glb | dividebytube |
+| Oil drum | m/drum.glb | psersonal68 |
+
+The earlier parked cars car1.glb and suv.glb were removed.
