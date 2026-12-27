@@ -28,3 +28,17 @@ Made in code: light glows, smoke, rain, blood marks, water, road paint, shop sig
 - Parachute: "parashute" by skerchik00
 - Rope ladder: "Low Poly Ladder" by Nicojuro
 - Door gun with ammo boxes: mounted machine gun by Andree (meshy.ai/posts/01a0bc18-179a-76d2-b86d-1e214c7468d5)
+
+### Survivor compounds (Meshy community, CC0)
+| Used for | File | Author |
+|---|---|---|
+| Log cabin | m/cabin.glb | RAVENSPRITE |
+| Watchtower | m/watchtower.glb | kbydigital |
+| Greenhouse | m/greenhouse.glb | dividebytube |
+| Solar panels | m/solar.glb | fabian |
+| Water tank | m/watertank.glb | Sam_Xu |
+| Caravan | m/caravan.glb | vinefabiano02 |
+| Box trailer | m/trailer.glb | f.d4n4 |
+| Safe | m/safe.glb | donps098 |
+| Vault door | m/vaultdoor.glb | robert.c.hoole |
+| Bunker entrance | m/bunker.glb | mkalwak |
