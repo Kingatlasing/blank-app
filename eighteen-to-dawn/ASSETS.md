@@ -37,3 +37,7 @@ Pictures are packed as KTX2 (Khronos toktx 4.4.2). `assets/basis/` is the Basis 
 
 - Riot officer: "SWAT Officer Formation" by lordninja097, CC0 (meshy.ai/posts/019a1bdc-16d4-7e15-9c48-93ea1d589c34)
 - Screamer: "a beautiful zombie woman" by BrainJoose, CC0 (meshy.ai/posts/01961c47-b9b3-74c3-9efc-dee4c5457fed)
+
+## Version 42
+
+No new models.
