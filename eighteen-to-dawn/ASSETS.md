@@ -1,4 +1,4 @@
-# Eighteen to Dawn: asset list
+# Survive Them (first called Eighteen to Dawn): asset list
 
 Nothing here is a placeholder, and none of the models were drawn or built in code.
 
@@ -61,3 +61,7 @@ No new models.
 ## Version 49
 
 - No new models. Grass blades lit once (ground.js TURF, two steps), automatic quality on computers timed by the graphics chip (game.js steady, post.js gauge).
+
+## Version 50
+
+- New name: Survive Them. No new models.
