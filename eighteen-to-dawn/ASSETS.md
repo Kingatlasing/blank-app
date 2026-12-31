@@ -57,3 +57,7 @@ No new models.
 ## Version 48
 
 - No new models. Speed only: stencil copy skipped, ground drawn last, ground noise read from a small table (src/ground.js, post.js, world.js).
+
+## Version 49
+
+- No new models. Grass blades lit once (ground.js TURF, two steps), automatic quality on computers timed by the graphics chip (game.js steady, post.js gauge).
