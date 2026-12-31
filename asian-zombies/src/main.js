@@ -109,8 +109,8 @@ function hitTest(z, o, d, len) {
   let best = null; for (const [f, r] of [[.25, .2], [.5, .27], [.75, .31], [.98, .32]]) { const y = z.head.y * f * (f > .9 ? .86 : 1), k = f, [q, t] = near(o, d, len, z.x + (z.head.x - z.x) * k, y, z.z + (z.head.z - z.z) * k); if (q < r * z.s && (!best || t < best.t)) best = { t, head: false }; } return best;
 }
 const SPEED = 170; // metres a second, so it lands like a gunshot
-let quiet = 5; // seconds until the character murmurs to themselves; every throw resets it
-function murmur(dt) { if (G.shots > 5 && (quiet -= dt) < 0) { quiet = 7 + Math.random() * 6; snd.shout(opt.swear, true); } }
+let quiet = 4; // seconds until the character next murmurs something, at random, fighting or not
+function murmur(dt) { if ((quiet -= dt) < 0) { quiet = 3 + Math.random() * 6; snd.murmur(opt.swear); } }
 function fire() {
   const T0 = cycle(); hands.throwIt(T0); P.held = false; G.shots++; P.kick = 1; hands.nextT = T0;
   const n = 1 + perks.double; const from = cam.getWorldPosition(new T.Vector3()), tip = hands.tip(cam, new T.Vector3());
@@ -118,8 +118,7 @@ function fire() {
     const a = (i - (n - 1) / 2) * .028, d = new T.Vector3(Math.sin(a) * -1, 0, -Math.cos(a)).applyQuaternion(cam.quaternion).normalize(); if (i === 0 || n > 1) assist(from, d, n > 1 ? .6 : 1);
     if (shots.length < SHOTS) shots.push({ o: from.clone(), d, off: tip.clone().sub(from), t: 0, pierce: perks.pierce, hits: new Set(), wall: rayWorld(from, d, 90) });
   }
-  // Every run starts with five ordinary gunshots, then the shouting takes over.
-  if (G.shots <= 5) snd.play('gun_pistol2', { v: .5, rate: 1.25 }); else snd.shout(opt.swear); snd.play('whoosh-2', { v: .4, rate: 1.7 }); quiet = 5;
+  snd.play('gun_pistol2', { v: .5, rate: 1.25 }); snd.play('whoosh-2', { v: .4, rate: 1.7 });
 }
 // Touch and controller aim gets a small pull toward a zombie already near the crosshair.
 function assist(o, d, k) { if (!opt.assist || input.mode === 'mouse') return; let best = .045 * k, to = null; for (const z of zs) { if (z.state === 'dead') continue; crowds[z.kind].headPos(z, z.head); for (const f of [1, .72]) { v1.set(z.head.x, z.head.y * f, z.head.z).sub(o); const l = v1.length(); if (l > 45) continue; const a = v1.normalize().angleTo(d) * (f === 1 ? .8 : 1); if (a < best && rayWorld(o, v1, l) >= l - .3) { best = a; to = v1.clone(); } } } if (to) d.lerp(to, .85).normalize(); }
