@@ -45,3 +45,7 @@ No new models.
 ## Version 45
 
 - Playable Hunter, Sergeant, Mechanic and Medic: Meshy community models, CC0.
+
+## Version 46
+
+No new models.
