@@ -14,11 +14,11 @@ const opt = Object.assign({ quality: 'auto', volume: .9, sens: 1, invert: false,
 const canvas = $('#c'), R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.5; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.autoClear = false;
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(70, 1, .08, 160); cam.rotation.order = 'YXZ'; scene.add(cam);
-const top = Math.min(devicePixelRatio || 1, 2.5), floor = Math.min(top, 1.6); let ratio = opt.quality === 'fast' ? floor : top, slow = 0, good = 0;
+const top = Math.min(devicePixelRatio || 1, 2.5), floor = top >= 2 ? 1.6 : Math.max(.85, top * .7); let ratio = opt.quality === 'fast' ? floor : top, slow = 0, good = 0;
 function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(ratio); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < 1 ? 78 : 64; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 // Auto quality: gives up a little sharpness only while the phone is really slow, and takes it back when it isn't.
-function steady(dt) { if (opt.quality !== 'auto' || dt > .2) return; if (dt > 1 / 42) { slow += dt; good = 0; } else { slow = Math.max(0, slow - dt * .5); good += dt; } if (slow > 1.6 && ratio > floor) { ratio = Math.max(floor, ratio - .25); slow = 0; size(); } else if (good > 14 && ratio < top) { ratio = Math.min(top, ratio + .25); good = 0; size(); } }
+function steady(dt) { if (opt.quality !== 'auto' || dt > .2) return; if (dt > 1 / 50) { slow += dt; good = 0; } else { slow = Math.max(0, slow - dt * .5); good += dt; } if (slow > 1.6 && ratio > floor) { ratio = Math.max(floor, ratio - .25); slow = 0; size(); } else if (good > 14 && ratio < top) { ratio = Math.min(top, ratio + .25); good = 0; size(); } }
 
 const snd = new Sound(); snd.vol = opt.volume;
 let input, hands, table, fx;
