@@ -41,3 +41,7 @@ Pictures are packed as KTX2 (Khronos toktx 4.4.2). `assets/basis/` is the Basis 
 ## Version 42
 
 No new models.
+
+## Version 45
+
+- Playable Hunter, Sergeant, Mechanic and Medic: Meshy community models, CC0.
