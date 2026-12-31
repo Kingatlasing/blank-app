@@ -49,3 +49,7 @@ No new models.
 ## Version 46
 
 No new models.
+
+## Version 47
+
+- Playable Scout: "The Survivor" by rpluis602, Meshy community, CC0 (meshy.ai/posts/019c3939-0227-7e68-867b-efa054d7841c)
