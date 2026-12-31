@@ -20,3 +20,6 @@ Made in code: neon sign lettering, light glows, overhead wires, smoke and blood 
 
 Source is in `src/`; `build.sh` bundles it into `game.js`. `src/input.js` is the shared touch, mouse and controller file.
 Raise `?v=` in index.html (both places) and in the arcade's index.html after each change, so phones pick up the new version.
+
+## Voice shouts (assets/sfx/v_*.mp3)
+Original lines generated with Kokoro v1.1-zh (Apache 2.0). No recordings or imitations of real people.
