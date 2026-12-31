@@ -69,3 +69,8 @@ No new models.
 ## Version 51
 
 - Harder to cheat: the shared scoreboard only takes runs its server timed (online/scoreboard-protect.sql), progress is sealed (src/seal.js), test controls are left out of the released game.
+
+## Version 52
+
+- Helicopter: the crosshair is the mouse pointer and every shot goes exactly there; the view turns when the pointer nears an edge.
+- `assets/lod.bin`: shorter triangle lists for the same models (made from them by tools/thin.js with meshoptimizer, MIT), used far away, in shadows and in reflections.
