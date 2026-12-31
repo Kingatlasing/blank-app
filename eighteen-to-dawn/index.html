@@ -1,45 +1,23 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#070a0f">
-<title>Survive Them</title>
-  <script type="module" crossorigin src="./assets/index-BP76ocEE.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CVOzGiHQ.css">
-</head>
-<body>
-<canvas id="c"></canvas><div id="vig"></div><div id="pain"></div>
-<div id="hud" hidden>
-  <div id="who"><div class="face"><img src="assets/icons/survivor.webp" alt=""><b id="lv">1</b></div><div class="bars"><i class="hp"><s></s><u></u></i><i class="st"><u></u></i><em id="runKey"><kbd>SHIFT</kbd>RUN</em><i class="xp"><u></u></i><div id="stk"></div></div></div>
-  <div id="clock"><b>18:00</b><span id="goal"></span><div id="mis"><p><b></b><em></em></p><span></span><i hidden><u></u></i></div></div>
-  <div id="right"><button id="bMap" aria-label="Map"><canvas width="180" height="180"></canvas></button><div id="col"><div class="row"><div id="item"><img alt=""><b></b></div><button id="wpn" aria-label="Swap weapon"><img alt=""><b></b><i></i></button></div><div id="own"></div></div></div>
-  <div id="sight"><i></i><i></i><i></i><i></i></div>
-  <div id="arrows"></div><div id="act"><img alt=""><div><b></b><i><u></u></i></div></div>
-  <button id="bRel" aria-label="Reload">RELOAD</button><button id="bLvl" aria-label="Level-up shop"><b>LEVEL<br>UP</b><i></i><kbd>U</kbd><em>Y</em></button><button id="bSpc" aria-label="Special" hidden><img alt=""><i></i><kbd>F</kbd><em>B</em></button><button id="bPause" aria-label="Pause"><i></i><i></i></button>
-</div>
-<div id="stickL" class="stick"><div></div></div><div id="stickR" class="stick"><div></div></div>
-<div id="big"><b></b><span></span></div><div id="toasts"></div>
-<div id="perks" class="scr" hidden><h2></h2><p></p><div class="cards"></div><nav class="bar"><button class="btn ghost" id="bRoll">Reroll <small></small></button><button class="btn ghost" id="bBan">Banish <small></small></button><button class="btn ghost" id="skip">Skip <small>+10 coins</small></button></nav></div>
-<div id="crate" class="scr" hidden><h2></h2><p></p><div class="cards"></div><button class="btn go" id="cTake">Keep going</button></div>
-<div id="swap" class="scr" hidden><h2></h2><p></p><div class="sw"><div class="new"></div><div class="mine"></div></div><nav class="bar"><button class="btn go" id="xTake">Take it</button><button class="btn ghost" id="xLeave">Leave it <small>+15 coins</small></button></nav></div>
-<div id="trade" class="scr" hidden><h2>Trading post</h2><p></p><div class="cards"></div><nav class="bar"><button class="btn go" id="tDone">Back to the street</button></nav></div>
-<div id="fly" class="scr" hidden><h2>Where to?</h2><p>You have fifteen seconds on the door gun.</p><nav></nav></div>
-<div id="ask" class="scr" hidden><h2></h2><p></p><div class="row2"></div><nav class="bar"><button class="btn go" id="kGo">Keep going</button><button class="btn" id="kEnd">Finish here</button></nav></div>
-<div id="shop" class="scr panel" hidden><h2>Permanent upgrades</h2><p><img src="assets/icons/coin.webp" alt="Coins"><b></b></p><div class="in"><div class="lst"></div></div><button class="btn" data-back>Back</button></div>
-<div id="board" class="scr panel" hidden><h2>Past one hour</h2><div class="in"></div><button class="btn" data-back>Back</button></div>
-<div id="map" class="scr" hidden><canvas></canvas><div class="key"></div><button class="btn" data-back>Back</button></div>
-<div id="menu" class="scr" hidden><div class="title"><h1>Survive<em>Them</em></h1><p id="day"></p><small id="ver"></small></div><nav><button class="btn go" id="mEnd">Endless night</button><button class="btn" id="mPlay">Story night <small>random</small></button><button class="btn" id="mHome">Safe house <small id="mFolk"></small></button><div class="pair2"><button class="btn" id="mFeats">Challenges</button><button class="btn" id="mShop">Upgrades <small class="purse"><img src="assets/icons/coin.webp" alt=""><i id="purse"></i></small></button></div><div class="pair2"><button class="btn" id="mBoard">Scoreboard</button><button class="btn" id="mCards">Weapons</button></div><div class="pair2"><button class="btn" id="mHow">How to play</button><button class="btn" id="mSet">Settings</button></div><button class="lnk" id="mCred">Credits</button><button class="lnk" id="mQuit" hidden>Quit</button></nav></div>
-<div id="towns" class="scr" hidden><h2>Where do you wake up?</h2><div class="cards"></div><button class="btn ghost" data-back>Back</button></div>
-<div id="kit" class="scr" hidden><h2></h2><div class="kin"></div><nav class="bar"><button class="btn go" id="tGo">Start</button><button class="btn ghost" data-back>Back</button></nav></div>
-<div id="folk" class="scr panel" hidden><div class="in"></div><nav class="bar"><button class="btn go" id="fJob"></button><button class="btn ghost" data-back>Back</button></nav></div>
-<div id="gate" class="scr" hidden><h2>Head out</h2><p></p><nav><button class="btn go" id="gEnd">Endless night</button><button class="btn" id="gTown">Story night <small>random</small></button><button class="btn" data-back>Stay a while</button><button class="btn ghost" id="gMenu">Main menu</button></nav></div>
-<div id="how" class="scr panel" hidden><div class="in"></div><button class="btn" data-back>Back</button></div>
-<div id="paused" class="scr" hidden><h2>Paused</h2><nav><button class="btn go" id="pGo">Keep going</button><button class="btn" id="pSet">Settings</button><button class="btn" id="pHow">How to play</button><button class="btn ghost" id="pEnd">Give up this run</button></nav></div>
-<div id="sure" class="scr" hidden><h2>Give up this run?</h2><p>Everything from this run is lost, coins too.</p><nav><button class="btn go" data-back>Keep going</button><button class="btn ghost" id="sYes">Give up</button></nav></div>
-<div id="end" class="scr panel" hidden><div class="in"></div></div>
-<div id="keys" aria-hidden="true"><span><i class="a">A</i>Choose</span><span><i class="b">B</i>Back</span></div>
-<div id="black"></div>
-<div id="load"><h1>Survive<em>Them</em></h1><i><u></u></i><p>Loading the town</p><button class="btn" hidden>Try again</button></div>
-</body>
-</html>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#070a0f"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Private</title></head>
+<body style="margin:0;background:#070a0f;color:#c9d2da;font:17px system-ui"><form id="lk" hidden style="position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center"><label for="cd">This page is private.</label><input id="cd" type="password" autocomplete="off" autocapitalize="off" aria-label="Code" placeholder="Code" style="font:inherit;padding:12px;border-radius:8px;border:1px solid #46525e;background:#10161d;color:inherit"><button style="font:inherit;padding:12px;border-radius:8px;border:0;background:#c9d2da;color:#070a0f">Open</button><span id="er" role="status">&nbsp;</span></form>
+<script type="module">
+const f=document.getElementById('lk'),er=document.getElementById('er'),S='st-code';f.style.display='none';
+const get=()=>{try{return localStorage.getItem(S)||''}catch{return ''}},put=v=>{try{localStorage.setItem(S,v)}catch{}};
+let raw;async function open(code){
+ raw??=await(await fetch('g.bin?v=53')).arrayBuffer();const u=new Uint8Array(raw),E=new TextEncoder;
+ const m=await crypto.subtle.importKey('raw',E.encode(code),'PBKDF2',false,['deriveKey']);
+ const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u.slice(0,16),iterations:300000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['decrypt']);
+ let p;try{p=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(16,28)},k,u.slice(28))}catch{return false}
+ const g=JSON.parse(await new Response(new Blob([p]).stream().pipeThrough(new DecompressionStream('gzip'))).text());put(code);
+ document.title=g.t;const s=document.createElement('style');s.textContent=g.c;document.head.append(s);document.body.removeAttribute('style');document.body.innerHTML=g.b;
+ window.__AT=new URL('assets/x.js',location.href).href;await import(URL.createObjectURL(new Blob([g.j],{type:'text/javascript'})));return true}
+const ask=()=>{f.hidden=false;f.style.display='grid'};
+f.onsubmit=async e=>{e.preventDefault();er.textContent='Opening';const v=document.getElementById('cd').value.trim();try{if(!await open(v))er.textContent='That code is not right.'}catch{raw=undefined;er.textContent='Could not load. Check your connection and try again.'}};
+const h=decodeURIComponent(location.hash.slice(1)),c=[h,get()].filter(Boolean);let ok=false;
+for(let n=0;n<4&&c.length;n++){try{for(const v of c)if(ok=await open(v))break;break}catch{raw=undefined;await new Promise(r=>setTimeout(r,800*(n+1)))}}
+if(!ok)ask();
+</script></body></html>
