@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#070a0f"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Private test</title></head>
+<body style="margin:0;background:#070a0f;color:#c9d2da;font:17px system-ui"><form id="lk" hidden style="position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center"><label for="cd">This page is private.</label><input id="cd" type="password" autocomplete="off" autocapitalize="off" aria-label="Code" placeholder="Code" style="font:inherit;padding:12px;border-radius:8px;border:1px solid #46525e;background:#10161d;color:inherit"><button style="font:inherit;padding:12px;border-radius:8px;border:0;background:#c9d2da;color:#070a0f">Open</button><span id="er" role="status">&nbsp;</span></form>
+<script type="module">
+const f=document.getElementById('lk'),er=document.getElementById('er'),S='st-code';f.style.display='none';
+const get=()=>{try{return localStorage.getItem(S)||''}catch{return ''}},put=v=>{try{localStorage.setItem(S,v)}catch{}};
+let raw;async function open(code){
+ raw??=await(await fetch('g.bin?v=54')).arrayBuffer();const u=new Uint8Array(raw),E=new TextEncoder;
+ const m=await crypto.subtle.importKey('raw',E.encode(code),'PBKDF2',false,['deriveKey']);
+ const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u.slice(0,16),iterations:300000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['decrypt']);
+ let p;try{p=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(16,28)},k,u.slice(28))}catch{return false}
+ const g=JSON.parse(await new Response(new Blob([p]).stream().pipeThrough(new DecompressionStream('gzip'))).text());put(code);
+ document.title=g.t;const s=document.createElement('style');s.textContent=g.c;document.head.append(s);document.body.removeAttribute('style');document.body.innerHTML=g.b;
+ window.__AT=new URL('assets/x.js',location.href).href;await import(URL.createObjectURL(new Blob([g.j],{type:'text/javascript'})));return true}
+const ask=()=>{f.hidden=false;f.style.display='grid'};
+f.onsubmit=async e=>{e.preventDefault();er.textContent='Opening';const v=document.getElementById('cd').value.trim();try{if(!await open(v))er.textContent='That code is not right.'}catch{raw=undefined;er.textContent='Could not load. Check your connection and try again.'}};
+const h=decodeURIComponent(location.hash.slice(1)),c=[h,get()].filter(Boolean);let ok=false;
+for(let n=0;n<4&&c.length;n++){try{for(const v of c)if(ok=await open(v))break;break}catch{raw=undefined;await new Promise(r=>setTimeout(r,800*(n+1)))}}
+if(!ok)ask();
+</script></body></html>
