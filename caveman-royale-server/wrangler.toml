@@ -1,0 +1,10 @@
+name = "caveman-royale-hub"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[durable_objects]
+bindings = [{ name = "HUB", class_name = "HubRoom" }]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["HubRoom"]
