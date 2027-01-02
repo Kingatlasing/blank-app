@@ -8,7 +8,7 @@
 const f=document.getElementById('lk'),er=document.getElementById('er'),S='st-code';f.style.display='none';
 const get=()=>{try{return localStorage.getItem(S)||''}catch{return ''}},put=v=>{try{localStorage.setItem(S,v)}catch{}};
 let raw;async function open(code){
- raw??=await(await fetch('g.bin?v=62')).arrayBuffer();const u=new Uint8Array(raw),E=new TextEncoder;
+ raw??=await(await fetch('g.bin?v=63')).arrayBuffer();const u=new Uint8Array(raw),E=new TextEncoder;
  const m=await crypto.subtle.importKey('raw',E.encode(code),'PBKDF2',false,['deriveKey']);
  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u.slice(0,16),iterations:300000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['decrypt']);
  let p;try{p=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(16,28)},k,u.slice(28))}catch{return false}
